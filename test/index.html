@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1907"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1908"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -19077,7 +19077,7 @@ function setMapZoom(newZoom, anchorX, anchorY) {
   mapZoom = newZoom;
   try { localStorage.setItem(MAP_ZOOM_KEY, String(mapZoom)); } catch (e) {}
   ensureMapWorldSized();
-  repositionAllTiles();
+  terrGLHold = true; try { repositionAllTiles(); } finally { terrGLHold = false; } /* v1908 (Harley: fps drops to yellow when zooming): the land used to be drawn here at the OLD scroll position and again by renderVisibleTiles() below - two full land draws per zoom, the first thrown away */
   var scale = mapZoom / oldZoom;
   viewport.scrollLeft = Math.max(0, worldX * scale - anchorX + offL());
   viewport.scrollTop = Math.max(0, worldY * scale - anchorY + offT());
@@ -20371,7 +20371,8 @@ function terrGLSet(on) { /* switches the land drawing live (this device, until r
   var t = document.getElementById("devTerrGLToggle"); if (t) t.checked = terrGLWanted();
 }
 function terrainRenderRange(minX, maxX, minY, maxY, isoRect, isoG) { if (terrGLWanted() && terrGLRender(false)) return; return TERR_USE_CHUNKS ? terrainRenderRangeChunks(minX, maxX, minY, maxY, isoRect, isoG) : terrainRenderRangeCells(minX, maxX, minY, maxY, isoRect, isoG); }
-function terrainReposition() { if (terrGLWanted() && terrGLRender(false)) return; return TERR_USE_CHUNKS ? terrainRepositionChunks() : terrainRepositionCells(); }
+var terrGLHold = false;
+function terrainReposition() { if (terrGLWanted() && terrGLHold) return; if (terrGLWanted() && terrGLRender(false)) return; return TERR_USE_CHUNKS ? terrainRepositionChunks() : terrainRepositionCells(); }
 // ---- the painter ----
 var terrainPaint = { active: false, code: 1, brush: 0, pan: false, undo: [], stroke: null, last: null };
 var decorPaint = { sel: null }; /* v873: chosen map sprite (key), "erase", or null = painting terrain */
