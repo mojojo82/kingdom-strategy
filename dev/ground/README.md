@@ -1,0 +1,6 @@
+# Painted ground textures - mockup (29 Nov 2026)
+Harley: "If the art is premade does that mean we could pretty it up a bit?" -> "Do a mockup then. Colour of grass needs to be same tint tho".
+- ChatGPT (built-in browser, one chat): seamless top-down grass, dirt, sand in the node art style (prompts in PROMPTS.md). Originals: art/originals/ground/gpt_*_v1.png.
+- dev/ground/prep_tex.py: square crop, 1024 px, mean colour matched to the current land (grass 141,156,62 / dirt 209,153,83 / sand 221,158,80, measured from the game), edges blended so they repeat without seams -> art/originals/ground/tex_*.png.
+- Mockup (headless only): the TEST land shader with the soft grass / dirt / sand colours replaced by texture lookups (sampler uniforms uPG/uPS/uPD, one repeat = 6 tiles, two copies at different angle/scale switched sharply by a slow noise to hide repeats); coast shapes, forest and Grass 2 unchanged. dev/ground/inj.js loads the textures. Comparison: art/originals/ground/cmp_z2.5.png, cmp_z1.5.png, crop_cmp.png (left current, right painted).
+- Cost: this mockup is slightly SLOWER (land draw 292 -> 364 ms headless) because it keeps all the existing noise maths for coasts / patches and adds texture lookups. The faster version needs pre-made coast / border pieces instead of the noise maths.
