@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1910"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1911"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -19065,7 +19065,7 @@ function repositionAllTiles() {
 // center — visually still under that same point afterward, so a pinch
 // zooms around your fingers and the +/- buttons zoom around the middle of
 // the screen, instead of the view jumping to a corner.
-function setMapZoom(newZoom, anchorX, anchorY) {
+function setMapZoom(newZoom, anchorX, anchorY, noRender) { /* v1911: noRender = the caller scrolls + renders right after (pinch end) */
   newZoom = Math.max(mapZoomMin(), Math.min(MAP_ZOOM_MAX, newZoom));
   var viewport = document.getElementById("mapviewport");
   if (!viewport || Math.abs(newZoom - mapZoom) < 0.001) { mapZoom = newZoom; return; }
@@ -19081,6 +19081,7 @@ function setMapZoom(newZoom, anchorX, anchorY) {
   var scale = mapZoom / oldZoom;
   viewport.scrollLeft = Math.max(0, worldX * scale - anchorX + offL());
   viewport.scrollTop = Math.max(0, worldY * scale - anchorY + offT());
+  if (noRender) return;
   renderVisibleTiles();
   /* v833: 3D ships redraw in this same frame at the new zoom, with a fresh canvas origin (else they lag a frame behind the rescaled map) */
   try { if (marchGL.ok) { marchGL.ox = undefined; updateMarchMarkers(true); } } catch (e) {}
@@ -22828,9 +22829,12 @@ function renderBaseWaterStyleBtn() { var b = document.getElementById("devBaseWat
     var f = pinchFactor(p);
     world.style.transform = ""; world.style.transformOrigin = "";
     if (Math.abs(f - 1) < 0.002 && Math.abs(p.midX - p.m0x) < 1 && Math.abs(p.midY - p.m0y) < 1) return;
-    setMapZoom(p.startZoom * f, p.m0x, p.m0y);
+    var t0 = performance.now(); zoomDiag.pinching = false;
+    setMapZoom(p.startZoom * f, p.m0x, p.m0y, true); /* v1911 (Harley: fps drops zooming on his phone): the zoom no longer renders the map pieces itself - they were done twice (once at the zoom's scroll, once here) */
     viewport.scrollLeft = Math.max(0, p.wx * mapZoom - p.midX); viewport.scrollTop = Math.max(0, p.wy * mapZoom - p.midY);
     renderVisibleTiles();
+    try { if (marchGL.ok) { marchGL.ox = undefined; updateMarchMarkers(true); } } catch (e) {}
+    zoomDiag.code = performance.now() - t0; zoomDiag.relT0 = t0;
   }
   viewport.addEventListener("touchstart", function (e) {
     if (e.touches.length === 2) {
@@ -22841,7 +22845,7 @@ function renderBaseWaterStyleBtn() { var b = document.getElementById("devBaseWat
         wx: (sl + m.x) / mapZoom, wy: (st + m.y) / mapZoom,         /* ... and at zoom 1 */
         latestFactor: 1, rafPending: false
       };
-      world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px";
+      world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px"; zoomDiag.pinching = true; zoomDiag.pw = 0;
     } else if (e.touches.length > 2) pinchEnd();
   }, { passive: true });
   viewport.addEventListener("touchmove", function (e) {
@@ -23714,14 +23718,19 @@ function perfDiagAdd(ms) {
   perfDiag.txt = "game " + perfDiag.ms.toFixed(1) + "ms · levels " + lv + " pics " + (lpx / 1e6).toFixed(0) + "MP (" + envs.join(",") + ") · canvas " + cv + " " + (cpx / 1e6).toFixed(0) + "MP · heroes " + hs + " " + (hpx / 1e6).toFixed(0) + "MP";
 }
 var fpsCounterState = { frames: 0, lastSampleAt: (typeof performance !== "undefined" ? performance.now() : Date.now()) };
+/* v1911: zoom timing on the device itself (Harley tests on his phone): slowest frame while pinching, the frame after letting go, and the game's own code in it */
+var zoomDiag = { pinching: false, pw: 0, pinchWorst: 0, rel: 0, code: 0, relT0: 0, last: 0 };
 function fpsCounterTick(now) {
+  var gap = zoomDiag.last ? now - zoomDiag.last : 0; zoomDiag.last = now;
+  if (zoomDiag.pinching && gap) { zoomDiag.pw = Math.max(zoomDiag.pw, gap); zoomDiag.pinchWorst = zoomDiag.pw; }
+  if (zoomDiag.relT0 && now > zoomDiag.relT0) { if (!zoomDiag.st) zoomDiag.st = 1; else { zoomDiag.rel = now - zoomDiag.relT0; zoomDiag.relT0 = 0; zoomDiag.st = 0; } } /* the 2nd frame after letting go: the new zoom has been laid out and painted by then */
   fpsCounterState.frames++;
   var elapsed = now - fpsCounterState.lastSampleAt;
   if (elapsed >= 500) {
     var fps = Math.round((fpsCounterState.frames * 1000) / elapsed);
     var el = document.getElementById("fpsCounter");
     if (el) {
-      el.textContent = fps + " FPS" + (typeof seaFoam !== "undefined" && appScreen === "world" ? " · " + KS_BUILD + " · " + (seaFoam.diag || "🌊 0") : "") + (mapProf.on ? mapProfText(elapsed) : ""); /* v926d: version + foam count (diagnostic while we tune it on the iPhone). v1153: + map timing */
+      el.textContent = fps + " FPS" + (typeof seaFoam !== "undefined" && appScreen === "world" ? " · " + KS_BUILD + " · " + (seaFoam.diag || "🌊 0") : "") + (mapProf.on ? mapProfText(elapsed) : "") + (zoomDiag.rel || zoomDiag.pinchWorst ? " · 🤏" + Math.round(zoomDiag.pinchWorst) + " ✋" + Math.round(zoomDiag.rel) + " (" + Math.round(zoomDiag.code) + ")" : ""); /* v1911: zoom timing (ms): slowest pinch frame, frame after letting go (game code in it) */ /* v926d: version + foam count (diagnostic while we tune it on the iPhone). v1153: + map timing */
       el.style.color = fps >= 50 ? "#5fd67a" : fps >= 30 ? "#f0c95f" : "#ff5c72";
     }
     fpsCounterState.frames = 0;
