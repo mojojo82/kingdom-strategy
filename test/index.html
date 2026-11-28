@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1905"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1906"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -23118,7 +23118,7 @@ function clamp01(n) { return n < 0 ? 0 : n > 1 ? 1 : n; }
    per frame each soldier only sends its ~22 joint matrices (posed on the GPU); NO live lighting (shading baked into the colours); a lighter
    mesh when they are small; none at all zoomed out past MAP_WALK_MIN_ZOOM. Routes come from a small grid search (half-tile cells) that keeps
    off each city's 3x3 block, single-tile nodes / monsters / decorations and the sea, and can use narrow gaps between bases. */
-var MAP_WALK_KEY = "kingdom_mapWalkers_v1", mapWalkOn = true, MAP_WALK_MIN_ZOOM = 1.2, MAP_WALK_MAX = 9;
+var MAP_WALK_KEY = "kingdom_mapWalkers_v1", mapWalkOn = true, MAP_WALK_MIN_ZOOM = 1.2, MAP_WALK_MAX = 12; /* v1906: how many depends on what's on screen (2 per base + 1 per node), never more than this */
 try { mapWalkOn = localStorage.getItem(MAP_WALK_KEY) !== "0"; } catch (e) {}
 function setMapWalkOn(on) { mapWalkOn = !!on; try { localStorage.setItem(MAP_WALK_KEY, on ? "1" : "0"); } catch (e) {} if (!on) mapWalk.list = []; }
 var mapWalk = { list: [], meshes: null, prog: null, loc: null, nextId: 0, spawnT: 0, last: 0, perf: { n: 0, ms: 0 }, zoomOk: false };
@@ -23306,7 +23306,11 @@ function walkRoute(g, a, b) { /* A* on the grid, moves along the tile axes (diag
   var pts = [a]; for (var r = 1; r < cells.length - 1; r++) { var p0 = cells[r - 1], p1 = cells[r], p2 = cells[r + 1]; if ((p1 - p0) !== (p2 - p1)) { var x2 = p1 % NX, y2 = (p1 - x2) / NX; pts.push([g.gx0 + (x2 + 0.5) / S, g.gy0 + (y2 + 0.5) / S]); } }
   pts.push(b); return pts;
 }
-function walkDoor(o) { var d = o.half + 0.3; return Math.random() < 0.5 ? [o.x + d, o.y + (Math.random() - 0.5) * o.half] : [o.x + (Math.random() - 0.5) * o.half, o.y + d]; } /* a camera-facing side, so coming out / going in is seen */
+function walkDoor(o, g) { /* a camera-facing side, so coming out / going in is seen; v1906: one that's free (packed bases can cover each other's fronts) */
+  var d = o.half + 0.3, p = null;
+  for (var k = 0; k < 8; k++) { p = (k & 1) ? [o.x + d, o.y + (Math.random() - 0.5) * o.half * 1.6] : [o.x + (Math.random() - 0.5) * o.half * 1.6, o.y + d];
+    if (!g) return p; var i = Math.floor((p[0] - g.gx0) * g.S), j = Math.floor((p[1] - g.gy0) * g.S); if (i >= 0 && j >= 0 && i < g.NX && j < g.NY && !g.block[j * g.NX + i]) return p; }
+  return null; } /* a camera-facing side, so coming out / going in is seen */
 function walkEdge(v) { var side = Math.floor(Math.random() * 4), m = 30, px = side === 0 ? v.L - m : side === 1 ? v.L + v.W + m : v.L + Math.random() * v.W, py = side === 2 ? v.T - m : side === 3 ? v.T + v.H + m : v.T + 90 + Math.random() * (v.H - 90); return v.toT(px, py); }
 function walkSpawn(v, objs, pre) { var g = mapWalk.grid;
   var ents = objs.filter(function (o) { return o.enter && walkOnScreen(v, o.x, o.y, -10); }), cities = ents.filter(function (o) { return o.kind === "city"; });
@@ -23315,7 +23319,7 @@ function walkSpawn(v, objs, pre) { var g = mapWalk.grid;
     if (!ents.length) return false; /* v1903 (Harley): every soldier starts by walking out of a city or node */
     var fromO = pk(), toO = Math.random() < 0.6 ? pk() : null;
     if (fromO === toO) continue;
-    var a = walkDoor(fromO), b = toO ? walkDoor(toO) : walkEdge(v); if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2.5) continue;
+    var a = walkDoor(fromO, g); if (!a) continue; var b = toO ? walkDoor(toO, g) : walkEdge(v); if (!b) continue; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2.5) continue;
     var pts = walkRoute(g, a, b); if (!pts) continue;
     var oi = Math.floor(Math.random() * WALK_OUTFITS.length), w = { id: mapWalk.nextId++, oi: oi, o: WALK_OUTFITS[oi], sk: WALK_SKINS[Math.floor(Math.random() * WALK_SKINS.length)], hair: WALK_HAIRS[Math.floor(Math.random() * WALK_HAIRS.length)],
       pts: pts, leg: 0, k: 0, toO: toO, sp: 0.45 + Math.random() * 0.15, ph: Math.random() * 6, s: fromO ? 0 : 1, mv: true, state: "walk", age: 0 };
@@ -23340,8 +23344,10 @@ function mapWalkersFrame() {
   var vk = v.x0 + "," + v.y0 + "," + v.x1 + "," + v.y1;
   if (!mapWalk.objs || mapWalk.vk !== vk || now - (mapWalk.scanAt || 0) > 3000) { mapWalk.objs = walkScan(v.x0 - 3, v.y0 - 3, v.x1 + 3, v.y1 + 3); mapWalk.grid = walkGrid(v, mapWalk.objs); mapWalk.vk = vk; mapWalk.scanAt = now; }
   var objs = mapWalk.objs;
-  if (!mapWalk.zoomOk) { mapWalk.zoomOk = true; for (var p = 0; p < 5; p++) walkSpawn(v, objs, true); } /* arriving on the map / zooming in: a few already on their way */
-  mapWalk.spawnT -= dt; if (mapWalk.spawnT <= 0) { if (mapWalk.list.length < MAP_WALK_MAX) walkSpawn(v, objs, false); mapWalk.spawnT = 0.8 + Math.random(); }
+  if (mapWalk.tk !== vk) { mapWalk.tk = vk; var nc = 0, nn = 0; objs.forEach(function (o) { if (!o.enter || !walkOnScreen(v, o.x, o.y, -10)) return; if (o.kind === "city") nc++; else nn++; }); mapWalk.target = Math.min(MAP_WALK_MAX, nc * 2 + nn); } /* v1906: busier round a hive, quiet where there's little */
+  var target = mapWalk.target || 0;
+  if (!mapWalk.zoomOk) { mapWalk.zoomOk = true; for (var p = 0; p < Math.min(5, target); p++) walkSpawn(v, objs, true); } /* arriving on the map / zooming in: a few already on their way */
+  mapWalk.spawnT -= dt; if (mapWalk.spawnT <= 0) { var short = target - mapWalk.list.length; if (short > 0) walkSpawn(v, objs, false); mapWalk.spawnT = short > 2 ? 0.15 : 0.8 + Math.random(); } /* v1906: a newly shown area fills up fast (one every 0.15 s), then the usual pace */
   var L = mapWalk.list;
   for (var i = L.length - 1; i >= 0; i--) { var w = L[i]; w.age += dt;
     if (w.state === "walk" && w.s < 1) w.s = Math.min(1, w.s + dt * 2.5);
@@ -23352,7 +23358,8 @@ function mapWalkersFrame() {
     if (len > 1e-5) { var want = Math.atan2(b[1] - a[1], b[0] - a[0]); w.ang += Math.atan2(Math.sin(want - w.ang), Math.cos(want - w.ang)) * Math.min(1, dt * 10); }
     w.ph += dt * 9;
     if (w.state === "enter") { w.s -= dt * 2.2; if (w.s <= 0) { L.splice(i, 1); continue; } } /* went in: gone */
-    if ((!w.toO && w.leg >= w.pts.length - 2 && !walkOnScreen(v, w.x, w.y, 40)) || w.age > 90) { L.splice(i, 1); continue; } /* walked off screen: gone */
+    if (!w.toO && w.leg >= w.pts.length - 2 && w.k >= len - 1e-4) { L.splice(i, 1); continue; } /* reached its spot just past the screen edge */
+    if (!walkOnScreen(v, w.x, w.y, 120) || w.age > 90) { L.splice(i, 1); continue; } /* v1906: well off screen = gone (nobody sees the rest of the trip), so the soldiers follow you as you pan */
     w.hidden = walkHidden(w, objs) || !walkOnScreen(v, w.x, w.y, 40);
   }
   return L;
