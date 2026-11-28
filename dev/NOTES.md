@@ -7016,3 +7016,6 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - And it was drawn TWICE per zoom: setMapZoom -> repositionAllTiles -> terrainReposition drew it at the old scroll position, then renderVisibleTiles drew it again at the new one (counted: 2 draws per zoom). Now the first one is skipped (terrGLHold): 1 draw per zoom, release frame 500-800 -> 290-394 ms headless (software GPU, so phones are much faster in absolute terms; the share saved should be similar).
 - Measured for next steps: the land draw scales with pixels (headless 255 ms now; screen + 15% margin 143; screen only 91; half sharpness 63).
 - No errors. Not tested on a phone.
+
+## v1909 - map troops off by default (crash test) (TEST)
+- Harley: crashed again zooming out on v1908 (after v1907's fixed-size layer fix). Not proven that the troops are the cause (he also had a zoom crash before they existed - the v1878 shadows). To find out: troops OFF by default (only on if Dev Tools "🚶 Map troops" was switched on, key kingdom_mapWalkers_v1 = "1"). If zooming stays crash-free with them off, they are the cause.

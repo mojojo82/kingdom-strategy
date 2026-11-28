@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1908"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1909"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -23124,8 +23124,8 @@ function clamp01(n) { return n < 0 ? 0 : n > 1 ? 1 : n; }
    per frame each soldier only sends its ~22 joint matrices (posed on the GPU); NO live lighting (shading baked into the colours); a lighter
    mesh when they are small; none at all zoomed out past MAP_WALK_MIN_ZOOM. Routes come from a small grid search (half-tile cells) that keeps
    off each city's 3x3 block, single-tile nodes / monsters / decorations and the sea, and can use narrow gaps between bases. */
-var MAP_WALK_KEY = "kingdom_mapWalkers_v1", mapWalkOn = true, MAP_WALK_MIN_ZOOM = 1.2, MAP_WALK_MAX = 12; /* v1906: how many depends on what's on screen (2 per base + 1 per node), never more than this */
-try { mapWalkOn = localStorage.getItem(MAP_WALK_KEY) !== "0"; } catch (e) {}
+var MAP_WALK_KEY = "kingdom_mapWalkers_v1", mapWalkOn = false, MAP_WALK_MIN_ZOOM = 1.2, MAP_WALK_MAX = 12; /* v1906: how many depends on what's on screen (2 per base + 1 per node), never more than this */
+try { mapWalkOn = localStorage.getItem(MAP_WALK_KEY) === "1"; } catch (e) { mapWalkOn = false; } /* v1909 (Harley: crashed zooming out on v1908): OFF by default while we find out whether the troops are the cause; Dev Tools turns them on (this device) */
 function setMapWalkOn(on) { mapWalkOn = !!on; try { localStorage.setItem(MAP_WALK_KEY, on ? "1" : "0"); } catch (e) {} if (!on) mapWalk.list = []; }
 var mapWalk = { list: [], meshes: null, prog: null, loc: null, nextId: 0, spawnT: 0, last: 0, perf: { n: 0, ms: 0 }, zoomOk: false };
 var WALK_J = ["hips", "torso", "head", "thighL", "shinL", "footL", "thighR", "shinR", "footR", "upperL", "foreL", "handL", "upperR", "foreR", "handR", "shield", "spear", "sword", "bow", "quiver", "pole", "flag"];
