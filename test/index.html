@@ -4969,7 +4969,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-row"><span class="dev-tools-hint">Base water look (all players):</span><button class="dev-btn" id="devBaseWaterStyleBtn">🌊 Base water: Shape</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint">Other kingdoms' bases (this device, reload to apply):</span><button class="dev-btn" id="devPatchModeBtn">📦 Bases: by patch</button><button class="dev-btn" id="devPatchKingdomBtn">🌍 This kingdom (all players): by patch</button><button class="dev-btn" id="devPatchRebuildBtn">🔁 Rebuild this kingdom's patch lists (admin)</button><span class="dev-tools-hint" id="devPatchRebuildSt"></span></div>
                 <div class="dev-tools-row"><button class="dev-btn" id="devMapIconsBtn">🗺️ World map icons: Custom</button></div>
-                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button></div>
                 <div class="dev-tools-hint" style="margin-top:6px;">🗺️ Isometric map look (shown when the toggle below is On):</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Tile size:</span><input type="range" class="dev-slider" id="devIsoTile" min="16" max="56" step="1"><span class="dev-slider-val" id="devIsoTileVal"></span></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Base art size:</span><input type="range" class="dev-slider" id="devIsoBase" min="1" max="6" step="0.1"><span class="dev-slider-val" id="devIsoBaseVal"></span></div>
@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1909"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1910"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -20245,6 +20245,8 @@ var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; p
   "float tn(float x, float y, int s) { float xi = floor(x), yi = floor(y), xf = x - xi, yf = y - yi; xf = xf * xf * (3.0 - 2.0 * xf); yf = yf * yf * (3.0 - 2.0 * yf); int X = int(xi), Y = int(yi);" +
   " float a = th(X, Y, s), b = th(X + 1, Y, s), c = th(X, Y + 1, s), d = th(X + 1, Y + 1, s); return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }\n" +
   "int at(int x, int y) { if (x < 0 || y < 0 || x >= uN || y >= uN) return 0; return int(texelFetch(uT, ivec2(x, y), 0).r); }\n" /* v1868: outside the kingdom is sea (clamping drew a land line out to the edge of the world) */ +
+  "uniform sampler2D uPG, uPS, uPD, uPN; uniform float uPer; uniform int uPaint;\n" +
+  "vec3 pt(sampler2D s, float wx, float wy) { float m = clamp((texture(uPN, vec2(wx, wy) * 0.11).r - 0.5) * 9.0 + 0.5, 0.0, 1.0); vec3 c = vec3(0.0);" + " if (m > 0.0) c += texture(s, vec2(wx, wy) / uPer).rgb * m; if (m < 1.0) c += texture(s, vec2(wy + 0.37, 0.61 - wx) / (uPer * 1.13)).rgb * (1.0 - m); return c * 255.0; }\n" /* v1910: painted ground - two copies at different angle / scale, switched by a slow noise TEXTURE (no maths) so the repeat doesn't show */ +
   "vec3 g2(float wx, float wy) { float m = clamp((tn(wx * 0.45, wy * 0.45, 9) - 0.5) * 3.0 + 0.5, 0.0, 1.0); float W = uG2W;" +
   " float u = fract(wx / uG2Per), v = fract(wy / uG2Per), u2 = 1.0 - fract((wx + 1.7) / uG2Per), v2 = fract((wy + 0.9) / uG2Per);" +
   " vec3 c1 = texelFetch(uG2, ivec2(min(W - 1.0, floor(u * W)), min(W - 1.0, floor(v * W))), 0).rgb, c2 = texelFetch(uG2, ivec2(min(W - 1.0, floor(u2 * W)), min(W - 1.0, floor(v2 * W))), 0).rgb;" +
@@ -20257,6 +20259,15 @@ var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; p
   " bool hd = uHd == 1 && (t00 == 4 || t10 == 4 || t01 == 4 || t11 == 4); float N = uTexN > 0.0 ? uTexN : (uSoft > 0.5 ? 1200.0 : (t00 == 4 || t10 == 4 || t01 == 4 || t11 == 4 ? 64.0 : 20.0));\n" +
   " float gxf = floor(rx * N), gyf = floor(ry * N); int gx = int(gxf), gy = int(gyf); float wx = (gxf + 0.5) / N, wy = (gyf + 0.5) / N, u = wx - float(fx), v = wy - float(fy);\n" +
   " float w00 = (1.0 - u) * (1.0 - v), w10 = u * (1.0 - v), w01 = (1.0 - u) * v, w11 = u * v;\n" +
+  /* v1910 (Harley: painted land, must be FASTER): inside the land (all 4 corner tiles land, all the same kind) a pixel is just a texture lookup -
+     the coast wobble only runs next to the sea and the border wobble only between different kinds; the old path ran ~12 noise calls per grass pixel */
+  " if (uPaint == 1) { vec3 pc; bool allLand = t00 > 0 && t10 > 0 && t01 > 0 && t11 > 0;\n" +
+  "  if (!allLand) { float pf = w00 * float(t00 > 0) + w10 * float(t10 > 0) + w01 * float(t01 > 0) + w11 * float(t11 > 0); float pd = pf + (tn(wx * 4.0, wy * 4.0, 1) - 0.5) * 0.26 + (tn(wx * 9.0, wy * 9.0, 2) - 0.5) * 0.1 - 0.5;\n" +
+  "   if (pd < -0.045) { o = vec4(0.0); return; } if (pd < 0.0) { o = vec4(86.0, 146.0, 186.0, 255.0) / 255.0; return; } if (pd < 0.075) { o = vec4(floor(pt(uPS, wx, wy) + 0.5) / 255.0, 1.0); return; } }\n" +
+  "  int ty = t00; if (!(t00 == t10 && t00 == t01 && t00 == t11)) { float wb = (tn(wx * 3.0, wy * 3.0, 3) - 0.5) * 0.45; ty = 1;\n" +
+  "   if (w00 * float(t00 == 2) + w10 * float(t10 == 2) + w01 * float(t01 == 2) + w11 * float(t11 == 2) + wb > 0.5) ty = 2; else if (w00 * float(t00 == 3) + w10 * float(t10 == 3) + w01 * float(t01 == 3) + w11 * float(t11 == 3) + wb > 0.5) ty = 3; else if (w00 * float(t00 == 4) + w10 * float(t10 == 4) + w01 * float(t01 == 4) + w11 * float(t11 == 4) + wb > 0.5) ty = 4; }\n" +
+  "  if (ty == 0) ty = 1; pc = ty == 2 ? pt(uPD, wx, wy) : ty == 3 ? uForest[2] : (ty == 4 && uHd == 1) ? g2(wx, wy) : pt(uPG, wx, wy);\n" +
+  "  o = vec4(floor(pc + 0.5) / 255.0, 1.0); return; }\n" +
   " float f = w00 * float(t00 > 0) + w10 * float(t10 > 0) + w01 * float(t01 > 0) + w11 * float(t11 > 0);\n" +
   " float nz = (tn(wx * 4.0, wy * 4.0, 1) - 0.5) * 0.26 + (tn(wx * 9.0, wy * 9.0, 2) - 0.5) * 0.1; float dd = f + nz - 0.5, hh = uSoft > 0.5 ? tn(wx * 24.0, wy * 24.0, 7) : th(gx, gy, 7); vec3 col;\n" +
   " if (dd >= 0.0) {\n" +
@@ -20270,6 +20281,30 @@ var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; p
   " float hz = smoothstep(0.58, 0.82, tn(wx * 0.16, wy * 0.16, 17) * 0.75 + tn(wx * 0.6, wy * 0.6, 18) * 0.25); col = mix(col, uGrass[4], hz * 0.8); }\n" /* v1868: soft grass (Kingshot olive, Harley 24 Nov) - smooth patches + fine grain + pale haze, no pixel speckle */ +
   " } else if (dd > -0.045) col = vec3(86.0, 146.0, 186.0); else { o = vec4(0.0); return; }\n" +
   " o = vec4(floor(col + 0.5) / 255.0, 1.0);\n}\n";
+/* v1910: painted ground textures (art/ground, 512 px, tint-matched to the old colours - dev/ground/README.md). Loaded once; until they arrive the old drawing is used. Dev Tools switch (this device). */
+var TERR_PAINT_KEY = "kingdom_terrPaint_v1", terrPaintOn = false; try { terrPaintOn = localStorage.getItem(TERR_PAINT_KEY) === "1"; } catch (e) {} /* off by default until it is measured faster on real hardware */
+var terrPaint = { state: 0, per: 6 };
+function terrPaintReady(gl) { /* 0 = not started, 1 = loading, 2 = ready, -1 = failed */
+  if (terrPaint.gl !== gl) { terrPaint.state = 0; terrPaint.gl = gl; }
+  if (terrPaint.state !== 0) return terrPaint.state === 2;
+  terrPaint.state = 1; var base = (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/ground/tex_", names = ["grass", "sand", "dirt"], left = names.length, ims = [];
+  names.forEach(function (n, i) { var im = new Image(); im.onload = function () { ims[i] = im; if (--left === 0) done(); }; im.onerror = function () { terrPaint.state = -1; }; im.src = base + n + ".webp"; });
+  function done() { try {
+    var p = terrGL.prog; if (!p || terrGL.gl !== gl) { terrPaint.state = 0; return; }
+    ims.forEach(function (im, i) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); });
+    var NN = 64, nd = new Uint8Array(NN * NN * 4), r = function (x, y) { x = ((x % 16) + 16) % 16; y = ((y % 16) + 16) % 16; return mapHash(9137, x, y, 5); }; /* smooth value noise that wraps (the "which copy" switch) */
+    for (var y = 0; y < NN; y++) for (var x = 0; x < NN; x++) { var fx = x / 4, fy = y / 4, ix = Math.floor(fx), iy = Math.floor(fy), ax = fx - ix, ay = fy - iy; ax = ax * ax * (3 - 2 * ax); ay = ay * ay * (3 - 2 * ay);
+      var v = r(ix, iy) * (1 - ax) * (1 - ay) + r(ix + 1, iy) * ax * (1 - ay) + r(ix, iy + 1) * (1 - ax) * ay + r(ix + 1, iy + 1) * ax * ay, o = (y * NN + x) * 4; nd[o] = nd[o + 1] = nd[o + 2] = Math.round(v * 255); nd[o + 3] = 255; }
+    var tn = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tn); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NN, NN, 0, gl.RGBA, gl.UNSIGNED_BYTE, nd);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.activeTexture(gl.TEXTURE0); gl.useProgram(p);
+    gl.uniform1i(gl.getUniformLocation(p, "uPG"), 2); gl.uniform1i(gl.getUniformLocation(p, "uPS"), 3); gl.uniform1i(gl.getUniformLocation(p, "uPD"), 4); gl.uniform1i(gl.getUniformLocation(p, "uPN"), 5); gl.uniform1f(gl.getUniformLocation(p, "uPer"), terrPaint.per);
+    terrGL.L.uPaint = gl.getUniformLocation(p, "uPaint"); terrPaint.state = 2; terrGL.key = ""; try { terrGLRender(true); } catch (e) {}
+  } catch (e) { console.warn("painted land", e && e.message); terrPaint.state = -1; } }
+  return false;
+}
+function setTerrPaint(on) { terrPaintOn = !!on; try { localStorage.setItem(TERR_PAINT_KEY, on ? "1" : "0"); } catch (e) {} terrGL.key = ""; try { terrGLRender(true); } catch (e) {} }
 function terrGLFail(why) {
   terrGL.failed = why || "failed"; console.warn("GPU land off:", terrGL.failed);
   if (terrGL.cv) { terrGL.cv.remove(); terrGL.cv = null; } terrGL.gl = null; if (terrBack.cv) { terrBack.cv.remove(); terrBack.cv = null; terrBack.rev = -1; }
@@ -20292,6 +20327,8 @@ function terrGLInit() {
     var flat = function (a) { var o = []; a.forEach(function (c) { o.push(c[0], c[1], c[2]); }); return new Float32Array(o); };
     gl.uniform3fv(terrGL.L.uGrass, flat(TERR_GRASS)); gl.uniform3fv(terrGL.L.uDirt, flat(TERR_DIRT)); gl.uniform3fv(terrGL.L.uSand, flat(TERR_SAND)); gl.uniform3fv(terrGL.L.uForest, flat(TERR_FOREST));
     gl.uniform1i(terrGL.L.uT, 0); gl.uniform1i(terrGL.L.uG2, 1); gl.uniform1f(terrGL.L.uG2Per, GRASS2_PER);
+    ["uPG", "uPS", "uPD", "uPN"].forEach(function (k, i) { gl.uniform1i(gl.getUniformLocation(p, k), 2 + i); var dt = gl.createTexture(); gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, dt); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255])); }); /* v1910: painted-ground samplers on their own units from the start (two sampler types on one unit = no draw at all) */
+    terrGL.L.uPaint = gl.getUniformLocation(p, "uPaint"); gl.uniform1i(terrGL.L.uPaint, 0); terrPaint.state = 0; terrPaint.gl = gl;
     terrGL.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, terrGL.tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -20320,6 +20357,7 @@ function terrGLRender(force) {
   cv.style.left = b.x + "px"; cv.style.top = b.y + "px"; cv.style.width = b.w + "px"; cv.style.height = b.h + "px";
   var s = tilePxZ(), p = s + gapPxZ(), ov = terrainOverviewWanted(), ON = p >= 10 ? 8 : p >= 5 ? 4 : 2;
   if (mapIso) { var g = isoGeom(); gl.uniform4f(L.uGeo, g.offX, g.offY, g.r2, ISO_K); } else { var o0 = padPxZ() + s / 2; gl.uniform4f(L.uGeo, o0, o0, p, 0); }
+  var paintNow = terrPaintOn && terrPaintReady(gl); if (terrGL.L.uPaint) gl.uniform1i(terrGL.L.uPaint, paintNow ? 1 : 0); /* v1910 */
   gl.uniform1f(L.uSoft, terrSoftOn ? 1 : 0); gl.uniform1i(L.uIso, mapIso ? 1 : 0); gl.uniform1i(L.uN, terrainN); gl.uniform1i(L.uHd, !ov && grass2Tex ? 1 : 0); gl.uniform1f(L.uTexN, ov ? ON : 0);
   gl.uniform1f(L.uScale, b.w / W); gl.uniform1f(L.uH, H); gl.uniform2f(L.uOrig, b.x, b.y); gl.uniform1f(L.uG2W, grass2Tex ? grass2Tex.w : 1);
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -34980,6 +35018,8 @@ function renderMarch3dBtn() { var b = document.getElementById("devMarch3dBtn"); 
 document.getElementById("devMarch3dBtn").onclick = function () { march3dOn = !march3dOn; try { localStorage.setItem(MARCH3D_KEY, march3dOn ? "1" : "0"); } catch (e) {} assetSyncUpload(MARCH3D_KEY, march3dOn ? "1" : "0"); renderMarch3dBtn(); };
 function renderWalkBtn() { var b = document.getElementById("devWalkBtn"); if (!b) return; b.textContent = "🚶 Map troops: " + (mapWalkOn ? "On" : "Off"); b.className = "dev-btn" + (mapWalkOn ? " active" : ""); }
 try { renderWalkBtn(); document.getElementById("devWalkBtn").onclick = function () { setMapWalkOn(!mapWalkOn); renderWalkBtn(); }; } catch (e) {} /* v1902 */
+function renderPaintBtn() { var b = document.getElementById("devPaintBtn"); if (!b) return; b.textContent = "🎨 Painted land: " + (terrPaintOn ? "On" : "Off"); b.className = "dev-btn" + (terrPaintOn ? " active" : ""); }
+try { renderPaintBtn(); document.getElementById("devPaintBtn").onclick = function () { setTerrPaint(!terrPaintOn); renderPaintBtn(); }; } catch (e) {} /* v1910 */
 (function () { var el = document.getElementById("devMeleeReach"), lb = document.getElementById("devMeleeReachVal"); el.value = meleeReachExtra; lb.textContent = "+" + meleeReachExtra + "px"; el.addEventListener("input", function () { meleeReachExtra = parseFloat(this.value); lb.textContent = "+" + meleeReachExtra + "px"; try { localStorage.setItem(MELEE_REACH_KEY, String(meleeReachExtra)); } catch (e) {} assetSyncUpload(MELEE_REACH_KEY, String(meleeReachExtra)); }); })();
 (function () { var el = document.getElementById("devMarch3dBob"), lb = document.getElementById("devMarch3dBobVal"); el.value = march3dBob; lb.textContent = march3dBob + "%"; el.addEventListener("input", function () { march3dBob = parseFloat(this.value); lb.textContent = march3dBob + "%"; try { localStorage.setItem(MARCH3D_BOB_KEY, String(march3dBob)); } catch (e) {} assetSyncUpload(MARCH3D_BOB_KEY, String(march3dBob)); }); })();
 (function () { var el = document.getElementById("devMarch3dSize"), lb = document.getElementById("devMarch3dSizeVal"); el.value = march3dSize; lb.textContent = march3dSize + " tiles"; el.addEventListener("input", function () { march3dSize = parseFloat(this.value); lb.textContent = march3dSize + " tiles"; try { localStorage.setItem(MARCH3D_SIZE_KEY, String(march3dSize)); } catch (e) {} assetSyncUpload(MARCH3D_SIZE_KEY, String(march3dSize)); }); })();

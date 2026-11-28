@@ -7019,3 +7019,8 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 
 ## v1909 - map troops off by default (crash test) (TEST)
 - Harley: crashed again zooming out on v1908 (after v1907's fixed-size layer fix). Not proven that the troops are the cause (he also had a zoom crash before they existed - the v1878 shadows). To find out: troops OFF by default (only on if Dev Tools "🚶 Map troops" was switched on, key kingdom_mapWalkers_v1 = "1"). If zooming stays crash-free with them off, they are the cause.
+
+## v1910 - painted land (textures), Dev Tools switch, off by default (TEST)
+- Harley: painted ground must be FASTER, and he wants to try it in the game. New land path (uPaint): pixels inside the land (all 4 corner tiles land and the same kind) are just texture lookups; the coast wobble runs only next to the sea, the border wobble only between different kinds (the old path runs ~12 noise calls per grass pixel). Textures: art/ground/tex_grass/sand/dirt.webp (512 px, ~50 KB total, tint-matched); the "which copy" switch that hides the repeat reads a small wrapping noise texture (64 px) instead of doing maths. Forest = flat forest colour under the trees; Grass 2 unchanged.
+- Samplers sit on their own texture units from init (two sampler types on one unit would stop the land drawing); textures reload after a context loss.
+- Headless (software GPU) it is still slower: land draw 271 ms old vs ~330 painted - software texture filtering is slow there. Off by default until measured on real hardware (Harley's PC browser). Dev Tools "🎨 Painted land" (kingdom_terrPaint_v1).
