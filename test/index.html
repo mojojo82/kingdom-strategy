@@ -14832,7 +14832,7 @@ var WORLD_MAP_SIZE = 1200; /* v865: 1200x1200 (chunked, see WorldMap). The origi
 // 0..19,0..19 area changed meaning, so this did NOT need a
 // WORLD_MAP_VERSION bump (see below) — existing home tiles / claimed
 // cities / chunk docs in that range are still valid and untouched.
-var WORLD_MAP_POPULATED_SIZE = 20;
+var WORLD_MAP_POPULATED_SIZE = 0; /* v1904 (Harley, 29 Nov): the old 20x20 corner (35% nodes, own generator) is gone - it now uses the same procedural layout as the rest of the kingdom. NOT a WORLD_MAP_VERSION bump (that would wipe shared data and re-home everyone): bases there stay put (nodes under a base's 3x3 block already show as ground), old depletion entries on ex-node tiles are simply ignored */
 // Bump this alongside WORLD_MAP_SEED/WORLD_MAP_SIZE any time the shared
 // layout's EXISTING (populated) tiles actually change meaning — e.g. a new
 // seed, or shrinking/moving the populated square. A pure grow-the-empty-
@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1903"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1904"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {

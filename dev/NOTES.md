@@ -6989,3 +6989,8 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 ## v1903 - Map troops always start at a city or node (TEST)
 - Harley: "For the spawn points lets make it they walk out from a city or node". No more soldiers walking in from the screen edge: every trip starts at an on-screen city / base / resource node (grows in at its camera-facing side). Where they go is unchanged: 60% into another city / node, 40% off screen. With nothing to come out of on screen, none appear.
 - Checked headless: every soldier's route starts at a city / node (zoom 2: 9/9, zoom 1.2: 6/6); fps as v1902 (zoom 2 60.6 -> 55.7, zoom 1.2 60.4 -> 60.3); no errors.
+
+## v1904 - old 20x20 corner removed (TEST)
+- Harley (after asking where v1879's 5% node cut came from): remove the old 20x20 starting corner. WORLD_MAP_POPULATED_SIZE 20 -> 0: tiles 0-19 x 0-19 now come from proceduralTile like the rest of the kingdom (6.65% nodes) instead of the original 35%-node generator; its special "home" tile at 10,10 is gone too.
+- Counted headless: corner 130 -> 22 resource nodes (kingdom ~95,391 -> ~95,283); every tile outside the corner unchanged (40x40 sample identical); no errors.
+- Deliberately NOT a WORLD_MAP_VERSION bump (that wipes the shared chunks / cities data and re-homes everyone). Bases in the corner stay where they are (nodes under a base's 3x3 block already show as ground); old depletion entries for ex-node tiles in chunk 0_0 are ignored; a new node that happens to sit on a tile with an old entry shows that amount until it resets (24 h). Applies to neighbour kingdoms' maps too (same constant).
