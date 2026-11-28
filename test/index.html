@@ -7583,7 +7583,7 @@ function resNodeAmount(x, y, salt) { var L = resNodeBaseLevel(x, y); return Math
 function resGatherMult(tile) { return 1 + 0.12 * (resNodeLevel(tile) - 1); } /* +12% per level */
 function proceduralTile(seed, x, y) {
   var id = x + "," + y;
-  if (mapHash(seed, x, y, 1) < 0.0665) return { id: id, x: x, y: y, type: "resource", resourceType: PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)], amountLeft: resNodeAmount(x, y), garrison: null };
+  if (mapHash(seed, x, y, 1) < 0.0631) return { id: id, x: x, y: y, type: "resource", resourceType: PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)], amountLeft: resNodeAmount(x, y), garrison: null };
   return { id: id, x: x, y: y, type: "empty" };
 }
 
@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1904"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1905"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -20360,7 +20360,7 @@ function terrBackdrop(layer) { /* v1876: only a screen-sized window of the whole
   if (cv.width !== DW || cv.height !== DH) { cv.width = DW; cv.height = DH; }
   var dc = cv.getContext("2d"), r = g.r2, rk = g.r2 * ISO_K; dc.setTransform(1, 0, 0, 1, 0, 0); dc.clearRect(0, 0, DW, DH);
   /* tile-space picture -> the iso map: pixel (u,v) lands at (offX + (u - v) r2, offY + (u + v - 1) r2 K) */
-  dc.imageSmoothingEnabled = true; dc.setTransform(RES * r, RES * rk, -RES * r, RES * rk, RES * (g.offX - dx), RES * (g.offY - rk - dy)); dc.drawImage(terrBack.src, 0, 0); dc.setTransform(1, 0, 0, 1, 0, 0);
+  dc.imageSmoothingEnabled = false; /* v1904 (Harley: "a glow around the shoreline when zooming"): smoothing a 1-pixel-per-tile picture smeared the sand ~half a tile out over the sea; sharp tile edges stop at the real coast */ dc.setTransform(RES * r, RES * rk, -RES * r, RES * rk, RES * (g.offX - dx), RES * (g.offY - rk - dy)); dc.drawImage(terrBack.src, 0, 0); dc.setTransform(1, 0, 0, 1, 0, 0);
   var st = cv.style; st.left = dx + "px"; st.top = dy + "px"; st.width = dw + "px"; st.height = dh + "px";
 }
 function terrGLSet(on) { /* switches the land drawing live (this device, until reload) */
