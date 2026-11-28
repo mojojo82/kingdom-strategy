@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1906"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1907"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -23035,7 +23035,8 @@ var MARCH_OUTLINE_K = 0.011; /* v1712 (Harley: "It should be thin not thick"): t
 var MARCH_GL_PX = 600000; /* v1238: most device pixels the 3D ship layer may use (~775 x 775) */
 function marchGLDraw(ships, u, walkers) {
   var G = marchGL; if (!G.ok) return;
-  var walk = (walkers || []).filter(function (w) { return !w.hidden && w.s > 0.02; }); /* v1902: mini troops */
+  var wEl0 = document.getElementById("mapworld"), pinching = !!(wEl0 && wEl0.style.transform && wEl0.style.transform.indexOf("scale") >= 0);
+  var walk = pinching ? [] : (walkers || []).filter(function (w) { return !w.hidden && w.s > 0.02; }); /* v1902: mini troops; v1907: none while pinching */
   var guns = ships.filter(function (s0) { return s0.gun; }); if (guns.length) ships = ships.filter(function (s0) { return !s0.gun; }); /* v1890: fort guns */
   var vp = document.getElementById("mapviewport"); if (!vp) return;
   var gl = G.gl, cv = G.cv;
@@ -23055,6 +23056,10 @@ function marchGLDraw(ships, u, walkers) {
   bx0 = Math.max(bx0, vx0); by0 = Math.max(by0, vy0); bx1 = Math.min(bx1, vx1); by1 = Math.min(by1, vy1);
   if (!(bx1 > bx0 && by1 > by0)) { if (G.hadShips) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); G.hadShips = false; cv.style.display = "none"; } return; }
   var Q = 64, qx0 = Math.floor(bx0 / Q) * Q, qy0 = Math.floor(by0 / Q) * Q, nW = Math.ceil(bx1 / Q) * Q - qx0, nH = Math.ceil(by1 / Q) * Q - qy0;
+  /* v1907 (Harley: crash while zooming): with soldiers out the box round everything changed on every zoom step and the WebGL surface was
+     resized 33 times in 80 steps (0 without them) - resizing a WebGL canvas is what crashed his iPhone in v1877. While soldiers are out the
+     layer is one FIXED size (the screen + margin, one extra step for scroll alignment) that only moves; it is sized once. */
+  if (walkers && walkers.length) { qx0 = Math.floor(vx0 / Q) * Q; qy0 = Math.floor(vy0 / Q) * Q; nW = Math.ceil((VW + 2 * PADV) / Q) * Q + Q; nH = Math.ceil((VH + 2 * PADV) / Q) * Q + Q; }
   /* v1238: pixel budget - zoomed in or ships spread out made the box big and fps dropped again. Above MARCH_GL_PX device pixels the layer draws
      at lower sharpness (steps of 0.25, never under 0.75); small boxes keep full sharpness. */
   var dprFit = Math.sqrt(MARCH_GL_PX / Math.max(1, nW * nH)); if (dprFit < dpr) dpr = Math.max(0.75, Math.floor(dprFit * 4) / 4);
