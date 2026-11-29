@@ -29,13 +29,17 @@ big, mid = noise(48), noise(14)
 grain = np.array(Image.fromarray((rng.random((H, W)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))) / 255.0
 pebble = (rng.random((H, W)) < 0.004); pebble = ndimage.binary_dilation(pebble, iterations=1)
 tex = src_rgb * (0.84 + 0.30 * grain[..., None]) * (0.90 + 0.20 * mid[..., None]) * np.where(pebble, 0.75, 1.0)[..., None]
-# outward distance from the ground patch
-dout = ndimage.distance_transform_edt(~ground, sampling=(1 / K, 1))
+# outward distance measured from the GROUND DISC itself (an ellipse fitted to the patch), not from the silhouette:
+# so dirt only spreads out across the ground plane, never up round towers / roofs that rise above the back of the disc
+ys, xs = np.nonzero(sand)
+cx = (xs.min() + xs.max()) / 2; ax = (xs.max() - xs.min()) / 2
+ybot = ys.max(); ay = ax * K; cy = ybot - ay                            # flattened circle, bottom touching the patch's lowest dirt
+yy, xx = np.mgrid[0:H, 0:W]
+rr = np.sqrt(((xx - cx) / ax) ** 2 + ((yy - cy) / ay) ** 2)            # 1 = disc edge
+dout = np.maximum(rr - 1, 0) * ax                                       # px outward along the ground
 d = dout + (big - 0.5) * band * 0.9 + (mid - 0.5) * band * 0.35
-fa = np.clip(1 - d / band, 0, 1) ** 1.4                                # fringe alpha
-fa[ground] = 1
-rows = np.where(sand.sum(1) > 50)[0]; ytop = rows.min() if len(rows) else 0
-fa[: max(0, ytop - 15)] = 0                                          # never above the back of the patch (no dirt round spires)
+fa = np.clip(1 - d / band, 0, 1) ** 1.4
+fa[rr <= 1] = 1
 fa = ndimage.gaussian_filter(fa, 1.0)
 # little dirt flecks scattered beyond the fringe
 fleck = (rng.random((H, W)) < 0.006) & (dout < band * 1.5) & (dout > band * 0.4)
