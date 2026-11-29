@@ -15058,7 +15058,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1911"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1912"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -18976,13 +18976,16 @@ function drawProvinces() { /* dotted borders (same style as the kingdom edge) + 
   var o0 = px(0, 0), o1 = px(1, 0), o2 = px(0, 1), spacing = 190 * n / 1200 * Math.min(Math.hypot(o1.x - o0.x, o1.y - o0.y), Math.abs((o1.y - o0.y) + (o2.y - o0.y)) || 1e9);
   var tier = spacing >= 140 ? 0 : spacing >= 55 ? 1 : 2; /* how much room each label has: full / smaller name / level only */
   var seen = {}, html = "", sw = Math.max(1.3, 1.8 * mapZoom), dash = Math.max(5, 10 * mapZoom), gap = Math.max(4, 7 * mapZoom);
+  var vpb = document.getElementById("mapviewport"), oL = parseFloat(world.style.marginLeft) || 0, oT = parseFloat(world.style.marginTop) || 0, vw = vpb ? vpb.clientWidth : 800, vh = vpb ? vpb.clientHeight : 800; /* v1912: only the parts of the lines near the view (they were up to 6,600 px long each) */
+  var R = { x0: (vpb ? vpb.scrollLeft : 0) - oL - 1.5 * vw, y0: (vpb ? vpb.scrollTop : 0) - oT - 1.5 * vh }; R.x1 = R.x0 + 4 * vw; R.y1 = R.y0 + 4 * vh;
   L.forEach(function (p) {
     for (var i = 0; i < p.poly.length; i++) {
       var A = p.poly[i], B = p.poly[(i + 1) % p.poly.length];
       if (onEdge(A) && onEdge(B) && (Math.abs(A[0] - B[0]) < 1e-6 || Math.abs(A[1] - B[1]) < 1e-6)) continue; /* along the kingdom edge - the kingdom border already draws it */
       var key = Math.round((A[0] + B[0]) * 5) + "," + Math.round((A[1] + B[1]) * 5); if (seen[key]) continue; seen[key] = 1;
-      var a = px(A[0], A[1]), b = px(B[0], B[1]), len = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)); if (len < 1) continue;
-      var ang = Math.atan2(b.y - a.y, b.x - a.x);
+      var a0 = px(A[0], A[1]), b0 = px(B[0], B[1]), full = Math.sqrt((b0.x - a0.x) * (b0.x - a0.x) + (b0.y - a0.y) * (b0.y - a0.y)); if (full < 1) continue;
+      var ang = Math.atan2(b0.y - a0.y, b0.x - a0.x), cl = clipSegToRect(a0, b0, R); if (!cl) continue;
+      var per = dash + gap, d0 = Math.floor(full * cl[0] / per) * per, len = full * cl[1] - d0, a = { x: a0.x + (b0.x - a0.x) * d0 / full, y: a0.y + (b0.y - a0.y) * d0 / full }; if (len < 1) continue;
       [["rgba(0,0,0,.3)", sw + 1.6], ["rgba(255,255,255,.62)", sw]].forEach(function (Ln) {
         html += '<div style="position:absolute;left:' + a.x + 'px;top:' + (a.y - Ln[1] / 2) + 'px;width:' + len + 'px;height:' + Ln[1] + 'px;transform-origin:0 50%;transform:rotate(' + ang + 'rad);background:repeating-linear-gradient(90deg,' + Ln[0] + ' 0 ' + dash + 'px,transparent ' + dash + 'px ' + (dash + gap) + 'px);border-radius:' + Ln[1] + 'px;"></div>';
       });
@@ -18997,6 +19000,11 @@ function drawProvinces() { /* dotted borders (same style as the kingdom edge) + 
 }
 /* v1074: neighbours now come from WORLD_ATLAS (atlasNeighbours) instead of a fixed list */
 // v858: dotted line around the edge of the kingdom (a diamond in the isometric map, a square in the flat one), like Kingshot
+function mapBorderKeep() { /* v1912: redraw the (now view-sized) border pieces once the view has moved well into their margin */
+  var box = document.getElementById("mapBorder"), vp = document.getElementById("mapviewport"), world = document.getElementById("mapworld"); if (!box || !vp || !world || !box._r) return;
+  var R = box._r, oL = parseFloat(world.style.marginLeft) || 0, oT = parseFloat(world.style.marginTop) || 0, x = vp.scrollLeft - oL, y = vp.scrollTop - oT, w = vp.clientWidth, h = vp.clientHeight;
+  if (box._z !== mapZoom || x < R.x0 + 0.75 * w || y < R.y0 + 0.75 * h || x + w > R.x1 - 0.75 * w || y + h > R.y1 - 0.75 * h) { drawMapBorder(); try { drawProvinces(); } catch (e) {} }
+}
 function drawMapBorder() { /* v865: four thin dashed lines (a picture the size of the whole 1200x1200 world would be far too big for a phone) */
   var world = document.getElementById("mapworld"); if (!world) return;
   try { refreshKingdomInfo(); } catch (e) {} /* v1083 */
@@ -19007,10 +19015,18 @@ function drawMapBorder() { /* v865: four thin dashed lines (a picture the size o
   var g = mapIso ? isoGeom() : null, p = tilePxZ() + gapPxZ();
   function corner(x, y) { return mapIso ? isoCenterG(g, x, y) : { x: padPxZ() + (x + 0.5) * p - gapPxZ() / 2, y: padPxZ() + (y + 0.5) * p - gapPxZ() / 2 }; }
   var sw = Math.max(1.5, 2.2 * mapZoom), dash = Math.max(6, 12 * mapZoom), gap = Math.max(4, 8 * mapZoom), html = "";
+  /* v1912 (Harley: crash while pinching out, crash note "why: pinching", zoom 0.79): each border line and each neighbour's shading was ONE element
+     the size of a whole kingdom (layers up to 45,000 x 63,000 px) - a pinch has to stretch them all. Now only the part within 1.5 screens of the
+     view is drawn (same look), and mapBorderKeep() redraws them when the view moves past that. */
+  var vpb = document.getElementById("mapviewport"), oL = parseFloat(world.style.marginLeft) || 0, oT = parseFloat(world.style.marginTop) || 0, vw = vpb ? vpb.clientWidth : 800, vh = vpb ? vpb.clientHeight : 800;
+  var R = { x0: (vpb ? vpb.scrollLeft : 0) - oL - 1.5 * vw, y0: (vpb ? vpb.scrollTop : 0) - oT - 1.5 * vh }; R.x1 = R.x0 + 4 * vw; R.y1 = R.y0 + 4 * vh; box._r = R; box._z = mapZoom;
   function outline(ox, oy, mine) { /* the dotted edge of a kingdom whose tile (0,0) sits at (ox,oy) in our tile grid (v1083: ours in gold) */
     var pts = [[-0.5, -0.5], [n - 0.5, -0.5], [n - 0.5, n - 0.5], [-0.5, n - 0.5]].map(function (c) { return corner(c[0] + ox, c[1] + oy); });
     for (var i = 0; i < 4; i++) {
-      var A = pts[i], B = pts[(i + 1) % 4], len = Math.sqrt((B.x - A.x) * (B.x - A.x) + (B.y - A.y) * (B.y - A.y)), ang = Math.atan2(B.y - A.y, B.x - A.x);
+      var A0 = pts[i], B0 = pts[(i + 1) % 4], full = Math.sqrt((B0.x - A0.x) * (B0.x - A0.x) + (B0.y - A0.y) * (B0.y - A0.y)), ang = Math.atan2(B0.y - A0.y, B0.x - A0.x);
+      var cl = clipSegToRect(A0, B0, R); if (!cl || !full) continue;
+      var per = dash + gap, d0 = Math.floor(full * cl[0] / per) * per, d1 = full * cl[1]; /* start on a whole dash so the pattern doesn't shift */
+      var A = { x: A0.x + (B0.x - A0.x) * d0 / full, y: A0.y + (B0.y - A0.y) * d0 / full }, len = d1 - d0;
       [["rgba(0,0,0,.35)", sw + 2], [mine ? "rgba(240,201,95,.95)" : "rgba(255,255,255,.75)", sw]].forEach(function (L) {
         html += '<div style="position:absolute;left:' + A.x + 'px;top:' + (A.y - L[1] / 2) + 'px;width:' + len + 'px;height:' + L[1] + 'px;transform-origin:0 50%;transform:rotate(' + ang + 'rad);background:repeating-linear-gradient(90deg,' + L[0] + ' 0 ' + dash + 'px,transparent ' + dash + 'px ' + (dash + gap) + 'px);border-radius:' + L[1] + 'px;"></div>';
       });
@@ -19024,7 +19040,8 @@ function drawMapBorder() { /* v865: four thin dashed lines (a picture the size o
     var q = [[-0.5, -0.5], [n - 0.5, -0.5], [n - 0.5, n - 0.5], [-0.5, n - 0.5]].map(function (c) { return corner(c[0] + k.dx * n, c[1] + k.dy * n); });
     var x0 = Math.min.apply(null, q.map(function (v) { return v.x; })), y0 = Math.min.apply(null, q.map(function (v) { return v.y; }));
     var x1 = Math.max.apply(null, q.map(function (v) { return v.x; })), y1 = Math.max.apply(null, q.map(function (v) { return v.y; }));
-    html += '<div class="kd-shade" style="left:' + x0 + 'px;top:' + y0 + 'px;width:' + (x1 - x0) + 'px;height:' + (y1 - y0) + 'px;clip-path:polygon(' + q.map(function (v) { return (v.x - x0).toFixed(1) + 'px ' + (v.y - y0).toFixed(1) + 'px'; }).join(',') + ');"></div>';
+    var sx0 = Math.max(x0, R.x0), sy0 = Math.max(y0, R.y0), sx1 = Math.min(x1, R.x1), sy1 = Math.min(y1, R.y1); /* v1912: only the part near the view */
+    if (sx1 > sx0 && sy1 > sy0) html += '<div class="kd-shade" style="left:' + sx0 + 'px;top:' + sy0 + 'px;width:' + (sx1 - sx0) + 'px;height:' + (sy1 - sy0) + 'px;clip-path:polygon(' + q.map(function (v) { return (v.x - sx0).toFixed(1) + 'px ' + (v.y - sy0).toFixed(1) + 'px'; }).join(',') + ');"></div>';
     outline(k.dx * n, k.dy * n);
     var c = corner((n - 1) / 2 + k.dx * n, (n - 1) / 2 + k.dy * n), fs = Math.max(13, Math.min(34, (x1 - x0) / 9));
     html += kdLabel(c.x, c.y, fs, k.name, kingdomSubLine(k.id), false);
@@ -19402,6 +19419,7 @@ function renderVisibleTiles() {
   var marchLayer = document.getElementById("mapMarchLayer");
   if (!viewport || !world) return;
   try { whitecapSync(); } catch (e) {} /* v1064 */
+  try { mapBorderKeep(); } catch (e) {} /* v1912 */
   var vpW = Math.min(viewport.clientWidth, window.innerWidth), vpH = Math.min(viewport.clientHeight, window.innerHeight); /* v935: safety net - the view is never bigger than the screen, even while the map box is still being sized */
   var size = Math.round(Math.sqrt(game.state.map.length));
   var pitch = tilePxZ() + gapPxZ();
