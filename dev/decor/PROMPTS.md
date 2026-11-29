@@ -70,3 +70,5 @@ Thanks, the forest set looks great and we're keeping the plain 3D look. A few fi
 (4) SIZE of the small items: bushes-ferns-a, bushes-ferns-b, log-stumps, stumps, rocks-moss-a, rocks-moss-b are too small to read on the map. Scale each of those up about 1.5x (keep them centred, base at the bottom centre, still inside the frame). Leave the groves at their current size.
 Return forest_set_v2.blend, the 11 -v2 PNGs, pine-tree-v3-44deg.png and a new contact sheet forest-set-v2-preview.png.
 ```
+
+**Decision (Harley, 29 Nov 2026):** after comparing both on the map, he picked the FIRST forest set (forest_set_v1: top-lit, smaller small items, smooth rocks) over v2. v2 files are kept in art/originals/decor/forest_set/ (-v2) but are not the chosen set. Plain 3D, no ChatGPT pass.
