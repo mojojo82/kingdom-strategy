@@ -7125,3 +7125,9 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Splash art: ChatGPT edit of art/originals/ui/splash/splash_tall_extend_v1_1152x2496.png with her new design (recolour/lily_grey_design_v1.png) attached - only her outfit recoloured (light grey gi, charcoal trims, red blade, gold hair ornament). Original banked as splash_lily_v1_gpt.png (852x1846), prompt in dev/splash/PROMPTS.md. test/splash.webp = 864x1872 q82; CSS url bumped to ?v=3.
 - Name: splash title OVERLORD / BATTLE (same font + gold style), <title>, sign-in box, header h1, apple-mobile-web-app-title "Overlord TEST", manifest "Overlord Battle (TEST)" / "Overlord TEST", phone.html title. New GAME_NAME constant for the share text / share title / save-import messages.
 - Headless: tab title, sign-in heading and header all read Overlord Battle, no errors. Mockup of the splash shown to Harley first. Not tested on a phone. (An installed home-screen app may keep its old name until reinstalled.)
+
+## v1925 - "Classic" UI renamed "Mobile"; Mobile's top bar on every screen (TEST)
+- Harley: rename Classic UI to "Mobile"; on Mobile the world map's top bar still showed the Blue frame art, not Conquest's look.
+- Options > UI style button now reads "Mobile" (the stored value stays "classic", so nobody's setting changes).
+- Mobile, every screen without the Conquest frame (world map, city, heroes ...): the Blue top art is hidden and uiTopApply draws the same plain rounded blue panel (#uiClassicTop, class clp) as Conquest's top panel; the avatar + resource pills get Conquest's Mobile styling. uiClassicPanels no longer removes that panel. Blue and the Arena (Blue frame) untouched.
+- Headless: Conquest / world / city / heroes top bars match pixel for pixel in style (screenshots). No errors. Not tested on a phone.
