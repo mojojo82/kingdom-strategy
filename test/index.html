@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kingdom Strategy</title>
+<title>Overlord Battle</title>
 <!-- v1494 (Harley): home-screen app - icon, name, full screen without the browser bar (manifest + Apple tags). Status bar style "black" keeps
      the phone's status bar above the page, so the mobile layout is untouched. TEST has its own name and manifest ("Kingdom TEST"). -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Kingdom TEST">
+<meta name="apple-mobile-web-app-title" content="Overlord TEST">
 <meta name="theme-color" content="#0b0f16">
 <script id="ksPhoneView">
 /* v1285 (Harley, working from his PC: "temporarily switch the PC view to a complete mobile view"): on a wide screen, with the "Phone view" switch on
@@ -174,7 +174,7 @@
   function showSignIn(auth) {
     KS.status = "signin"; badge();
     var o = authOverlay();
-    o.innerHTML = '<div class="box"><h2>⚔️ Kingdom Strategy</h2><div class="sub">Sign in to play. Your kingdom is saved to your account.</div>'
+    o.innerHTML = '<div class="box"><h2>⚔️ Overlord Battle</h2><div class="sub">Sign in to play. Your kingdom is saved to your account.</div>'
       + '<button class="g" id="ksG">Continue with Google</button><div class="or">or use email</div>'
       + '<input id="ksE" type="email" autocomplete="email" placeholder="Email"><input id="ksP" type="password" autocomplete="current-password" placeholder="Password (6+ characters)">'
       + '<div class="row"><button class="c" id="ksIn">Sign in</button><button class="o" id="ksUp">Create account</button></div>'
@@ -261,7 +261,7 @@
 <style>
   @font-face { font-family: 'KS Title'; src: url(../fonts/LilitaOne-Regular.woff?v=1) format('woff'); font-display: block; }
   html { background: #0b0f16; }
-  #ksSplash { position: fixed; inset: 0; z-index: 2147483600; background: #0b0f16 url(splash.webp?v=2) center 62% / cover no-repeat; /* v1495: tall art (9:19.5, Atlas extend of the ChatGPT scene) so the heroes are never cut at the sides */ transition: opacity .6s ease; display: flex; flex-direction: column; align-items: center; }
+  #ksSplash { position: fixed; inset: 0; z-index: 2147483600; background: #0b0f16 url(splash.webp?v=3) center 62% / cover no-repeat; /* v1495: tall art (9:19.5, Atlas extend of the ChatGPT scene) so the heroes are never cut at the sides */ transition: opacity .6s ease; display: flex; flex-direction: column; align-items: center; }
   #ksSplash.out { opacity: 0; pointer-events: none; }
   #ksSplash::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 34%; background: linear-gradient(#0b0f16cc, #0b0f1600); }
   #ksSplash::after { content: ""; position: absolute; inset: auto 0 0 0; height: 22%; background: linear-gradient(#0b0f1600, #0b0f16dd); }
@@ -272,7 +272,7 @@
   #ksSplash .bar span { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #c98f1e, #f0c95f); transform-origin: 0 50%; transform: scaleX(0); }
   #ksSplash .lt { position: absolute; z-index: 1; bottom: calc(7vh + 18px); width: 100%; text-align: center; font: 600 12px system-ui, sans-serif; color: #f6e7c4; letter-spacing: 2px; text-shadow: 0 1px 3px #000; }
 </style>
-<div id="ksSplash"><div class="t"><b>KINGDOM</b><i>STRATEGY</i></div><div class="lt">LOADING</div><div class="bar"><span></span></div></div>
+<div id="ksSplash"><div class="t"><b>OVERLORD</b><i>BATTLE</i></div><div class="lt">LOADING</div><div class="bar"><span></span></div></div>
 <script>
 /* v1497 (Harley): the bar really fills. A page can't see how much of its own file has downloaded (87% of it is one big code block that only
    runs once it has all arrived), so the bar runs on real milestones plus learned timing:
@@ -4017,7 +4017,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
       <span id="avatarPlaceholder">👑</span>
       <div id="avatarEditBadge">✎</div>
     </div>
-    <h1>⚔️ Kingdom Strategy Prototype</h1>
+    <h1>⚔️ Overlord Battle</h1>
     <div id="powerBadge" role="button" tabindex="0" title="Power: tap to see where it comes from">
       <span class="power-label">Power</span>
       <span class="power-value"><i class="pw-ico" aria-hidden="true"></i> <span id="powerValue">0</span></span>
@@ -15059,7 +15059,8 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1923"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1924";
+var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -36779,14 +36780,14 @@ document.getElementById("saveDataImportBtn").onclick = function () {
     return;
   }
   if (!bundle || typeof bundle !== "object" || Array.isArray(bundle)) {
-    status.textContent = "That doesn't look like a Kingdom Strategy export (parsed OK, but it's a " + (Array.isArray(bundle) ? "list" : typeof bundle) + ", not an object).";
+    status.textContent = "That doesn't look like a " + GAME_NAME + " export (parsed OK, but it's a " + (Array.isArray(bundle) ? "list" : typeof bundle) + ", not an object).";
     return;
   }
   var saveEntry = bundle[SAVE_KEY];
   var parsedSave = null;
   if (saveEntry) { try { parsedSave = JSON.parse(saveEntry); } catch (e) { parsedSave = null; } }
   if (!parsedSave || typeof parsedSave !== "object" || !parsedSave.buildings || !parsedSave.resources) {
-    status.textContent = "That doesn't look like a Kingdom Strategy export (missing valid save progress under the \"" + SAVE_KEY + "\" key — found keys: " + Object.keys(bundle).slice(0, 5).join(", ") + (Object.keys(bundle).length > 5 ? ", …" : "") + ").";
+    status.textContent = "That doesn't look like a " + GAME_NAME + " export (missing valid save progress under the \"" + SAVE_KEY + "\" key — found keys: " + Object.keys(bundle).slice(0, 5).join(", ") + (Object.keys(bundle).length > 5 ? ", …" : "") + ").";
     return;
   }
   // On-page confirm instead of window.confirm() — published artifacts run
@@ -39982,9 +39983,9 @@ function openBattleStats() {
 }
 function shareMyProfile() {
   var st = game.state, link = window.location.origin + window.location.pathname;
-  var txt = getPlayerName() + " (ID " + govShortId() + ") - Power " + fmt(Math.round(game.governorPower())) + ", Chapter " + st.idle.chapter + "-" + st.idle.levelNum + ". Come fight me in Kingdom Strategy!";
+  var txt = getPlayerName() + " (ID " + govShortId() + ") - Power " + fmt(Math.round(game.governorPower())) + ", Chapter " + st.idle.chapter + "-" + st.idle.levelNum + ". Come fight me in " + GAME_NAME + "!";
   var done = function () { try { miniToast("Profile copied - paste it anywhere"); } catch (e) {} };
-  if (navigator.share) { navigator.share({ title: "Kingdom Strategy", text: txt, url: link }).catch(function () {}); return; }
+  if (navigator.share) { navigator.share({ title: GAME_NAME, text: txt, url: link }).catch(function () {}); return; }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt + " " + link).then(done).catch(function () { window.prompt("Copy your profile:", txt + " " + link); });
   else window.prompt("Copy your profile:", txt + " " + link);
 }
