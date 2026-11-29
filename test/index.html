@@ -835,6 +835,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapworld.nomid .tile.lod-city { display:none; }
   #mapworld .tile.lod.selected { outline:2px solid #fff; }
   #mapBorder .kd-shade { position:absolute; background:rgba(8,20,40,.32); }
+  #mapworld.pinch-gpu { will-change:transform; } /* v1914 */
   #mapBorder .kd-label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:800; letter-spacing:.5px; color:rgba(255,255,255,.8); text-shadow:0 1px 3px #000; text-align:center; transition:opacity .25s; }
   #mapBorder .kd-label.mine { color:#f0c95f; }
   #kdBanner { position:absolute; left:50%; top:86px; transform:translate(-50%,-6px); z-index:30; pointer-events:none; opacity:0; transition:opacity .45s, transform .45s; background:rgba(8,14,26,.85); border:1.5px solid #f0c95f; color:#f0c95f; font-weight:800; font-size:14px; letter-spacing:.4px; padding:4px 14px; border-radius:999px; white-space:nowrap; }
@@ -4969,7 +4970,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-row"><span class="dev-tools-hint">Base water look (all players):</span><button class="dev-btn" id="devBaseWaterStyleBtn">🌊 Base water: Shape</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint">Other kingdoms' bases (this device, reload to apply):</span><button class="dev-btn" id="devPatchModeBtn">📦 Bases: by patch</button><button class="dev-btn" id="devPatchKingdomBtn">🌍 This kingdom (all players): by patch</button><button class="dev-btn" id="devPatchRebuildBtn">🔁 Rebuild this kingdom's patch lists (admin)</button><span class="dev-tools-hint" id="devPatchRebuildSt"></span></div>
                 <div class="dev-tools-row"><button class="dev-btn" id="devMapIconsBtn">🗺️ World map icons: Custom</button></div>
-                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button><button class="dev-btn" id="devPinchGpuBtn">🤏 Pinch GPU stretch: On</button></div>
                 <div class="dev-tools-hint" style="margin-top:6px;">🗺️ Isometric map look (shown when the toggle below is On):</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Tile size:</span><input type="range" class="dev-slider" id="devIsoTile" min="16" max="56" step="1"><span class="dev-slider-val" id="devIsoTileVal"></span></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Base art size:</span><input type="range" class="dev-slider" id="devIsoBase" min="1" max="6" step="0.1"><span class="dev-slider-val" id="devIsoBaseVal"></span></div>
@@ -15058,7 +15059,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1913"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1914"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -20396,7 +20397,7 @@ function terrGLRender(force) {
    only when the land changes. Iso map only. */
 var TERR_BACK_W = 1536, terrBack = { cv: null, src: null, rev: -1, n: 0, box: null };
 /* v1873: crash hunt switches (this device): soft grass shader and the backdrop can be turned off */
-var terrSoftOn = true, terrBackOn = true; try { terrSoftOn = localStorage.getItem("kingdom_prototype_terrSoft_v1") !== "0"; terrBackOn = localStorage.getItem("kingdom_prototype_terrBack_v1") !== "0"; } catch (e) {}
+var terrSoftOn = true, terrBackOn = false; try { terrSoftOn = localStorage.getItem("kingdom_prototype_terrSoft_v1") !== "0"; terrBackOn = localStorage.getItem("kingdom_prototype_terrBack_v1") === "1"; /* v1914 (Harley: crashes improved with it off): off by default */ } catch (e) {}
 function terrBackdrop(layer) { /* v1876: only a screen-sized window of the whole-kingdom picture is on the page.
      v1877: the picture itself is built on the CPU straight from the land data (1 pixel per tile, no WebGL) - building it through the GPU
      (resize the WebGL canvas, draw, copy it into a 2D canvas) crashed Harley's iPhone even at close zoom with no pinch */
@@ -22829,6 +22830,10 @@ function renderBaseWaterStyleBtn() { var b = document.getElementById("devBaseWat
   viewport.addEventListener("click", function (e) { if (swallowClick) { e.stopPropagation(); e.preventDefault(); } }, true);
   viewport.addEventListener("dragstart", function (e) { e.preventDefault(); });
 })();
+/* v1914 (Harley's readout: up to 237 ms frames WHILE pinching, even over bare sea): tell the browser the map is about to be stretched (will-change),
+   so iPhone Safari scales the picture it already has instead of re-drawing everything sharp at every new size each frame. Zooming in looks a
+   little soft until the fingers lift. Dev Tools switch to compare (this device). */
+var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = true; try { pinchGpuOn = localStorage.getItem(PINCH_GPU_KEY) !== "0"; } catch (e) {}
 (function initMapPinchZoom() {
   var viewport = document.getElementById("mapviewport");
   if (!viewport) return;
@@ -22850,7 +22855,7 @@ function renderBaseWaterStyleBtn() { var b = document.getElementById("devBaseWat
   function pinchMid(touches, rect) { return { x: (touches[0].clientX + touches[1].clientX) / 2 - rect.left, y: (touches[0].clientY + touches[1].clientY) / 2 - rect.top }; }
   function pinchFactor(p) { var z = Math.max(mapZoomMin(), Math.min(MAP_ZOOM_MAX, p.startZoom * p.latestFactor)); return z / p.startZoom; }
   function pinchEnd() {
-    var p = pinch; if (!p) return; pinch = null;
+    var p = pinch; if (!p) return; pinch = null; world.classList.remove("pinch-gpu");
     var f = pinchFactor(p);
     world.style.transform = ""; world.style.transformOrigin = "";
     if (Math.abs(f - 1) < 0.002 && Math.abs(p.midX - p.m0x) < 1 && Math.abs(p.midY - p.m0y) < 1) return;
@@ -22870,7 +22875,7 @@ function renderBaseWaterStyleBtn() { var b = document.getElementById("devBaseWat
         wx: (sl + m.x) / mapZoom, wy: (st + m.y) / mapZoom,         /* ... and at zoom 1 */
         latestFactor: 1, rafPending: false
       };
-      world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px"; zoomDiag.pinching = true; zoomDiag.pw = 0;
+      world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px"; zoomDiag.pinching = true; zoomDiag.pw = 0; if (pinchGpuOn) world.classList.add("pinch-gpu");
     } else if (e.touches.length > 2) pinchEnd();
   }, { passive: true });
   viewport.addEventListener("touchmove", function (e) {
@@ -35054,6 +35059,8 @@ function renderWalkBtn() { var b = document.getElementById("devWalkBtn"); if (!b
 try { renderWalkBtn(); document.getElementById("devWalkBtn").onclick = function () { setMapWalkOn(!mapWalkOn); renderWalkBtn(); }; } catch (e) {} /* v1902 */
 function renderPaintBtn() { var b = document.getElementById("devPaintBtn"); if (!b) return; b.textContent = "🎨 Painted land: " + (terrPaintOn ? "On" : "Off"); b.className = "dev-btn" + (terrPaintOn ? " active" : ""); }
 try { renderPaintBtn(); document.getElementById("devPaintBtn").onclick = function () { setTerrPaint(!terrPaintOn); renderPaintBtn(); }; } catch (e) {} /* v1910 */
+function renderPinchGpuBtn() { var b = document.getElementById("devPinchGpuBtn"); if (!b) return; b.textContent = "🤏 Pinch GPU stretch: " + (pinchGpuOn ? "On" : "Off"); b.className = "dev-btn" + (pinchGpuOn ? " active" : ""); }
+try { renderPinchGpuBtn(); document.getElementById("devPinchGpuBtn").onclick = function () { pinchGpuOn = !pinchGpuOn; try { localStorage.setItem(PINCH_GPU_KEY, pinchGpuOn ? "1" : "0"); } catch (e) {} renderPinchGpuBtn(); }; } catch (e) {} /* v1914 */
 (function () { var el = document.getElementById("devMeleeReach"), lb = document.getElementById("devMeleeReachVal"); el.value = meleeReachExtra; lb.textContent = "+" + meleeReachExtra + "px"; el.addEventListener("input", function () { meleeReachExtra = parseFloat(this.value); lb.textContent = "+" + meleeReachExtra + "px"; try { localStorage.setItem(MELEE_REACH_KEY, String(meleeReachExtra)); } catch (e) {} assetSyncUpload(MELEE_REACH_KEY, String(meleeReachExtra)); }); })();
 (function () { var el = document.getElementById("devMarch3dBob"), lb = document.getElementById("devMarch3dBobVal"); el.value = march3dBob; lb.textContent = march3dBob + "%"; el.addEventListener("input", function () { march3dBob = parseFloat(this.value); lb.textContent = march3dBob + "%"; try { localStorage.setItem(MARCH3D_BOB_KEY, String(march3dBob)); } catch (e) {} assetSyncUpload(MARCH3D_BOB_KEY, String(march3dBob)); }); })();
 (function () { var el = document.getElementById("devMarch3dSize"), lb = document.getElementById("devMarch3dSizeVal"); el.value = march3dSize; lb.textContent = march3dSize + " tiles"; el.addEventListener("input", function () { march3dSize = parseFloat(this.value); lb.textContent = march3dSize + " tiles"; try { localStorage.setItem(MARCH3D_SIZE_KEY, String(march3dSize)); } catch (e) {} assetSyncUpload(MARCH3D_SIZE_KEY, String(march3dSize)); }); })();

@@ -7042,3 +7042,10 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Harley crashed again on v1912, pinching at full zoom (crash note: zoom 2.49, tiles 24, imgs 102, els 3642, "why: pinching"). Note: "els" in the crash note counts the WHOLE page (UI, menus, Dev Tools), not just the map - not a lead; nodes were ~5 elements x 24 tiles.
 - Headless at zoom 2.49 / kingdom centre: v1912 still put a 1720x2421 see-through kd-shade box over the middle of the map - the box was the neighbour diamond's bounding RECTANGLE cut to the view, and those rectangles overlap our kingdom. On an iPhone a box like that is drawn at 3x (~37 million px, ~150 MB) and a pinch-out shows all of it at once.
 - Now the diamond itself is clipped to the view (Sutherland-Hodgman) and the box sized to what's left; no box when the diamond doesn't reach the view. Kingdom centre at zoom 2.49: total layers 13.6 -> 9.8 million px, no shading box; the kingdom edge looks the same. No errors. Not tested on a phone.
+
+## v1914 - land backdrop off by default; pinch GPU stretch (TEST)
+- Harley's on-phone readouts (v1913, supercontinent test land on): over bare sea 🤏237 ✋63 (22); with Dev Tools "Land backdrop" OFF: crashes improved, 🤏77-155, ✋84-173 with game code only 14-17 (the rest of the release frame is the browser redrawing the node pictures at the new size).
+- The land backdrop (only shown WHILE pinching, v1870) is now off by default (kingdom_prototype_terrBack_v1 must be "1" to switch it on). Pinching out may show sea at the screen edges until the fingers lift.
+- Pinch GPU stretch: #mapworld gets will-change:transform from the 2-finger touchstart until pinchEnd, so iPhone Safari scales the picture it already has instead of re-drawing everything sharp at each new scale every frame (zooming in looks a little soft until release). Dev Tools "🤏 Pinch GPU stretch" (kingdom_pinchGpu_v1, on by default) to compare with the readout.
+- Headless pinch with real touch events: no errors (headless can't show the iPhone gain). Not tested on a phone.
+- Next if needed: the release frame's browser cost (node / shadow pictures resized and re-drawn at every zoom).
