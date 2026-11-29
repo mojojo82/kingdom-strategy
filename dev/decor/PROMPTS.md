@@ -59,3 +59,14 @@ Items (render each as its own transparent PNG, 900x1200, same framing):
 11. rocks-moss-b: one bigger mossy boulder with two small stones beside it
 Colours to match the pine: rich greens with lighter yellow-green tips, warm browns for bark and wood, soft grey stone with green moss. Return forest_set_v1.blend and the 11 PNGs named forest-<item>.png (e.g. forest-grove-pair-a.png), plus one contact sheet of all 11 side by side over olive grass (#8C9B3E) including the single pine for scale (forest-set-preview.png).
 ```
+
+### Codex prompt 4 - forest set fixes (29 Nov 2026)
+Harley likes the plain 3D look (no ChatGPT pass for now). Measured on v1: left and right sides almost equally bright (stumps even slightly brighter on the left), so the lower-right key light barely shows.
+```
+Thanks, the forest set looks great and we're keeping the plain 3D look. A few fixes for forest_set_v2 (same camera, same ortho scale, same framing and file names with -v2 added, e.g. forest-rocks-moss-a-v2.png):
+(1) LIGHTING on all 11 items + the single pine: please confirm in the .blend where the key light is. In the renders the left and right sides come out almost equally bright (the stumps are even slightly brighter on the left), so the light direction barely reads. It must clearly come from the lower right of the image (camera side, right): right-facing and front-right faces lit, left / upper-left faces in soft shade, still gentle and soft overall (soft fill, no harsh contrast, no blown highlights, no cast shadow on the ground). Re-render the pine single too (pine-tree-v3-44deg.png) with the same light so everything matches.
+(2) ROCKS (rocks-moss-a, rocks-moss-b): they read as smooth pale-blue blobs with flat moss. Give them rough, chunky stone shapes with cracks and facets, a real rock texture, warmer mid grey (not blue-white), and moss with depth (soft clumpy moss sitting in the top crevices, slightly raised, darker under the edges).
+(3) FALLEN LOG (log-stumps): the moss looks like flat green leaves stuck on. Make it soft clumpy moss patches with depth along the top of the log, plus rougher bark.
+(4) SIZE of the small items: bushes-ferns-a, bushes-ferns-b, log-stumps, stumps, rocks-moss-a, rocks-moss-b are too small to read on the map. Scale each of those up about 1.5x (keep them centred, base at the bottom centre, still inside the frame). Leave the groves at their current size.
+Return forest_set_v2.blend, the 11 -v2 PNGs, pine-tree-v3-44deg.png and a new contact sheet forest-set-v2-preview.png.
+```
