@@ -12,20 +12,21 @@ window.LC = (function () {
   var P = "bot_load_", bases = [], trips = {}, timer = null, writes = 0, seq = 0, want = 0, startedAt = 0, errs = 0;
   var col = function (c) { return cloudDb.collection(serverPrefix() + c); };
   function sampleReport() { var r = (game.state.battleReports || [])[0]; return r ? JSON.parse(JSON.stringify(r)) : { result: "win", enemyName: "Load Bot", lost: { infantry: 120 }, killed: { infantry: 340 }, loot: { gold: 1200, wood: 800 } }; }
-  async function commit(ops) { for (var i = 0; i < ops.length; i += 400) { var b = cloudDb.batch(); ops.slice(i, i + 400).forEach(function (o) { if (o[1] === null) b.delete(o[0]); else if (o[2]) b.update(o[0], o[1]); else b.set(o[0], o[1]); }); await b.commit(); writes += Math.min(400, ops.length - i); } }
+  async function commit(ops) { /* the game's cloudDb wrapper has no batch(): plain writes, 40 at a time */
+    for (var i = 0; i < ops.length; i += 40) await Promise.all(ops.slice(i, i + 40).map(function (o) { var pr = o[1] === null ? o[0].delete() : o[2] ? o[0].update(o[1]) : o[0].set(o[1]); return Promise.resolve(pr).then(function () { writes++; }, function (e) { errs++; console.warn("[LC] write failed", e && e.code, e && e.message); }); })); }
   async function setup(N) {
-    var all = await col("cities").get(), taken = {}; all.docs.forEach(function (d) { taken[docIdToTileId(d.id)] = d.data().owner; });
+    var all = await col("cities").get(), taken = {}, base0 = 0; all.docs.forEach(function (d) { var o = String(d.data().owner); taken[docIdToTileId(d.id)] = o; if (o.indexOf(P) === 0) base0 = Math.max(base0, +o.slice(P.length) + 1); }); /* adding more later continues the numbering */
     var n = mapSizeTiles(), R2 = BASE_FP_R * 2, picks = [], tries = 0, land = 0; for (var i = 0; i < terrainArr.length; i += 101) if (terrainArr[i]) land++;
     var onLand = land * 101 > N * 60, near = function (x, y) { for (var dx = -R2; dx <= R2; dx++) for (var dy = -R2; dy <= R2; dy++) if (taken[(x + dx) + "," + (y + dy)]) return true; return false; };
     while (picks.length < N && tries++ < N * 80) {
       var x = BASE_FP_R + Math.floor(Math.random() * (n - 2 * BASE_FP_R)), y = BASE_FP_R + Math.floor(Math.random() * (n - 2 * BASE_FP_R)), id = x + "," + y;
       if (onLand && !terrainArr[y * terrainN + x]) continue; var t = mapTileAt(game.state.map, x, y); if (!t || t.type !== "empty" || near(x, y)) continue;
       var bad = false; for (var rx = -BASE_FP_R; rx <= BASE_FP_R && !bad; rx++) for (var ry = -BASE_FP_R; ry <= BASE_FP_R; ry++) { var rt = mapTileAt(game.state.map, x + rx, y + ry); if (rt && rt.type === "resource") { bad = true; break; } } if (bad) continue;
-      var owner = P + picks.length; taken[id] = owner; picks.push({ id: id, x: x, y: y, owner: owner });
+      var owner = P + (base0 + picks.length); taken[id] = owner; picks.push({ id: id, x: x, y: y, owner: owner });
     }
     var sk = Object.keys(CITY_SKINS), now = Date.now();
-    await commit(picks.map(function (p, i) { return [col("cities").doc(tileIdToDocId(p.id)), { owner: p.owner, claimedAt: now - Math.floor(Math.random() * 864e5), sk: sk[i % sk.length], bn: "Load Bot " + i, loadBot: true }]; }));
-    var r = await KS_BACKEND.call("adminRebuildPatches", {}); bases = picks; console.log("[LC] bases", picks.length, "patches", JSON.stringify(r)); return { bases: picks.length, onLand: onLand, patches: r };
+    await commit(picks.map(function (p, i) { return [col("cities").doc(tileIdToDocId(p.id)), { owner: p.owner, claimedAt: now - Math.floor(Math.random() * 864e5), sk: sk[i % sk.length], bn: "Load Bot " + (base0 + i), loadBot: true }]; }));
+    var r = await KS_BACKEND.call("adminRebuildPatches", {}); await loadBases(); console.log("[LC] bases", picks.length, "patches", JSON.stringify(r)); return { bases: picks.length, onLand: onLand, patches: r };
   }
   async function loadBases() { var all = await col("cities").get(); bases = all.docs.filter(function (d) { return String(d.data().owner).indexOf(P) === 0; }).map(function (d) { var id = docIdToTileId(d.id), xy = tileXY(id); return { id: id, x: xy[0], y: xy[1], owner: d.data().owner }; }); return bases.length; }
   function pickTarget(w) {
@@ -57,7 +58,7 @@ window.LC = (function () {
   }
   async function run(M) { if (!bases.length) await loadBases(); want = M; if (!timer) { await tick(); timer = setInterval(tick, 2000); } return status(); }
   function status() { return { bases: bases.length, out: Object.keys(trips).length, want: want, writes: writes, errs: errs, minutes: startedAt ? +((Date.now() - startedAt) / 60000).toFixed(1) : 0 }; }
-  async function stop() { clearInterval(timer); timer = null; want = 0; var all = await col("marches").where("loadBot", "==", true).get(); await commit(all.docs.map(function (d) { return [d.ref, null]; })); trips = {}; return { marchesRemoved: all.docs.length }; }
-  async function teardown() { var a = await stop(); var all = await col("cities").get(), mine = all.docs.filter(function (d) { return String(d.data().owner).indexOf(P) === 0; }); await commit(mine.map(function (d) { return [d.ref, null]; })); var r = await KS_BACKEND.call("adminRebuildPatches", {}); bases = []; return { marchesRemoved: a.marchesRemoved, basesRemoved: mine.length, patches: r }; }
+  async function stop() { clearInterval(timer); timer = null; want = 0; var all = await col("marches").where("loadBot", "==", true).get(); await commit(all.docs.map(function (d) { return [col("marches").doc(d.id), null]; })); trips = {}; return { marchesRemoved: all.docs.length }; }
+  async function teardown() { var a = await stop(); var all = await col("cities").get(), mine = all.docs.filter(function (d) { return String(d.data().owner).indexOf(P) === 0; }); await commit(mine.map(function (d) { return [col("cities").doc(d.id), null]; })); var r = await KS_BACKEND.call("adminRebuildPatches", {}); bases = []; return { marchesRemoved: a.marchesRemoved, basesRemoved: mine.length, patches: r }; }
   return { setup: setup, run: run, status: status, stop: stop, teardown: teardown, loadBases: loadBases };
 })();

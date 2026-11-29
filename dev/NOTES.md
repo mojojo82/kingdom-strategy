@@ -7104,3 +7104,10 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 
 ## v1922 - Royal Stables: crisper cast shadow (TEST)
 - Harley: "the shadow seems blurry compared to the other elements with shadows". The picture is shown upscaled (1000 px file, up to ~1700 device px at close zoom), so the bake's blur (max 5 + gaussian 3.5 px) came out soft. Now max 3 + gaussian 1.0 px (dev/landmarks/bake_landmark_shadow.py). New file decor-lm-royal-stables-748792b4.webp, same sprite values. Headless zoom 2.2 check: fence-post and roof shadow edges now sharp. Not tested on a phone.
+
+## Live load crowd on Atlantis TEST (30 Nov, no game change)
+- Harley wanted the march stress test with real live data behind the ships ("a performance test under load for what a single player may experience on their device"). The v1074 crowd only ever ran in the fake server.
+- dev/load/live_crowd.js, run in Harley's admin TEST tab (built-in browser on his PC, phone.html iframe): 1,000 labelled bot bases (cities docs, owner bot_load_N, loadBot:true) on Supercontinent land + adminRebuildPatches (197 patches); 300 bot marches kept out at all times as real march records (same fields as syncMyMarchRecords; created, updated on arrival with a battle report, deleted when home; 90% of trips within 60 tiles of home). Records start resolved so no phone tries to resolve them if the driver lags.
+- Writes ~1,300 to set up, then ~2 writes/s while running. The game's cloudDb wrapper has no batch(): plain writes, 40 at a time.
+- Vanaheim checked: completely empty on TEST (no registry doc, land, decor, bases) - not used.
+- Stop: LC.stop() (ships) / LC.teardown() (ships + bases + patch rebuild) in that tab.
