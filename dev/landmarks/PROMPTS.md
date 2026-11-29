@@ -88,3 +88,12 @@ v4 of the War Forge. Two big notes from looking at the reference games:
 Also from v3: (1) roof - keep the round tiles but give them a little sheen and slight colour variation per tile (not powdery matte); (2) the furnace glow tints everything peach - keep the glow inside the furnace mouth and a small warm pool on the floor right in front, the cannon must read as dark iron with brass bands; (3) tree canopies - rounder, fuller, with a painted soft look and gentle colour variation, not spiky blobs; (4) a much thicker carpet of fallen orange leaves under and around the building, spilling out and fading.
 Keep everything else (camera, scale, framing, light from the lower right, collections, no people, no smoke, transparent background, same output files with -v4).
 ```
+
+### Codex prompt 5 - Kingshot-style roof tiling + green trees (Harley: "why don't we just use the same roof tiling design? Also redesign the tree leaves to something green")
+Roof described in words (no reference image sent), from Harley's Royal Stables screenshot.
+```
+v5 of the War Forge, two changes (keep everything else from v4 exactly: painted stonework, iron cannon, leaf carpet, camera, scale, framing, light, collections, no people/smoke, outputs with -v5):
+(1) ROOF TILING - change the tile design to this look: many SMALL, NARROW half-round barrel tiles (about half the width of the current ones, roughly 3x more columns), packed tight in straight columns running from ridge to eave, each column slightly overlapping the next so you see a regular ribbed pattern; every tile a glossy bright medium blue (saturated cobalt / royal blue) with a clear white-ish highlight running down the top of each curve and a dark shadow line in each groove between columns; the eave edge a neat row of rounded tile ends; smooth gold/brass ridge caps and gold trim along the edges. Clean, crisp and shiny, not powdery or rough.
+(2) TREES - redesign the canopy (keep the v3 fantasy trunks: thick twisting trunk, swirled bark, curling roots): GREEN broadleaf trees - full rounded canopies made of many overlapping chunky leaf clumps with visible leaf shapes on the outer edge (not smooth blobs, not spikes), rich fresh green with darker green inside and lighter yellow-green tips where the light hits from the lower right, a few gaps showing branches. 2 variants. Update autumn_tree.blend too (rename the green version tree_broadleaf_green.blend, keep the autumn one).
+Also change the fallen leaves on the ground to mostly green-brown / some yellow so they match the green trees.
+```
