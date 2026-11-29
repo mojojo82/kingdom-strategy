@@ -7111,3 +7111,4 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Writes ~1,300 to set up, then ~2 writes/s while running. The game's cloudDb wrapper has no batch(): plain writes, 40 at a time.
 - Vanaheim checked: completely empty on TEST (no registry doc, land, decor, bases) - not used.
 - Stop: LC.stop() (ships) / LC.teardown() (ships + bases + patch rebuild) in that tab.
+- 11:48: busy-area mode (LC.run(300, {x,y,r:100})): all 300 ships start from the 88 bot bases within 100 tiles of Harley's base (437,794) and go to something within 60 tiles of their home.
