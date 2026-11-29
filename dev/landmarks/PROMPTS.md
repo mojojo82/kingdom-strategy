@@ -31,3 +31,8 @@ Cells:
 4. ROYAL LIBRARY: a round library with a glass-domed reading room you can see into, towers of books, floating glowing pages, a tiny scholar on a rolling ladder, a garden with a fountain
 Plain light grey background, no text, no labels, square image.
 ```
+
+Note: the composer kept grid A's text, so chat 6b0bbf42 got A+B in one message and drew grid A again (a second variant: concepts_gridB_v1.png is really grid A, variant 2 - renamed concepts_gridA_v2.png). Follow-up in that chat for the real second set:
+```
+Great. Now the SECOND set of four from my message, as a new 2x2 grid in exactly the same shared style, camera and light: 1. ASTRAL OBSERVATORY (domed tower, dome split open, giant brass telescope pointing at the sky, brass armillary rings in the courtyard, glowing star charts in the floor, a tiny astronomer), 2. WAR FORGE (big furnace glowing orange, anvils, water wheel, open forge yard with a half-finished cannon, sparks, tiny smiths), 3. HARBOUR LIGHTHOUSE (tall lighthouse on a rocky outcrop, keeper's cottage, stone jetty, lamp room glowing cyan, rowing boat, nets and barrels), 4. ROYAL LIBRARY (round library with a glass-domed reading room you can see into, towers of books, floating glowing pages, a tiny scholar on a rolling ladder, garden with a fountain). Plain light grey background, no text, square image.
+```
