@@ -7067,3 +7067,10 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Cove pieces are only created near the screen (pixel check): zoom 2 -> 54 imgs, 1.2 -> 271, 0.8 -> 419.
 - Dev Tools > Map: "🌲 Go to forest cove" centres the map on it.
 - Headless (stress land 45%, software GPU - exaggerates GPU cost): pan fps with / without the cove: zoom 2 56 / 60, 1.2 50 / 60, 0.8 50 / 60. No errors. Not tested on a phone. Note: a fresh empty test server is all sea, so no cove there; it needs a ~32-tile patch of plain land.
+
+## v1917 - forest cove: no rebuilding on every scroll step (TEST)
+- Harley (v1916 on his phone): some slowdown panning past the cove trees; picked the quick fix first ("if it doesn't improve I might have you revert it").
+- coveInject now only rebuilds the ~460 cove entries in mapDecor when something changed (cove spot, cities in / next to the cove, or mapDecor replaced by a server update) - it was deleting and re-adding all of them on every renderVisibleTiles (every scroll step).
+- decorRender: cove piece centres worked out once per zoom (one isoGeom per call instead of one per piece), and cove pieces are only re-placed when the zoom changed.
+- Measured headless (stress land, software GPU) while panning over the cove, decorRender time per call: zoom 1.2 1.70 -> 0.79 ms, 2 0.90 -> 0.50 ms, 0.8 1.63 -> 0.67 ms. Pan fps there unchanged (50-55 vs 60 without the cove): on this machine drawing the pictures is the bigger cost - option 2 (one tree sheet canvas) is the next step if the phone still slows. City-on-tree hiding still works (8 -> 0). No errors. Not tested on a phone.
+- Revert = v1916's coveInject / decorRender (git show v1916 commit e2794a1f).

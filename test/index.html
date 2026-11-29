@@ -15059,7 +15059,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1916"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1917"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -20663,12 +20663,18 @@ function coveClearChunks() { /* the cove was (re)found: drop resource nodes alre
     if (M.chunkChanged(ch)) { ch.tiles.forEach(function (t) { if (t.type === "resource" && coveCovers(t.x, t.y)) { t.type = "empty"; delete t.resourceType; } }); ch.res = ch.res.filter(function (t) { return t.type === "resource"; }); }
     else { delete M.chunks[k]; M.count--; } }); } catch (e) {}
 }
-function coveInject() { /* puts the cove pieces into mapDecor (marked fixed) - skipped where a city's 3x3 block stands */
-  var C = FOREST_COVE; for (var k in mapDecor) if (mapDecor[k].cove) delete mapDecor[k];
-  if (!coveSpot() || !C.items) return;
-  var block = {}, home = game.state.homeTileId; function blk(id) { var i = id.indexOf(","); if (i < 0) return; var cx = +id.slice(0, i), cy = +id.slice(i + 1); if (cx < C.x - 2 || cx > C.x + C.S + 1 || cy < C.y - 2 || cy > C.y + C.S + 1) return; for (var yy = cy - 1; yy <= cy + 1; yy++) for (var xx = cx - 1; xx <= cx + 1; xx++) block[xx + "_" + yy] = 1; }
-  if (home) blk(home); for (var id in occupiedTileIds) blk(id);
-  for (var key in C.items) if (!block[key]) { var it = C.items[key]; mapDecor["cove_" + key] = { s: it.s, x: it.x, y: it.y, fixed: true, cove: true }; }
+function coveInject() { /* puts the cove pieces into mapDecor (marked fixed) - skipped where a city's 3x3 block stands.
+     v1917 (Harley: slowdown panning past the trees): only redone when something changed (cove spot, cities in or next to it, or mapDecor replaced by a server update), not on every scroll step */
+  var C = FOREST_COVE, ok = coveSpot() && C.items, cities = [];
+  if (ok) { var home = game.state.homeTileId, near = function (id) { var i = id.indexOf(","); if (i < 0) return; var cx = +id.slice(0, i), cy = +id.slice(i + 1); if (cx < C.x - 2 || cx > C.x + C.S + 1 || cy < C.y - 2 || cy > C.y + C.S + 1) return; cities.push(cx, cy); };
+    if (home) near(home); for (var id in occupiedTileIds) near(id); }
+  var key = ok ? C.x + "," + C.y + "," + C.n + "|" + cities.join(",") : "none";
+  if (C.injKey === key && C.injTo === mapDecor) return;
+  C.injKey = key; C.injTo = mapDecor;
+  for (var k in mapDecor) if (mapDecor[k].cove) delete mapDecor[k];
+  if (!ok) return;
+  var block = {}; for (var ci = 0; ci < cities.length; ci += 2) for (var yy = cities[ci + 1] - 1; yy <= cities[ci + 1] + 1; yy++) for (var xx = cities[ci] - 1; xx <= cities[ci] + 1; xx++) block[xx + "_" + yy] = 1;
+  for (var ik in C.items) if (!block[ik]) { var it = C.items[ik]; mapDecor["cove_" + ik] = { s: it.s, x: it.x, y: it.y, fixed: true, cove: true }; }
 }
 function coveGo() { var C = coveSpot(); if (!C) return false; try { setScreen("world"); } catch (e) {} worldMapKeep = null; var c = tileCenterPx({ x: C.x + (C.S >> 1), y: C.y + (C.S >> 1) }), vp = document.getElementById("mapviewport"); vp.scrollLeft = c.x - vp.clientWidth / 2; vp.scrollTop = c.y - vp.clientHeight / 2; try { renderVisibleTiles(); } catch (e) {} return true; }
 /* v1890: live 3D guns on a sea fort (Harley: "only animate when someone is looking"). Pivots / headings from Codex's sky-bastion-guns.json (Blender units, Z up, heading
@@ -20698,14 +20704,15 @@ function decorRender(minX, maxX, minY, maxY) {
   try { fortSeaSpot(); FORT_SEAS.forEach(function (fs) { if (fs.x >= 0) mapDecor[fs.k] = { s: fs.s, x: fs.x, y: fs.y, fixed: true }; else delete mapDecor[fs.k]; }); } catch (e) {}
   try { coveInject(); } catch (e) { console.error(e); } /* v1916 */
   var vp = document.getElementById("mapviewport"), CV = vp ? { x0: vp.scrollLeft - 160, y0: vp.scrollTop - 80, x1: vp.scrollLeft + vp.clientWidth + 160, y1: vp.scrollTop + vp.clientHeight + 260 } : null; /* v1916: forest cove pieces only exist while near the screen (hundreds of them) */
-  function coveOff(d) { if (!d.cove || !CV) return false; var c = tileCenterPx(d); return c.x < CV.x0 || c.x > CV.x1 || c.y < CV.y0 || c.y > CV.y1; }
+  var CG = mapIso ? isoGeom() : null, CGK = CG ? CG.offX + "|" + CG.offY + "|" + CG.r2 : "";
+  function coveOff(d) { if (!d.cove || !CV) return false; if (d._gk !== CGK) { var c = CG ? isoCenterG(CG, d.x, d.y) : tileCenterPx(d); d._cx = c.x; d._cy = c.y; d._gk = CGK; } return d._cx < CV.x0 || d._cx > CV.x1 || d._cy < CV.y0 || d._cy > CV.y1; } /* v1917: centre worked out once per zoom */
   Object.keys(decorEls).forEach(function (k) { var d = mapDecor[k]; if (!show || !d || d.s !== decorEls[k].dataset.s || d.x < minX - M || d.x > maxX + M || d.y < minY - M || d.y > maxY + M || coveOff(d)) { if (decorEls[k]._water) decorEls[k]._water.remove(); decorEls[k].remove(); delete decorEls[k]; } });
   if (!show) return;
   Object.keys(mapDecor).forEach(function (k) {
     var d = mapDecor[k]; if (d.x < minX - M || d.x > maxX + M || d.y < minY - M || d.y > maxY + M || coveOff(d)) return;
     var el = decorEls[k];
     if (!el) { el = document.createElement("img"); el.className = "map-decor" + (/^(hill|crag)_/.test(d.s) || DECOR_SPRITES[d.s].water || DECOR_SPRITES[d.s].flat ? " flat" : ""); el.alt = ""; el.decoding = "async"; el.dataset.s = d.s; el.src = DECOR_SPRITES[d.s].src; world.appendChild(el); decorEls[k] = el; }
-    decorPlace(el, d);
+    if (!d.cove || el._gk !== CGK) { decorPlace(el, d); el._gk = CGK; } /* v1917: cove pieces only re-placed when the zoom changed */
     if (DECOR_SPRITES[d.s].water) { /* v1889: base waves round a sea structure, same water as the bases (baseWaterSheet), in a box matching the art */
       var wd = el._water, wh = baseWaterOn && mapLod() <= 1 && baseWaterStyle !== "classic" ? baseWaterHtml(el.src, 1, 0, "", k) : "";
       if (wh && !wd) { wd = el._water = document.createElement("div"); wd.className = "map-decor-water"; world.insertBefore(wd, el); }
