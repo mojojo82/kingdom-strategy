@@ -15059,7 +15059,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1922"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1923"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -23644,6 +23644,11 @@ function updateMarchMarkers(manual) {
     var mapById = null;
     /* v1075: only marches on or near the screen are drawn (like the map tiles). view = what's visible in #mapworld pixels plus half a screen each way */
     var view = vpEl && vpEl.clientWidth ? { x0: vpEl.scrollLeft - vpEl.clientWidth * 0.5, y0: vpEl.scrollTop - vpEl.clientHeight * 0.5, x1: vpEl.scrollLeft + vpEl.clientWidth * 1.5, y1: vpEl.scrollTop + vpEl.clientHeight * 1.5 } : null;
+    /* v1923 (Harley: "if there was a way to lighten their impact id take it"): the route arrows were clipped to that view, which moves with every pixel of
+       panning - so every arrow strip on screen got new left / top / width every frame (re-layout + a fresh picture of the strip). Now they're clipped to a
+       coarser box snapped to a screen-sized grid (2x2 screen-sized cells that always hold the screen), which only moves when the screen crosses into a new cell: the
+       strips stay put while you pan and the GPU just slides them along. Same look - the strips simply reach a bit further off screen. */
+    var pview = null; if (view) { var cw = vpEl.clientWidth, ch = vpEl.clientHeight, gx = Math.floor(vpEl.scrollLeft / cw), gy = Math.floor(vpEl.scrollTop / ch); pview = { x0: gx * cw - 40, y0: gy * ch - 40, x1: (gx + 2) * cw + 40, y1: (gy + 2) * ch + 40 }; } /* the screen always lies inside these 2x2 cells - same area as the old view box, so no extra strips */
     if (home) {
       var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow())); /* v1254: + stress-test ships */
       allMarches.forEach(function (m) {
@@ -23669,7 +23674,7 @@ function updateMarchMarkers(manual) {
         var px = fromPx.x + (toPx.x - fromPx.x) * t;
         var py = fromPx.y + (toPx.y - fromPx.y) * t;
         var shipIn = !view || (px > view.x0 && px < view.x1 && py > view.y0 && py < view.y1);
-        var pA = m.status === "returning" ? targetPx : homePx, pB = m.status === "returning" ? homePx : targetPx, pclip = view ? clipSegToRect(pA, pB, view) : [0, 1], pathIn = !!pclip;
+        var pA = m.status === "returning" ? targetPx : homePx, pB = m.status === "returning" ? homePx : targetPx, pclip = pview ? clipSegToRect(pA, pB, pview) : [0, 1], pathIn = !!pclip;
         if (shipIn) seen[m.id] = true;
         if (shipIn && m.status === "acting" && isAtk) marchFxVolley(m.id, px, py, targetPx, layer);
         if (pathIn && (m.status === "outbound" || m.status === "returning")) { /* v856: route arrows */

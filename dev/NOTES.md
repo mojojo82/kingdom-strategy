@@ -7113,3 +7113,9 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Stop: LC.stop() (ships) / LC.teardown() (ships + bases + patch rebuild) in that tab.
 - 11:48: busy-area mode (LC.run(300, {x,y,r:100})): all 300 ships start from the 88 bot bases within 100 tiles of Harley's base (437,794) and go to something within 60 tiles of their home.
 - 12:03: stopped (Harley: resume later). All 600 bot ships removed (0 left). The 1,000 bot bases are still on Atlantis TEST for the next run - LC.teardown() or Dev Tools 'destroy bots' + patch rebuild removes them. ~6,000 writes in total for the session.
+
+## v1923 - route arrows (chevrons) stay put while panning (TEST)
+- Harley: chevrons are fundamental, not a problem, "but if there was a way to lighten their impact id take it".
+- Cause: each visible arrow strip was clipped to the view box, which moves with every pixel of panning, so every strip got new left / top / width every frame (re-layout + a fresh picture of the strip).
+- Fix (updateMarchMarkers): the arrows are clipped to a box snapped to a screen-sized grid (the 2x2 cells that always hold the screen, +40 px), so it only moves when the screen crosses into a new cell; between those moments the strips don't change and the GPU just slides them along. Same look, same number of strips.
+- Headless, 60 foreign ships round my base, zoom 1.6, panning 4 s: arrow style writes 35 -> 0.8 per frame; march code 6.9 -> 4.0 ms per frame; strips on the page 27 -> 29. Arrows still reach every screen edge (screenshot). Not tested on a phone.
