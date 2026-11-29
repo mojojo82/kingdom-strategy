@@ -7074,3 +7074,4 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - decorRender: cove piece centres worked out once per zoom (one isoGeom per call instead of one per piece), and cove pieces are only re-placed when the zoom changed.
 - Measured headless (stress land, software GPU) while panning over the cove, decorRender time per call: zoom 1.2 1.70 -> 0.79 ms, 2 0.90 -> 0.50 ms, 0.8 1.63 -> 0.67 ms. Pan fps there unchanged (50-55 vs 60 without the cove): on this machine drawing the pictures is the bigger cost - option 2 (one tree sheet canvas) is the next step if the phone still slows. City-on-tree hiding still works (8 -> 0). No errors. Not tested on a phone.
 - Revert = v1916's coveInject / decorRender (git show v1916 commit e2794a1f).
+- Harley (17:59, on his phone): v1917 improved panning past the cove but a slight fps dip remains - keeping the change. Next option if wanted: draw the cove trees onto one canvas (tree sheet).
