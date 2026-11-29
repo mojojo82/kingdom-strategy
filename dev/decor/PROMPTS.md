@@ -40,3 +40,22 @@ Good direction. Now make a second version that is CLEANER and more polished, clo
 ```
 Now a third version based on the clean one, with much SOFTER, lower-contrast lighting. Both versions so far look like harsh, strong sunlight hitting the tree. Instead: soft, even, diffuse daylight (like a bright overcast day), a gentle key light from the lower right, shadows that are lighter and softer (soft cool blue-green, not deep navy or near-black), smaller difference between the lit side and the shadow side, no blown-out bright highlights, only subtle rim light, and colours slightly more muted (calm pine green, soft yellow-green tips, soft warm brown bark, soft earthy ground). Keep the same polish and detail, the same tree, shape, trunk, roots, ground patch and camera angle. Plain flat solid magenta (#FF00FF) background, square, 1024x1024.
 ```
+
+### Codex prompt 3 - pine groves + forest extras (29 Nov 2026)
+Harley: bake groups rather than stacking single trees in code; also add bushes & ferns, fallen log & stumps, mossy rocks.
+```
+Great, pine_tree_v2 is the one we're using. Next: a set of FOREST DECORATIONS built from it, each one fits on a single 1x1 map tile and will be scattered on empty land. Please model them in one Blender file (forest_set_v1.blend), reusing the pine_tree_v2 tree (same model, materials and look - you can scale individual trees 70-100% and rotate them around their trunk for variety). Same camera for EVERY item: the same 44 degree isometric orthographic camera and the SAME orthographic scale as pine-tree-v2 (so all items are at the same size relative to each other and to the single pine), item centred, base at the bottom centre. Same gentle soft daylight (key light from the lower right, shadows fall to the upper left, no harsh light, no blown highlights), real textures on every part, no cast shadow on the ground, transparent background. Each item gets only a very small soft patch of fallen needles / grass / earth right at its base that fades to transparency (no slab, no rim, no hard dirt disc).
+Items (render each as its own transparent PNG, 900x1200, same framing):
+1. grove-pair-a: two pines, one tall and one about 75% height, close together, overlapping naturally
+2. grove-pair-b: two pines leaning very slightly apart, similar height
+3. grove-three-a: three pines in a loose triangle, mixed heights
+4. grove-three-b: three pines in a short diagonal line, mixed heights
+5. grove-clump: a thick clump of 4-5 pines of mixed heights, still fitting the footprint of one tile
+6. bushes-ferns-a: a low cluster of 2-3 rounded leafy shrubs with a few fern fronds, knee height compared to the pine
+7. bushes-ferns-b: a wider, flatter patch of ferns with one small shrub
+8. log-stumps: a mossy fallen pine trunk with bark and a broken end, plus one cut stump with visible rings
+9. stumps: two or three cut stumps of different sizes with rings, a few wood chips
+10. rocks-moss-a: a small cluster of 3-4 grey boulders with soft green moss on top, a couple of small mushrooms at the base
+11. rocks-moss-b: one bigger mossy boulder with two small stones beside it
+Colours to match the pine: rich greens with lighter yellow-green tips, warm browns for bark and wood, soft grey stone with green moss. Return forest_set_v1.blend and the 11 PNGs named forest-<item>.png (e.g. forest-grove-pair-a.png), plus one contact sheet of all 11 side by side over olive grass (#8C9B3E) including the single pine for scale (forest-set-preview.png).
+```
