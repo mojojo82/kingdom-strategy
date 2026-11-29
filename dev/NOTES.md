@@ -7112,3 +7112,4 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Vanaheim checked: completely empty on TEST (no registry doc, land, decor, bases) - not used.
 - Stop: LC.stop() (ships) / LC.teardown() (ships + bases + patch rebuild) in that tab.
 - 11:48: busy-area mode (LC.run(300, {x,y,r:100})): all 300 ships start from the 88 bot bases within 100 tiles of Harley's base (437,794) and go to something within 60 tiles of their home.
+- 12:03: stopped (Harley: resume later). All 600 bot ships removed (0 left). The 1,000 bot bases are still on Atlantis TEST for the next run - LC.teardown() or Dev Tools 'destroy bots' + patch rebuild removes them. ~6,000 writes in total for the session.
