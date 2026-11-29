@@ -63,3 +63,19 @@ Thanks - good start, the size and layout are right. v2 fixes (same camera, scale
 (5) TREES: the leaves read as flat orange blobs - more leaf clusters with depth, darker inside, lighter copper tips, visible trunk and branches.
 (6) Keep the lighting (key from the lower right, soft) and the furnace / cyan crystal glow.
 ```
+
+### Codex prompt 3 - detail round toward the Kingshot level (Harley picked the Codex detail round)
+Harley's notes: their textures are much lighter / brighter; tree trunks have fantasy styling; roof tiles are very round. Plus my list (crevice shadows, worn edges, curves, bigger pieces, one warm grade, spilling ground, glow).
+```
+v3 of the War Forge - a detail round to get it much closer to a premium mobile strategy game look (same camera, ortho scale, framing, collections; files -v3). Please change:
+(1) BRIGHTER, LIGHTER MATERIALS: everything is too dark and saturated. Make the stone a light warm cream/off-white, the wood a lighter honey brown, the iron chimney and cannon a lighter gunmetal grey with warm highlights (not black), the roof a brighter mid royal blue (not near-black navy). Overall the image should read light and sunny.
+(2) ROUND ROOF TILES: replace the flat shingles with chunky, rounded barrel/clay-style tiles - each tile a visibly curved half-cylinder in overlapping rows, with soft shadow between rows and a light highlight along each tile's curve. Fewer, bigger tiles so they read at small size. Rounded gold ridge caps.
+(3) CREVICE SHADOWS: turn on ambient occlusion / a contact-shadow pass so every gap is darker - between tiles, under the eaves, inside doorways and the furnace opening, where walls and props meet the ground. Keep the overall light soft from the lower right.
+(4) WORN ROUNDED EDGES: bevel every block, beam, tile and prop edge so it catches a thin light highlight; stone blocks individually slightly different in tone with small chips and cracks.
+(5) MORE CURVES: soften the boxy look - an arched furnace mouth and arched doorways, a rounded stone base course on the hall, a curved low stone wall round part of the yard, a slightly curved flight of stone steps at the front.
+(6) FANTASY TREES: the autumn trees should have stylised fantasy trunks - thick, twisting trunks with swirled bark and big curling roots spreading over the ground, and full rounded canopies of chunky leaf clusters in warm orange/copper with lighter tips (update autumn_tree.blend too).
+(7) ONE WARM GRADE: slightly warm golden daylight over everything so all the colours sit together; the water a soft clear blue-green, not dark teal.
+(8) GROUND THAT SPILLS OUT: a wider drift of fallen orange leaves, dirt and broken paving that spreads past the walls on all sides and fades out softly, plus a few leaves on the roofs, steps and props. No white hexagon tiles - use irregular warm grey flagstones.
+(9) GLOW: the furnace a strong warm orange glow that lights the floor and posts in front of it, two lit braziers at the front with a warm light pool, the cyan crystal with a soft cyan glow on the stone round it.
+Keep: no people, no smoke, the building / trees / ground collections separate, transparent background, the same render outputs (war-forge-v3.png, -building, -trees, -preview with the pine for scale).
+```
