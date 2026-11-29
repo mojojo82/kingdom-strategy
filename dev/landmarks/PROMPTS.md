@@ -149,3 +149,14 @@ Royal stables v3 - start from royal_stables_v2.blend, change only these (outputs
 (2) ROOF: one step more blue than v2 - a clear mid cornflower / slate blue (a bit more saturated and slightly darker in the shaded rows), sunlit tops still light. Not the old deep royal blue.
 (3) Fix: the patch of roof tiles behind the tower that is still the old dark royal blue - make it the same new roof blue as the rest.
 ```
+
+**Royal Stables v3 = CANDIDATE 2** (Harley 30 Nov). Next: deep "painted" shadow pass.
+
+### Royal Stables prompt 4 - deep painted-style shadows (like the reference games: a 3D render with extra darkness painted into key spots + warm light / cool shadow grade)
+```
+Royal stables v4 - start from royal_stables_v3.blend (keep the outlines, roof colour, camera, scale, framing; outputs royal-stables-v4-lit.png, royal_stables_v4.blend). Add a DEEP "painted" shadow pass like premium mobile strategy games:
+(1) Strong ambient occlusion / contact shadows multiplied over the render so every crevice goes really deep and dark: under every roof eave and overhang, inside all arches, doorways and stable openings, inside the round courtyard where the walls meet the floor, where walls / pillars / fence posts / hay meet the ground, and in the gaps between roof sections. These shadows should be much darker than now (close to a deep cool blue-brown, not black), with soft edges, but the open lit surfaces stay bright.
+(2) Colour grade: warm golden sunlight on lit faces (key light still from the lower right), and cool slightly blue-purple tint in the shadows and shaded faces, so lit vs shaded reads strongly.
+(3) Fix while you're in there: the patch of roof tiles behind the tower (left side) that is still the old dark royal blue -> same roof blue as the rest; and make the outline strokes on the curved roof edges smooth and continuous (no jagged / broken dotted look).
+Also export the AO pass on its own as royal-stables-v4-ao.png (greyscale, same framing) so I can tune it later.
+```
