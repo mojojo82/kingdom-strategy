@@ -121,3 +121,13 @@ War Forge v7 - a LAYOUT REDESIGN (new file war_forge_v7.blend; reuse the parts t
 (7) GROUND + TREES: a thick drift of fallen leaves (green-brown and yellow) and broken paving spilling well out round the whole thing; one BIG green broadleaf tree overlapping the back-left of the building, plus one or two smaller ones.
 Same camera, ortho scale, 4x4-tile footprint, framing, collections (building / trees / ground), no people, no smoke, transparent background; outputs war-forge-v7.png, -building, -trees, -preview with the pine for scale.
 ```
+
+## Royal Stables - Harley's own Meshy model (30 Nov 2026)
+Harley uploaded Meshy_AI_royal_stables_model_...glb into the Codex chat himself. Codex prompt:
+```
+Render the royal stables GLB I just uploaded, as-is (don't change the model, its textures or colours), in two versions, both with the exact same camera:
+Camera: our usual isometric orthographic camera - 44 degree elevation, same viewing direction as the pine tree / forest set / war forge, whole model in frame with a small margin, centred, its ground centre in the lower-middle of the image, transparent background, 2000 px wide PNG.
+(1) royal-stables-44deg-unlit.png - the model exactly as it comes, with no added lighting: emission/flat shading so you see only its own baked texture colours (like a plain texture view, no shadows added by Blender).
+(2) royal-stables-44deg-lit.png - the same view with our standard Blender lighting applied: gentle soft daylight, key light clearly from the lower right of the image (right-facing faces lit, upper-left faces in soft shade), soft fill, light ambient occlusion in the crevices, no harsh contrast, no blown highlights, no cast shadow on the ground.
+Also save royal_stables.blend with both setups, and a preview of each over olive grass (#8C9B3E) with the single pine next to it for scale (royal-stables-scale-preview.png). Tell me the model's footprint in pine-footprints (one pine footprint = one map tile).
+```
