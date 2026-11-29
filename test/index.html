@@ -4970,7 +4970,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-row"><span class="dev-tools-hint">Base water look (all players):</span><button class="dev-btn" id="devBaseWaterStyleBtn">🌊 Base water: Shape</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint">Other kingdoms' bases (this device, reload to apply):</span><button class="dev-btn" id="devPatchModeBtn">📦 Bases: by patch</button><button class="dev-btn" id="devPatchKingdomBtn">🌍 This kingdom (all players): by patch</button><button class="dev-btn" id="devPatchRebuildBtn">🔁 Rebuild this kingdom's patch lists (admin)</button><span class="dev-tools-hint" id="devPatchRebuildSt"></span></div>
                 <div class="dev-tools-row"><button class="dev-btn" id="devMapIconsBtn">🗺️ World map icons: Custom</button></div>
-                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button><button class="dev-btn" id="devCoveBtn">🌲 Go to forest cove</button></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button><button class="dev-btn" id="devCoveBtn">🌲 Go to forest cove</button><button class="dev-btn" id="devCoveSheetBtn">🌲 Cove one canvas: On</button></div>
                 <div class="dev-tools-hint" style="margin-top:6px;">🗺️ Isometric map look (shown when the toggle below is On):</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Tile size:</span><input type="range" class="dev-slider" id="devIsoTile" min="16" max="56" step="1"><span class="dev-slider-val" id="devIsoTileVal"></span></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Base art size:</span><input type="range" class="dev-slider" id="devIsoBase" min="1" max="6" step="0.1"><span class="dev-slider-val" id="devIsoBaseVal"></span></div>
@@ -15059,7 +15059,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1917"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1918"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -20676,6 +20676,45 @@ function coveInject() { /* puts the cove pieces into mapDecor (marked fixed) - s
   var block = {}; for (var ci = 0; ci < cities.length; ci += 2) for (var yy = cities[ci + 1] - 1; yy <= cities[ci + 1] + 1; yy++) for (var xx = cities[ci] - 1; xx <= cities[ci] + 1; xx++) block[xx + "_" + yy] = 1;
   for (var ik in C.items) if (!block[ik]) { var it = C.items[ik]; mapDecor["cove_" + ik] = { s: it.s, x: it.x, y: it.y, fixed: true, cove: true }; }
 }
+/* v1918 (Harley: still a slight dip panning past the cove): the cove's trees are drawn into ONE canvas ("cove sheet", like the painted-forest tree sheet v1163),
+   a bit bigger than the screen, under bases / nodes / sprites (z 9). Pieces just in front of one of those (close enough to overlap it) stay their own
+   pictures so depth still works. Redrawn only when the view leaves the sheet, the zoom changes, the cove pieces change or a picture finishes loading.
+   Memory: one canvas, at most 2x the screen's pixel density (1.5x when zoomed out), freed (1x1) when the cove is off screen. */
+var COVE_SHEET_KEY = "kingdom_prototype_coveSheet_v1", coveSheet = { cv: null, box: null, key: "", keep: null, imgs: {}, zoom: 0, draws: 0, lastMs: 0, count: 0, on: true };
+try { coveSheet.on = localStorage.getItem(COVE_SHEET_KEY) !== "0"; } catch (e) {} /* Dev Tools switch (this device): Harley A/B on his phone */
+function coveSheetImg(src) { var im = coveSheet.imgs[src]; if (!im) { im = coveSheet.imgs[src] = new Image(); im.decoding = "async"; im.onload = function () { coveSheet.key = ""; try { renderVisibleTiles(); } catch (e) {} }; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
+function coveSheetFree() { var cv = coveSheet.cv; if (cv) { cv.style.display = "none"; if (cv.width > 1) { cv.width = 1; cv.height = 1; } } coveSheet.key = ""; coveSheet.box = null; coveSheet.keep = null; }
+function coveObjAt(x, y) { var id = x + "," + y; if (id === game.state.homeTileId || occupiedTileIds[id]) return true; var dk = mapDecor[x + "_" + y]; if (dk && !dk.cove) return true; var t = mapTileAt(game.state.map, x, y); return !!(t && t.type === "resource"); }
+function coveSheetUpdate(world, CV) { /* returns the set of cove keys that stay pictures, or null = sheet not in use (all pictures) */
+  var C = FOREST_COVE; if (!coveSheet.on || !mapIso || !CV || !C.items || C.x < 0) { coveSheetFree(); return null; }
+  var g = isoGeom(), corners = [[C.x, C.y], [C.x + C.S, C.y], [C.x, C.y + C.S], [C.x + C.S, C.y + C.S]].map(function (q) { return isoCenterG(g, q[0], q[1]); });
+  var bx0 = Math.min.apply(null, corners.map(function (c) { return c.x; })), bx1 = Math.max.apply(null, corners.map(function (c) { return c.x; })), by0 = Math.min.apply(null, corners.map(function (c) { return c.y; })), by1 = Math.max.apply(null, corners.map(function (c) { return c.y; }));
+  if (bx1 < CV.x0 || bx0 > CV.x1 || by1 < CV.y0 || by0 > CV.y1) { coveSheetFree(); return null; }
+  var vp = document.getElementById("mapviewport"), vw = Math.min(vp.clientWidth, window.innerWidth), vh = Math.min(vp.clientHeight, window.innerHeight), sl = vp.scrollLeft, st = vp.scrollTop, b = coveSheet.box;
+  var sig = mapZoom + "|" + vw + "x" + vh + "|" + C.injKey + "|" + g.offX + "|" + g.offY;
+  var inside = b && sl >= b.x + 8 && st >= b.y + 8 && sl + vw <= b.x + b.w - 8 && st + vh <= b.y + b.h - 8;
+  if (inside && sig === coveSheet.key && coveSheet.cv && coveSheet.cv.parentNode) { coveSheet.cv.style.display = ""; return coveSheet.keep; }
+  var t0 = performance.now();
+  if (!coveSheet.cv) { coveSheet.cv = document.createElement("canvas"); coveSheet.cv.className = "tree-sheet cove-sheet"; }
+  var cv = coveSheet.cv; if (cv.parentNode !== world) world.appendChild(cv); cv.style.display = ""; cv.style.zIndex = "9";
+  var mx = Math.round(vw * 0.35), my = Math.round(vh * 0.35); b = coveSheet.box = { x: Math.round(sl - mx), y: Math.round(st - my), w: vw + 2 * mx, h: vh + 2 * my }; coveSheet.zoom = mapZoom;
+  var res = Math.min(window.devicePixelRatio || 1, mapZoom < 1 ? 1.5 : 2), W = Math.round(b.w * res), H = Math.round(b.h * res); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  cv.style.left = b.x + "px"; cv.style.top = b.y + "px"; cv.style.width = b.w + "px"; cv.style.height = b.h + "px";
+  var ctx = cv.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.setTransform(res, 0, 0, res, -b.x * res, -b.y * res); ctx.imageSmoothingEnabled = true;
+  var keep = {}, cache = {}, list = [], missing = 0, jt = 2 * g.r2;
+  for (var k in mapDecor) { var d = mapDecor[k]; if (!d.cove) continue; var sp = DECOR_SPRITES[d.s], c = isoCenterG(g, d.x, d.y);
+    var w = 2 * g.r2 / sp.fw * (sp.scale || 1), h = w * (sp.aspect || 1);
+    if (sp.jit) c = { x: c.x + (thash(d.x, d.y, 21) - 0.5) * 0.4 * jt, y: c.y + (thash(d.x, d.y, 22) - 0.5) * 0.4 * jt * ISO_K };
+    var L = c.x - sp.fx * w, T = c.y - sp.fy * h; if (L > b.x + b.w || L + w < b.x || T > b.y + b.h || T + h < b.y) continue;
+    var kp = false; for (var q = 0; q < TREE_FRONT.length && !kp; q++) { var ox = d.x - TREE_FRONT[q][0], oy = d.y - TREE_FRONT[q][1], id = ox + "," + oy, v = cache[id]; if (v === undefined) v = cache[id] = coveObjAt(ox, oy); if (v) kp = true; }
+    if (kp) { keep[k] = 1; continue; }
+    list.push([d.x + d.y, d.x, sp.src, L, T, w, h]); }
+  list.sort(function (u, v2) { return u[0] - v2[0] || u[1] - v2[1]; });
+  for (var i = 0; i < list.length; i++) { var it = list[i], im = coveSheetImg(it[2]); if (!im) { missing++; continue; } ctx.drawImage(im, it[3], it[4], it[5], it[6]); }
+  coveSheet.key = missing ? "" : sig; coveSheet.keep = keep; coveSheet.draws++; coveSheet.lastMs = performance.now() - t0; coveSheet.count = list.length;
+  return keep;
+}
+function coveSheetReposition() { var cv = coveSheet.cv, b = coveSheet.box; if (!cv || !b || cv.style.display === "none" || !coveSheet.zoom) return; var k = mapZoom / coveSheet.zoom; cv.style.left = b.x * k + "px"; cv.style.top = b.y * k + "px"; cv.style.width = b.w * k + "px"; cv.style.height = b.h * k + "px"; }
 function coveGo() { var C = coveSpot(); if (!C) return false; try { setScreen("world"); } catch (e) {} worldMapKeep = null; var c = tileCenterPx({ x: C.x + (C.S >> 1), y: C.y + (C.S >> 1) }), vp = document.getElementById("mapviewport"); vp.scrollLeft = c.x - vp.clientWidth / 2; vp.scrollTop = c.y - vp.clientHeight / 2; try { renderVisibleTiles(); } catch (e) {} return true; }
 /* v1890: live 3D guns on a sea fort (Harley: "only animate when someone is looking"). Pivots / headings from Codex's sky-bastion-guns.json (Blender units, Z up, heading
    clockwise from north; the art is rendered due south, so Blender +X = screen right, +Y = up the screen). Drawn by the march WebGL layer (marchGLDraw) only while the fort
@@ -20705,7 +20744,8 @@ function decorRender(minX, maxX, minY, maxY) {
   try { coveInject(); } catch (e) { console.error(e); } /* v1916 */
   var vp = document.getElementById("mapviewport"), CV = vp ? { x0: vp.scrollLeft - 160, y0: vp.scrollTop - 80, x1: vp.scrollLeft + vp.clientWidth + 160, y1: vp.scrollTop + vp.clientHeight + 260 } : null; /* v1916: forest cove pieces only exist while near the screen (hundreds of them) */
   var CG = mapIso ? isoGeom() : null, CGK = CG ? CG.offX + "|" + CG.offY + "|" + CG.r2 : "";
-  function coveOff(d) { if (!d.cove || !CV) return false; if (d._gk !== CGK) { var c = CG ? isoCenterG(CG, d.x, d.y) : tileCenterPx(d); d._cx = c.x; d._cy = c.y; d._gk = CGK; } return d._cx < CV.x0 || d._cx > CV.x1 || d._cy < CV.y0 || d._cy > CV.y1; } /* v1917: centre worked out once per zoom */
+  var CK = null; try { CK = coveSheetUpdate(world, show ? CV : null); } catch (e) { console.error(e); CK = null; } /* v1918: cove trees drawn into one canvas; CK = the ones that stay pictures */
+  function coveOff(d) { if (!d.cove || !CV) return false; if (CK && !CK["cove_" + d.x + "_" + d.y]) return true; if (d._gk !== CGK) { var c = CG ? isoCenterG(CG, d.x, d.y) : tileCenterPx(d); d._cx = c.x; d._cy = c.y; d._gk = CGK; } return d._cx < CV.x0 || d._cx > CV.x1 || d._cy < CV.y0 || d._cy > CV.y1; } /* v1917: centre worked out once per zoom */
   Object.keys(decorEls).forEach(function (k) { var d = mapDecor[k]; if (!show || !d || d.s !== decorEls[k].dataset.s || d.x < minX - M || d.x > maxX + M || d.y < minY - M || d.y > maxY + M || coveOff(d)) { if (decorEls[k]._water) decorEls[k]._water.remove(); decorEls[k].remove(); delete decorEls[k]; } });
   if (!show) return;
   Object.keys(mapDecor).forEach(function (k) {
@@ -20720,7 +20760,7 @@ function decorRender(minX, maxX, minY, maxY) {
     }
   });
 }
-function decorReposition() { Object.keys(decorEls).forEach(function (k) { if (mapDecor[k]) { decorPlace(decorEls[k], mapDecor[k]); if (decorEls[k]._water) decorWaterPlace(decorEls[k]._water, decorEls[k]); } }); }
+function decorReposition() { try { coveSheetReposition(); } catch (e) {} Object.keys(decorEls).forEach(function (k) { if (mapDecor[k]) { decorPlace(decorEls[k], mapDecor[k]); if (decorEls[k]._water) decorWaterPlace(decorEls[k]._water, decorEls[k]); } }); }
 function decorWrite(k) { /* push one sprite (or its removal) to the shared map */
   decorSaveLocal(); if (!cloudDb || !PLAYER_ID) return;
   decorPending[k] = (decorPending[k] || 0) + 1; var done = function () { decorPending[k]--; if (!decorPending[k]) delete decorPending[k]; };
@@ -35139,6 +35179,8 @@ function renderWalkBtn() { var b = document.getElementById("devWalkBtn"); if (!b
 try { renderWalkBtn(); document.getElementById("devWalkBtn").onclick = function () { setMapWalkOn(!mapWalkOn); renderWalkBtn(); }; } catch (e) {} /* v1902 */
 function renderPaintBtn() { var b = document.getElementById("devPaintBtn"); if (!b) return; b.textContent = "🎨 Painted land: " + (terrPaintOn ? "On" : "Off"); b.className = "dev-btn" + (terrPaintOn ? " active" : ""); }
 try { renderPaintBtn(); document.getElementById("devPaintBtn").onclick = function () { setTerrPaint(!terrPaintOn); renderPaintBtn(); }; } catch (e) {} /* v1910 */
+function renderCoveSheetBtn() { var b = document.getElementById("devCoveSheetBtn"); if (!b) return; b.textContent = "🌲 Cove one canvas: " + (coveSheet.on ? "On" : "Off"); b.className = "dev-btn" + (coveSheet.on ? " active" : ""); }
+try { renderCoveSheetBtn(); document.getElementById("devCoveSheetBtn").onclick = function () { coveSheet.on = !coveSheet.on; try { localStorage.setItem(COVE_SHEET_KEY, coveSheet.on ? "1" : "0"); } catch (e) {} if (!coveSheet.on) coveSheetFree(); renderCoveSheetBtn(); try { renderVisibleTiles(); } catch (e) {} }; } catch (e) {} /* v1918 */
 try { document.getElementById("devCoveBtn").onclick = function () { var b = this; if (!coveGo()) { b.textContent = "🌲 No forest cove on this map"; setTimeout(function () { b.textContent = "🌲 Go to forest cove"; }, 2500); } }; } catch (e) {} /* v1916 */
 (function () { var el = document.getElementById("devMeleeReach"), lb = document.getElementById("devMeleeReachVal"); el.value = meleeReachExtra; lb.textContent = "+" + meleeReachExtra + "px"; el.addEventListener("input", function () { meleeReachExtra = parseFloat(this.value); lb.textContent = "+" + meleeReachExtra + "px"; try { localStorage.setItem(MELEE_REACH_KEY, String(meleeReachExtra)); } catch (e) {} assetSyncUpload(MELEE_REACH_KEY, String(meleeReachExtra)); }); })();
 (function () { var el = document.getElementById("devMarch3dBob"), lb = document.getElementById("devMarch3dBobVal"); el.value = march3dBob; lb.textContent = march3dBob + "%"; el.addEventListener("input", function () { march3dBob = parseFloat(this.value); lb.textContent = march3dBob + "%"; try { localStorage.setItem(MARCH3D_BOB_KEY, String(march3dBob)); } catch (e) {} assetSyncUpload(MARCH3D_BOB_KEY, String(march3dBob)); }); })();

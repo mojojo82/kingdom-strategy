@@ -7075,3 +7075,11 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Measured headless (stress land, software GPU) while panning over the cove, decorRender time per call: zoom 1.2 1.70 -> 0.79 ms, 2 0.90 -> 0.50 ms, 0.8 1.63 -> 0.67 ms. Pan fps there unchanged (50-55 vs 60 without the cove): on this machine drawing the pictures is the bigger cost - option 2 (one tree sheet canvas) is the next step if the phone still slows. City-on-tree hiding still works (8 -> 0). No errors. Not tested on a phone.
 - Revert = v1916's coveInject / decorRender (git show v1916 commit e2794a1f).
 - Harley (17:59, on his phone): v1917 improved panning past the cove but a slight fps dip remains - keeping the change. Next option if wanted: draw the cove trees onto one canvas (tree sheet).
+
+## v1918 - forest cove drawn into one canvas (TEST)
+- Harley: try the separate canvas for the cove (after v1917 improved but didn't remove the dip).
+- coveSheet: the cove's trees go into ONE canvas ("cove sheet", same idea as the painted-forest tree sheet v1163), 35% bigger than the screen each way, at z 9 (under bases / nodes / sprites). Pieces just in front of a base, node or other sprite (TREE_FRONT neighbourhood) stay their own pictures so depth still works. Redrawn only when the view leaves the sheet, the zoom changes, the cove pieces change (city moved in) or a picture finishes loading; stretched while pinching (decorReposition).
+- Memory: one canvas, max 2x pixel density (1.5x below zoom 1); freed (1x1) when the cove is off screen or zoomed out past the decor LOD. Headless: 1464x2632 at zoom 1.2/2, 1098x1974 at 0.8.
+- Headless (stress land, software GPU): pictures on the page while over the cove: zoom 1.2 444 -> 247, 0.8 617 -> 326, 2 262 -> 206; sheet redrawn 1-2 times per 4 s of panning, ~1-2 ms each. The software-GPU fps / main-thread totals can't tell the two apart reliably (both ~50-60 fps with run-to-run noise), so the real test is Harley's phone.
+- Looks the same as v1917 (side-by-side screenshots; slightly softer below zoom 1 from the 1.5x density). City-on-tree hiding still works.
+- Dev Tools > Map: "🌲 Cove one canvas: On/Off" (this device, kingdom_prototype_coveSheet_v1) to compare on the phone. Revert = switch off, or v1917's code.
