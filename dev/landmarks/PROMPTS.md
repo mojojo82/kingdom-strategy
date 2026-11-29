@@ -108,3 +108,16 @@ v6 of the War Forge. Main note: too much wood, not enough stone and brick. Rebui
 (5) Group the yard props into one tidy cluster round the anvil and cannon; fewer small loose pieces.
 Keep from v5 exactly: the small glossy blue barrel roof tiles and gold ridge caps, the green broadleaf trees with fantasy trunks, the iron cannon, the green-brown leaf carpet, camera, scale, framing, light from the lower right, collections, no people/smoke, outputs with -v6.
 ```
+
+### Codex prompt 7 - layout redesign (compared with the Kingshot refs: ours read as a tall cottage; theirs are low, wide, sprawling monuments built round ONE hero feature)
+```
+War Forge v7 - a LAYOUT REDESIGN (new file war_forge_v7.blend; reuse the parts that work: the small barrel roof tiles + gold ridge caps, the painted-block stone texture, the green broadleaf tree with fantasy trunk, the iron cannon). Compared with the reference games, ours reads as a tall narrow cottage; theirs are LOW, WIDE, SPRAWLING monuments built around ONE big hero feature. Rebuild it like this:
+(1) HERO FEATURE: one GIANT round brick-and-stone furnace in the middle - a wide domed/beehive furnace tower with a big arched glowing mouth facing the camera and one tall chimney rising from it. It is clearly the biggest, most important shape; everything else is lower and smaller around it.
+(2) LOW, WIDE, CURVED: around the furnace, a single-storey curved wing (a horseshoe / half-ring of workshops) wrapping the back and sides, with a curved slate roof following the curve (the small barrel tiles running round it), forming an open courtyard in front of the furnace. Broad curved stone steps spilling out of the courtyard towards the camera. No tall house, no stacked gables, no separate little tower.
+(3) Courtyard: the anvil, the cannon on its cradle and a small rack of weapons grouped together; the water wheel set into the side of the curved wing with a short stone channel; a quench trough. Fewer, bigger props.
+(4) STONE: cool weathered grey stone (not cream/white) with darker grime and moss low down, lighter worn top edges; brick only on the furnace.
+(5) ROOF COLOUR: a softer slate blue (still with the per-tile highlight and slight sheen), not a saturated cobalt.
+(6) LIGHT: stronger warm sunlight from the lower right with deeper cool shadows so the curved forms pop (still no cast shadow on the ground, no blown highlights); the furnace mouth glowing warm orange.
+(7) GROUND + TREES: a thick drift of fallen leaves (green-brown and yellow) and broken paving spilling well out round the whole thing; one BIG green broadleaf tree overlapping the back-left of the building, plus one or two smaller ones.
+Same camera, ortho scale, 4x4-tile footprint, framing, collections (building / trees / ground), no people, no smoke, transparent background; outputs war-forge-v7.png, -building, -trees, -preview with the pine for scale.
+```
