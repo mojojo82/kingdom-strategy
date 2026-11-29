@@ -97,3 +97,14 @@ v5 of the War Forge, two changes (keep everything else from v4 exactly: painted 
 (2) TREES - redesign the canopy (keep the v3 fantasy trunks: thick twisting trunk, swirled bark, curling roots): GREEN broadleaf trees - full rounded canopies made of many overlapping chunky leaf clumps with visible leaf shapes on the outer edge (not smooth blobs, not spikes), rich fresh green with darker green inside and lighter yellow-green tips where the light hits from the lower right, a few gaps showing branches. 2 variants. Update autumn_tree.blend too (rename the green version tree_broadleaf_green.blend, keep the autumn one).
 Also change the fallen leaves on the ground to mostly green-brown / some yellow so they match the green trees.
 ```
+
+### Codex prompt 6 - more stone, less wood (Harley: "too much wood, not enough stone/brick")
+```
+v6 of the War Forge. Main note: too much wood, not enough stone and brick. Rebuild the structure so it is mostly masonry, like the reference games' buildings:
+(1) Replace the timber-framed hall walls and the open wooden front with solid cream stone walls (the same painted-block stone texture as the tower), with a big stone ARCHED opening at the front where the furnace glows inside, and smaller arched windows. Thick, slightly rounded stone corners and a wider stone base course that flares at the bottom.
+(2) The furnace: a big rounded red-brick furnace with a brick arch, built into the stone, the glow only inside its mouth.
+(3) Keep WOOD only as accents: the roof eaves/rafter ends, the water wheel, the beam hoist in the yard, a door, crates and barrels. Remove the extra posts, cross-beams and the wooden side frame; no wooden pillars holding up the roof - the stone walls do that.
+(4) The water flume: a stone aqueduct channel on small arches carrying water to the wheel (not a flat teal strip), with real-looking water in it.
+(5) Group the yard props into one tidy cluster round the anvil and cannon; fewer small loose pieces.
+Keep from v5 exactly: the small glossy blue barrel roof tiles and gold ridge caps, the green broadleaf trees with fantasy trunks, the iron cannon, the green-brown leaf carpet, camera, scale, framing, light from the lower right, collections, no people/smoke, outputs with -v6.
+```
