@@ -7057,3 +7057,4 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   - map overlay buttons (Hide Resources / Bookmarks / ...): no backdrop blur (it was redone every frame while the map moved), background .72 -> .85 instead.
 - Pinch GPU stretch (will-change during a pinch) and its Dev Tools switch removed.
 - Headless: map looks the same apart from the flat badges; no errors. Not tested on a phone.
+- Harley (13:43): "the fps dip has ceased" on his phone with v1915. Not isolated which of the three removals did it; the backdrop blur on the overlay buttons is the most likely (iOS re-blurs it every frame while the map underneath moves). Lessons added to HANDOVER.md.
