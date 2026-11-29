@@ -139,3 +139,13 @@ Royal stables v2 (same camera, scale, framing and our lower-right lighting as ro
 (2) ROOF COLOUR: lighten the blue tiles a lot - a soft, light-to-mid slate / cornflower blue with lighter sunlit tops and a gentle sheen, less saturated than now (the reference games' roofs read as a calm light blue, not deep royal blue). Keep the gold trim but slightly less saturated too.
 Change nothing else in the model. Also render royal-stables-v2-lit-nolines.png (roof change only) so I can compare.
 ```
+
+**Royal Stables v2 (lines) = CANDIDATE 1** (Harley 30 Nov): goes into the game unless a later version beats it. See art/originals/landmarks/royal_stables/CANDIDATE1.md.
+
+### Royal Stables prompt 3 - stronger outlines, roof one step bluer, fix missed patch
+```
+Royal stables v3 - start from royal_stables_v2.blend, change only these (outputs royal-stables-v3-lit.png, royal_stables_v3.blend; keep camera, scale, framing, lighting):
+(1) OUTLINES: about twice as thick and darker - outer silhouette about 6 px at 2000 px, roof edges / eaves / tower / wall edges about 3 px; colour a deeper shade of the local colour (very dark navy on the roof, dark charcoal-brown on stone and wood), 95% opacity. Same selection as before (still no lines on tiles, stone pattern, fence, hay, ground).
+(2) ROOF: one step more blue than v2 - a clear mid cornflower / slate blue (a bit more saturated and slightly darker in the shaded rows), sunlit tops still light. Not the old deep royal blue.
+(3) Fix: the patch of roof tiles behind the tower that is still the old dark royal blue - make it the same new roof blue as the rest.
+```
