@@ -131,3 +131,11 @@ Camera: our usual isometric orthographic camera - 44 degree elevation, same view
 (2) royal-stables-44deg-lit.png - the same view with our standard Blender lighting applied: gentle soft daylight, key light clearly from the lower right of the image (right-facing faces lit, upper-left faces in soft shade), soft fill, light ambient occlusion in the crevices, no harsh contrast, no blown highlights, no cast shadow on the ground.
 Also save royal_stables.blend with both setups, and a preview of each over olive grass (#8C9B3E) with the single pine next to it for scale (royal-stables-scale-preview.png). Tell me the model's footprint in pine-footprints (one pine footprint = one map tile).
 ```
+
+### Royal Stables prompt 2 - selective line art + lighter roof (Harley: outlines "similar to the sentinel, not all over, just in places"; roof colour lighter, like his refs)
+```
+Royal stables v2 (same camera, scale, framing and our lower-right lighting as royal-stables-44deg-lit.png; save royal_stables_v2.blend, outputs royal-stables-v2-lit.png and royal-stables-v2-lit-nolines.png):
+(1) SELECTIVE OUTLINES with Blender line art (Grease Pencil Line Art modifier or Freestyle), like a stylised mobile-game building: lines ONLY on (a) the outer silhouette of the building, (b) the roof edges / eaves / ridge lines, (c) the tower outline and its roof edge, (d) the main wall and pillar edges and the arch openings. NO lines on the individual roof tiles, the stone block pattern, the fence, hay, barrels or the ground disc. Line colour = a dark shade of the local colour (deep navy on the roof, dark warm grey on stone, dark brown on wood), not pure black, about 80% opacity. Thickness: outer silhouette about 3 px at 2000 px, inner edges about 1.5 px; slightly tapered ends.
+(2) ROOF COLOUR: lighten the blue tiles a lot - a soft, light-to-mid slate / cornflower blue with lighter sunlit tops and a gentle sheen, less saturated than now (the reference games' roofs read as a calm light blue, not deep royal blue). Keep the gold trim but slightly less saturated too.
+Change nothing else in the model. Also render royal-stables-v2-lit-nolines.png (roof change only) so I can compare.
+```
