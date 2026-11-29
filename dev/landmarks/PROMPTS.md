@@ -51,3 +51,15 @@ New map item: a 4x4-tile LANDMARK called the WAR FORGE. Use the concept image ou
 (7) Lighting: gentle soft daylight, key light clearly from the lower right of the image (right-facing faces lit, upper-left faces in soft shade), soft fill, no harsh contrast, no blown highlights, no cast shadow on the ground; transparent background.
 Return war_forge_v1.blend, autumn_tree.blend, and transparent PNGs at 2000 px wide: war-forge-v1.png (everything), war-forge-v1-building.png (no trees), war-forge-v1-trees.png (trees only, same framing), plus war-forge-v1-preview.png over olive grass (#8C9B3E) with the single pine next to it for scale.
 ```
+
+### Codex prompt 2 (fixes after v1)
+v1 = right size (4 pine footprints), no people, but much plainer than the concept: square paved slab base, smooth flat surfaces, chunky blocky props, odd floating stream.
+```
+Thanks - good start, the size and layout are right. v2 fixes (same camera, scale, framing, collections and file names with -v2):
+(1) GROUND: the yard is a hard square slab of paving with straight edges - break it up: irregular, worn flagstones that thin out and scatter into dirt, grass tufts and fallen leaves, fading softly to transparency all round; no straight outer edge, no square footprint.
+(2) DETAIL and TEXTURE: every surface looks smooth and plain. Add real texture and wear like the concept: visible wood grain and beam joints, chipped bricks with mortar on the furnace, uneven slate tiles with slight variation, rough cut stone blocks, rust and soot on the iron chimney and cannon, worn brass trim. Bevel the edges so they catch the light.
+(3) More of the concept's character: a proper stone-and-timber base on the hall, a wooden workbench with tools and tongs, a rack of finished swords/shields, coal heap by the furnace, a quench water barrel, hanging lanterns, and the navy crown banner bigger and clearly visible on a pole at the front-left.
+(4) WATER WHEEL: give it a proper stone wheel-house wall and a wooden flume (trough) bringing water onto the top of the wheel, water falling from it into a small stone-edged pool at the bottom, then a short stream that disappears into the grass. Nothing floating.
+(5) TREES: the leaves read as flat orange blobs - more leaf clusters with depth, darker inside, lighter copper tips, visible trunk and branches.
+(6) Keep the lighting (key from the lower right, soft) and the furnace / cyan crystal glow.
+```
