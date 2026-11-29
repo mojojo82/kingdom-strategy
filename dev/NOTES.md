@@ -7049,3 +7049,11 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Pinch GPU stretch: #mapworld gets will-change:transform from the 2-finger touchstart until pinchEnd, so iPhone Safari scales the picture it already has instead of re-drawing everything sharp at each new scale every frame (zooming in looks a little soft until release). Dev Tools "🤏 Pinch GPU stretch" (kingdom_pinchGpu_v1, on by default) to compare with the readout.
 - Headless pinch with real touch events: no errors (headless can't show the iPhone gain). Not tested on a phone.
 - Next if needed: the release frame's browser cost (node / shadow pictures resized and re-drawn at every zoom).
+
+## v1915 - map extras removed for cheaper pinching; pinch GPU stretch removed again (TEST)
+- Harley: v1914's "Pinch GPU stretch" made no difference (fps drop either way); no crashes since the backdrop / borders fixes. He asked to remove the extra effects ("None of them are needed"):
+  - node level badge: flat #6e4a30 (was a radial gradient) with no box-shadow / text-shadow;
+  - kingdom names (kd-label) and province names (prov-label): no text glow;
+  - map overlay buttons (Hide Resources / Bookmarks / ...): no backdrop blur (it was redone every frame while the map moved), background .72 -> .85 instead.
+- Pinch GPU stretch (will-change during a pinch) and its Dev Tools switch removed.
+- Headless: map looks the same apart from the flat badges; no errors. Not tested on a phone.
