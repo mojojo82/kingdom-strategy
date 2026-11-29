@@ -7083,3 +7083,10 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Headless (stress land, software GPU): pictures on the page while over the cove: zoom 1.2 444 -> 247, 0.8 617 -> 326, 2 262 -> 206; sheet redrawn 1-2 times per 4 s of panning, ~1-2 ms each. The software-GPU fps / main-thread totals can't tell the two apart reliably (both ~50-60 fps with run-to-run noise), so the real test is Harley's phone.
 - Looks the same as v1917 (side-by-side screenshots; slightly softer below zoom 1 from the 1.5x density). City-on-tree hiding still works.
 - Dev Tools > Map: "🌲 Cove one canvas: On/Off" (this device, kingdom_prototype_coveSheet_v1) to compare on the phone. Revert = switch off, or v1917's code.
+- Harley (18:42, phone): v1918's one canvas improved the cove panning - kept.
+
+## v1919 - green gaps over land while zooming out (TEST)
+- Harley: "the number 1 problem is me seeing the sea while I zoom out too fast on land for the game to draw in the new land mass" - his idea: just colour what's behind the map green.
+- mapGapUpdate: #mapviewport's background (what shows in the gaps before new land is drawn) is plain grass green #8c9b3e when the area round the view is mostly land (14x14 samples of the shared land map over 3 screens at pinch start, 2 screens at most 4x a second while the map is drawn), the normal sea blue otherwise. One CSS colour - no picture, no canvas, no memory; 0.01 ms per check.
+- Headless real-touch pinch out over the forest cove land: gaps were sea blue, now green (side-by-side capture); over open sea it stays blue. On a coastline half the gap can still be the "wrong" colour.
+- Dev Tools > Map: "🟩 Green gaps over land: On/Off" (kingdom_prototype_mapGap_v1). Not tested on a phone.

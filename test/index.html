@@ -4970,7 +4970,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-row"><span class="dev-tools-hint">Base water look (all players):</span><button class="dev-btn" id="devBaseWaterStyleBtn">🌊 Base water: Shape</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint">Other kingdoms' bases (this device, reload to apply):</span><button class="dev-btn" id="devPatchModeBtn">📦 Bases: by patch</button><button class="dev-btn" id="devPatchKingdomBtn">🌍 This kingdom (all players): by patch</button><button class="dev-btn" id="devPatchRebuildBtn">🔁 Rebuild this kingdom's patch lists (admin)</button><span class="dev-tools-hint" id="devPatchRebuildSt"></span></div>
                 <div class="dev-tools-row"><button class="dev-btn" id="devMapIconsBtn">🗺️ World map icons: Custom</button></div>
-                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button><button class="dev-btn" id="devCoveBtn">🌲 Go to forest cove</button><button class="dev-btn" id="devCoveSheetBtn">🌲 Cove one canvas: On</button></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button><button class="dev-btn" id="devCoveBtn">🌲 Go to forest cove</button><button class="dev-btn" id="devCoveSheetBtn">🌲 Cove one canvas: On</button><button class="dev-btn" id="devMapGapBtn">🟩 Green gaps over land: On</button></div>
                 <div class="dev-tools-hint" style="margin-top:6px;">🗺️ Isometric map look (shown when the toggle below is On):</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Tile size:</span><input type="range" class="dev-slider" id="devIsoTile" min="16" max="56" step="1"><span class="dev-slider-val" id="devIsoTileVal"></span></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Base art size:</span><input type="range" class="dev-slider" id="devIsoBase" min="1" max="6" step="0.1"><span class="dev-slider-val" id="devIsoBaseVal"></span></div>
@@ -15059,7 +15059,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1918"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
+var KS_BUILD = "v1919"; /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
 try {
@@ -19421,7 +19421,28 @@ function setTileHtml(div, html) { /* v825: tile content always sits in a .tile-u
   if (div._tileHtml === html) return; /* unchanged: don't rebuild (this ran for every tile on every scroll frame) */
   div._tileHtml = html; w.innerHTML = html;
 }
+/* v1919 (Harley: "the number 1 problem is me seeing the sea while I zoom out too fast on land"): the map's back colour (what shows in the gaps before
+   the new land is drawn) follows what is around the view - plain grass green when the area round the screen is mostly land, the normal sea blue
+   otherwise. Just one colour on #mapviewport: no picture, no canvas, no memory. Checked at the start of a pinch (wide area: a zoom out reveals
+   everything round the screen) and, at most 4 times a second, as the map is drawn (pan / wheel zoom). */
+var MAP_GAP_LAND = "#8c9b3e", mapGap = { land: null, t: 0, on: true };
+try { mapGap.on = localStorage.getItem("kingdom_prototype_mapGap_v1") !== "0"; } catch (e) {}
+function mapGapUpdate(spread, force) {
+  var vp = document.getElementById("mapviewport"); if (!vp) return;
+  if (!mapGap.on || !mapIso || typeof terrainArr === "undefined" || !terrainArr || !terrainN) { if (mapGap.land !== null) { vp.style.background = ""; mapGap.land = null; } return; }
+  var now = performance.now(); if (!force && now - mapGap.t < 250) return; mapGap.t = now;
+  var g = isoGeom(), W = vp.clientWidth, H = vp.clientHeight, cx = vp.scrollLeft + W / 2, cy = vp.scrollTop + H / 2, land = 0, all = 0, N = 14;
+  for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
+    var px = cx + ((i + 0.5) / N - 0.5) * W * spread, py = cy + ((j + 0.5) / N - 0.5) * H * spread;
+    var a = (px - g.offX) / g.r2, b = (py - g.offY) / (g.r2 * ISO_K), tx = Math.round((a + b) / 2), ty = Math.round((b - a) / 2);
+    if (tx < 0 || ty < 0 || tx >= terrainN || ty >= terrainN) { all++; continue; }
+    all++; if (terrainArr[ty * terrainN + tx] > 0) land++;
+  }
+  var isLand = land * 2 >= all;
+  if (isLand !== mapGap.land) { mapGap.land = isLand; vp.style.background = isLand ? MAP_GAP_LAND : ""; }
+}
 function renderVisibleTiles() {
+  try { mapGapUpdate(2, false); } catch (e) {} /* v1919 */
   var viewport = document.getElementById("mapviewport");
   var world = document.getElementById("mapworld");
   var marchLayer = document.getElementById("mapMarchLayer");
@@ -22995,6 +23016,7 @@ var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = false; /* v1915: removed
         wx: (sl + m.x) / mapZoom, wy: (st + m.y) / mapZoom,         /* ... and at zoom 1 */
         latestFactor: 1, rafPending: false
       };
+      try { mapGapUpdate(3, true); } catch (e) {} /* v1919: the colour of the gaps a zoom out will reveal */
       world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px"; zoomDiag.pinching = true; zoomDiag.pw = 0; if (pinchGpuOn) world.classList.add("pinch-gpu");
     } else if (e.touches.length > 2) pinchEnd();
   }, { passive: true });
@@ -35179,6 +35201,8 @@ function renderWalkBtn() { var b = document.getElementById("devWalkBtn"); if (!b
 try { renderWalkBtn(); document.getElementById("devWalkBtn").onclick = function () { setMapWalkOn(!mapWalkOn); renderWalkBtn(); }; } catch (e) {} /* v1902 */
 function renderPaintBtn() { var b = document.getElementById("devPaintBtn"); if (!b) return; b.textContent = "🎨 Painted land: " + (terrPaintOn ? "On" : "Off"); b.className = "dev-btn" + (terrPaintOn ? " active" : ""); }
 try { renderPaintBtn(); document.getElementById("devPaintBtn").onclick = function () { setTerrPaint(!terrPaintOn); renderPaintBtn(); }; } catch (e) {} /* v1910 */
+function renderMapGapBtn() { var b = document.getElementById("devMapGapBtn"); if (!b) return; b.textContent = "🟩 Green gaps over land: " + (mapGap.on ? "On" : "Off"); b.className = "dev-btn" + (mapGap.on ? " active" : ""); }
+try { renderMapGapBtn(); document.getElementById("devMapGapBtn").onclick = function () { mapGap.on = !mapGap.on; try { localStorage.setItem("kingdom_prototype_mapGap_v1", mapGap.on ? "1" : "0"); } catch (e) {} mapGapUpdate(2, true); renderMapGapBtn(); }; } catch (e) {} /* v1919 */
 function renderCoveSheetBtn() { var b = document.getElementById("devCoveSheetBtn"); if (!b) return; b.textContent = "🌲 Cove one canvas: " + (coveSheet.on ? "On" : "Off"); b.className = "dev-btn" + (coveSheet.on ? " active" : ""); }
 try { renderCoveSheetBtn(); document.getElementById("devCoveSheetBtn").onclick = function () { coveSheet.on = !coveSheet.on; try { localStorage.setItem(COVE_SHEET_KEY, coveSheet.on ? "1" : "0"); } catch (e) {} if (!coveSheet.on) coveSheetFree(); renderCoveSheetBtn(); try { renderVisibleTiles(); } catch (e) {} }; } catch (e) {} /* v1918 */
 try { document.getElementById("devCoveBtn").onclick = function () { var b = this; if (!coveGo()) { b.textContent = "🌲 No forest cove on this map"; setTimeout(function () { b.textContent = "🌲 Go to forest cove"; }, 2500); } }; } catch (e) {} /* v1916 */
