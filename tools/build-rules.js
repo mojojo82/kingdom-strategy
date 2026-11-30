@@ -75,6 +75,11 @@ const KINGDOM = `
       match /allyindex/{pid} { allow read: if signedIn(); allow write: if signedIn() && open(); }
       match /chunks/{d} { allow read: if signedIn(); allow write: if signedIn() && open(); }
       match /marches/{d} { allow read: if signedIn(); allow write: if signedIn() && open(); }
+      // ---- v1930: battle reports of marches another player's phone resolved while the owner was offline - only the owner (and admins) can read them ----
+      match /marchreports/{d} {
+        allow read, delete: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
+        allow create, update: if signedIn() && open() && request.resource.data.ownerId is string;
+      }
       match /world/{d} { allow read, write: if signedIn(); }
       // ---- v1080: bases by map patch (50x50 tiles), kept in step with cities by the server only ----
       match /patches/{d} { allow read: if signedIn(); allow write: if false; }

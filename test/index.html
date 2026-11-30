@@ -15076,7 +15076,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1929";
+var KS_BUILD = "v1930";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25322,8 +25322,9 @@ function syncMyMarchRecords() {
       ops.push({ key: key, kind: "update", data: { arriveAt: m.arriveAt, travelSec: m.travelSec, actionEnd: rtEnd, returnAt: rtEnd + (m.legSec || m.travelSec) * 1000, updatedAt: Date.now() } });
     } else if (pub === "resolved" && m.status === "returning" && m._retime) { delete m._retime; ops.push({ key: key, kind: "update", data: { returnAt: m.returnAt, travelSec: m.travelSec, updatedAt: Date.now() } }); /* v1592 */
     } else if (pub === "new" && resolved) {
-      var rep2 = (st.battleReports[0] && st.battleReports[0].marchId === m.id) ? plainClone(st.battleReports[0]) : null;
-      ops.push({ key: key, kind: "update", data: { resolved: true, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}) }, report: rep2, actionEnd: actionEnd, returnAt: returnAt, updatedAt: Date.now() } });
+      /* v1930 (Harley): the owner's own report is NOT uploaded any more - it already has it, and nobody else needs it (every phone watching these patches
+         used to download it: data, server reads, and anyone could dig out the army / losses / loot). The map draws marches from timing only. */
+      ops.push({ key: key, kind: "update", data: { resolved: true, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}) }, report: null, actionEnd: actionEnd, returnAt: returnAt, updatedAt: Date.now() } });
       myMarchPublished[key] = "resolved";
     }
   });
@@ -25345,22 +25346,37 @@ function syncMyMarchRecords() {
   })); }).then(function () { marchSyncBusy = false; }, function () { marchSyncBusy = false; });
 }
 // Owner side: a march another client already fought for me -> take the result as if I'd fought it
+var marchRepFetch = {}; /* v1930: private report docs being fetched (key -> 1) */
+function adoptMarchResult(m, r, report) { /* v1930: split out of adoptSharedMarchResults - the report now comes from the record (old) or marchreports/<key> */
+  var st = game.state;
+  m.army = plainClone(r.army); m.result = { report: null, loot: plainClone((r.result && r.result.loot) || {}) };
+  m.status = "acting"; m.actionEnd = r.actionEnd;
+  if (report) {
+    var rep = plainClone(report); rep.id = st.nextBattleReportId++; rep.homeTileId = st.homeTileId;
+    var w = rep.woundedSent || {}; for (var t in w) st.wounded[t] = (st.wounded[t] || 0) + w[t];
+    st.battleReports.unshift(rep); if (st.battleReports.length > BATTLE_REPORTS_MAX) st.battleReports.length = BATTLE_REPORTS_MAX;
+  }
+  game.log("March #" + m.id + " was resolved while you were away" + (report ? (report.win ? " — victory." : " — repelled.") : "."));
+  myMarchPublished[marchRecordKey(PLAYER_ID, m.id)] = "resolved";
+}
 function adoptSharedMarchResults() {
   if (!PLAYER_ID) return;
   var st = game.state, changed = false;
   st.marches.forEach(function (m) {
     if ((m.status !== "outbound" && m.status !== "resolving") || worldTileResolutionInFlight[m.id]) return;
-    var r = worldMarches[marchRecordKey(PLAYER_ID, m.id)];
+    var key = marchRecordKey(PLAYER_ID, m.id), r = worldMarches[key];
     if (!r || !r.resolved || !r.resolvedBy || Date.now() < m.arriveAt) return;
-    m.army = plainClone(r.army); m.result = { report: null, loot: plainClone((r.result && r.result.loot) || {}) };
-    m.status = "acting"; m.actionEnd = r.actionEnd;
-    if (r.report) {
-      var rep = plainClone(r.report); rep.id = st.nextBattleReportId++; rep.homeTileId = st.homeTileId;
-      var w = rep.woundedSent || {}; for (var t in w) st.wounded[t] = (st.wounded[t] || 0) + w[t];
-      st.battleReports.unshift(rep); if (st.battleReports.length > BATTLE_REPORTS_MAX) st.battleReports.length = BATTLE_REPORTS_MAX;
+    if (r.repDoc && !r.report && cloudDb) { /* v1930: the report is in my private marchreports doc - fetch it, adopt, then delete the doc */
+      if (marchRepFetch[key]) return; marchRepFetch[key] = 1; worldTileResolutionInFlight[m.id] = "rep"; /* blocks processMarchResolutions from fighting it again meanwhile */
+      var dref = cloudDb.doc(serverPrefix() + "marchreports/" + key);
+      Promise.resolve(dref.get()).then(function (snap) { return snap && snap.exists ? snap.data() : null; }, function (e) { console.warn("March report fetch failed:", e && e.message); return null; }).then(function (d) {
+        if (worldTileResolutionInFlight[m.id] === "rep") delete worldTileResolutionInFlight[m.id];
+        if ((m.status === "outbound" || m.status === "resolving") && !worldTileResolutionInFlight[m.id]) { adoptMarchResult(m, r, d && d.report); try { if (ksClockReady) game.tick(); persist(); render(); } catch (e) {} }
+        if (d) Promise.resolve(dref.delete()).catch(function () {});
+      }).then(function () { delete marchRepFetch[key]; }, function () { delete marchRepFetch[key]; if (worldTileResolutionInFlight[m.id] === "rep") delete worldTileResolutionInFlight[m.id]; });
+      return;
     }
-    game.log("March #" + m.id + " was resolved while you were away" + (r.report ? (r.report.win ? " — victory." : " — repelled.") : "."));
-    myMarchPublished[marchRecordKey(PLAYER_ID, m.id)] = "resolved";
+    adoptMarchResult(m, r, r.report);
     changed = true;
   });
   if (changed) { try { if (ksClockReady) game.tick(); persist(); render(); } catch (e) {} }
@@ -25405,7 +25421,10 @@ function foreignResolveSweep() {
           : resolveMarchAgainstSharedWorld(m, sim);
         return run.then(function () {
           var rep = sim.state.battleReports[0] && sim.state.battleReports[0].marchId === m.id ? plainClone(sim.state.battleReports[0]) : null;
-          return ref.update({ resolved: true, resolvedBy: PLAYER_ID, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}) }, report: rep, actionEnd: m.actionEnd, returnAt: m.actionEnd + r.travelSec * 1000, updatedAt: Date.now() });
+          /* v1930 (Harley): the offline owner's report goes to marchreports/<key> (only the owner can read it - firestore rules), not into the shared
+             record every nearby phone downloads. repDoc tells the owner's game to fetch it. If that write fails, the old way (report in the record) still works. */
+          var putRep = rep ? Promise.resolve(cloudDb.doc(serverPrefix() + "marchreports/" + key).set({ ownerId: r.ownerId, mid: r.mid, report: rep, at: Date.now() })).then(function () { return true; }, function (e) { console.warn("March report doc failed, keeping it in the record:", e && e.message); return false; }) : Promise.resolve(false);
+          return putRep.then(function (inDoc) { return ref.update({ resolved: true, resolvedBy: PLAYER_ID, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}) }, report: inDoc ? null : rep, repDoc: inDoc, actionEnd: m.actionEnd, returnAt: m.actionEnd + r.travelSec * 1000, updatedAt: Date.now() }); });
         });
       });
     });

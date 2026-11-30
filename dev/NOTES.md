@@ -7164,3 +7164,15 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 ## v1929 - Kessa's Arc Burst: no miss sound (1 Dec 2026)
 - Harley: "kessa's arc burst no longer misses. it use to. but the miss sound can be removed". The 5 places that picked lightning vs fizzle
   (Conquest, Arena both sides, the delayed palm bolts) now always play the lightning crack. sfxLightningFizzle stays in Dev Tools' sound list only.
+
+## v1930 - Battle reports no longer ride in the shared march records (1 Dec 2026)
+- Harley: "go ahead" (after: reports only exist so an offline owner gets theirs; nobody else may see them). Every phone watching an area used to
+  download every arriving march's full battle report.
+- Owner's phone: no longer uploads its own report (report: null in the resolved update).
+- Another phone resolving an offline owner's march: report -> marchreports/<owner>_<mid> (new firestore rule: only that owner / admins can read or
+  delete it), record gets repDoc: true and no report. If writing the doc fails, the report goes in the record as before.
+- Owner coming back: adoptMarchResult fetches the doc, adds the report + wounded once, deletes the doc; the march is held "in flight" during the
+  fetch so it can't be fought again. Old records that still carry a report keep working.
+- What onlookers see is unchanged (the map only uses route / timing). HANDOVER: if march problems show up later, check this change first.
+- Tests (headless, not a phone): dev/tests/march_report_private.js PASS (offline resolve -> private doc; come back -> one report, doc deleted, no
+  second fight; old-style record still adopted). Rules: ci/integration.test.js (owner reads, other players denied) - runs in the Firebase CI.

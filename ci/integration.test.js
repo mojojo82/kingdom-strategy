@@ -119,6 +119,11 @@ const P = (s) => R + s;
     await denied(setDoc(doc(B.db, K("cities/31_31")), { owner: B.uid, hp: 10000, hpT: 1 }));
     await denied(updateDoc(doc(B.db, K("cities/10_10")), { owner: B.uid }));
     await setDoc(doc(A.db, K("marches/" + A.uid + "_1")), { ownerId: A.uid, tileId: "30,30" });
+    await setDoc(doc(B.db, K("marchreports/" + A.uid + "_1")), { ownerId: A.uid, mid: 1, report: { win: true }, at: 1 }); /* v1930: B resolved A's march while A was offline */
+    assert.strictEqual((await getDoc(doc(A.db, K("marchreports/" + A.uid + "_1")))).data().report.win, true);
+    await denied(getDoc(doc(B.db, K("marchreports/" + A.uid + "_1"))));
+    await denied(getDoc(doc(Cc.db, K("marchreports/" + A.uid + "_1"))));
+    await deleteDoc(doc(A.db, K("marchreports/" + A.uid + "_1")));
     await setDoc(doc(A.db, K("chunks/0_0")), { tiles: {} });
     await setDoc(doc(A.db, K("allyindex/" + A.uid)), { aid: "k1", tag: "K1" });
     await setDoc(doc(A.db, K("worldchat/1_" + A.uid)), { pid: A.uid, name: "A", text: "hi", ts: 1 });
