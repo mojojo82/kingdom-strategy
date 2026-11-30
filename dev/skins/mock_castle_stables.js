@@ -29,10 +29,12 @@ const VARIANTS = process.argv.slice(3).length ? process.argv.slice(3).map((a) =>
   await P.waitForTimeout(3000);
   for (const [name, file] of VARIANTS) {
     const src = file ? "data:image/webp;base64," + fs.readFileSync(file).toString("base64") : null;
-    await P.evaluate((src) => { CITY_SKINS.royal2.src = src || __royal2Src; skinAlignPreview = "royal2"; try { renderVisibleTiles(); } catch (e) {} }, src);
+    await P.evaluate(({ src, extra }) => { CITY_SKINS.royal2.src = src || __royal2Src; skinAlignPreview = "royal2";
+      if (extra) { const [sk, dx, dy] = extra.split(":"), h = mapTileById(game.state.map, game.state.homeTileId), id = (h.x + +dx) + "," + (h.y + +dy); applyCityRecord(id, { owner: "bot_mock_" + sk, sk: sk, bn: "Neighbour" }); } /* EXTRA_CITY=skin:dx:dy - another base in the frame (e.g. a sentinel) */
+      try { renderVisibleTiles(); } catch (e) {} }, { src, extra: process.env.EXTRA_CITY || "" });
     for (const z of [+(process.env.Z || 1.3)]) {
-      await P.evaluate((z) => { setMapZoom(z); const h = mapTileById(game.state.map, game.state.homeTileId), p = tileCenterPx({ x: h.x + 2.5, y: h.y - 0.5 }), vp = document.getElementById("mapviewport"); vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2 + 10; renderVisibleTiles(); }, z);
-      await P.waitForTimeout(3500); await P.evaluate(() => renderVisibleTiles()); await P.waitForTimeout(2500);
+      await P.evaluate(({ z, cx, cy }) => { setMapZoom(z); const h = mapTileById(game.state.map, game.state.homeTileId), p = tileCenterPx({ x: h.x + cx, y: h.y + cy }), vp = document.getElementById("mapviewport"); vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2 + 10; renderVisibleTiles(); }, { z, cx: +(process.env.CX || 2.5), cy: +(process.env.CY || -0.5) });
+      await P.waitForTimeout(3500); await P.evaluate((extra) => { if (extra) { const [sk, dx, dy] = extra.split(":"), h = mapTileById(game.state.map, game.state.homeTileId); applyCityRecord((h.x + +dx) + "," + (h.y + +dy), { owner: "bot_mock_" + sk, sk: sk, bn: "Neighbour" }); } renderVisibleTiles(); }, process.env.EXTRA_CITY || ""); await P.waitForTimeout(2500);
       await P.screenshot({ path: path.join(OUT, "castle_" + name + "_z" + z + ".png"), clip: { x: 0, y: 170, width: 430, height: 560 } });
     }
   }
