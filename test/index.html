@@ -39561,9 +39561,10 @@ document.getElementById("profileResetBtn").onclick = function () { document.getE
 /* v1931 (Harley 1 Dec 2026: first-load crashes - load only what's needed): every fortress skin's pictures used to load at startup (~70 MB unpacked
    for skins nobody on screen uses). Now each skin's pictures are only fetched when that skin is needed (fsEnsure): your own skin (fortressSkin), an Arena
    opponent's skin, the Arena preload, the skin picker and the skin editor. lazyImgSrc keeps .src readable (menus read the address) without loading it. */
-var IMG_SRC_D = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
-function lazyImgSrc(im, url) { im._lzUrl = url; Object.defineProperty(im, "src", { configurable: true, get: function () { return im._lzUrl; }, set: function (v) { im._lzUrl = v; if (im._lzOn) IMG_SRC_D.set.call(im, v); } }); }
-function lazyImgLoad(im) { if (im && im._lzUrl != null && !im._lzOn) { im._lzOn = true; IMG_SRC_D.set.call(im, im._lzUrl); } }
+function imgSrcD(im) { for (var o = Object.getPrototypeOf(im); o; o = Object.getPrototypeOf(o)) { var d = Object.getOwnPropertyDescriptor(o, "src"); if (d && d.set) return d; } return null; } /* the real "src" setter, found on the picture itself (the Unity port's pictures aren't HTMLImageElements) */
+function lazyImgSrc(im, url) { var D = imgSrcD(im); if (!D) { im.src = url; return; } /* no setter to hold back: just load it */
+  im._lzD = D; im._lzUrl = url; Object.defineProperty(im, "src", { configurable: true, get: function () { return im._lzUrl; }, set: function (v) { im._lzUrl = v; if (im._lzOn) D.set.call(im, v); } }); }
+function lazyImgLoad(im) { if (im && im._lzD && !im._lzOn) { im._lzOn = true; im._lzD.set.call(im, im._lzUrl); } }
 function fsEnsure(sk) {
   if (!sk || sk._lzDone) return sk; sk._lzDone = true; var A = sk.anim || {};
   [sk.cq, sk.gov, A.front, A.back, A.sheet, A.rig && A.rig.img].forEach(lazyImgLoad);
