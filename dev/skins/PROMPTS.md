@@ -238,3 +238,22 @@ and style the models that includes the outline pass". Two versions asked for, si
 ```
 New job: re-render the Royal Castle model with the three-barrel cannons (the castle from earlier in this chat that became our Royal Castle II skin - the latest castle .blend) using our new standard base settings, which are the Royal Stables settings. Don't change the model, its textures or its colours. Same isometric orthographic camera as the stables (44 degree elevation, same viewing direction), whole castle in frame with a small margin, centred, transparent background, 2000 px wide. Make two versions so I can compare: (A) royal-castle-stablesv2.png = exactly the stables v2 setup (royal_stables_v2.blend, the one now in the game): our gentle lower-right key light, soft fill, light AO, plus the same SELECTIVE line art (outer silhouette about 3 px, roof edges / eaves / ridges / tower outlines / main wall edges and arch openings about 1.5 px, a dark shade of the local colour at about 80% opacity, no lines on tiles, stone pattern or small props). (B) royal-castle-stablesv4.png = the stables v4 setup (royal_stables_v4.blend): the thicker, darker v3 outlines plus the deep painted shadow pass and the warm-light / cool-shadow grade. Save royal_castle_stablesv2.blend and royal_castle_stablesv4.blend, and a preview of both side by side over olive grass (#8C9B3E) at the same size.
 ```
+
+## Royal Castle restyle for Meshy, using the Royal Stables as the guide (ChatGPT, built-in browser, 1 Dec 2026)
+Harley: "use the stables as a guide, to restyle the royal castle (improve textures and colours), after that im going to take it over to meshy get a 3d
+model, then we will pass that model back to codex for the v2 treatment". Fresh chat. Attached 1) art/originals/skins/royal_castle_v7/source_render_44deg.png,
+2) art/originals/landmarks/royal_stables/royal-stables-v2-lit-nolines.png.
+```
+Image 1 is my Royal Castle (a plain 3D render). Image 2 is my Royal Stables - use it as the style guide: the castle and the stables must look like they belong to the same set, made by the same artist.
+
+Repaint the castle with the textures and colours of the stables:
+- roofs: the same light slate / cornflower blue tiles as the stables, chunky rounded tiles with lighter sunlit tops and soft tile edges, gold ridge trim and gold finials
+- stone: the same warm light-grey stone as the stables, with clearly visible soft block shapes and gentle bevels, slightly warmer and richer than in image 1 (not flat white)
+- gold trim, doors and wood like the stables: satin gold, warm brown wood with visible grain, iron fittings
+- flags: soft light blue cloth with gold poles
+- cannons: keep the three-barrel cannons, dark graphite metal with the dark red muzzle plates, softly worn
+- the same level of detail, the same soft stylised premium mobile-game look as image 2
+Keep the castle's design exactly: same towers, roofs, flags, gates, steps, walls, cannons and base, same shapes and proportions, seen from the same high isometric angle (about 44 degrees from above) as image 1, whole castle in frame with a small margin.
+
+This picture will be turned into a 3D model, so: soft even daylight with only gentle shading, no strong cast shadows, no dark outlines, no glow effects, plain flat pure white background, nothing else in the picture. Square image, 1024x1024.
+```
