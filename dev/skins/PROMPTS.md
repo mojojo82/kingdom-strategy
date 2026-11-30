@@ -294,3 +294,10 @@ Concept: Bonewake is OUT OF THE WATER, held up on heavy machinery while it is be
 - no water, no people, no text, plain flat light grey background
 - square image, 1024x1024
 ```
+
+## Bonewake dry-dock (Meshy model of concept v1) - lighting only (Codex, 1 Dec 2026)
+Harley made Meshy_AI_dragon_ship_drydock_diorama_20261130_image-to-3d-texture.glb (140 MB, in his Downloads - too big for git) from
+bonewake_dock_concept_v1.png: "take this into codex. just apply the correct lighting direction". Sent in the Codex chat "Model an isometric city base":
+```
+New model: Meshy_AI_dragon_ship_drydock_diorama_20261130_image-to-3d-texture.glb is in C:\Users\Harley\Downloads - please copy it into the outputs folder first. It is a new city skin Harley made in Meshy: our Bonewake ghost ship held up on dry-dock machinery (the concept it came from is C:\Users\Harley\Downloads\bonewake_dock_concept_v1.png). Just render it with our correct lighting direction, nothing else: don't change the model, its textures or its colours, no line art, no restyling. Camera: our usual isometric orthographic camera, 44 degree elevation, same viewing direction as the royal castle and stables renders, with the ship's dragon-skull bow pointing to the lower left like in the concept (turn the model on the ground if Meshy imported it rotated), whole model in frame with a small margin, centred, transparent background, 2000 px wide. Our standard lighting: gentle key light from the lower right, soft fill so no side goes dark, light AO, no cast shadow on the ground. Please render on the CPU, not the GPU (the video driver crashed during a render earlier today). Outputs: bonewake-dock-meshy-v1-lit.png, bonewake_dock_meshy_v1.blend, and a preview over olive grass (#8C9B3E).
+```
