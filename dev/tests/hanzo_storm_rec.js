@@ -5,6 +5,12 @@ const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, ".
 const { chromium } = require(process.env.PW_PATH || "/opt/npm-tools/node_modules/playwright");
 const OUT = process.argv[2], MODE = process.argv[3] || "conquest"; fs.mkdirSync(path.join(OUT, "frames"), { recursive: true });
 let G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8");
+if (process.env.NOGLOW) { /* comparison only (Harley 1 Dec: "with and without a glow"): drop the wide soft glow layer of each blade and the flares' soft halo */
+  const n0 = G.length;
+  G = G.replace("dashBlade(ctx, tl, hd, p.w * 1.9 * wm, DASH_COL.glow, 0.7 * al, 0, p.seed); ", "");
+  G = G.replace("ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 0.55, 0, Math.PI * 2); ctx.fill();", "ctx.fillStyle = dashRgba(DASH_COL.core, al); ctx.beginPath(); ctx.arc(x, y, s * 0.07, 0, Math.PI * 2); ctx.fill();");
+  if (G.length === n0) throw new Error("NOGLOW patch did not apply");
+}
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", args: ["--no-sandbox"] }), errs = [];
