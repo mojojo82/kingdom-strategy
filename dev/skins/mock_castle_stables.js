@@ -1,12 +1,12 @@
 /* 1 Dec 2026 (Harley: "show all 3 next to the stables in a screen mockup"): the Royal Castle II skin as it is in the game, and the two Codex re-renders
    with the Royal Stables settings (v2 / v4), each as your base on the real world map right next to the Royal Stables landmark (the game's own picture
    and cast shadows). Same view for each, phone 430x932 @3x. Headless, not a phone.
-   node dev/skins/mock_castle_stables.js OUT_DIR castle_v2.webp castle_v4.webp */
+   node dev/skins/mock_castle_stables.js OUT_DIR game v2=castle_v2.webp v4=castle_v4.webp ... */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
 const { chromium } = require(process.env.PW_PATH || "playwright");
 const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2];
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
-const VARIANTS = [["game", null], ["v2", process.argv[3]], ["v4", process.argv[4]]];
+const VARIANTS = process.argv.slice(3).length ? process.argv.slice(3).map((a) => a === "game" ? ["game", null] : a.split("=")) : [["game", null]]; /* args: game  name=file.webp ... */
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", args: ["--no-sandbox"] }), errs = [];
   const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });

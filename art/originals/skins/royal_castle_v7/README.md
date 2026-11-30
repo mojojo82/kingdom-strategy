@@ -5,3 +5,4 @@
   outlines, the stables in the game; v4 = thicker outlines + deep painted shadows + warm/cool grade). royal-castle-stables-comparison.png = Codex's
   side by side. Blend files royal_castle_stablesv2/v4.blend stay in the Codex outputs folder.
 - 1 Dec 2026: gpt_stablestyle_v1.png = ChatGPT restyle of source_render_44deg with the Royal Stables (v2 no-lines) as the style guide, white background, for Meshy (prompt in dev/skins/PROMPTS.md). Harley's copy: Downloads\royal_castle_stablestyle_v1.png.
+- gpt_stablestyle_v1_keyed.png = the white background removed (flood fill from the edges) for map mockups.
