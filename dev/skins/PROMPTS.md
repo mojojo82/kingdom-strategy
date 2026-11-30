@@ -272,3 +272,25 @@ Royal castle Meshy v3 - two fixes, start from royal_castle_meshy_v2.blend, keep 
 (1) The outlines are in the wrong place: in royal-castle-meshy-v2-lit.png and -boldlines.png the lines don't sit on the model's edges - they float beside them (offset lines next to the roof edges, the towers and walls, some hanging in empty air on the right) and the outer silhouette isn't outlined. Make the line art come from the exact same camera and the model as it is now (rotation / scale applied, or line art computed on the final transformed object, or Freestyle in the same render pass) so every line lands exactly on its silhouette / edge. Check it by overlaying the lines on the no-lines render (no line more than 1 px off). Same selection and colours as before; make both weights again: royal-castle-meshy-v3-lit.png (v2 weights) and royal-castle-meshy-v3-lit-boldlines.png (bold weights).
 (2) Separate the flags so we can animate them: split each flag cloth (not the poles or finials - those stay on the castle) into its own object. Render, with the same camera and 2000 px framing so everything stacks exactly: royal-castle-meshy-v3-noflags.png and royal-castle-meshy-v3-noflags-boldlines.png (castle without the flag cloths, outlines as above), and each flag on its own: royal-castle-flag-1.png ... (one per flag, transparent, with the castle as a holdout so parts hidden behind towers stay hidden, its own outline in the bold style, and a no-line copy too). Also save royal-castle-flags.json with, for each flag, its file name, its pixel bounding box and the pixel points where it attaches to its pole (top and bottom of the attached edge) so we can pivot it. Save royal_castle_meshy_v3.blend and a check image: noflags + all flags stacked over olive grass (#8C9B3E) next to the full v3 render, which should look identical.
 ```
+
+---
+# Bonewake dry-dock city skin (replaces the Ghost Galleon) - concept, 1 Dec 2026
+Harley: "concept time for a new city skin that will replace the ghost galleon. using bonewake 2 design, get gpt to render a concept of bone wake 2
+being held up by machinery similar to what cars get held up on while being worked on or what actual giant sea vessells are held on while being
+worked on, no flags". Fresh ChatGPT chat; attached 1) art/originals/ships/style_ref_bonewake2.png, 2) art/originals/skins/mech_test/ref_skin_mecha.png,
+3) art/originals/skins/mech_test/ref_skin_titan.png. Results: art/originals/skins/bonewake_dock/.
+```
+I'm designing a new city skin (the player's base) for my 4X mobile strategy game's world map. It will replace my old pirate-ship skin.
+
+Image 1 is my ghost ship "Bonewake" (side view): dark wood hull wrapped in pale bone ribs with long bone spikes, a horned dragon-skull figurehead at the bow, a raised stern castle with bone spires, three masts with torn black sails. Images 2 and 3 are existing city skins in the game - for the art style and the camera angle only, don't copy their designs.
+
+Concept: Bonewake is OUT OF THE WATER, held up on heavy machinery while it is being worked on - like a car raised on a workshop hoist, or a giant ship sitting in a dry dock:
+- a heavy steel-and-timber dock platform under it, with keel blocks under the keel and big adjustable hydraulic support arms / cradle props pressing against both sides of the hull to hold it upright
+- chunky lifting jacks and pistons, steel girders, bolts and a few chains; you can clearly see under the hull that it is lifted up off the ground
+- the ship keeps its exact design from image 1: same bone ribs and spikes, dragon-skull bow, stern castle, dark wood and torn black sails - but NO flags or pennants anywhere
+- the whole thing (ship + machinery) sits on a SQUARE base seen as a diamond (corners pointing front, back, left and right); the ship lies diagonally across the picture, bow towards the lower left, so it fits on the base
+- camera: high isometric 3/4 view, about 44 degrees from above, like images 2 and 3, the whole thing in frame with a little margin
+- the painterly, highly detailed, semi-realistic mobile-game render look of images 2 and 3, no black outlines
+- no water, no people, no text, plain flat light grey background
+- square image, 1024x1024
+```
