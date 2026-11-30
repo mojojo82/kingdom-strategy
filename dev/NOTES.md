@@ -7216,3 +7216,17 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Measured (dev/tests/load_memory.js, headless, chapter-1 account): v1931 808-820 MB -> v1932 731-733 (about 80 MB less; ~150 MB less than v1930).
 - Checked: chapters 1, 2, 4, 5, 6, 7 side by side old vs new - identical (village + sky, graveyard, rain / cave / crystal / volcano alt grounds);
   Arena fight (missile sheet loads there); no errors.
+
+## v1933 - Royal Castle II replaced, flags wave on the map (1 Dec 2026)
+- Harley: "we are using touchup A as the royal castle 2 replacement. animate the flags in code" -> preview approved ("lets push that into the game").
+- Royal Castle II picture = touch-up A of Candidate 1 (the ChatGPT restyle with the Royal Stables as the guide; art/originals/skins/royal_castle_v7/
+  touchups/). 600x709 webp; foundation re-measured for CITY_ART_BAKED (fx 0.4905, fy 0.7091, aspect 1.1817). Size on the map unchanged (scale 1.0).
+- Waving flags (new: CITY_FLAGS): the 4 flag cloths were cut out of the picture (dev/skins/castle_flags_split.py - colour grow from seed points, the
+  poles stay on the castle; behind flags that hung over the castle the castle is filled in). On the map the base shows the picture without flags plus
+  one small flip-book per flag (20 frames, 1.6 s): built once in the browser after the pictures load (each 1 px column moved up / down by a wave that
+  is 0 at the pole and grows to the free end, plus light / dark on the slopes), then stepped by a CSS animation - no per-frame drawing. Each flag and
+  each base is out of step with the others. Only at normal map zoom (lod 0); not during the teleport beam-in. The skin picker and everything else
+  show the still picture with its flags (also the fallback until the flip-books are ready). The ground shadow keeps the still flags.
+- Tools: castle_flags_split.py, castle_flags_pack.py (game-size pictures + numbers), flagwave_preview.js (wave on its own), mock_castle_flags.js
+  (map mockup, animations stepped frame by frame). Art: art/originals/skins/royal_castle_v7/flags/.
+- Checked headless (430x932 @3x, not a phone): your base at zoom 1.3 and 2.6 next to the Royal Stables, 4 flag animations running, no errors.
