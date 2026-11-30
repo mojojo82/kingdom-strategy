@@ -1,7 +1,7 @@
 /* 1 Dec 2026 (Harley: "show as in game mockup with other elements"): a NEW city skin picture as your base on the real world map, among other bases
    (Royal Castle II with its waving flags, Sea Furnace, Frost Gate III), resource nodes and the Royal Stables. Phone 430x932 @3x, headless (not a phone).
    node dev/skins/mock_skin_map.js OUT_DIR skin.webp [name]
-   env SCALE (skin scale, default 1), ZOOMS (default "1.3,0.95"), NEIGHBOURS ("skin:dx:dy,..."). */
+   env SELECT=1 (show the 3x3 footprint pad under your base), SCALE (skin scale, default 1), ZOOMS (default "1.3,0.95"), NEIGHBOURS ("skin:dx:dy,..."). */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
 const { chromium } = require(process.env.PW_PATH || "playwright");
 const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2], FILE = process.argv[3], NAME = process.argv[4] || "skin";
@@ -38,6 +38,7 @@ const NB = (process.env.NEIGHBOURS || "royal2:1:5,frostgate3:-4:2,seafurnace:6:6
     await P.evaluate(({ z, cx, cy }) => { setMapZoom(z); const h = mapTileById(game.state.map, game.state.homeTileId), p = tileCenterPx({ x: h.x + cx, y: h.y + cy }), vp = document.getElementById("mapviewport"); vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2; renderVisibleTiles(); }, { z, cx: +(process.env.CX || 1.5), cy: +(process.env.CY || 2.5) });
     await P.waitForTimeout(4000);
     await P.evaluate((nb) => { const h = mapTileById(game.state.map, game.state.homeTileId); nb.forEach(([sk, dx, dy], i) => applyCityRecord((h.x + +dx) + "," + (h.y + +dy), { owner: "bot_mock_" + i, sk: sk, bn: ["Ravenhold", "Seawatch", "Frostmere", "Stormkeep"][i % 4] })); renderVisibleTiles(); }, NB);
+    if (process.env.SELECT) await P.evaluate(() => { selectedTile = game.state.homeTileId; renderVisibleTiles(); const st = document.createElement("style"); st.textContent = "#tileinfo, #tileinfoArrow { display: none !important; }"; document.head.appendChild(st); }); /* the info card would cover the view */ /* SELECT=1: your base selected - its 3x3 footprint pad shows */
     await P.waitForTimeout(3000);
     await P.screenshot({ path: path.join(OUT, NAME + "_z" + z + ".png") });
   }
