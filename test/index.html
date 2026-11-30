@@ -15076,7 +15076,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1928";
+var KS_BUILD = "v1929";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -29185,7 +29185,7 @@ function stepIdleAnim(dtSec, w, h) {
         } else {
         spawnHeroLightning(slp.x, slp.y, frontVis.x, groundYFor(h) - 16, landed);
         if (landed && real.length) spawnShockCrawl(skT ? skT.id : real[0].id); // v457 experimental: electricity crawls up the enemy it really hit
-        if (landed) sfxLightning(); else sfxLightningFizzle();
+        sfxLightning(); /* v1929 (Harley): Arc Burst no longer misses - the fizzle sound is gone */
         }
       } else if (HERO_DEFS[key].class !== "infantry" && frontVis) {
         var sp = idleSquadSlotPos(w, h, i, key);
@@ -29749,7 +29749,7 @@ function stepIdleAnim(dtSec, w, h) {
       var tv = idleAnim.enemyById[pb.toId], tx = tv ? tv.x : pb.toX;
       spawnHeroLightning(hp.x, hp.y, tx, pb.toY, pb.landed, true); idleAnim.heroLightning[idleAnim.heroLightning.length - 1].toId = pb.toId;
       if (pb.crawl != null) spawnShockCrawl(pb.crawl);
-      if (pb.landed) sfxLightning(); else sfxLightningFizzle();
+      sfxLightning(); /* v1929 (Harley): Arc Burst no longer misses - the fizzle sound is gone */
       return false;
     });
   }
@@ -43946,7 +43946,7 @@ function stepArenaAnim(dtSec, w, h) {
       if (apbNow < pb.at) return true;
       if (arenaAnim.battleEnded) return false;
       spawnArenaHeroLightning(pb.x0, pb.y0, pb.toX, pb.toY, pb.landed, true); arenaAnim.heroLightning[arenaAnim.heroLightning.length - 1].toKey = pb.toKey;
-      if (pb.landed) sfxLightning(); else sfxLightningFizzle();
+      sfxLightning(); /* v1929 (Harley): Arc Burst no longer misses - the fizzle sound is gone */
       return false;
     });
   }
@@ -44588,7 +44588,7 @@ function renderArenaBattleScreen() {
             (arenaAnim.pendingBolts || (arenaAnim.pendingBolts = [])).push({ at: performance.now() + 7 / 16 * 1000, x0: kchP.x, y0: kchP.y, toX: ltpP ? ltpP.x : aiCenter.x, toY: ltpP ? ltpP.y : aiCenter.y, toKey: ltpP ? "a_" + ltP : null, landed: landed });
           } else {
           spawnArenaHeroLightning(lkh ? lkh.x : slot.x, lkh ? lkh.y : slot.y, ltpP ? ltpP.x : aiCenter.x, ltpP ? ltpP.y : aiCenter.y, landed);
-          if (landed) sfxLightning(); else sfxLightningFizzle();
+          sfxLightning(); /* v1929 (Harley): Arc Burst no longer misses - the fizzle sound is gone */
           }
         } else {
           var pvHit = (a && a.name === "Piercing Volley") ? arenaHullDeepPoint(w, h, false, arenaHullContactPoint(w, h, false, slot.x, slot.y, aiCenter.y)) : null; // v466: lands deep in the enemy hull, like the laser's aim zone (v465 used the surface contact point)
@@ -44617,7 +44617,7 @@ function renderArenaBattleScreen() {
             (arenaAnim.pendingBolts || (arenaAnim.pendingBolts = [])).push({ at: performance.now() + 7 / 16 * 1000, x0: kchA.x, y0: kchA.y, toX: ltpA ? ltpA.x : playerCenter.x, toY: ltpA ? ltpA.y : playerCenter.y, toKey: ltpA ? "p_" + ltA : null, landed: aiLanded });
           } else {
           spawnArenaHeroLightning(lkh2 ? lkh2.x : slot.x, lkh2 ? lkh2.y : slot.y, ltpA ? ltpA.x : playerCenter.x, ltpA ? ltpA.y : playerCenter.y, aiLanded);
-          if (aiLanded) sfxLightning(); else sfxLightningFizzle();
+          sfxLightning(); /* v1929 (Harley): Arc Burst no longer misses - the fizzle sound is gone */
           }
         } else {
           var aiPvHit = (aiA && aiA.name === "Piercing Volley") ? arenaHullDeepPoint(w, h, true, arenaHullContactPoint(w, h, true, slot.x, slot.y, playerCenter.y)) : null;

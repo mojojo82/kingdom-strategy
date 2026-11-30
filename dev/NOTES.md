@@ -7160,3 +7160,7 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Harley (phone screenshot of an Arena win): "You can get rid of this damage thing here" - the "You / AI, burst #1: 7 dmg - 55s left" list under
   the fight. ARENA_HIT_LOG = false: nothing is added to #arenaHitLog and it never shows. The "Victory! (+4 pts)" line stays. Headless check: list
   empty and hidden during a fight, no errors.
+
+## v1929 - Kessa's Arc Burst: no miss sound (1 Dec 2026)
+- Harley: "kessa's arc burst no longer misses. it use to. but the miss sound can be removed". The 5 places that picked lightning vs fizzle
+  (Conquest, Arena both sides, the delayed palm bolts) now always play the lightning crack. sfxLightningFizzle stays in Dev Tools' sound list only.
