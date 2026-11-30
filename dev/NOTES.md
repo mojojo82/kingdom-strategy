@@ -7200,3 +7200,19 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   v1930 861-899 MB (avg ~882) -> v1931 772-822 (~795): about 90-100 MB less. Image cache 45 -> 26 MB, unpacked pictures ~270 -> ~235 MB.
 - Checked: Conquest with Blackwatch II, Mecha, Walker, Crawler B, Bonewake, Black Tide (same as before side by side), Arena fight (background +
   opponent skin), no errors.
+
+## v1932 - Even less loaded at startup (1 Dec 2026)
+- Harley picked from the list: 3 fix (village art only for players on it), 4 fix/remove, 5 (confirm which ground is used), 6 fix, 8 (no orc in the
+  levels), 2 fix; 1 (hero card portraits) and 7 (bag art preload) left alone.
+- Village (chapter 1) art: tmpBgImg now gives the picture a _lazySrc like every other level, so ensureLevelArt loads it only when you're on the
+  village (or it's your next chapter); new players still get it straight away. The village night sky (NIGHT_SKY_IMG, day only) loads on the village
+  only (preloadConquestAssets + nightSkyOn).
+- Ground versions: levelArtImgs loads only the floor in use (floorUsedImg / floorUsesAlt = the level's useAlt, or this device's Dev Tools pick;
+  setFloorAlt re-fetches). In use for everyone: graveyard = Original road; rain, cave, crystal, volcano = "Darker below"; other levels have one floor.
+  The two floor checks that needed the ORIGINAL picture loaded now check the one in use.
+- Gareth skid dodge sheet (off since v1358, kept): loads only when the skid style is switched on. Dark Knight preview (dev only): loads only when its
+  switch is on. Missile explosion sheet: loads at the first missile launch / Arena preload. Enemy preload: only the infantry skin in use (ooze; the
+  orc sheet is no longer loaded). Retired Gareth attack changer (v1790): no early decode / preload.
+- Measured (dev/tests/load_memory.js, headless, chapter-1 account): v1931 808-820 MB -> v1932 731-733 (about 80 MB less; ~150 MB less than v1930).
+- Checked: chapters 1, 2, 4, 5, 6, 7 side by side old vs new - identical (village + sky, graveyard, rain / cave / crystal / volcano alt grounds);
+  Arena fight (missile sheet loads there); no errors.
