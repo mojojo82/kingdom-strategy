@@ -7008,7 +7008,7 @@ var I18N_HERO = { ru: {
   kessa: ["Кесса", "Дуговой разряд", "Каждые 8 с цепная молния бьёт по врагу, подошедшему вплотную."],
   sera: ["Сера", "Целительный свет", "Каждые 12 с лечит крепость на 8% макс. ОЗ (16% на ур. 5)."],
   torvald: ["Торвальд", "Защитная стойка", "На 5-й секунде, затем каждые 8 с даёт крепости щит в 6% макс. ОЗ (10% на ур. 5). Не суммируется."],
-  hanzo: ["Ханзо", "Шторм сюрикенов", "Каждые 8 с (5 с на ур. 5) Ханзо взмывает и обрушивает сюрикены на всех врагов, включая крепость. Щиты от снарядов их блокируют."],
+  hanzo: ["Ханзо", "Шторм клинков", "Каждые 8 с (5 с на ур. 5) Ханзо взмывает, исчезает и проносится через всё поле боя, рассекая всех врагов, включая крепость. Щиты от снарядов его блокируют."],
   ironlily: ["Железная Лили", "Багровая буря", "Каждые 12 с — яростный вихрь ударов меча: тяжёлый урон всему, до чего достаёт её меч в радиусе ударов — враги, бойцы ближнего боя, крепости и боссы (120%, 400% на ур. 5)."],
   vesper: ["Веспер", "Орбитальный патч", "Каждые 12 с программирует удар с неба: лучи света один за другим падают по всей вражеской стороне, каждый враг получает удар, когда его достигает луч, включая крепость. Проекционная стена защищает от них стрелков."],
   baelgor: ["Баэлгор", "Страх", "Каждые 12 с вонзает меч в землю: удар бежит по земле и бьёт всех врагов, включая крепость. Вражеский герой с наибольшим здоровьем оглушён на 4 с - не двигается и не атакует, даже в воздухе, а таймер его навыка стоит."],
@@ -7197,7 +7197,7 @@ var HERO_DEFS = {
   hanzo: { name: "Hanzo", title: "The Shadow Blade", class: "infantry", icon: "🥷", rarity: "Legendary", vipOnly: true, noUniversal: true /* v1653: only his own fragments */, hpPlusAtMax: 1, /* v1729 (Harley, temporary cheat - "i will change this later"): +1 HP at max level, so Fear (enemy with the most HP) targets him */
     maxLevel: HERO_MAX_LEVEL, recruitCost: { gold: 350 }, levelBaseCost: { gold: 90, food: 60, wood: 60 }, levelCostMult: 1.4,
     conquestSkills: [
-      { name: "Shuriken Storm", icon: "🥷✴️", kind: "active", aoeAll: true, aoeDelay: 35 / 24 + 0.6, cooldown: 8, cdByLevel: [8, 8, 8, 8, 5], pctByLevel: [0.60, 0.90, 1.40, 2.20, 3.50], desc: "Every 8s (5s at Lv 5), Hanzo leaps and rains shuriken on every enemy, fortress included. Projectile shields block them." },
+      { name: "Blade Storm", icon: "🥷✴️", kind: "active", aoeAll: true, aoeDelay: 35 / 24 + 0.6, cooldown: 8, cdByLevel: [8, 8, 8, 8, 5], pctByLevel: [0.60, 0.90, 1.40, 2.20, 3.50], desc: "Every 8s (5s at Lv 5), Hanzo leaps, vanishes and dashes across the whole battlefield, cutting every enemy, fortress included. Projectile shields block it." }, /* v1926: was Shuriken Storm (same damage, timing and rules) */
       { name: "Shadow Step", icon: "💨", kind: "passive", effectType: "dodge", perLevel: 0.10, desc: "Dodges 10% of attacks per level." }
     ],
     expeditionSkills: [
@@ -15059,7 +15059,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1925";
+var KS_BUILD = "v1926";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -29877,7 +29877,7 @@ var HERO_ANIMS = {
   juno: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/juno/juno_anim_v1.webp", wrap: 21, cw: 187, ch: 139, ax: 76.77, ay: 128.26, fps: { idle: 8, run: 8, attack: 24 }, rows: { idle: [0, 41], run: [0, 41], attack: [1, 25] }, once: { attack: true }, sizeMul: 1, dispH: 34.12, hand: [52.8, 58.8], release: 8, shell: true }, /* v1476: Juno Rivet (MiniMax H3 Max clips, dev/heroes/build_hero_frames.py + build_hero_anim.py). Separate file, 567 KB. Attack = the whole 5 s shot at 5x so it fits the 1 s basic rhythm; the shell leaves the muzzle on frame 8. Cell = every frame's box incl. smoke, so she stands ~27 CSS px */
   pip: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/pip/pip_anim_v1.webp", wrap: 21, cw: 104, ch: 120, ax: 33.63, ay: 117.91, fps: { idle: 8, run: 8, attack: 24 }, rows: { idle: [0, 41], run: [0, 41], attack: [1, 20] }, once: { attack: true }, sizeMul: 1, dispH: 29.45, hand: [63.5, 89.6], release: 11, shell: true, shellStyle: "flare" }, /* v1499: Pip Larkspur (H3 Max idle v1 + attack v3, dev/heroes/build_hero_frames.py + build_hero_anim.py). Attack = raise + aim, then lower (H3 Max's own flash/smoke frames cut out); the flare round leaves the muzzle on frame 11 */
   hanzo: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/hanzo/hanzo_anim_v1.webp", wrap: 14, cw: 274, ch: 141, ax: 82.83, ay: 135.65, fps: { idle: 8, run: 24, attack: 24, attack2: 24 }, rows: { idle: [0, 41], run: [2, 16], attack: [3, 23], attack2: [4, 23] }, sizeMul: 1, dispH: 37.6, impact: 4, impact2: 4 }, /* v1502 (Harley): Hanzo in the icy recolour. H3 Max clips (dev/heroes/build_hero_frames.py + build_hero_anim.py). Two basic attacks that alternate like Gareth's (double slash / cross-slash + stab), a low ninja run (one 16-frame stride). */
-  hanzo_skill: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/hanzo/hanzo_skill_anim_v2.webp", wrap: 13, cw: 190, ch: 278, ax: 87.2, ay: 255.35, fps: { idle: 8, run: 8, skill: 24 }, rows: { idle: [0, 1], run: [0, 1], skill: [1, 52] }, once: { skill: true }, sizeMul: 1, dispH: 74.13, throwFrame: 35, arc: true }, /* v1502: Shuriken Storm leap (own sheet - the jump is tall): crouch, leap, wind-up, played at 40 fps so the throw (frame 18) lands on HANZO_LEAP_SEC (0.45 s) when the storm hits; he is down again by 0.6 s */ /* v1701 (Harley): Tom-like airtime - v2 sheet re-times the same 24 drawings (crouch, 26-frame rise, throw on 35, fall, land on 46) at 24 fps; hanzoLift gives his feet one high arc */
+  hanzo_skill: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/hanzo/hanzo_skill_anim_v2.webp", wrap: 13, cw: 190, ch: 278, ax: 87.2, ay: 255.35, fps: { idle: 8, run: 8, skill: 24 }, rows: { idle: [0, 1], run: [0, 1], skill: [1, 52] }, once: { skill: true }, sizeMul: 1, dispH: 74.13, throwFrame: 24, arc: true }, /* v1926: throwFrame 35 -> 24 = he vanishes into the Blade Storm near the top of the rise (the hit time is aoeDelay, unchanged) */ /* v1502: Shuriken Storm leap (own sheet - the jump is tall): crouch, leap, wind-up, played at 40 fps so the throw (frame 18) lands on HANZO_LEAP_SEC (0.45 s) when the storm hits; he is down again by 0.6 s */ /* v1701 (Harley): Tom-like airtime - v2 sheet re-times the same 24 drawings (crouch, 26-frame rise, throw on 35, fall, land on 46) at 24 fps; hanzoLift gives his feet one high arc */
   ironlily: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/ironlily/ironlily_anim_v7.webp", wrap: 14, cw: 248, ch: 197, ax: 110.58, ay: 176.59, fps: { idle: 8, run: 24, attack: 24, attack2: 24, attack3: 24 }, rows: { idle: [0, 41], run: [2, 25], attack: [3, 24], attack2: [4, 27], attack3: [5, 28] }, sizeMul: 1, dispH: 52.53, impact: 8, impact2: 10, impact3: 13 }, /* v1616 (Harley): Iron Lily redo - pale silver-grey ninja (dev/heroes/lily/, art/originals/heroes/ironlily/redo/). Standard sheet (build_hero_frames.py + build_hero_anim.py), green-screen clips. Run + three basic attacks that rotate (slash / spin slash / jump chop). The old one-off Lily system (lily_v6, LILY_LEGACY) is off. Flip benched; skill visuals (painted slashes) come later. */
   ironlily_skill: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/ironlily/ironlily_skill_anim_v1.webp", wrap: 14, cw: 289, ch: 316, ax: 128.8, ay: 236.42, fps: { idle: 8, run: 8, skill: 24 }, rows: { idle: [0, 1], run: [0, 1], skill: [1, 84] }, once: { skill: true }, sizeMul: 1, dispH: 108.34 }, /* v1619 (Harley: the skill fired but nothing showed): Crimson Tempest - the picked flurry (A-redo 2 at 1.5x, twice) with the painted ChatGPT slashes baked on her blade path, 3.5 s */
   aurek: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/aurek/aurek_anim_v1.webp", wrap: 14, cw: 174, ch: 154, ax: 67.84, ay: 151.96, fps: { idle: 8, run: 24, attack: 24, attack2: 24 }, rows: { idle: [0, 41], run: [2, 27], attack: [3, 20], attack2: [4, 20] }, sizeMul: 1.2, dispH: 51.33, /* v1546 (Harley): 1.2 - slightly taller than Bram and Torvald */ impact: 9, impact2: 9 }, /* v1506: tall paladin (1.24x Hanzo), two slashes alternate */
@@ -31125,7 +31125,7 @@ function hzFxImg(n) { var c = hzFxCache[n]; if (!c) { c = hzFxCache[n] = new Ima
    - HERO_COMBAT_FX[key].throwImg      -> on the skill sheet's throwFrame that sprite flies from his hand to every enemy (heroThrowFx)
    - HERO_COMBAT_FX[key].ghost/.warp   -> each dodge leaves a fading after-image and he blinks, a warp opening behind him (heroDodgeFx)
    M = the mode's animation store (idleAnim for Conquest, arenaAnim for Arena / World PvP). */
-var HERO_COMBAT_FX = { hanzo: { throwImg: "shuriken", flyMs: 600, /* v1702 (Harley): slower shuriken (was 220 ms) */ ring: "#8ff6ff", glow: "#5ff0ff", ghost: "rgba(225,248,255,0.85)", warp: "warp" },
+var HERO_COMBAT_FX = { hanzo: { dashStorm: true, /* v1926: Blade Storm (heroDashStormStart) replaces the shuriken (v1702 throwImg "shuriken", flyMs 600) */ ring: "#8ff6ff", glow: "#5ff0ff", ghost: "rgba(225,248,255,0.85)", warp: "warp" },
   aurek: { pillars: "pillar" },
   seraphine: { rain: "shard", glow: "#c79bff", ring: "#e3cbff" }, /* v1508: crystal rain (art/heroes/seraphine/seraphine_shard.webp) */
   vesper: { skybeam: "beam", ring: "#7fe8ff" },
@@ -31137,6 +31137,7 @@ var HERO_COMBAT_FX = { hanzo: { throwImg: "shuriken", flyMs: 600, /* v1702 (Harl
 function heroSkillOnThrow(M, key, x0, y0, targets, hs, gx, gy, xMin, xMax, dir, ggy) { /* ggy: the battlefield ground line (a fortress rider's feet are up on the deck) */ /* the skill sheet's effect frame, same in every mode */
   var F = HERO_COMBAT_FX[key] || {};
   if (F.throwImg) heroThrowFx(M, key, x0, y0, targets, hs);
+  if (F.dashStorm) heroDashStormStart(M, key, x0, y0, targets, hs, xMin, xMax, ggy != null ? ggy : gy, dir); /* v1926 */
   if (F.pillars) heroFirePillars(M, key, gx + 7 * hs * dir, gy, xMin, xMax, hs);
   if (F.rain || F.skybeam) heroSkyFx(M, key, F.rain ? "rain" : "skybeam", gx, ggy != null ? ggy : gy, xMin, xMax, hs, dir);
   if (F.coreBeam) heroCoreBeam(M, key, gx + (F.core ? F.core[0] : 8) * hs * dir, gy - (F.core ? F.core[1] : 30) * hs, xMin, xMax, hs, dir);
@@ -31523,6 +31524,86 @@ function heroThrowFx(M, key, x0, y0, targets, sc) {
   else targets.forEach(function (t) { S.push({ key: key, x0: x0, y0: y0, x1: t.x, y1: t.y, t0: now, dur: pImg ? 460 : Fq.flyMs || (Fq.slash ? 380 : 220), spin: Math.random() * 6, img: pImg }); });
   if (S.length > 40) S.splice(0, S.length - 40);
 }
+/* v1926 (Harley 30 Nov 2026: "9 is his new skill ability"): Hanzo's Blade Storm - replaces the shuriken. At the top of his leap (the sheet's
+   throwFrame) he vanishes and dashes across the whole battlefield in big ice blade flashes (~10 dashes, criss-crossing, not aimed at anyone - the hit
+   is everyone anyway), then two huge crossing cuts + a flash as the hit lands (aoeDelay - same damage and timing as before). Each dash: a wide soft
+   glow, a flame-edged ice body and a white-hot spear core that shoot out and thin away, a star flare where it ends, speed shards, ice-crystal sparks
+   and his after-images at his real size (two pale, one dark shadow). Approved look: the Unity VFX sandbox "9" (no frost puffs). Same in Conquest and
+   Arena (heroSkillOnThrow -> heroDashStormStart, drawn by drawHeroThrows); he is not drawn while it runs (heroDashHidden). */
+function heroDashStormStart(M, key, x0, y0, targets, hs, xMin, xMax, gy, dir) {
+  var now = performance.now(), sk = HERO_DEFS[key] && HERO_DEFS[key].conquestSkills && HERO_DEFS[key].conquestSkills[0], A = HERO_ANIMS[key + "_skill"];
+  var land = sk && sk.aoeDelay != null ? (M === arenaAnim ? aoeTicks(sk) * ARENA_TICK_MS : sk.aoeDelay * 1000) : 1000, thr = A ? (A.throwFrame || 0) / A.fps.skill * 1000 : 0;
+  var dur = Math.max(500, land - thr), xa = (xMin || 0), xb = xMax || 400, W = xb - xa, yTop = y0;
+  (targets || []).forEach(function (t) { if (t.y < yTop) yTop = t.y; });
+  var yB = gy + 2 * hs; yTop = Math.max(yB - 175 * hs, Math.min(yTop - 18 * hs, yB - 135 * hs)); /* a tall band (like the sandbox) so the dashes criss-cross at steep angles */
+  var F = HERO_COMBAT_FX[key] || {}, ghosts = [], a = HERO_ANIMS[key];
+  if (a) [["run", 0.31, F.ghost], ["attack", 0.52, F.ghost], ["run", 0.63, "rgba(4,8,18,0.75)"]].forEach(function (g) { /* after-image pictures (made once): two pale poses + one dark shadow */
+    var kk = a.dispH * hs * (a.sizeMul || 1) / a.ch, cv = document.createElement("canvas"); cv.width = Math.ceil(a.cw * kk) + 2; cv.height = Math.ceil(a.ch * kk) + 2;
+    try { drawHeroAnim(cv.getContext("2d"), key, a.ax * kk + 1, a.ay * kk + 1, g[0], hs, false, g[1], 1, g[2]); } catch (e) {} ghosts.push({ cv: cv, ax: a.ax * kk + 1, ay: a.ay * kk + 1, dark: g[2] !== F.ghost }); });
+  var L = M.dashStorms || (M.dashStorms = []);
+  L.push({ key: key, dir: dir || 1, t0: now, dur: dur, box: { x0: xa + W * 0.03, x1: xb - W * 0.03, y0: yTop, y1: yB }, W: W, hs: hs, head: { x: x0, y: y0 }, next: now + 30, ghosts: ghosts, seq: 0, done: false, P: [{ k: "flare", t0: now, life: 200, x: x0, y: y0, s: W * 0.14, rot: 0.3 }] }); /* he vanishes in a flash */
+  if (L.length > 4) L.shift();
+}
+function heroDashHidden(M, key, dir) { var L = M && M.dashStorms; if (!L) return false; var now = performance.now(); for (var i = 0; i < L.length; i++) { var s = L[i]; if (s.key === key && (dir == null || s.dir === dir) && now - s.t0 < s.dur) return true; } return false; }
+var DASH_COL = { glow: [77, 199, 255], body: [158, 240, 255], core: [240, 255, 255], ghost: [140, 230, 255] };
+function dashRgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")"; }
+function dashBlade(ctx, tl, hd, w, col, al, rag, seed) { /* a spear-shaped blade flash from tl (thin tail) to hd (fat body, sharp tip) */
+  var dx = hd.x - tl.x, dy = hd.y - tl.y, len = Math.hypot(dx, dy); if (len < 1 || al <= 0.003) return; var ux = dx / len, uy = dy / len, nx = -uy, ny = ux, N = 9, up = [], dn = [];
+  for (var i = 0; i <= N; i++) { var u = i / N, prof = Math.pow(u, 1.3) * Math.min(1, (1 - u) * 6 + 0.02), r1 = rag ? 0.75 + 0.5 * rag * (((Math.sin(seed * 7.1 + i * 2.3) + 1) / 2)) : 1, r2 = rag ? 0.75 + 0.5 * rag * (((Math.sin(seed * 3.7 + i * 1.9 + 2) + 1) / 2)) : 1, px = tl.x + dx * u, py = tl.y + dy * u;
+    up.push([px + nx * w * 0.5 * prof * r1, py + ny * w * 0.5 * prof * r1]); dn.push([px - nx * w * 0.5 * prof * r2, py - ny * w * 0.5 * prof * r2]); }
+  var g = ctx.createLinearGradient(tl.x, tl.y, hd.x, hd.y); g.addColorStop(0, dashRgba(col, 0)); g.addColorStop(0.45, dashRgba(col, al * 0.55)); g.addColorStop(0.9, dashRgba(col, al)); g.addColorStop(1, dashRgba(col, al));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tl.x, tl.y); up.forEach(function (p) { ctx.lineTo(p[0], p[1]); }); ctx.lineTo(hd.x + ux * w * 0.35, hd.y + uy * w * 0.35); for (var j = dn.length - 1; j >= 0; j--) ctx.lineTo(dn[j][0], dn[j][1]); ctx.closePath(); ctx.fill();
+}
+function dashFlare(ctx, x, y, s, al, rot) { /* a star flare: bright centre + thin spikes */
+  var g = ctx.createRadialGradient(x, y, 0, x, y, s * 0.55); g.addColorStop(0, dashRgba(DASH_COL.core, al)); g.addColorStop(0.35, dashRgba(DASH_COL.body, al * 0.6)); g.addColorStop(1, dashRgba(DASH_COL.glow, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 0.55, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = dashRgba(DASH_COL.core, al * 0.9); ctx.lineCap = "round";
+  for (var i = 0; i < 6; i++) { var an = rot + i * Math.PI / 3, L = s * (i % 2 ? 0.55 : 1); ctx.lineWidth = Math.max(0.6, s * (i % 2 ? 0.025 : 0.04)); ctx.beginPath(); ctx.moveTo(x - Math.cos(an) * L * 0.08, y - Math.sin(an) * L * 0.08); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); ctx.stroke(); }
+}
+function dashStormDash(s, now, finish) {
+  var b = s.box, W = s.W, w = W * 0.043 * (0.8 + Math.random() * 0.35), P = s.P, from, to, life = 320 * (0.85 + Math.random() * 0.3), tries = 0;
+  if (finish) { var cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; [28, -24].forEach(function (deg) { var an = deg * Math.PI / 180, d = { x: Math.cos(an) * W * 0.55, y: Math.sin(an) * W * 0.55 * 0.6 };
+      P.push({ k: "blade", t0: now, life: 500, tv: 60, a: { x: cx - d.x, y: cy - d.y }, b: { x: cx + d.x, y: cy + d.y }, w: W * 0.043 * 1.8, seed: Math.random() * 99 }); });
+    P.push({ k: "flare", t0: now, life: 260, x: cx, y: cy, s: W * 0.3, rot: Math.random() * 6 }); for (var q = 0; q < 26; q++) P.push(dashSpark(cx, cy, now, W * 0.004, 1.3));
+    P.push({ k: "flash", t0: now, life: 220 }); return; }
+  from = s.head; do { to = { x: b.x0 + Math.random() * (b.x1 - b.x0), y: b.y0 + Math.random() * (b.y1 - b.y0) }; tries++; } while (tries < 15 && Math.hypot(to.x - from.x, to.y - from.y) < W * 0.42);
+  var dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  P.push({ k: "blade", t0: now, life: life, tv: 60, a: from, b: to, w: w, seed: Math.random() * 99 });
+  P.push({ k: "flare", t0: now + 50, life: 180, x: to.x, y: to.y, s: W * 0.1, rot: Math.random() * 6 });
+  for (var i = 0; i < 7; i++) { var f = 0.3 + Math.random() * 0.7, o = (Math.random() * 2 - 1) * w * 0.9; P.push({ k: "shard", t0: now, life: 180 + Math.random() * 140, x: from.x + dx * f - uy * o, y: from.y + dy * f + ux * o, vx: ux, vy: uy, sp: W * (0.008 + Math.random() * 0.01), l: W * (0.03 + Math.random() * 0.035), core: Math.random() < 0.5 }); }
+  for (var g = 0; g < 3; g++) { var G = s.ghosts[(s.seq + g) % 2]; if (g === 2) G = s.ghosts[2]; if (!G) break; var gf = 0.25 + 0.3 * g; P.push({ k: "ghost", t0: now, life: 220 + 60 * g, x: from.x + dx * gf, y: from.y + dy * gf, vx: ux, vy: uy, G: G, flip: dx < 0, ang: Math.max(-0.52, Math.min(0.52, Math.atan2(dy, Math.abs(dx)))) }); }
+  for (var k = 0; k < 8; k++) P.push(dashSpark(to.x, to.y, now + 50, W * 0.0025, 0.5));
+  s.head = to; s.seq++;
+}
+function dashSpark(x, y, t0, sz, sp) { var an = Math.random() * 6.283, v = (0.3 + Math.random()) * sp; return { k: "spark", t0: t0, life: 200 + Math.random() * 250, x: x, y: y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, s: sz * (2 + Math.random() * 2.4), core: Math.random() < 0.6 }; }
+function drawDashStorms(ctx, M) {
+  var L = M.dashStorms; if (!L || !L.length) return; var now = performance.now();
+  M.dashStorms = L.filter(function (s) {
+    var t = now - s.t0;
+    if (t < s.dur) { while (now >= s.next) { dashStormDash(s, s.next); s.next += 105; } } else if (!s.done) { s.done = true; dashStormDash(s, now, true); }
+    var cw = ctx.canvas.width, ch = ctx.canvas.height, dimA = t < 100 ? t / 100 * 0.22 : t < s.dur + 100 ? 0.22 : Math.max(0, 0.22 - (t - s.dur - 100) / 1000 * 0.9);
+    if (dimA > 0) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "rgba(0,3,10," + dimA.toFixed(3) + ")"; ctx.fillRect(0, 0, cw, ch); ctx.restore(); }
+    ctx.save();
+    s.P = s.P.filter(function (p) {
+      var age = now - p.t0; if (age < 0) return true; var u = age / p.life; if (u >= 1) return false;
+      if (p.k === "ghost") { var gx = p.x + p.vx * s.W * 0.05 * u, gy = p.y + p.vy * s.W * 0.05 * u; ctx.save(); ctx.globalCompositeOperation = p.G.dark ? "source-over" : "lighter"; ctx.globalAlpha = (p.G.dark ? 0.7 : 0.9) * Math.pow(1 - u, 1.5); ctx.translate(gx, gy); if (p.flip) ctx.scale(-1, 1); ctx.rotate(p.ang); ctx.drawImage(p.G.cv, -p.G.ax, -p.G.ay * 0.55); ctx.restore(); }
+      return true; });
+    ctx.globalCompositeOperation = "lighter";
+    s.P.forEach(function (p) {
+      var age = now - p.t0; if (age < 0) return; var u = age / p.life;
+      if (p.k === "blade") { var grow = Math.min(1, age / p.tv), ge = 1 - Math.pow(1 - grow, 3), tail = Math.max(0, Math.min(1, (age - p.tv * 0.6) / (p.life - p.tv * 0.6)));
+        var hd = { x: p.a.x + (p.b.x - p.a.x) * ge, y: p.a.y + (p.b.y - p.a.y) * ge }, tl = { x: p.a.x + (p.b.x - p.a.x) * tail * tail * 0.85, y: p.a.y + (p.b.y - p.a.y) * tail * tail * 0.85 };
+        var wm = age < p.tv ? 1.15 : 1 - 0.65 * tail, al = age < p.tv ? 1 : Math.pow(1 - tail, 1.3);
+        dashBlade(ctx, tl, hd, p.w * 1.9 * wm, DASH_COL.glow, 0.7 * al, 0, p.seed); dashBlade(ctx, tl, hd, p.w * wm, DASH_COL.body, al, 1, p.seed); dashBlade(ctx, tl, hd, p.w * 0.32 * wm, DASH_COL.core, al, 0, p.seed); }
+      else if (p.k === "flare") { var e = 1 - Math.pow(1 - u, 3); dashFlare(ctx, p.x, p.y, p.s * (0.6 + 1.2 * e), (1 - u) * (1 - u), p.rot || 0); }
+      else if (p.k === "shard") { var d = p.sp * age / 16 * (1 - u * 0.5), x = p.x + p.vx * d, y = p.y + p.vy * d; ctx.strokeStyle = dashRgba(p.core ? DASH_COL.core : DASH_COL.body, 1 - u); ctx.lineWidth = Math.max(0.7, s.W * 0.004); ctx.beginPath(); ctx.moveTo(x - p.vx * p.l, y - p.vy * p.l); ctx.lineTo(x, y); ctx.stroke(); }
+      else if (p.k === "spark") { var dd = age / 16 * (1 - u * 0.6) * s.W * 0.006, sx = p.x + p.vx * dd, sy = p.y + p.vy * dd, z = p.s * (1 - u); ctx.fillStyle = dashRgba(p.core ? DASH_COL.core : DASH_COL.body, 1 - u); ctx.beginPath(); ctx.moveTo(sx, sy - z); ctx.lineTo(sx + z * 0.45, sy); ctx.lineTo(sx, sy + z); ctx.lineTo(sx - z * 0.45, sy); ctx.closePath(); ctx.fill(); }
+      else if (p.k === "flash") { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "rgba(225,248,255," + (0.25 * (1 - u)).toFixed(3) + ")"; ctx.fillRect(0, 0, cw, ch); ctx.restore(); }
+    });
+    ctx.restore();
+    return !(s.done && !s.P.length && t > s.dur + 400);
+  });
+}
 function heroDodgeFx(M, key, x, feetY, flip, hs, nx) { /* after-image where he stood + warp where he re-appears (nx) */
   var F = HERO_COMBAT_FX[key], a = HERO_ANIMS[key]; if (!F || !a) return; var now = performance.now(), kk = a.dispH * hs * (a.sizeMul || 1) / a.ch, cv = document.createElement("canvas"); cv.width = Math.ceil(a.cw * kk) + 2; cv.height = Math.ceil(a.ch * kk) + 2;
   try { var g = cv.getContext("2d"); if (flip) { g.translate(cv.width, 0); g.scale(-1, 1); } drawHeroAnim(g, key, a.ax * kk + 1, a.ay * kk + 1, "idle", hs, false, 0.99, 1, F.ghost); } catch (e) {}
@@ -31560,7 +31641,7 @@ function drawHeroBackFx(ctx, hs, M) { /* behind the heroes: fading after-images 
 }
 function drawHanzoBackFx(ctx, hs) { drawHeroBackFx(ctx, hs, idleAnim); }
 function drawHeroThrows(ctx, sc, M) {
-  M = M || idleAnim; var S = M.hzStars; if (!S || !S.length) return; var now = performance.now();
+  M = M || idleAnim; try { drawDashStorms(ctx, M); } catch (eDs) {} /* v1926 */ var S = M.hzStars; if (!S || !S.length) return; var now = performance.now();
   M.hzStars = S.filter(function (q) { var u = (now - q.t0) / q.dur; if (u >= 1.25) return false; var F = HERO_COMBAT_FX[q.key || "hanzo"] || {}, im = F.throwImg ? heroFxImg(q.key || "hanzo", F.throwImg) : null;
     if (u >= 1) { ctx.save(); ctx.globalAlpha = (1.25 - u) * 4 * 0.8; ctx.strokeStyle = F.ring || "#fff"; ctx.lineWidth = 2 * sc; ctx.beginPath(); ctx.arc(q.x1, q.y1, (6 + (u - 1) * 60) * sc, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); return true; }
     if (q.img && F.slashOne) { var sim0 = heroFxImg(q.key, q.img); if (sim0) { /* v1691 (Harley): streaks behind the slash - speed lines + fading after-images along its path */
@@ -31586,7 +31667,7 @@ function arenaHeroLeapStart(fk, key) { /* skill flash: start the skill sheet; tr
   var A = HERO_ANIMS[key + "_skill"]; if (!A || !A.rows || !A.rows.skill) return false;
   var thr = (A.throwFrame || 0) / A.fps.skill * 1000, sk = HERO_DEFS[key] && HERO_DEFS[key].conquestSkills && HERO_DEFS[key].conquestSkills[0], landAt = sk && sk.aoeAll ? aoeTicks(sk) * ARENA_TICK_MS : thr + 220;
   (arenaAnim.heroLeap || (arenaAnim.heroLeap = {}))[fk] = { t0: performance.now() - Math.max(0, thr + 220 - landAt), thrown: false, started: false };
-  return !!(HERO_COMBAT_FX[key] && (HERO_COMBAT_FX[key].throwImg || HERO_COMBAT_FX[key].pillars || HERO_COMBAT_FX[key].rain || HERO_COMBAT_FX[key].skybeam || HERO_COMBAT_FX[key].coreBeam || HERO_COMBAT_FX[key].dive));
+  return !!(HERO_COMBAT_FX[key] && (HERO_COMBAT_FX[key].throwImg || HERO_COMBAT_FX[key].pillars || HERO_COMBAT_FX[key].rain || HERO_COMBAT_FX[key].skybeam || HERO_COMBAT_FX[key].coreBeam || HERO_COMBAT_FX[key].dive || HERO_COMBAT_FX[key].dashStorm));
 }
 function arenaEnemyTargets(w, h, isP) { /* every standing enemy hero on screen + the enemy fortress */
   var T = [], hh = arenaAnim.heroHp || {}, hsc = arenaAnim.heroScreen || {}, pre = isP ? "a_" : "p_", hs = heroSpriteVisualScale / 100;
@@ -31964,7 +32045,7 @@ function drawIdleHeroSprite(ctx, w, h, key, i, frontIsPointBlank, bob) {
     var hzL = idleAnim.skLeap && idleAnim.skLeap[key] && !idleAnim.skLeap[key].dive && HERO_ANIMS[key + "_skill"] && performance.now() - idleAnim.skLeap[key].t0 < HERO_ANIMS[key + "_skill"].rows.skill[1] / HERO_ANIMS[key + "_skill"].fps.skill * 1000 ? idleAnim.skLeap[key] : null; /* v1502/v1506: the skill sheet plays on the spot (Hanzo's leap, Aurek's slam) */
     if (hzL) { var hzOff = idleAnim.bgOffsetFar || 0; if (hzL.off != null) { var hzD = (hzOff - hzL.off + 300000) % 300000; if (hzD < 200) hzL.x -= hzD; } hzL.off = hzOff; hzL.x = Math.max(hzL.x, 22 * hScale); /* the screen edge pushes him along - never carried off the left */ /* v1668 (Harley): while the skill plays he stands on that spot of the ground - the level scrolling carries him back (was pinned to the screen = sliding); afterwards he runs back to his place */
       var hzLift = heroLeapLift(HERO_ANIMS[key + "_skill"], performance.now() - hzL.t0) * hScale; /* v1678: Tom's high leap */
-      vis.x = hzL.x; drawHeroAnim(ctx, key + "_skill", hzL.x, vis.y + 12 * hScale - hzLift, "skill", hScale, false, 0, 1); hzL.hand = { x: hzL.x, y: vis.y + 12 * hScale - hzLift }; return; }
+      vis.x = hzL.x; if (!heroDashHidden(idleAnim, key, 1)) drawHeroAnim(ctx, key + "_skill", hzL.x, vis.y + 12 * hScale - hzLift, "skill", hScale, false, 0, 1); /* v1926: gone while his Blade Storm runs */ hzL.hand = { x: hzL.x, y: vis.y + 12 * hScale - hzLift }; return; }
     var heroFlip = (st === "attack" || st === "attack2" || slowRunSpd < 1) ? !!((st === "attack" || st === "attack2") && vis.flank && vis.flank.mode === "back" && !moving) : !!hf[key];
     vis.drawSt = st; vis.drawSpd = slowRunSpd; vis.drawFlip = heroFlip; /* v1766: Clone Task's clone copies how its hero moves (it slid along in its idle pose) */
     var swSl = idleAnim.swingRun && idleAnim.swingRun[key], slamOn = st === "attack" && !flashing && swSl && swSl.slam && performance.now() < swSl.until && garethSlamReady();
@@ -43354,6 +43435,7 @@ function drawArenaFrame(ctx, w, h) {
             var lfA = heroLeapLift(SAa, nLp - lpA.t0) * hsA; /* v1678: Tom's high leap */ (arenaAnim.heroLift || (arenaAnim.heroLift = {}))[flashKey] = { v: lfA, t: nLp }; /* v1735: where Fear's hand grabs him */
             if (lpA.thrown && SAa.throwFrame2 != null && !lpA.thrown2 && nLp - lpA.t0 >= SAa.throwFrame2 / SAa.fps.skill * 1000) lpA.thrown = !(lpA.thrown2 = true); /* v1678: second slash */
             if (!lpA.thrown && nLp - lpA.t0 >= (SAa.throwFrame || 0) / SAa.fps.skill * 1000) { lpA.thrown = true; heroSkillOnThrow(arenaAnim, key, slot.x + (isPlayerSide ? 6 : -6) * hsA, slot.y + 13 - lfA - SAa.ay * (SAa.dispH * hsA / SAa.ch) * 0.72, (HERO_COMBAT_FX[key] && HERO_COMBAT_FX[key].slashOne && posVis && typeof endX === "number") ? [{ x: endX, y: slot.y + 13 - TOM_SLASH_END_H * hsA }] : arenaEnemyTargets(w, h, isPlayerSide), hsA, slot.x, slot.y + 13, 0, w, isPlayerSide ? 1 : -1, groundYFor(h) + 10 * hsA); /* v1694: Tom's slashes fly from his sword to the enemy ship's nose (the same line the battle uses for what they touch) */ /* v1511: sky effects land on the infantry feet line, not a rider's deck */ } /* v1506: generic effect frame */
+            if (heroDashHidden(arenaAnim, key, isPlayerSide ? 1 : -1)) return; /* v1926: gone while his Blade Storm runs */
             drawHeroAnim(ctx, key + "_skill", slot.x, slot.y + 13 - lfA, "skill", hsA, flLp, 0);
             ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), slot.x, (slot.deck && (isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || FORTRESS_SKINS[0])).barsAbove) ? slot.y - 28 : slot.y + size / 2 + 10);
             return;

@@ -7137,3 +7137,14 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Cause (found with a new editor-only hook, kingdom-unity Assets/Scripts/Kingdom/DevEval.cs: JS dropped into <project>/DevEval/in.js runs in the playing game, result in out.txt): the Mobile UI places its parts with translate+scale rules measured by uiSkinLayoutBox (offsetLeft chains + window.scrollX). Unity's DOM shim returned the DRAWN page position for offsetLeft/Top (so the chain counted every parent again) and scrollX was undefined (NaN) -> translate(NaN) and wrong scales.
 - Fix (kingdom-unity tools/dom.js, tools/stub.js, DomView.cs): DomView also sends each box's untransformed position (ax/ay); offsetLeft/Top = that minus the offsetParent's (nearest laid-out ancestor; body's offsetParent is null - a first version looped body->body and froze the engine); scrollX/scrollY/pageX/YOffset = 0.
 - Checked in Unity on Harley's PC: Conquest now matches the web layout (equipment tiles square, slots / Forge / weapons in place, top bar pills aligned).
+
+## v1926 - Hanzo's new main skill: Blade Storm (30 Nov 2026)
+- Harley: "for now 9 is his new skill ability" (the Unity VFX sandbox look, without the frost puffs) - "yes you can put it into the game now".
+- Shuriken Storm -> **Blade Storm**: he leaps, near the top of the rise (skill sheet throwFrame 35 -> 24) he vanishes and dashes across the whole
+  battlefield in ~10 big ice blade flashes (glow + flame-edged body + white core, star flares, speed shards, ice crystals, his after-images at his real
+  size, one dark shadow), then two huge crossing cuts + a soft flash as the hit lands. Code-drawn on the battle canvas (heroDashStormStart /
+  drawDashStorms, HERO_COMBAT_FX.hanzo.dashStorm), same in Conquest and Arena (both sides); he isn't drawn while it runs (heroDashHidden).
+- Same damage, cooldown, timing (aoeDelay unchanged - the finish lines up with the hit) and rules (projectile shields still block it). Visual only, no
+  balance change. Name + text updated (EN + RU).
+- Tests (headless Chromium, not a phone): dev/tests/hanzo_storm_rec.js - Conquest, Arena with Hanzo on our side and on the enemy side; the finish
+  lands with the damage numbers, no page errors. Unity engine rebuilt (build_engine.sh) and copied to the PC.
