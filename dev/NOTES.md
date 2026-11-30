@@ -7186,3 +7186,17 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - = no gain, slightly worse: the cost is filling pixels (big see-through glow pictures still get blended pixel by pixel; the full-screen dim and the
   after-images are the same in both), not building the gradients. Headless draws in software; a phone's GPU may differ - only a phone test would
   settle it. Not changed in the game.
+
+## v1931 - Less loaded at startup (first-load crashes) (1 Dec 2026)
+- Harley: the web app sometimes crashes on first load. Most likely memory (iPhone Safari closes a page that uses too much). Startup loaded pictures
+  nobody on screen needs. Harley: "go ahead on those 3 things".
+- Fortress skins: every skin's pictures (13 skins, ~70 MB unpacked) loaded at startup. Now lazyImgSrc / fsEnsure: a skin's pictures load only when
+  needed - your own skin (fortressSkin), an Arena opponent's (arenaOpponentFortressSkin), the Arena preload (all skins, once you reach the Arena),
+  the skin picker and the skin editor. The starting skin (Blackwatch II, the fallback in many places) always loads. .src stays readable for menus.
+- Duplicates: UI frame pictures (top / bottom) were Image objects only used for their address -> plain holders (they loaded twice); Gareth's hop
+  shares his normal sheet (the same 9 MB sheet loaded twice).
+- Arena: only one Arena background now - ARENA_BG_IMG (old 1200x660, a fallback since v1257) removed; the tall one loads when you reach the Arena.
+- Measured (dev/tests/load_memory.js, headless Chromium 430x932 @3x, memory-infra totals for the page after entering the game; not a phone):
+  v1930 861-899 MB (avg ~882) -> v1931 772-822 (~795): about 90-100 MB less. Image cache 45 -> 26 MB, unpacked pictures ~270 -> ~235 MB.
+- Checked: Conquest with Blackwatch II, Mecha, Walker, Crawler B, Bonewake, Black Tide (same as before side by side), Arena fight (background +
+  opponent skin), no errors.
