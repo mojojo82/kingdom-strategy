@@ -7230,3 +7230,16 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Tools: castle_flags_split.py, castle_flags_pack.py (game-size pictures + numbers), flagwave_preview.js (wave on its own), mock_castle_flags.js
   (map mockup, animations stepped frame by frame). Art: art/originals/skins/royal_castle_v7/flags/.
 - Checked headless (430x932 @3x, not a phone): your base at zoom 1.3 and 2.6 next to the Royal Stables, 4 flag animations running, no errors.
+
+## v1934 - New city skin Bonewake Dock replaces the Ghost Galleon (1 Dec 2026)
+- Harley: "this gets put into the game, as a new city skin, ghost galleon gets removed. anything using the ghost galleon skin currently gets switched
+  to this" (picked the 30% bigger mockup).
+- Bonewake Dock (id "bonedock", scale 1.3 like Frost Gate): Bonewake 2 held up on dry-dock machinery - ChatGPT concept -> Harley's Meshy model ->
+  Codex render with our lighting only (key light lower right, soft fill, light AO; Meshy left out the sails). 600x656 webp; foundation measured
+  (CITY_ART_BAKED fx 0.4973, fy 0.6816, aspect 1.0933). Art: art/originals/skins/bonewake_dock/.
+- Ghost Galleon (city skin "pirate") removed from CITY_SKINS and the skin list (same place in the order now holds Bonewake Dock). New
+  CITY_SKIN_RENAMED { pirate: "bonedock" } + citySkinFix(): a saved "pirate" choice (this device and its cloud copy) and every city doc with sk
+  "pirate" (other players, bots, the near-bases cache) now show Bonewake Dock. The server keeps "pirate" on old docs - harmless.
+- Not touched: the Ghost Galleon MARCH ship (march skins) - a different item.
+- Checked headless (dev/tests/skin_rename.js, 430x932 @3x, not a phone): saved "pirate" loads as bonedock, a neighbour with sk "pirate" draws the
+  dock (no Galleon picture anywhere), skin list order, no errors; map mockups with the 3x3 pad (dev/skins/mock_skin_map.js).

@@ -6179,7 +6179,7 @@ function initDeviceLock(db) {
             } catch (e) {}
           } },
         { key: MAP_CITY_SKIN_KEY, apply: function (v) {
-            if (!CITY_SKINS[v]) return;
+            v = citySkinFix(v); /* v1934 */ if (!CITY_SKINS[v]) return;
             mapCitySkin = v;
             try { localStorage.setItem(MAP_CITY_SKIN_KEY, v); } catch (e) {}
             try { var sel = document.getElementById("mapCitySkinSelect"); if (sel) sel.value = v; renderVisibleTiles(); } catch (e) {}
@@ -12822,9 +12822,11 @@ var CITY_SKINS = {
   seafurnace: { id: "seafurnace", label: "Sea Furnace", src: ksA("assets/city-skins-seafurnace-f5dbc532.webp") }, /* v1884 (Harley 25 Nov): REPLACED by the relit version - Codex rebuilt the furnace in Blender with real lighting (it had none, so it looked like it floated), ChatGPT soft style 3, then contrast +12% / colour +15% / brightness -3% (in-between soft and clean); art/originals/skins/seafurnace_relight. Old art in git before v1884. v1743 (Harley 20 Nov): Furnace v4 (his 3D model at 44 deg), style 1 restyle; art/originals/skins/furnace44/. Default skin for new players and every bot (CITY_SKIN_DEFAULT). */
   ironsent: { id: "ironsent", label: "Iron Sentinel", scale: 1.0, src: ksA("assets/city-skins-ironsent-35416c71.webp") },
   fieldsent: { id: "fieldsent", label: "Field Sentinel", scale: 1.0, src: ksA("assets/city-skins-fieldsent-87d9a886.webp") },
-  pirate: { id: "pirate", label: "Ghost Galleon", scale: 1.0, waterLine: { x0: 0.29, x1: 0.93 }, src: ksA("assets/city-skins-x-c69375fe.webp") }, /* v1049 (Harley): pirate ship city skin at FULL resolution (only the white background cut out and its empty border trimmed - Harley sizes it with the skin alignment controls); original art/originals/pirate_ship_city.png */
+  bonedock: { id: "bonedock", label: "Bonewake Dock", scale: 1.3, src: ksA("assets/city-skins-bonedock-4f658255.webp") }, /* v1934 (Harley 1 Dec): NEW - Bonewake 2 held up on dry-dock machinery (ChatGPT concept -> Harley's Meshy model -> Codex render with our lighting), 30% bigger like Frost Gate; art/originals/skins/bonewake_dock/. It REPLACES the Ghost Galleon (id "pirate", removed): a saved or published "pirate" now shows this (CITY_SKIN_RENAMED). Ghost Galleon was: v1049 (Harley): pirate ship city skin at FULL resolution (only the white background cut out and its empty border trimmed - Harley sizes it with the skin alignment controls); original art/originals/pirate_ship_city.png */
 };
-var CITY_SKIN_ORDER = ["seafurnace", "tower", "castle", "titan", "pirate", "ironsent", "fieldsent", "frostgate", "frostgate2", "frostgate3", "royal2"]; /* v1500 (Harley 11 Nov): Watchtower II, Tech Citadel and Tech Fortress removed (art kept in art/originals); a saved choice of one falls back to "tower" */
+var CITY_SKIN_RENAMED = { pirate: "bonedock" }; /* v1934: retired skin -> the skin that replaced it (this device's saved choice, its cloud copy, other players' city docs) */
+function citySkinFix(id) { return CITY_SKIN_RENAMED[id] || id; }
+var CITY_SKIN_ORDER = ["seafurnace", "tower", "castle", "titan", "bonedock", "ironsent", "fieldsent", "frostgate", "frostgate2", "frostgate3", "royal2"]; /* v1500 (Harley 11 Nov): Watchtower II, Tech Citadel and Tech Fortress removed (art kept in art/originals); a saved choice of one falls back to "tower" */
 // Per-device choice of which skin renders for THIS PLAYER'S OWN city
 // specifically (isMyCity) - a local display preference, same pattern as
 // mapZoom/mapHideResources above, NOT written to the shared "cities" doc.
@@ -12907,7 +12909,7 @@ function govGearBonus(piece, step) { var p = GOV_GEAR_PIECES[piece]; if (!p || !
 var CITY_SKIN_DEFAULT = "seafurnace"; /* v1743 (Harley): the skin new players start on, and the skin every bot city (no saved skin) shows. Was "tower". */
 var mapCitySkin = CITY_SKIN_DEFAULT;
 (function loadMapCitySkin() {
-  try { var v = localStorage.getItem(MAP_CITY_SKIN_KEY); if (v && CITY_SKINS[v]) mapCitySkin = v; } catch (e) {}
+  try { var v0 = localStorage.getItem(MAP_CITY_SKIN_KEY), v = citySkinFix(v0); if (v && CITY_SKINS[v]) { mapCitySkin = v; if (v !== v0) localStorage.setItem(MAP_CITY_SKIN_KEY, v); } } catch (e) {} /* v1934: a retired skin -> its replacement */
 })();
 function setMapCitySkin(id) {
   if (!CITY_SKINS[id] || !citySkinOwned(id)) return;
@@ -15080,7 +15082,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1933";
+var KS_BUILD = "v1934";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -19172,7 +19174,7 @@ var cityArtMetrics = {};
 /* Where the art's foundation sits: centroid (as fractions of the image) of the opaque pixels in its lowest 22%, plus the image aspect. Measured once per image; until it loads a sensible guess is used and the map redraws. */
 /* v1026 (Harley: bases jumped well off their squares "on their own"): where each built-in skin's foundation sits in its picture, measured once
    (headless) and built in, so no phone has to measure it. A phone that failed to measure used to fall back to a rough guess about half a tile off. */
-var CITY_ART_BAKED = { royal2: { fx: 0.4905, fy: 0.7091, aspect: 1.1817 }, seafurnace: { fx: 0.5026, fy: 0.6614, aspect: 1.0250 }, frostgate3: { fx: 0.5369, fy: 0.6975, aspect: 1.1383 }, frostgate: { fx: 0.4931, fy: 0.7144, aspect: 1.0033 }, frostgate2: { fx: 0.4902, fy: 0.7180, aspect: 1.0150 }, tower: { fx: 0.4916, fy: 0.7181, aspect: 1.0625 }, tower2: { fx: 0.5006, fy: 0.6559, aspect: 0.8321 },
+var CITY_ART_BAKED = { bonedock: { fx: 0.4973, fy: 0.6816, aspect: 1.0933 } /* v1934 */, royal2: { fx: 0.4905, fy: 0.7091, aspect: 1.1817 }, seafurnace: { fx: 0.5026, fy: 0.6614, aspect: 1.0250 }, frostgate3: { fx: 0.5369, fy: 0.6975, aspect: 1.1383 }, frostgate: { fx: 0.4931, fy: 0.7144, aspect: 1.0033 }, frostgate2: { fx: 0.4902, fy: 0.7180, aspect: 1.0150 }, tower: { fx: 0.4916, fy: 0.7181, aspect: 1.0625 }, tower2: { fx: 0.5006, fy: 0.6559, aspect: 0.8321 },
   castle: { fx: 0.5256, fy: 0.6981, aspect: 0.9482 }, citadel: { fx: 0.5012, fy: 0.6784, aspect: 0.8929 }, titan: { fx: 0.5176, fy: 0.8112, aspect: 1.4846 },
   pirate: { fx: 0.4465, fy: 0.6750, aspect: 0.8134 }, techfort: { fx: 0.5027, fy: 0.7096, aspect: 0.9867 }, ironsent: { fx: 0.5244, fy: 0.7308, aspect: 1.2733 }, fieldsent: { fx: 0.5231, fy: 0.7236, aspect: 1.2483 } }; /* v1049; v1490 techfort, v1493 ironsent / fieldsent measured headless */
 function cityArtGet(src) {
@@ -24127,7 +24129,7 @@ var allyIndexLoaded = false, nearBasesTags = {}, nearBasesMe = null; /* v1078: a
 function nearBasesSeed(sid) {
   var c = null; try { c = JSON.parse(localStorage.getItem(NEAR_BASES_KEY) || "null"); } catch (e) {}
   if (!c || !c.b || c.sid !== (sid || CURRENT_SERVER_ID) || Date.now() - (c.at || 0) > 7 * 86400000) return 0;
-  var n = 0; Object.keys(c.b).forEach(function (id) { var e = c.b[id]; if (e[2]) nearBasesTags[e[0]] = [e[2], e[3] || ""]; if (occupiedTileIds[id] || id === game.state.homeTileId) return; occupiedTileIds[id] = e[0]; if (CITY_SKINS[e[1]]) citySkinByTile[id] = e[1]; n++; });
+  var n = 0; Object.keys(c.b).forEach(function (id) { var e = c.b[id]; if (e[2]) nearBasesTags[e[0]] = [e[2], e[3] || ""]; if (occupiedTileIds[id] || id === game.state.homeTileId) return; occupiedTileIds[id] = e[0]; var esk = citySkinFix(e[1]); if (CITY_SKINS[esk]) citySkinByTile[id] = esk; n++; }); /* v1934: citySkinFix */
   if (c.me && c.me[0]) nearBasesMe = c.me;
   return n;
 }
@@ -24169,8 +24171,9 @@ function startCitySync() {
 function applyCityRecord(tileId, data) {
   var changed = false;
   if (tpCount > 0 && data && data.owner === PLAYER_ID && tileId !== game.state.homeTileId) return false; /* v1206/v1213: the server copy is a moment behind my teleport(s) */
-  if (data && data.owner && (occupiedTileIds[tileId] !== data.owner || (citySkinByTile[tileId] || "") !== (CITY_SKINS[data.sk] ? data.sk : ""))) changed = true; /* v1076 */
-  if (data && data.owner) { occupiedTileIds[tileId] = data.owner; if (CITY_SKINS[data.sk]) citySkinByTile[tileId] = data.sk; else delete citySkinByTile[tileId]; if (data.bn && data.owner.indexOf(BOT_OWNER_PREFIX) === 0) botNameByOwner[data.owner] = String(data.bn); } /* v999: bot alliance members carry their own name */
+  var dsk = data ? citySkinFix(data.sk) : null; /* v1934: a retired skin on a city doc -> its replacement */
+  if (data && data.owner && (occupiedTileIds[tileId] !== data.owner || (citySkinByTile[tileId] || "") !== (CITY_SKINS[dsk] ? dsk : ""))) changed = true; /* v1076 */
+  if (data && data.owner) { occupiedTileIds[tileId] = data.owner; if (CITY_SKINS[dsk]) citySkinByTile[tileId] = dsk; else delete citySkinByTile[tileId]; if (data.bn && data.owner.indexOf(BOT_OWNER_PREFIX) === 0) botNameByOwner[data.owner] = String(data.bn); } /* v999: bot alliance members carry their own name */
   if (data && typeof data.hp === "number") { var ch = cityHp[tileId]; if (!ch || ch.hp !== data.hp || ch.hpT !== (data.hpT || 0) || ch.burnLeft !== (data.burnLeft || 0)) changed = true; cityHp[tileId] = { hp: data.hp, hpT: data.hpT || 0, burnLeft: data.burnLeft || 0, raidedAt: data.raidedAt || 0 }; } else delete cityHp[tileId]; /* v894: base HP */
   if (tileId === game.state.homeTileId && data && data.raidedAt) applyRaidIfNew(data.raidedAt);
   return changed;
