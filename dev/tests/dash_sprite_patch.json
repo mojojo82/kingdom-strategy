@@ -1,0 +1,14 @@
+[
+[
+"        dashBlade(ctx, tl, hd, p.w * 1.9 * wm, DASH_COL.glow, 0.7 * al, 0, p.seed); dashBlade(ctx, tl, hd, p.w * wm, DASH_COL.body, al, 1, p.seed); dashBlade(ctx, tl, hd, p.w * 0.32 * wm, DASH_COL.core, al, 0, p.seed); }",
+"        if (DASH_SPRITES) { var spB = dashSprite(\"b\" + (Math.floor(p.seed) % 3)), Lb = Math.hypot(hd.x - tl.x, hd.y - tl.y); if (Lb > 1 && al > 0.003) { ctx.save(); ctx.globalAlpha = Math.min(1, al); ctx.translate(tl.x, tl.y); ctx.rotate(Math.atan2(hd.y - tl.y, hd.x - tl.x)); var sxB = Lb / 236, syB = p.w * wm / 30; ctx.drawImage(spB, 0, -32 * syB, 256 * sxB, 64 * syB); ctx.restore(); } }\n        else { dashBlade(ctx, tl, hd, p.w * 1.9 * wm, DASH_COL.glow, 0.7 * al, 0, p.seed); dashBlade(ctx, tl, hd, p.w * wm, DASH_COL.body, al, 1, p.seed); dashBlade(ctx, tl, hd, p.w * 0.32 * wm, DASH_COL.core, al, 0, p.seed); } }"
+],
+[
+"      else if (p.k === \"flare\") { var e = 1 - Math.pow(1 - u, 3); dashFlare(ctx, p.x, p.y, p.s * (0.6 + 1.2 * e), (1 - u) * (1 - u), p.rot || 0); }",
+"      else if (p.k === \"flare\") { var e = 1 - Math.pow(1 - u, 3);\n        if (DASH_SPRITES) { var fsz = p.s * (0.6 + 1.2 * e) / 60; ctx.save(); ctx.globalAlpha = (1 - u) * (1 - u); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); ctx.drawImage(dashSprite(\"f\"), -64 * fsz, -64 * fsz, 128 * fsz, 128 * fsz); ctx.restore(); }\n        else dashFlare(ctx, p.x, p.y, p.s * (0.6 + 1.2 * e), (1 - u) * (1 - u), p.rot || 0); }"
+],
+[
+"function drawDashStorms(ctx, M) {",
+"/* v1931 test (Harley 1 Dec: \"only drawn once\"): DASH_SPRITES = draw each blade and flare from a picture made ONCE (dashSprite) and stretched / turned,\n   instead of building its gradients and shape every frame. Off = the original per-frame drawing. */\nvar DASH_SPRITES = false, dashSpriteCache = {};\nfunction dashSprite(id) {\n  if (dashSpriteCache[id]) return dashSpriteCache[id];\n  var c = document.createElement(\"canvas\"), g;\n  if (id === \"f\") { c.width = c.height = 128; g = c.getContext(\"2d\"); g.globalCompositeOperation = \"lighter\"; dashFlare(g, 64, 64, 60, 1, 0); }\n  else { c.width = 256; c.height = 64; g = c.getContext(\"2d\"); g.globalCompositeOperation = \"lighter\"; var sd = +id.slice(1) * 31 + 7, tl = { x: 0, y: 32 }, hd = { x: 236, y: 32 };\n    dashBlade(g, tl, hd, 57, DASH_COL.glow, 0.7, 0, sd); dashBlade(g, tl, hd, 30, DASH_COL.body, 1, 1, sd); dashBlade(g, tl, hd, 9.6, DASH_COL.core, 1, 0, sd); }\n  return (dashSpriteCache[id] = c);\n}\nfunction drawDashStorms(ctx, M) {"
+]
+]

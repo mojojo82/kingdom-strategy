@@ -7176,3 +7176,13 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - What onlookers see is unchanged (the map only uses route / timing). HANDOVER: if march problems show up later, check this change first.
 - Tests (headless, not a phone): dev/tests/march_report_private.js PASS (offline resolve -> private doc; come back -> one report, doc deleted, no
   second fight; old-style record still adopted). Rules: ci/integration.test.js (owner reads, other players denied) - runs in the Firebase CI.
+
+## Test only (no version) - Blade Storm "drawn once" vs built every frame (1 Dec 2026)
+- Harley asked (perf idea 4) for a video + measurement. Test version: each blade / flare drawn from a picture made once and stretched / turned
+  (dev/tests/dash_sprite_patch.json, applied only inside dev/tests/dash_sprite_bench.js - NOT in the game). Same seed + fake clock, so both show the same dashes.
+- Looks the same. Measured drawDashStorms per frame, headless 860x820 canvas (ms, now -> drawn once):
+  normal CPU 1 storm 3.07 -> 3.55 (worst 4.72 -> 6.88); 2 storms 5.83 -> 6.69 (11.3 -> 12.9);
+  4x slower CPU 1 storm 15.3 -> 17.7 (24.5 -> 37.5); 2 storms 28.7 -> 35.6 (50.9 -> 73.1).
+- = no gain, slightly worse: the cost is filling pixels (big see-through glow pictures still get blended pixel by pixel; the full-screen dim and the
+  after-images are the same in both), not building the gradients. Headless draws in software; a phone's GPU may differ - only a phone test would
+  settle it. Not changed in the game.
