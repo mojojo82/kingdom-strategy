@@ -7148,3 +7148,10 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   balance change. Name + text updated (EN + RU).
 - Tests (headless Chromium, not a phone): dev/tests/hanzo_storm_rec.js - Conquest, Arena with Hanzo on our side and on the enemy side; the finish
   lands with the damage numbers, no page errors. Unity engine rebuilt (build_engine.sh) and copied to the PC.
+
+## v1927 - Blade Storm sound (30 Nov 2026)
+- Harley sent "slash-sword_2.mp3" for Hanzo's Blade Storm. sfx/hanzo_dash.mp3 = 0.12-0.72 s of it (peak ~0.14 s in), 0.2 s fade, mono (original in
+  sfx/originals/hanzo_slash_sword2_original.mp3), embedded as HANZO_DASH_SFX.
+- One slash per dash with a small random pitch (0.88-1.15x) and volume (0.42-0.6) so ten in a row sound like different cuts; the finishing
+  cross-cut plays it lower (0.8x) and louder (0.95). Sound FX toggle + override key "hanzoDash". Conquest and Arena.
+- Headless check: 10 dash sounds + 1 finish per storm, no errors; preview clip with the sound mixed in at the logged times (not a phone).

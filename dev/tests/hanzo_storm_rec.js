@@ -34,15 +34,16 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     await P.waitForTimeout(1500); await P.evaluate(() => { const bt = document.getElementById("arenaAttackBtn"); if (bt) bt.click(); });
   }
   const res = await P.evaluate(({ canvasId, M }) => new Promise((done) => {
-    const buf = [], c = document.getElementById(canvasId); let seen = 0, after = -1, n = 0, hidden = 0, maxStorm = 0;
+    const buf = [], c = document.getElementById(canvasId); window.__snd = []; const _sf = window.sfxHanzoDash; window.sfxHanzoDash = function (r, v) { window.__snd.push([buf.length, r, v]); }; let seen = 0, after = -1, n = 0, hidden = 0, maxStorm = 0;
     const iv = setInterval(() => {
       const A = window[M], L = (A && A.dashStorms) || []; if (L.length) { seen = 1; maxStorm = Math.max(maxStorm, L.length); }
       if (typeof heroDashHidden === "function" && heroDashHidden(A, "hanzo")) hidden++;
       if (seen || M === "idleAnim") { try { buf.push(c.toDataURL("image/jpeg", 0.85)); } catch (e) {} } if (!seen && buf.length > 40) buf.shift(); if (L.length && !window.__st) window.__st = { dur: L[0].dur, box: L[0].box, dir: L[0].dir };
       if (seen && !L.length && after < 0) after = 0; if (after >= 0) after++;
-      if (after > 25 || ++n > 900) { clearInterval(iv); done({ st: window.__st, frames: buf, seen, hidden, maxStorm, w: c.width, h: c.height }); }
+      if (after > 25 || ++n > 900) { clearInterval(iv); done({ snd: window.__snd, st: window.__st, frames: buf, seen, hidden, maxStorm, w: c.width, h: c.height }); }
     }, 50);
   }), { canvasId, M });
+  fs.writeFileSync(path.join(OUT, "snd.json"), JSON.stringify(res.snd || []));
   res.frames.forEach((d, i) => fs.writeFileSync(path.join(OUT, "frames", String(i).padStart(4, "0") + ".jpg"), Buffer.from(d.split(",")[1], "base64")));
   console.log(MODE, JSON.stringify(res.st), "storm seen", res.seen, "hidden ticks", res.hidden, "frames", res.frames.length, "canvas", res.w + "x" + res.h, "errors", errs.length ? errs.slice(0, 6) : "none");
   await b.close();
