@@ -45,6 +45,6 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   }), { canvasId, M });
   fs.writeFileSync(path.join(OUT, "snd.json"), JSON.stringify(res.snd || []));
   res.frames.forEach((d, i) => fs.writeFileSync(path.join(OUT, "frames", String(i).padStart(4, "0") + ".jpg"), Buffer.from(d.split(",")[1], "base64")));
-  console.log(MODE, JSON.stringify(res.st), "storm seen", res.seen, "hidden ticks", res.hidden, "frames", res.frames.length, "canvas", res.w + "x" + res.h, "errors", errs.length ? errs.slice(0, 6) : "none");
+  const hl = await P.evaluate(() => { const e = document.getElementById("arenaHitLog"); return e ? e.children.length + (e.classList.contains("show") ? " shown" : " hidden") : "none"; }); console.log("hitlog", hl); console.log(MODE, JSON.stringify(res.st), "storm seen", res.seen, "hidden ticks", res.hidden, "frames", res.frames.length, "canvas", res.w + "x" + res.h, "errors", errs.length ? errs.slice(0, 6) : "none");
   await b.close();
 })();

@@ -15076,7 +15076,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1927";
+var KS_BUILD = "v1928";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -41420,6 +41420,7 @@ function recordArenaResult(winner, opponentPoints) {
 var HERO_RUN_PX_PER_SEC = 150; // universal hero run speed (Conquest chase + Arena crossing)
 function heroMoveSpeed(key) { var a = typeof HERO_ANIMS !== "undefined" && HERO_ANIMS[key]; return HERO_RUN_PX_PER_SEC * (a && a.walkMul || 1); } /* v1517: a hero whose run row is really a walk (Halo-7) moves at walking pace (HERO_ANIMS.<hero>.walkMul) */
 var ARENA_ENGAGE_TICKS = 3; // ticks for infantry to close the distance — mirrors Border Skirmish's "must arrive before it counts" gating
+var ARENA_HIT_LOG = false; // v1928 (Harley: "you can get rid of this damage thing here"): the "You / AI, burst #1: 7 dmg" list under an Arena fight is off. true = back
 var ARENA_TICK_MS = 450; // real ms per battle tick (see runArenaBattle's setInterval) — also used to convert the tick-based cooldown countdown into a real-time rate for the smooth cooldown ring
 var ARENA_MAX_DURATION_MS = 60000; // hard time limit shown to the player as a live countdown (arenaTimerSub) — a fight still ending early on a KO
 var ARENA_MAX_TICKS = Math.round(ARENA_MAX_DURATION_MS / ARENA_TICK_MS); // ≈133 ticks at 450ms/tick
@@ -44428,9 +44429,9 @@ function renderArenaBattleScreen() {
           var pCritTag = state.landPMult > 1 ? '<span class="crit"> (x' + state.landPMult.toFixed(2) + ' crit)</span>' : '';
           for (var pb = 0; pb < state.landPBullets; pb++) (function () { setTimeout(function () {
             if (!arenaBattleRunning && !arenaAnim.running) return;
-            hitLogEl.insertAdjacentHTML("afterbegin", '<div class="p">💥 You, burst #' + state.landPBurst + ': ' + Math.round(perBulletP) + ' dmg' + pCritTag + ' — ' + secLbl + '</div>');
+            if (ARENA_HIT_LOG) hitLogEl.insertAdjacentHTML("afterbegin", '<div class="p">💥 You, burst #' + state.landPBurst + ': ' + Math.round(perBulletP) + ' dmg' + pCritTag + ' — ' + secLbl + '</div>');
             while (hitLogEl.children.length > 20) hitLogEl.removeChild(hitLogEl.lastChild);
-            hitLogEl.classList.add("show");
+            if (ARENA_HIT_LOG) hitLogEl.classList.add("show");
             arenaAnim.aiHp = Math.max(arenaAnim.trueAiHp, arenaAnim.aiHp - perBulletP); spawnArenaDmgNum(w * (1 - ARENA_SIDE_X), fnY, perBulletP);
           }, pb * cIntMs); })();
         }
@@ -44439,9 +44440,9 @@ function renderArenaBattleScreen() {
           var aCritTag = state.landAMult > 1 ? '<span class="crit"> (x' + state.landAMult.toFixed(2) + ' crit)</span>' : '';
           for (var ab = 0; ab < state.landABullets; ab++) (function () { setTimeout(function () {
             if (!arenaBattleRunning && !arenaAnim.running) return;
-            hitLogEl.insertAdjacentHTML("afterbegin", '<div class="a">💥 AI, burst #' + state.landABurst + ': ' + Math.round(perBulletA) + ' dmg' + aCritTag + ' — ' + secLbl + '</div>');
+            if (ARENA_HIT_LOG) hitLogEl.insertAdjacentHTML("afterbegin", '<div class="a">💥 AI, burst #' + state.landABurst + ': ' + Math.round(perBulletA) + ' dmg' + aCritTag + ' — ' + secLbl + '</div>');
             while (hitLogEl.children.length > 20) hitLogEl.removeChild(hitLogEl.lastChild);
-            hitLogEl.classList.add("show");
+            if (ARENA_HIT_LOG) hitLogEl.classList.add("show");
             arenaAnim.playerHp = Math.max(arenaAnim.truePlayerHp, arenaAnim.playerHp - perBulletA); spawnArenaDmgNum(w * ARENA_SIDE_X, fnY, perBulletA);
           }, ab * cIntMs); })();
         }

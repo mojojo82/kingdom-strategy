@@ -7155,3 +7155,8 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - One slash per dash with a small random pitch (0.88-1.15x) and volume (0.42-0.6) so ten in a row sound like different cuts; the finishing
   cross-cut plays it lower (0.8x) and louder (0.95). Sound FX toggle + override key "hanzoDash". Conquest and Arena.
 - Headless check: 10 dash sounds + 1 finish per storm, no errors; preview clip with the sound mixed in at the logged times (not a phone).
+
+## v1928 - Arena damage list removed (30 Nov 2026)
+- Harley (phone screenshot of an Arena win): "You can get rid of this damage thing here" - the "You / AI, burst #1: 7 dmg - 55s left" list under
+  the fight. ARENA_HIT_LOG = false: nothing is added to #arenaHitLog and it never shows. The "Victory! (+4 pts)" line stays. Headless check: list
+  empty and hidden during a fight, no errors.
