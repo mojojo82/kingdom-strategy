@@ -7131,3 +7131,9 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Options > UI style button now reads "Mobile" (the stored value stays "classic", so nobody's setting changes).
 - Mobile, every screen without the Conquest frame (world map, city, heroes ...): the Blue top art is hidden and uiTopApply draws the same plain rounded blue panel (#uiClassicTop, class clp) as Conquest's top panel; the avatar + resource pills get Conquest's Mobile styling. uiClassicPanels no longer removes that panel. Blue and the Arena (Blue frame) untouched.
 - Headless: Conquest / world / city / heroes top bars match pixel for pixel in style (screenshots). No errors. Not tested on a phone.
+
+## Unity (30 Nov) - Mobile UI layout fixed in the Unity copy (no web change)
+- Harley (Unity screenshot): Conquest's equipment tiles squashed, Forge / slots overlapping, other UI errors.
+- Cause (found with a new editor-only hook, kingdom-unity Assets/Scripts/Kingdom/DevEval.cs: JS dropped into <project>/DevEval/in.js runs in the playing game, result in out.txt): the Mobile UI places its parts with translate+scale rules measured by uiSkinLayoutBox (offsetLeft chains + window.scrollX). Unity's DOM shim returned the DRAWN page position for offsetLeft/Top (so the chain counted every parent again) and scrollX was undefined (NaN) -> translate(NaN) and wrong scales.
+- Fix (kingdom-unity tools/dom.js, tools/stub.js, DomView.cs): DomView also sends each box's untransformed position (ax/ay); offsetLeft/Top = that minus the offsetParent's (nearest laid-out ancestor; body's offsetParent is null - a first version looped body->body and froze the engine); scrollX/scrollY/pageX/YOffset = 0.
+- Checked in Unity on Harley's PC: Conquest now matches the web layout (equipment tiles square, slots / Forge / weapons in place, top bar pills aligned).
