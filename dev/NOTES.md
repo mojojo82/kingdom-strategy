@@ -7457,3 +7457,17 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   ~9 ms per frame -> v1954 frame 17-18 ms (~58-60 FPS), march code ~2 ms. The arrows' endless slide animation was the hidden per-frame cost.
 - Harley asked for a cheaper way to fake the arrow flow; options given (WebGL arrows in the march layer / animate only on-screen strips / one shared
   stepped animation). He: "Bank that idea for later" (more detailed march ships coming, keep the 3D layer light) - noted in HANDOVER, no code change.
+
+## v1955 - Ghost Galleon march = the Meshy dragon ship, as is (1 Dec 2026)
+- Harley: "Before you do all that i want to see how the ship performs at this detail level. Replace the ghost galleon march with this as is".
+- The Ghost Galleon march skin now draws art/models/dragon_ship.json / .webp: the Meshy "dragon pirate ship lowpoly" untouched - 2,750 triangles, its
+  2048 px texture (webp 477 KB, model json 107 KB), loaded the first time one is on screen (plain Ghost Galleon until then). Torn sail holes still painted
+  grey, sails not split. Original: art/originals/march_ships/dragon_pirate_ship/. dev/glb/glb_to_model.py got --ship (no pivot, so the hull lines up
+  with the route). Water: MARCH_WATER.dragon_tx (hull nearly full length, the Galleon's soft wake). Stress tool: new "🐉 Dragon" ship option.
+  The live crowd bots cycle through the march skins, so some of its marches show it too.
+- Correction to what I told Harley earlier: our model files' "n" is triangles - the old textured Galleon is ~8,500 triangles (not 2,844), the lobster 1,540.
+- Headless (dev/tests/dragon_ship.js, swiftshader = CPU graphics, NOT a phone - comparison only), 60 stress ships at zoom 1.0: Voidspire 250 ms a frame,
+  old textured Galleon (8.5k tris, 1K) 516 ms, dragon (2.75k, 2K) 291 ms. Loads, faces its route, no errors.
+- Seen: the model's sails run along the keel (like a side-view painting), so ships heading up / down the screen show the sails edge-on (thin lines);
+  sideways they look right. Also the 3D layer draws at most MARCH_GL_PX (600k) device pixels, so with ships spread over the screen it renders at ~1x,
+  not the phone's 3x - close up the 2K texture looks pixelated. Both reported to Harley; no change yet.
