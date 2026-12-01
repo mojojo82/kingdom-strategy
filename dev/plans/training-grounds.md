@@ -33,3 +33,13 @@ events and shop (the big amounts, for payers).
 - Milestone rewards (chest? Essence back? gems? a card?).
 - Essence amounts (Harley: go with these; he'll watch them on the tomhector account): chapter complete 10 + 2 x chapter; Gauntlet every 10th floor 20 + floor / 2.
 - Achievement #1 (all lanes Lv 20) ties in: dev/plans/achievements.md
+
+## High Seas Hero drone components - blueprint costs (Harley's screenshots, 2 Dec 2026)
+Saved in dev/plans/refs/high_seas_hero_drones/ (Hydraulic Pump = ATK, High-Energy Battery = Durability, Propeller = DEF; their Sword of Power).
+- Cost to go from level N to N+1 (the bar's total, e.g. "758/1424" = 1,424 needed, 758 already put in): Lv 135 -> 136 = 687 (pump and propeller);
+  Lv 159 -> 160 = 1,424; Lv 160 -> 161 = 90; Lv 161 -> 162 = 135.
+- Harley: the cost rises for 10 levels, then starts again.
+- Pattern that fits all four exactly, if every block of 10 is the same: start at 90, x1.5 per level for 5 levels, then x1.2 per level for 4 (rounded each step):
+  90, 135, 203, 305, 458, 687, 824, 989, 1,187, 1,424 = 6,302 a block per component. Only positions 0, 1, 5 and 9 are seen; the rest are inferred.
+  Levels 130-160 look the same block to block (no growth) - unknown for low levels.
+- Bonus: +300% per level, flat; the level ending in 1 (141, 151, 161) gives +3,000% instead (the cheap first step of a block carries the milestone).
