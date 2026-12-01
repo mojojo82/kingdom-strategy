@@ -33,6 +33,11 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   const st = await P.evaluate(() => ({ ready: mon3dReady("knight"), gl: marchGL.ok, m3d: document.querySelectorAll(".mon-map.m3d").length, mons: document.querySelectorAll(".mon-map").length }));
   console.log("3D state", JSON.stringify(st));
   await P.screenshot({ path: path.join(OUT, "mon3d_on_z" + Z + ".png") });
+  if (process.env.REC) { /* REC=seconds: frames of the idle + turning (real time), close-up round the monster */
+    const r = await P.evaluate(() => { const vp = document.getElementById("mapviewport").getBoundingClientRect(); return { x: vp.left + vp.width / 2 - 110, y: vp.top + vp.height / 2 - 60, width: 220, height: 170 }; });
+    const t0 = Date.now(); let k = 0; while (Date.now() - t0 < +process.env.REC * 1000) { await P.screenshot({ path: path.join(OUT, "rec_" + String(k++).padStart(4, "0") + ".png"), clip: r }); }
+    console.log("rec frames", k, "in", (Date.now() - t0) / 1000, "s");
+  }
   /* redraw count: still for 2 s, then panning for 2 s */
   const counts = await P.evaluate(async () => { const gl = marchGL.gl; let n = 0; const orig = gl.clear.bind(gl); gl.clear = (m) => { n++; return orig(m); };
     await new Promise((r) => setTimeout(r, 2000)); const still = n; n = 0; const vp = document.getElementById("mapviewport");

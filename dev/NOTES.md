@@ -7286,3 +7286,17 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - No animation (Harley: not while panning): with only still monsters on screen the layer is not redrawn at all until the view or the list
   changes - measured headless: 0 redraws in 2 s standing still, 1 per frame while panning (dev/tests/mon3d_check.js).
 - Checked headless (430x932 @3x, swiftshader WebGL, not a phone): lobster model vs picture side by side at zoom 1.3 and 2, tag clear, no errors.
+
+## v1939 - 3D lobster: idle animation + turning in place (1 Dec 2026)
+- Harley (after checking v1938 on his phone - "on phone everything is equally sharp", softening revisited later): "we need to give it animation.
+  just to start off it needs an idle animation and the ability to rotate around on the map".
+- Idle (vertex shader, no rig - the Meshy model has no skeleton): parts are found by where they sit in the model (front = +z): the claws swing up
+  and down at the shoulder, out of step left / right; the legs step in a wave from front to back; the body bobs. Settings: MONSTER_3D.knight.idle
+  (claw 0.16 rad, leg 0.22, part limits, bob).
+- Turning: each lobster keeps its own heading (starts within +-60 deg of the three-quarter view) and every 5-11 s turns in place to a new one (up
+  to 130 deg, 70 deg/s), legs stepping faster while it turns (MONSTER_3D.knight.turn).
+- Harley's rule (no animation while panning): one clock for all 3D monsters that only runs while the map is still (it starts again 0.12 s after
+  the last scroll / zoom / pinch step); while panning every pose holds. Redraws: ~30 per second at rest (measured 59 in 2 s), one per frame while
+  panning (the layer's clip box moves), none when only still monsters are on screen.
+- Also in the shader (not used yet): a softer-look switch for map monsters (uMS - softer light, haze, saturation), for when we come back to it.
+- Checked headless (swiftshader WebGL, not a phone): 14 s recording - idle moving, turned twice, tag clear; no errors (dev/tests/mon3d_check.js REC=).

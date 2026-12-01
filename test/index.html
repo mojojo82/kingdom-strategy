@@ -15084,7 +15084,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1938";
+var KS_BUILD = "v1939";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20859,20 +20859,43 @@ function fortGunsList(u) {
    canvas), lit from the lower right; the monster's picture is hidden while its model is drawn (class m3d) and comes back if the 3D layer is off,
    fails or the model hasn't loaded. No animation (Harley: not while panning) - the layer is only redrawn when the view or the monsters change.
    size = model width in tiles, face = which way it looks (degrees; 75 = three-quarter view to the right like the pictures), up = how far above the picture's foot it stands (tiles, keeps the level tag clear). Dev Tools switch: kingdom_prototype_mon3d_v1. */
-var MONSTER_3D = { knight: { model: "mon_lobster", tx: "mon_lobster", size: 1.1, face: 75, up: 0.22 } }, mon3dOn = true;
+var MONSTER_3D = { knight: { model: "mon_lobster", tx: "mon_lobster", size: 1.1, face: 75, up: 0.22,
+  idle: { claw: 0.16, leg: 0.22, parts: [0.15, 0.04, 0.12, 0.006] }, /* v1939: claw swing (radians), leg step, part limits in model units [claw |x|, claw front z, leg |x|], body bob */
+  turn: { every: [5, 11], max: 130, speed: 70 } } }, mon3dOn = true; /* v1939: turns in place to a new heading every 5-11 s (up to 130 deg, 70 deg/s) */
+/* v1939 (Harley: "it needs an idle animation and the ability to rotate around on the map"; earlier: no animation while panning): one clock for all
+   3D monsters that only runs while the map is at rest; each monster keeps its own heading and now and then turns to a new one. */
+var mon3dClock = { t: 0, last: 0, key: "", restAt: 0 }, mon3dState = {};
+function mon3dTick(vp) {
+  var now = performance.now(), wEl = document.getElementById("mapworld"), pin = !!(wEl && wEl.style.transform && wEl.style.transform.indexOf("scale") >= 0);
+  var key = vp.scrollLeft + "|" + vp.scrollTop + "|" + mapZoom + (pin ? "|p" : ""), C = mon3dClock, dt = C.last ? Math.min(0.1, (now - C.last) / 1000) : 0; C.last = now;
+  if (key !== C.key) { C.key = key; C.restAt = now + 120; } /* moving: hold every pose until the map has been still for a moment */
+  C.moving = now < C.restAt; if (!C.moving) C.t += dt; return C;
+}
+function mon3dTurnState(id, c3, C) {
+  var st = mon3dState[id], h = 0, sid = String(id); for (var i = 0; i < sid.length; i++) h = (h * 31 + sid.charCodeAt(i)) % 100003;
+  if (!st) st = mon3dState[id] = { ang: c3.face + (h % 120) - 60, next: C.t + c3.turn.every[0] + (h % 1000) / 1000 * (c3.turn.every[1] - c3.turn.every[0]), tgt: null, ph: (h % 628) / 100 };
+  if (!C.moving) {
+    if (st.tgt === null && C.t >= st.next) { var r = Math.sin(C.t * 12.9898 + h) * 43758.5453; r -= Math.floor(r); st.tgt = st.ang + (r * 2 - 1) * c3.turn.max; }
+    if (st.tgt !== null) { var d = st.tgt - st.ang, mv = c3.turn.speed * Math.max(0, Math.min(0.1, C.dt || 0.016)); if (Math.abs(d) <= mv) { st.ang = st.tgt; st.tgt = null; var r2 = Math.sin(C.t * 78.233 + h) * 12345.678; r2 -= Math.floor(r2); st.next = C.t + c3.turn.every[0] + r2 * (c3.turn.every[1] - c3.turn.every[0]); } else st.ang += d > 0 ? mv : -mv; }
+  }
+  return st;
+}
 try { mon3dOn = localStorage.getItem("kingdom_prototype_mon3d_v1") !== "0"; } catch (e) {}
 function mon3dReady(type) { var c = MONSTER_3D[type]; return !!(c && mon3dOn && march3dOn && mapIso && marchGL.ok && marchGL.models && marchGL.models[c.model]); }
 function monster3dList(u) {
   var out = []; if (!mon3dOn || !mapIso || mapLod() !== 0 || typeof monVisible === "undefined") return out;
   var vp = document.getElementById("mapviewport"); if (!vp) return out;
   var x0 = vp.scrollLeft - 160, y0 = vp.scrollTop - 160, x1 = vp.scrollLeft + vp.clientWidth + 160, y1 = vp.scrollTop + vp.clientHeight + 160, T = tilePxZ();
+  var C = mon3dTick(vp), tPrev = C.tPrev === undefined ? C.t : C.tPrev; C.dt = C.t - tPrev; C.tPrev = C.t;
   Object.keys(monVisible).forEach(function (id) {
     var m = monVisible[id], c3 = MONSTER_3D[m.type]; if (!c3) return;
     var mo = marchModelFor({ model: c3.model, tx: c3.tx }); /* the first call starts the download */ if (!marchGL.models[c3.model]) return;
     var c = tileCenterPx({ x: m.x, y: m.y }), gy = c.y + (0.5 - isoCfg.y / 100) * T * 0.4; if (c.x < x0 || c.x > x1 || gy < y0 || gy > y1) return;
     var M = mo.M, S = c3.size / (2 * Math.max(M.h[0], M.h[2]));
     var el = monEls[id]; if (el && !el.classList.contains("m3d")) { el.classList.add("m3d"); monPlace(el, m); }
-    out.push({ gun: true, still: true, id: "m" + id, ox: c.x, oy: gy - (c3.up || 0) * T, tx: m.x, ty: m.y, lift: (M.h[1] - M.c[1]) * S + 0.002, S: S, ang: c3.face * Math.PI / 180, model: c3.model, txn: c3.tx });
+    var st = c3.turn ? mon3dTurnState(id, c3, C) : { ang: c3.face, tgt: null, ph: 0 }, turning = st.tgt !== null && !C.moving;
+    out.push({ gun: true, mon: true, still: !c3.idle, id: "m" + id, ox: c.x, oy: gy - (c3.up || 0) * T, tx: m.x, ty: m.y, lift: (M.h[1] - M.c[1]) * S + 0.002 + (c3.idle ? c3.idle.parts[3] * S : 0), S: S, ang: st.ang * Math.PI / 180, model: c3.model, txn: c3.tx, soft: c3.soft || null,
+      anim: c3.idle ? [C.t + st.ph, c3.idle.claw, c3.idle.leg * (turning ? 1.8 : 1)] : null, parts: c3.idle ? c3.idle.parts : null }); /* legs step faster while it turns */
   });
   return out;
 }
@@ -23265,13 +23288,19 @@ function marchGLInit() {
     wrap.appendChild(cv);
     var gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: !!marchAA } /* v1236: edge smoothing off - about 2x faster (Harley: fps drops with marches out) */); if (!gl) return false;
     function sh(t, src) { var o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
-    var vs = "attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aCol; attribute vec2 aUV; attribute vec3 aSN; uniform float uOL; varying float vOL; varying vec2 vUV; varying vec3 vC; uniform vec2 uRes; uniform vec2 uOrg; uniform float uU; uniform float uS; uniform vec2 uCS; uniform float uLift; uniform float uZ0; varying vec3 vN; varying vec3 vP; varying float vWY;" +
-      "void main(){ vec3 p = aPos * uS; float c = uCS.x, s = uCS.y; vec3 w = vec3(p.x*c + p.z*s, p.y + uLift, -p.x*s + p.z*c); vN = vec3(aNrm.x*c + aNrm.z*s, aNrm.y, -aNrm.x*s + aNrm.z*c); vP = aPos; vC = aCol; vUV = aUV; vWY = w.y;" +
+    var vs = "attribute vec3 aPos; attribute vec3 aNrm; uniform vec4 uMA; uniform vec4 uMB; attribute vec3 aCol; attribute vec2 aUV; attribute vec3 aSN; uniform float uOL; varying float vOL; varying vec2 vUV; varying vec3 vC; uniform vec2 uRes; uniform vec2 uOrg; uniform float uU; uniform float uS; uniform vec2 uCS; uniform float uLift; uniform float uZ0; varying vec3 vN; varying vec3 vP; varying float vWY;" +
+      "void main(){ vec3 q = aPos;" +
+      /* v1939: map-monster idle (uMA = time, on, claw swing, leg step; uMB = claw side limit, claw front limit, leg side limit, body bob) - parts found by where they sit in the model (front = +z) */
+      "if (uMA.y > 0.5) { float t = uMA.x, sd = sign(q.x); float wc = smoothstep(uMB.x - 0.05, uMB.x + 0.05, abs(q.x)) * smoothstep(uMB.y - 0.06, uMB.y + 0.06, q.z);" +
+      " float a = sin(t * 1.6 + sd * 1.4) * uMA.z * wc; float py = q.y, pz = q.z - uMB.y; q.y = py * cos(a) - pz * sin(a); q.z = py * sin(a) + pz * cos(a) + uMB.y;" +
+      " float wl = smoothstep(uMB.z - 0.04, uMB.z + 0.04, abs(q.x)) * (1.0 - smoothstep(uMB.y - 0.06, uMB.y + 0.06, aPos.z)); float b = sin(t * 4.2 + aPos.z * 16.0 + sd * 1.57) * uMA.w * wl;" +
+      " q.z += b * (abs(q.x) - uMB.z); q.y += max(0.0, b) * 0.6 * (abs(q.x) - uMB.z); q.y += sin(t * 2.1) * uMB.w; }" +
+      "vec3 p = q * uS; float c = uCS.x, s = uCS.y; vec3 w = vec3(p.x*c + p.z*s, p.y + uLift, -p.x*s + p.z*c); vN = vec3(aNrm.x*c + aNrm.z*s, aNrm.y, -aNrm.x*s + aNrm.z*c); vP = aPos; vC = aCol; vUV = aUV; vWY = w.y;" +
       "float sx = (w.x - w.z) * 0.70711 * uU; float sy = ((w.x + w.z) * 0.70711 * " + ISO_K.toFixed(5) + " - w.y * " + ISO_C.toFixed(5) + ") * uU; vec2 scr = uOrg + vec2(sx, sy); vOL = 0.0;" +
       "if (uOL > 0.0) { vec3 s2 = vec3(aSN.x*c + aSN.z*s, aSN.y, -aSN.x*s + aSN.z*c); vec2 dir = vec2((s2.x - s2.z) * 0.70711, (s2.x + s2.z) * 0.70711 * " + ISO_K.toFixed(5) + " - s2.y * " + ISO_C.toFixed(5) + "); float dl = length(dir); if (dl > 0.001) scr += dir / dl * uOL; vOL = 1.0; }" +
       "float depth = uZ0 + (w.x + w.z) * 0.70711 * " + ISO_C.toFixed(5) + " + w.y * " + ISO_K.toFixed(5) + "; gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, -depth / 400.0, 1.0); }";
-    var fs = "precision mediump float; uniform vec3 uLD; varying vec3 vN; varying vec3 vP; varying vec3 vC; varying vec2 vUV; varying float vWY; varying float vOL; uniform float uVC; uniform float uTX; uniform sampler2D uTex; uniform vec3 uLo; uniform vec3 uHi; uniform vec3 uGlow; uniform vec3 uHot; void main(){ if (vWY < 0.0) discard; if (vOL > 0.5) { gl_FragColor = vec4(0.07, 0.08, 0.13, 1.0); return; } vec3 n = normalize(vN);" + /* v1707: outline pass */
-      "if (uTX > 0.5) { if (!gl_FrontFacing) n = -n; float dT = max(dot(n, normalize(uLD)), 0.0); vec3 tc = texture2D(uTex, vUV).rgb; gl_FragColor = vec4(min(tc * (0.55 + 0.75 * dT) + tc * tc * 0.15, vec3(1.0)), 1.0); return; }" + /* v1707: textured model (painted texture baked from the original) */
+    var fs = "precision mediump float; uniform vec3 uLD; uniform vec4 uMS; varying vec3 vN; varying vec3 vP; varying vec3 vC; varying vec2 vUV; varying float vWY; varying float vOL; uniform float uVC; uniform float uTX; uniform sampler2D uTex; uniform vec3 uLo; uniform vec3 uHi; uniform vec3 uGlow; uniform vec3 uHot; void main(){ if (vWY < 0.0) discard; if (vOL > 0.5) { gl_FragColor = vec4(0.07, 0.08, 0.13, 1.0); return; } vec3 n = normalize(vN);" + /* v1707: outline pass */
+      "if (uTX > 0.5) { if (!gl_FrontFacing) n = -n; float dT = max(dot(n, normalize(uLD)), 0.0); vec3 tc = texture2D(uTex, vUV).rgb; if (uMS.x > 0.5) { vec3 c2 = tc * (uMS.y + (1.0 - uMS.y) * 1.25 * dT); float gy = dot(c2, vec3(0.299, 0.587, 0.114)); c2 = mix(vec3(gy), c2, uMS.w); gl_FragColor = vec4(min(mix(c2, vec3(0.74, 0.74, 0.70), uMS.z), vec3(1.0)), 1.0); return; } gl_FragColor = vec4(min(tc * (0.55 + 0.75 * dT) + tc * tc * 0.15, vec3(1.0)), 1.0); return; }" /* v1939: uMS = soft look for map monsters (on, ambient share, haze, saturation) */ + /* v1707: textured model (painted texture baked from the original) */
       "if (uVC > 0.5) { if (!gl_FrontFacing) n = -n; vec3 L0 = normalize(vec3(-0.35, 0.85, 0.45)); float d0 = max(dot(n, L0), 0.0); vec3 lit = vC * (0.42 + 0.85 * d0) + vC * vC * 0.25; gl_FragColor = vec4(min(lit, vec3(1.0)), 1.0); return; }" +
       " vec3 L = normalize(vec3(-0.35, 0.85, 0.45)); float d = max(dot(n, L), 0.0);" +
       "vec3 base = mix(uLo, uHi, clamp(vP.y * 0.9 + 0.45, 0.0, 1.0)); vec3 col = base * (0.35 + 0.75 * d) + vec3(0.05,0.06,0.10) * (0.5 + 0.5 * n.y);" +
@@ -23338,7 +23367,7 @@ function marchGLInit() {
       if (aS >= 0) { if (mo.bsn) { gl.bindBuffer(gl.ARRAY_BUFFER, mo.bsn); gl.enableVertexAttribArray(aS); gl.vertexAttribPointer(aS, 3, gl.FLOAT, false, 0, 0); } else { gl.disableVertexAttribArray(aS); gl.vertexAttrib3f(aS, 0, 1, 0); } }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mo.bi); };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    ["uRes", "uOrg", "uU", "uS", "uCS", "uLift", "uZ0", "uLo", "uHi", "uGlow", "uHot", "uVC", "uTX", "uTex", "uOL", "uLD"].forEach(function (n) { marchGL.loc[n] = gl.getUniformLocation(pr, n); }); gl.uniform1i(marchGL.loc.uTex, 0);
+    ["uRes", "uOrg", "uU", "uS", "uCS", "uLift", "uZ0", "uLo", "uHi", "uGlow", "uHot", "uVC", "uTX", "uTex", "uOL", "uLD", "uMS", "uMA", "uMB"].forEach(function (n) { marchGL.loc[n] = gl.getUniformLocation(pr, n); }); gl.uniform4f(marchGL.loc.uMS, 0, 0, 0, 1); gl.uniform4f(marchGL.loc.uMA, 0, 0, 0, 0); gl.uniform1i(marchGL.loc.uTex, 0);
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); marchGL.ok = false; try { Object.keys(monEls).forEach(function (k) { var x = monEls[k]; if (x.classList.contains("m3d")) { x.classList.remove("m3d"); if (monVisible[k]) monPlace(x, monVisible[k]); } }); } catch (x) {} }); /* v1938: monsters fall back to their pictures */
     marchGL.cv = cv; marchGL.gl = gl; marchGL.prog = pr; marchGL.aP = aP; marchGL.aN = aN; marchGL.aC = aC; marchGL.aU = aU; marchGL.aS = aS; marchGL.ok = true;
   } catch (e) { console.error("March 3D init failed:", e && e.message); marchGL.ok = false; }
@@ -23379,9 +23408,10 @@ function marchGLDraw(ships, u, walkers) {
   var guns = ships.filter(function (s0) { return s0.gun; }); if (guns.length) ships = ships.filter(function (s0) { return !s0.gun; }); /* v1890: fort guns */
   var vp = document.getElementById("mapviewport"); if (!vp) return;
   var gl = G.gl, cv = G.cv;
-  if (!ships.length && !walk.length && guns.length && guns.every(function (g0) { return g0.still; })) { /* v1938: only still 3D monsters - draw again only when the view or the list changes */
-    var sk = vp.scrollLeft + "|" + vp.scrollTop + "|" + u.toFixed(3) + "|" + vp.clientWidth + "x" + vp.clientHeight + "|" + guns.map(function (g0) { return g0.id; }).join(",");
-    if (G.hadShips && sk === G.stillKey) return; G.stillKey = sk; } else G.stillKey = null;
+  if (!ships.length && !walk.length && guns.length && guns.every(function (g0) { return g0.mon; })) { /* v1938: only 3D monsters on screen - draw again only when the view or the list changes; v1939: animated ones at ~30 fps while the map is still (their clock is frozen while it moves) */
+    var sk = vp.scrollLeft + "|" + vp.scrollTop + "|" + u.toFixed(3) + "|" + vp.clientWidth + "x" + vp.clientHeight + "|" + guns.map(function (g0) { return g0.id; }).join(","), tn = performance.now();
+    var still = guns.every(function (g0) { return g0.still; }) || mon3dClock.moving;
+    if (G.hadShips && sk === G.stillKey && (still ? !G.monDirty : tn - (G.monDrawAt || 0) < 32)) return; G.stillKey = sk; G.monDrawAt = tn; G.monDirty = !still; } else G.stillKey = null;
   if (!ships.length && !guns.length && !walk.length) { if (G.hadShips) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); G.hadShips = false; cv.style.display = "none"; } return; }
   /* v1236: the canvas only covers the box round the ships (+ their wakes), not the whole screen + 160px border - far fewer pixels to clear,
      draw and blend over the map every frame. Size moves in 64px steps and only shrinks when it's much too big (no resize every frame). */
@@ -23437,8 +23467,10 @@ function marchGLDraw(ships, u, walkers) {
     gl.uniform3f(L.uLD, 0.85, 0.75, 0.05); gl.uniform1f(L.uOL, 0); gl.uniform1f(L.uVC, 0); gl.uniform1f(L.uTX, 1);
     guns.forEach(function (g) { var mo = marchModelFor({ model: g.model, tx: g.txn }); if (!G.models[g.model]) return; G.bind(mo);
       gl.uniform2f(L.uOrg, g.ox - G.ox, g.oy - G.oy); gl.uniform2f(L.uCS, Math.cos(g.ang), Math.sin(g.ang)); gl.uniform1f(L.uS, g.S); gl.uniform1f(L.uLift, g.lift);
+      if (g.soft) gl.uniform4f(L.uMS, 1, g.soft[0], g.soft[1], g.soft[2]); else gl.uniform4f(L.uMS, 0, 0, 0, 1);
+      if (g.anim) { gl.uniform4f(L.uMA, g.anim[0], 1, g.anim[1], g.anim[2]); gl.uniform4f(L.uMB, g.parts[0], g.parts[1], g.parts[2], g.parts[3]); } else gl.uniform4f(L.uMA, 0, 0, 0, 0);
       gl.uniform1f(L.uZ0, (g.tx + g.ty - zRef) * 0.70711 * 0.81915); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); });
-    gl.uniform3f(L.uLD, -0.35, 0.85, 0.45);
+    gl.uniform3f(L.uLD, -0.35, 0.85, 0.45); gl.uniform4f(L.uMS, 0, 0, 0, 1); gl.uniform4f(L.uMA, 0, 0, 0, 0);
   }
   if (walk.length) try { mapWalkersDraw(gl, G, walk, u, zRef); } catch (e) { console.warn("map walkers draw:", e && e.message); } /* v1902 */
   G.hadShips = true;
