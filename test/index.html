@@ -15104,7 +15104,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1960";
+var KS_BUILD = "v1961";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24114,7 +24114,7 @@ function marchWaterGLDraw(gl, first, count, W, H) { /* draws a range of the wate
    the GPU: the shapes sit in fixed buffers, the animation is in the shaders (no per-frame geometry). Off at the castle zoom like the wake.
    marchAuraMode: 0 off, 1 cone, 2 stream (stress tool button, every 3D ship while testing). Colours / sizes in MARCH_AURA. */
 var marchAuraMode = 0, MARCH_AURA_NAMES = ["✨ Aura off", "🔥 Cone", "🌊 Stream"];
-var MARCH_AURA = { cone: { c1: [1.0, 0.82, 0.4], c2: [1.0, 0.32, 0.05], hover: 0.2 }, stream: { c1: [0.52, 0.97, 1.0], c2: [0.03, 0.36, 0.88], trail: 1.3, front: 0.55 } }; /* v1959 (Harley: "Remember the vid i gave ... looks like that and isnt needlessly long"): trail ends ~0.8 ship lengths past the stern (was 1.6 from the centre) */
+var MARCH_AURA = { cone: { c1: [1.0, 0.82, 0.4], c2: [1.0, 0.32, 0.05], hover: 0.2 }, stream: { c1: [0.52, 0.97, 1.0], c2: [0.03, 0.36, 0.88], trail: 1.3, front: 0.55, spray: false } }; /* v1961 (Harley: "Remove that rising steam"): the foam spray off (spray: true brings it back) */ /* v1959 (Harley: "Remember the vid i gave ... looks like that and isnt needlessly long"): trail ends ~0.8 ship lengths past the stern (was 1.6 from the centre) */
 var marchAura = { prog: null, loc: null, bufQuad: null, bufCone: null, nCone: 0, bufStrip: null, nStrip: 0, bufPart: null, nPart: 40, nSpray: 100, failed: false, noise: null };
 /* v1959: the moving patterns read a small tiling noise picture made once here (3 layers of soft noise per colour channel, 8 cells across, wraps seamlessly)
    instead of working the noise out with ~27 hash sums per pixel - the stream / cone were pixel-heavy at full sharpness (headless: the stream cost more
@@ -24217,7 +24217,7 @@ function marchAuraInitGL(gl) {
    against the ships so a hull hides the part of the cone behind it, no depth writes so the glows stack) */
 function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
   var A = marchAura, L = A.loc, mode = marchAuraMode; if (!A.prog || !mode || !ships.length) return;
-  if (pass === 1 && mode === 2) { var anyMove = ships.some(function (sh) { return sh.st !== "acting"; }); if (!anyMove) return; }
+  if (pass === 1 && mode === 2) { if (!MARCH_AURA.stream.spray) return; var anyMove = ships.some(function (sh) { return sh.st !== "acting"; }); if (!anyMove) return; }
   gl.disableVertexAttribArray(G.aP); gl.disableVertexAttribArray(G.aN); if (G.aC >= 0) gl.disableVertexAttribArray(G.aC); if (G.aU >= 0) gl.disableVertexAttribArray(G.aU); if (G.aS >= 0) gl.disableVertexAttribArray(G.aS);
   gl.useProgram(A.prog); gl.uniform2f(L.uRes, W, H); gl.uniform1f(L.uU, u); gl.uniform1f(L.uT, (performance.now() / 1000) % 1000);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.noise); gl.uniform1i(L.uNoise, 0); /* v1959: unit 0 is the ship models' too - marchAuraDraw ends with G.bound = null, so they re-bind theirs */

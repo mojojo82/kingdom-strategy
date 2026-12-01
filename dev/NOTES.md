@@ -7528,3 +7528,7 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   the vertex shader); ragged shape from the noise picture, tumbling; lit top-left, blue shade bottom-right; solid foam (alpha), not glow. Fragment kind 4.
   First pass flew too far out (clouds on the water) - pulled in.
 - Headless: builds, no errors; real-speed clip dev/tests/aura_fx.js ONLY=stream.
+
+## v1961 - stream spray removed (1 Dec 2026)
+- Harley (after the v1960 clip): "Remove that rising steam" - the foam clumps rising off the hull read as steam. Off: MARCH_AURA.stream.spray = false (the
+  stream's after-ships pass draws nothing now). Code kept - spray: true brings it back. The stream ribbon, its hull foam and the cone are unchanged.
