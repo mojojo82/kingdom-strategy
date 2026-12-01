@@ -49,8 +49,20 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     d.textContent = txt; d.style.cssText = "position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:999999;background:rgba(10,14,30,.9);color:#f0c95f;font:800 15px system-ui,sans-serif;padding:6px 12px;border-radius:10px;border:2px dashed #c9a24a;white-space:nowrap;pointer-events:none"; }, txt);
   for (const z of (process.env.ZOOMS_NOW || "0.45,0.32,0.2").split(",").map(Number)) {
     await goZoom(z); const info = await P.evaluate(() => ({ px: tilePxZ().toFixed(1), lod: mapLod(), resHidden: mapResHidden() }));
-    await label((process.env.ONLY_NOW ? "v1943" : "NOW") + " - zoom " + z + (info.resHidden ? " (nodes gone)" : " (nodes showing)")); await P.waitForTimeout(400);
+    await label((process.env.ONLY_NOW ? "v1944" : "NOW") + " - zoom " + z + (info.resHidden ? " (nodes gone)" : " (nodes showing)")); await P.waitForTimeout(400);
     await P.screenshot({ path: path.join(OUT, "now_z" + z + ".png") }); console.log("now", z, JSON.stringify(info));
+  }
+  if (process.env.PINCH) { /* PINCH="0.6,1.4" (v1944): from zoom ZFLAT, stretch the map the way a two-finger pinch does (round the screen centre) and
+       shoot each step - the flat castles must keep their size and stay on their bases (your crown pin is stretched with the map, as before) */
+    await goZoom(+(process.env.ZFLAT || 0.3));
+    for (const f of process.env.PINCH.split(",").map(Number)) {
+      await P.evaluate((f) => { const vp = document.getElementById("mapviewport"), w = document.getElementById("mapworld"), m = { x: vp.clientWidth / 2, y: vp.clientHeight / 2 };
+        const ox = vp.scrollLeft + m.x, oy = vp.scrollTop + m.y; w.style.transformOrigin = ox + "px " + oy + "px"; w.style.transform = "translate3d(0px,0px,0) scale(" + f + ")";
+        baseIcons.pin = { ox: ox, oy: oy, tx: 0, ty: 0, f: f }; baseIconsDraw(); renderVisibleTiles(); /* also the map's own redraw mid-pinch */ }, f);
+      await label("v1944 pinch x" + f + " from zoom " + (process.env.ZFLAT || 0.3)); await P.waitForTimeout(600);
+      await P.screenshot({ path: path.join(OUT, "pinch_" + f + ".png") });
+    }
+    await P.evaluate(() => { const w = document.getElementById("mapworld"); w.style.transform = ""; w.style.transformOrigin = ""; baseIcons.pin = null; baseIconsDraw(); });
   }
   if (process.env.ONLY_NOW) { console.log("errors", errs.length ? errs.slice(0, 5) : "none"); await b.close(); return; } /* ONLY_NOW=1: just the game's own look at ZOOMS_NOW (v1943+: the real flat icons / pins) */
   /* proposed looks, painted over the live map: one-colour icons made from the art in a canvas (no new picture files) */

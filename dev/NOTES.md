@@ -7343,3 +7343,16 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 
 - The big win is bases on the sea (their animated base water is gone once they are flat; style work 405 -> 56 ms over the pan). On land the redraw
   time is mostly other map work (profile: neighbour-kingdom banner check, patch tracking, forest cove pieces), not the bases.
+
+## v1944 - flat castles: Kingshot outline, and they keep their size while pinching (1 Dec 2026)
+- Harley: "Baked an outline around them like kingshot. Also alter the way they appear. Watch the video again. Those castle icons dont change size.
+  As a player zooms in and out it just shows the icons closer or further from each other".
+- Outline: dev/skins/base_flat_icons.py now bakes a dark outline (~1.2 px on screen, a deep shade of the side's colour) under the shadow ->
+  test/assets/map-base-flat-*-{2a38fb16,2b2459c0,fe4750b6}.webp (the v1943 files stay for pages still cached on v1943).
+- Size: a pinch stretches the whole map as one picture until the fingers lift, so the v1943 icons (page elements in the map) grew / shrank with it
+  and snapped back. Now the flat castles and pins are drawn on ONE canvas inside the map (baseIconsDraw; renderVisibleTiles fills baseIcons.list):
+  it scrolls with the ground and stays under ships and your crown pin, and during a pinch it gets the exact opposite of the map's stretch and is
+  redrawn each frame with every icon at its stretched spot - same size, only the gaps change. The pinch state (baseIcons.pin) is used by every redraw,
+  also the map's 1-second ones (first try forgot those and the icons still scaled). Your gold crown pin keeps its size the same way (myPinPinch).
+- Checked headless (dev/tests/zoom_lod_mock.js ONLY_NOW=1 PINCH="0.6,1,1.4"): icons and the crown pin same size at x0.6 / x1 / x1.4, on their bases,
+  sharp at 3x. Not tested on a phone - the pinch itself was simulated (map transform + redraw), not real fingers.
