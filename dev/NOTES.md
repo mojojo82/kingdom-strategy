@@ -7383,3 +7383,10 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - 16:44 Harley: "Triple the ships and marches" / "Cities and marches": LC.setup(2000) (Supercontinent drawn in the PC tab first so they land on land)
   -> 3,000 bot bases (patch rebuild: 209 patches, 3,012 bases); LC.run(900, {x:384, y:228, r:100}) -> 900 ships from 241 of the 244 bot bases within
   100 tiles of his base (was 77). ~8,000 writes so far today. LC.teardown() removes all 3,000 bot bases + ships.
+
+## v1947 - no ship wakes at the castle-icon zoom (1 Dec 2026)
+- Harley (phone screenshot under the 900-ship load crowd, 13 FPS at the castle zoom): "The level where bases become icons turn the water wake off".
+- marchGLDraw: the ship water (foam + wake trail, marchWaterBuild / marchWaterGLDraw) is skipped once mapResHidden() (tiles under RES_HIDE_PX, the
+  zoom where bases become flat castles); the box round each ship no longer reserves room for a wake there either. Ships still sit in the water (same
+  waterline), so nothing jumps at the switch. The Dev Tools "Ship water" switch still turns wakes off at every zoom.
+- Headless (dev/tests/wake_zoom.js, the stress tool's 60 boats): wakes at zoom 0.45, none at 0.33; no errors. Not tested on a phone.
