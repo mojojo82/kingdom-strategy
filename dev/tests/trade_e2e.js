@@ -78,6 +78,17 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   const aw = Object.keys(store).find((k) => /players\/[^/]+\/wallet\/main$/.test(k) && store[k].trade && (store[k].trade.out || []).some((o) => o.id === shipId)); store[aw].trade.out.forEach((o) => { if (o.id === shipId) o.t1 = sd.t1; });
   const ess0 = await A.evaluate(() => game.state.training.essence || 0);
   await A.evaluate(() => { window.__fbNotify && window.__fbNotify(); });
+  if (process.env.LOST !== "0") { /* v1968: the claim's answer is LOST (the server committed, the game never heard back) - the receipt must deliver it */
+    info.lostClaim = await A.evaluate((id) => KS_BACKEND.call("tradeClaim", { id: id }).then((r) => ({ rcpt: r.rcpt, items: r.items })), shipId);
+    info.receiptStored = !!Object.keys(store).find((k) => k.indexOf("/receipts/" + info.lostClaim.rcpt) > 0);
+    info.essenceBeforeSync = await A.evaluate(() => game.state.training.essence || 0);
+    await A.evaluate(() => { RCPT.busy = false; rcptSync(); }); await sleep(2500);
+    info.essenceAfterSync = await A.evaluate(() => game.state.training.essence || 0);
+    await A.evaluate(() => { RCPT.busy = false; rcptSync(); }); await sleep(1500); /* applied again? (must not) */
+    info.essenceAfterSecondSync = await A.evaluate(() => game.state.training.essence || 0);
+    await A.evaluate(() => cloudSyncNow(true)); await sleep(2500); await A.evaluate(() => { RCPT.busy = false; rcptSync(); }); await sleep(2500);
+    info.receiptAcked = !Object.keys(store).find((k) => k.indexOf("/receipts/" + info.lostClaim.rcpt) > 0);
+  }
   await A.waitForTimeout(1500); await A.evaluate(() => { tradeOpen(); TRD.tab = "mine"; tradeRender(); });
   info.claimed = await until(A, (id) => !(KSW.trade.out || []).some((o) => o.id === id), shipId, 20000);
   info.shipGone = !store["envs/test/trades/" + shipId];

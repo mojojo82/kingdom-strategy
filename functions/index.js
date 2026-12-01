@@ -658,6 +658,19 @@ exports.gearReset = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) 
   return { piece, refund: r.refund, arcsteel: r.arcsteel, gearReset: r.gearReset, govGear: r.govGear };
 }));
 
+// ---- v1968: delivery receipts (Dot's review #3: "if the response is lost after the server commits, there's no automatic redelivery ... I'd save a receipt so
+// the player can safely retry without losing items or paying twice"). Whenever the server hands out items the GAME must add to its save, it writes
+// players/<uid>/receipts/<id> { items, why, at } in the same transaction. The game adds a receipt's items once (it remembers the id in its save, state.rcpt),
+// fetches any receipt it hasn't applied (a lost response), and acknowledges a receipt only after a cloud save that includes it - then it is deleted here.
+const rcptCol = (R, uid) => db.collection(R + "players/" + uid + "/receipts");
+function receipt(tx, R, uid, items, why) { const it = {}; Object.keys(items || {}).forEach((k) => { const n = Math.floor(items[k]); if (n > 0) it[k] = n; }); if (!Object.keys(it).length) return null;
+  const ref = rcptCol(R, uid).doc(); tx.set(ref, { items: it, why: String(why || ""), at: Date.now() }); return ref.id; }
+exports.ackReceipts = wrap(async (req, uid, R, d) => {
+  const ids = (Array.isArray(d.ids) ? d.ids : []).slice(0, 100).map(String).filter((x) => /^[A-Za-z0-9_-]{6,40}$/.test(x));
+  if (ids.length) { const b = db.batch(); ids.forEach((x) => b.delete(db.doc(R + "players/" + uid + "/receipts/" + x))); await b.commit(); }
+  return { acked: ids.length };
+});
+
 // ---- v1965: Merchant trade ships (rules: C.decideTrade*). Player state: wallet.trade (+ wallet.tradeVoucher); ships: <kingdom>trades/<id>
 // (everyone in the kingdom can read them; only these functions write them). Items held by the server (gems, Arcsteel, vouchers) go into the
 // wallet here; everything else is returned for the game to add to the save (and recorded in the ledger).
@@ -727,7 +740,7 @@ exports.tradeRaid = wrap(async (req, uid, R, d) => {
     const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, fight.win === true, ally, Date.now(), Math.random);
     const pay = tradePay(tx, R, uid, wd, C.tradeTotals(r.took), "trade_raid", id);
     tx.update(sref, r.shipPatch); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
-    return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, entry: r.entry, fight: { win: fight.win, ap: fight.ap, dp: fight.dp, aLeft: fight.aLeft, dLeft: fight.dLeft } }; });
+    return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "trade_raid"), entry: r.entry, fight: { win: fight.win, ap: fight.ap, dp: fight.dp, aLeft: fight.aLeft, dLeft: fight.dLeft } }; });
 }, { memory: "512MiB", timeoutSeconds: 60 });
 exports.tradeClaim = wrap(async (req, uid, R, d) => {
   tradeTestOnly(R);
@@ -739,7 +752,7 @@ exports.tradeClaim = wrap(async (req, uid, R, d) => {
     const r = C.decideTradeClaim(ss.data(), wd.trade, uid, id, Date.now());
     const pay = tradePay(tx, R, uid, wd, r.items, "trade_ship", id);
     tx.delete(sref); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
-    return { trade: r.trade, got: r.got, items: pay.save, wallet: pay.patch }; });
+    return { trade: r.trade, got: r.got, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "trade_ship") }; });
 });
 
 // ---- v1967: alliances (rules: C.allyCheck*). Every membership change is made here; the database rules no longer let players write alliance docs,
@@ -898,7 +911,7 @@ exports.buyHeroShop = wrap(async (req, uid, R, d) => {
   return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
     const r = C.decideHeroShop(wd.hs, lo.hs, String(d.id || ""), d.n, wd.gems || 0, lo, now);
     ledger(tx, R, uid, "gems", -r.cost, r.gems, "hero_shop", String(d.id || "")); Object.keys(r.items).forEach((id) => { if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, r.items[id], null, "hero_shop", String(d.id || "")); });
-    tx.set(walletRef(R, uid), { gems: r.gems, hs: r.hs }, { merge: true }); return { gems: r.gems, items: r.items, hs: r.hs, left: r.left }; });
+    tx.set(walletRef(R, uid), { gems: r.gems, hs: r.hs }, { merge: true }); return { gems: r.gems, items: r.items, hs: r.hs, left: r.left, rcpt: receipt(tx, R, uid, r.items, "hero_shop") }; }); /* v1968: receipt */
 });
 /* v1635: TEST game only - "Unlock for testing" a card (or the Season Pass premium) without a payment. Refused on LIVE. */
 exports.testGrant = wrap(async (req, uid, R, d) => {

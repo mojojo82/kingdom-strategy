@@ -12487,6 +12487,7 @@ function createGame(opts) {
     state.guardOn = saved.guardOn === true; /* v894 */
     state.shieldUntil = isFinite(+saved.shieldUntil) ? Math.max(0, +saved.shieldUntil) : 0; /* v1592 */
     state.sgOut = Array.isArray(saved.sgOut) ? saved.sgOut.filter(function (o) { return o && o.rid && o.army; }) : []; /* v1705 */
+    if (saved.rcpt && typeof saved.rcpt === "object") { state.rcpt = {}; var rcNow = Date.now(); Object.keys(saved.rcpt).forEach(function (k) { var t = +saved.rcpt[k] || 0; if (rcNow - t < 30 * 86400000) state.rcpt[k] = t; }); } /* v1968: delivery receipts already added (30 days) */
     if (saved.gaC && typeof saved.gaC === "object") state.gaC = saved.gaC; if (saved.gaL && typeof saved.gaL === "object") state.gaL = saved.gaL; if (Array.isArray(saved.gq)) state.gq = saved.gq.slice(0, 60); /* v1714: activity-gem counts were never loaded back - after every reload the Daily login gift showed Claim again (the server had already paid it) */
     if (saved.ev && typeof saved.ev === "object") { var sev = saved.ev; state.ev = { tok: Math.max(0, Math.floor(+sev.tok || 0)), w: sev.w | 0, pts: Math.max(0, +sev.pts || 0), ms: Array.isArray(sev.ms) ? sev.ms : [], ck: (sev.ck && typeof sev.ck === "object") ? sev.ck : {},
       ckc: Array.isArray(sev.ckc) ? sev.ckc : [], kills: +sev.kills || 0, killPaid: +sev.killPaid || 0, buys: (sev.buys && typeof sev.buys === "object") ? sev.buys : {}, days: Array.isArray(sev.days) ? sev.days : [], wkc: !!sev.wkc,
@@ -15156,7 +15157,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1967";
+var KS_BUILD = "v1968";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -15383,7 +15384,7 @@ function cloudSaveDoc() {
 var cloudDb = null;
 var cloudSyncReady = false;   // true once the initial load/seed has resolved — gates the periodic writer below
 var cloudWriteInFlight = false;
-var lastCloudWrittenJson = null;
+var lastCloudWrittenJson = null, cloudOkAt = 0;
 
 // The world map is shared (see WORLD_MAP_SEED/WORLD_MAP_SIZE above) — every
 // player regenerates the exact same tile layout locally, and each tile's
@@ -15427,9 +15428,9 @@ function cloudSyncNow(force, urgent) {
   var body;
   try { body = JSON.parse(json); } catch (e) { cloudWriteInFlight = false; return; }
   body._savedAt = saveStampNow(); body._owner = PLAYER_ID;
-  var myWrite = (cloudSyncNow._n = (cloudSyncNow._n || 0) + 1);
+  var myWrite = (cloudSyncNow._n = (cloudSyncNow._n || 0) + 1), snapAt = Date.now();
   cloudDb.doc(cloudSaveDoc()).set(body)
-    .then(function () { if (myWrite === cloudSyncNow._n) lastCloudWrittenJson = json; })
+    .then(function () { if (myWrite === cloudSyncNow._n) lastCloudWrittenJson = json; cloudOkAt = Math.max(cloudOkAt, snapAt); /* v1968: receipts applied before this are safe in the cloud */ })
     .catch(function (e) { console.error("Cloud save write failed:", e && e.code, e && e.message); })
     .then(function () { if (myWrite !== cloudSyncNow._n) return; cloudWriteInFlight = false; if (cloudWritePending) { cloudWritePending = false; cloudSyncNow(false); } });
 }
@@ -21714,7 +21715,7 @@ function hsBuy(id) {
   if (left <= 0) { EVW.note = '<span class="bad">Sold out until Monday.</span>'; evWinRender(true); return; } if (gems < x.price) { EVW.note = '<span class="bad">Not enough gems.</span>'; evWinRender(true); return; }
   if (!ksFb()) { var E = game.evSync(), w = game.evWeekNow(); if (!E.hsL || E.hsL.w !== w) E.hsL = { w: w, b: {} }; E.hsL.b[id] = (E.hsL.b[id] || 0) + 1; game.state.gems -= x.price; game.grantCat(x.item, x.qty); var g0 = {}; g0[x.item] = x.qty; evDone("Bought " + evGotText(g0)); evWinRender(true); return; }
   EVW.hsBusy = true; KS_BACKEND.call("buyHeroShop", { id: id, n: 1 }).then(function (r) { EVW.hsBusy = false; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (r && r.hs) KSW.hs = r.hs;
-    Object.keys((r && r.items) || {}).forEach(function (k) { game.grantCat(k, r.items[k]); }); evDone("Bought " + evGotText(r.items || {})); evWinRender(true); },
+    rcptGrant(r && r.rcpt, (r && r.items) || {}); evDone("Bought " + evGotText(r.items || {})); evWinRender(true); }, /* v1968: once per receipt */
     function (e) { EVW.hsBusy = false; EVW.note = '<span class="bad">' + escapeHtml(/not_enough/.test(String(e && e.message)) ? "Not enough gems." : (e && e.message) || "Couldn't reach the server") + "</span>"; evWinRender(true); });
 }
 function evHsHtml() {
@@ -25905,6 +25906,30 @@ document.addEventListener("click", function (e) { var t = e.target && e.target.c
 setTimeout(stressBarShow, 1500); setTimeout(stressBarShow, 6000);
 (function () { var b = document.getElementById("devTpFree"); if (!b) return; var sync = function () { b.textContent = tpFree() ? "On" : "Off"; }; sync(); /* v1592 */
   b.addEventListener("click", function (e) { e.preventDefault(); try { localStorage.setItem(TP_FREE_KEY, tpFree() ? "0" : "1"); } catch (er) {} sync(); }); })();
+/* ---- v1968: DELIVERY RECEIPTS (Dot's review #3): items the server hands out for the save (trade cargo, raid loot, Hero Shop buys) come with a receipt
+   id; the server also keeps players/<uid>/receipts/<id> until the game says it has them. rcptGrant adds a receipt's items ONCE (the id goes into
+   state.rcpt, which is saved); rcptSync fetches receipts this game never applied (the server's answer got lost on the way) and acknowledges the ones that
+   are safely in a cloud save, so a lost answer never loses items and a retry never pays twice. */
+var RCPT = { busy: false, t: 0 };
+function rcptGrant(id, items) {
+  var st = game.state, got = {};
+  if (id) { st.rcpt = st.rcpt || {}; if (st.rcpt[id]) return got; }
+  Object.keys(items || {}).forEach(function (k) { if (game.grantCat(k, items[k])) got[k] = items[k]; });
+  if (id) st.rcpt[id] = Date.now();
+  if (id || Object.keys(got).length) { persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} }
+  return got;
+}
+function rcptSync() {
+  if (RCPT.busy || typeof ksFb !== "function" || !ksFb() || !cloudDb || !cloudSyncReady) return; RCPT.busy = true; RCPT.t = Date.now();
+  cloudDb.collection("players/" + PLAYER_ID + "/receipts").get().then(function (q) {
+    var st = game.state, ack = [], late = {}; st.rcpt = st.rcpt || {};
+    q.forEach(function (d) { var r = d.data() || {}; if (!st.rcpt[d.id]) { var g = rcptGrant(d.id, r.items); Object.keys(g).forEach(function (k) { late[k] = (late[k] || 0) + g[k]; }); }
+      else if (cloudOkAt >= st.rcpt[d.id]) ack.push(d.id); });
+    if (Object.keys(late).length) { try { miniToast("📦 Delivered: " + evGotText(late)); } catch (e) {} }
+    RCPT.busy = false; if (ack.length) return KS_BACKEND.call("ackReceipts", { ids: ack }).catch(function () {});
+  }, function () { RCPT.busy = false; });
+}
+setInterval(function () { try { rcptSync(); } catch (e) {} }, 45000); setTimeout(function () { try { rcptSync(); } catch (e) {} }, 15000);
 /* ---- v1965: MERCHANT TRADE SHIPS (Harley 2 Dec 2026; rules on the server: functions/core.js decideTrade*, design: claude/merchant-trade-design.md).
    Daily: 4 ships a day, 2 on the road at once, 3 h trips between the outer provinces' sanctuary forts (TRADE_FORT_BASE.. in FORT_SEAS). The server rolls a ship's
    rarity + cargo; the first reroll per ship is free, then a Trade Voucher or 200 gems. Everyone in the kingdom sees the ships - on the world map (cargo-ship
@@ -25980,7 +26005,7 @@ function tradeEnsureRoll() { var t = tradeSt(); if (t.roll || t.sent >= TRADE_C.
 function tradeGrant(items) { var got = {}; Object.keys(items || {}).forEach(function (k) { if (game.grantCat(k, items[k])) got[k] = items[k]; }); if (Object.keys(got).length) { persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} } return got; }
 function tradeAutoClaim() { var now = Date.now(); tradeArrived(now).forEach(function (o) { if (TRD.claiming[o.id]) return; TRD.claiming[o.id] = 1;
   KS_BACKEND.call("tradeClaim", { id: o.id }).then(function (r) { delete TRD.claiming[o.id]; if (r && r.trade) KSW.trade = r.trade; if (r && r.wallet) Object.keys(r.wallet).forEach(function (k) { KSW[k] = r.wallet[k]; if (k === "gems") game.state.gems = r.wallet[k]; });
-    if (r && !r.gone) { var got = tradeGrant(r.items); var all = {}; (r.got || []).forEach(function (x) { all[x.i] = (all[x.i] || 0) + x.n; }); tradeNote("🚢 A ship arrived: " + evGotText(all)); try { sfxReward(); } catch (e) {} }
+    if (r && !r.gone) { var got = rcptGrant(r.rcpt, r.items); var all = {}; (r.got || []).forEach(function (x) { all[x.i] = (all[x.i] || 0) + x.n; }); tradeNote("🚢 A ship arrived: " + evGotText(all)); try { sfxReward(); } catch (e) {} }
     tradeChanged(); }, function (e) { delete TRD.claiming[o.id]; }); }); }
 function tradeClick(e) {
   var b = e.target.closest && e.target.closest("[data-tr]"); if (!b) return; var a = b.getAttribute("data-tr");
@@ -26010,7 +26035,7 @@ function tradeRaid(x) { /* v1966: the server fights the raid (tradeRaidFight on 
   try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} /* the server fights from my saved game - save my latest heroes first */
   KS_BACKEND.call("tradeRaid", { id: x.id, name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (s) {
     TRD.busy = false; if (s && s.trade) KSW.trade = s.trade; if (s && s.wallet) Object.keys(s.wallet).forEach(function (k) { KSW[k] = s.wallet[k]; if (k === "gems") game.state.gems = s.wallet[k]; });
-    tradeGrant(s && s.items); var took = {}; ((s && s.took) || []).forEach(function (y) { took[y.i] = (took[y.i] || 0) + y.n; }); var f = (s && s.fight) || {};
+    rcptGrant(s && s.rcpt, s && s.items); var took = {}; ((s && s.took) || []).forEach(function (y) { took[y.i] = (took[y.i] || 0) + y.n; }); var f = (s && s.fight) || {};
     TRD.res = { id: x.id, win: !!f.win, took: took, p: s && s.entry ? s.entry.p : 0, ap: f.ap || 0, dp: f.dp || 0 }; if (f.win) { try { sfxReward(); } catch (e) {} }
     if (s && s.entry) { var sh = TRD.ships[x.id]; if (sh) { sh.rd = (sh.rd || []).concat([s.entry]); if (s.entry.w) sh.rn = (sh.rn | 0) + 1; } } tradeChanged();
   }, function (e) { TRD.busy = false; console.error("Trade raid failed:", e); tradeNote(tradeErr(e)); });
