@@ -7329,3 +7329,17 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   the headless raster time (212 -> 515 ms over the test pan), so no filters (only on the one selected base).
 - Flat icons / pins: no base water, fire or tags (fire now only shows with the full art). Taps aim a bit above the base centre, where the icon is.
 - Speed (dev/tests/zoom_lod_perf.js, 150 bases, headless swiftshader - noisy, not a phone): see the next entry for the before/after table.
+
+## v1943 speed numbers (zoom stages for bases)
+- dev/tests/zoom_lod_perf.js, 150 bases round yours, panning; headless swiftshader (noisy - each figure is the average of 2 runs), not a phone.
+  Before = v1942 (GAME=old index.html), after = v1943. ms per map redraw / frame time avg / worst / pictures on the map:
+
+  | zoom | bases on | before                    | after                     |
+  |------|----------|---------------------------|---------------------------|
+  | 0.33 | sea      | 25.1 / 31.9 / 74.9 / 545  | 4.8 / 17.2 / 50.0 / 109   |
+  | 0.25 | sea      | 23.2 / 32.8 / 66.7 / 625  | 7.6 / 17.6 / 33.3 / 128   |
+  | 0.33 | land     | 11.8 / 21.2 / 50.0 / 206  | 10.1 / 17.6 / 41.7 / 194  |
+  | 0.25 | land     | 13.2 / 20.1 / 50.0 / 246  | 11.2 / 19.6 / 41.7 / 248  |
+
+- The big win is bases on the sea (their animated base water is gone once they are flat; style work 405 -> 56 ms over the pan). On land the redraw
+  time is mostly other map work (profile: neighbour-kingdom banner check, patch tracking, forest cove pieces), not the bases.
