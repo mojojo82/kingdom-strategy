@@ -26,7 +26,7 @@ module.exports = function makeRunner(store) {
   };
   /* v1594: collection(c).doc(id) and collection(c).where(f, ">", v).count().get() (Arena leaderboards) */
   const origCol = db.collection; db.collection = (c) => Object.assign(origCol(c), { doc: (id) => db.doc(c + "/" + (id || ("auto" + Math.random().toString(36).slice(2, 10)))),
-    where: (f, op, v) => ({ count: () => ({ get: async () => { const n = Object.keys(store).filter((k) => k.indexOf(c + "/") === 0 && k.slice(c.length + 1).indexOf("/") < 0).filter((k) => { const x = (store[k] || {})[f]; return op === ">" ? x > v : op === "==" ? x === v : false; }).length; return { data: () => ({ count: n }) }; } }) }) });
+    where: (f, op, v) => ({ get: async () => ({ docs: Object.keys(store).filter((k) => k.indexOf(c + "/") === 0 && k.slice(c.length + 1).indexOf("/") < 0).filter((k) => { const x = (store[k] || {})[f]; return op === ">" ? x > v : op === "==" ? x === v : false; }).map((k) => ({ id: k.split("/").pop(), data: () => clone(store[k]) })) }), /* v1967 */ count: () => ({ get: async () => { const n = Object.keys(store).filter((k) => k.indexOf(c + "/") === 0 && k.slice(c.length + 1).indexOf("/") < 0).filter((k) => { const x = (store[k] || {})[f]; return op === ">" ? x > v : op === "==" ? x === v : false; }).length; return { data: () => ({ count: n }) }; } }) }) });
   // give docRef a .set for adminSetWallet
   const origDoc = db.doc; db.doc = (p) => Object.assign(origDoc(p), { get: async () => snap(p), delete: async () => { delete store[p]; }, set: async (d, o) => { store[p] = o && o.merge ? Object.assign({}, store[p] || {}, clone(d)) : clone(d); } });
   const fakes = {

@@ -201,11 +201,31 @@ service cloud.firestore {
         match /mapdecor/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
 
         // ---- shared world state used by every client (stage 2 will move these behind the server too) ----
-        match /alliances/{aid} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
-        match /alliances/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
-        match /allyindex/{pid} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
+        match /alliances/{aid} { allow read: if signedIn(); allow write: if isAdmin(); }
+        match /alliances/{aid}/members/{pid} {
+          allow read: if signedIn();
+          allow update: if testOpen() && isMe(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'power', 'th']);
+          allow create, update, delete: if isAdmin();
+        }
+        match /alliances/{aid}/requests/{pid} { allow read: if signedIn(); allow delete: if testOpen() && isMe(pid); allow create, update, delete: if isAdmin(); }
+        match /alliances/{aid}/chat/{mid} {
+          allow read: if signedIn();
+          allow create: if testOpen() && signedIn() && request.resource.data.pid == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+                        && exists(/databases/$(database)/documents/envs/$(env)/allyindex/$(request.auth.uid)) && get(/databases/$(database)/documents/envs/$(env)/allyindex/$(request.auth.uid)).data.aid == aid;
+          allow update, delete: if isAdmin();
+        }
+        match /alliances/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
+        match /allyindex/{pid} { allow read: if signedIn(); allow write: if isAdmin(); }
+        match /allytags/{t} { allow read: if signedIn(); allow write: if false; }
         match /chunks/{d} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
-        match /marches/{d} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
+        match /marches/{d} {
+          allow read: if signedIn();
+          allow create: if testOpen() && signedIn() && request.resource.data.ownerId == request.auth.uid && d.matches(request.auth.uid + '_.*');
+          allow update: if testOpen() && signedIn() && (resource.data.ownerId == request.auth.uid
+                        || (resource.data.get('resolved', false) != true && request.resource.data.ownerId == resource.data.ownerId && request.resource.data.get('resolvedBy', '') == request.auth.uid
+                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved', 'resolvedBy', 'army', 'result', 'report', 'repDoc', 'actionEnd', 'returnAt', 'updatedAt'])));
+          allow delete: if isAdmin() || (testOpen() && signedIn() && (resource.data.ownerId == request.auth.uid || (resource.data.returnAt is number && request.time.toMillis() > resource.data.returnAt + 604800000)));
+        }
         // ---- v1930: battle reports of marches another player's phone resolved while the owner was offline - only the owner (and admins) can read them ----
         match /marchreports/{d} {
           allow read, delete: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
@@ -246,11 +266,31 @@ service cloud.firestore {
           match /mapdecor/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
 
           // ---- shared world state used by every client (stage 2 will move these behind the server too) ----
-          match /alliances/{aid} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
-          match /alliances/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
-          match /allyindex/{pid} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
+          match /alliances/{aid} { allow read: if signedIn(); allow write: if isAdmin(); }
+          match /alliances/{aid}/members/{pid} {
+            allow read: if signedIn();
+            allow update: if testOpen() && isMe(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'power', 'th']);
+            allow create, update, delete: if isAdmin();
+          }
+          match /alliances/{aid}/requests/{pid} { allow read: if signedIn(); allow delete: if testOpen() && isMe(pid); allow create, update, delete: if isAdmin(); }
+          match /alliances/{aid}/chat/{mid} {
+            allow read: if signedIn();
+            allow create: if testOpen() && signedIn() && request.resource.data.pid == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+                          && exists(/databases/$(database)/documents/envs/$(env)/servers/$(sid)/allyindex/$(request.auth.uid)) && get(/databases/$(database)/documents/envs/$(env)/servers/$(sid)/allyindex/$(request.auth.uid)).data.aid == aid;
+            allow update, delete: if isAdmin();
+          }
+          match /alliances/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if isAdmin(); }
+          match /allyindex/{pid} { allow read: if signedIn(); allow write: if isAdmin(); }
+          match /allytags/{t} { allow read: if signedIn(); allow write: if false; }
           match /chunks/{d} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
-          match /marches/{d} { allow read: if signedIn(); allow write: if signedIn() && testOpen(); }
+          match /marches/{d} {
+            allow read: if signedIn();
+            allow create: if testOpen() && signedIn() && request.resource.data.ownerId == request.auth.uid && d.matches(request.auth.uid + '_.*');
+            allow update: if testOpen() && signedIn() && (resource.data.ownerId == request.auth.uid
+                          || (resource.data.get('resolved', false) != true && request.resource.data.ownerId == resource.data.ownerId && request.resource.data.get('resolvedBy', '') == request.auth.uid
+                              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved', 'resolvedBy', 'army', 'result', 'report', 'repDoc', 'actionEnd', 'returnAt', 'updatedAt'])));
+            allow delete: if isAdmin() || (testOpen() && signedIn() && (resource.data.ownerId == request.auth.uid || (resource.data.returnAt is number && request.time.toMillis() > resource.data.returnAt + 604800000)));
+          }
           // ---- v1930: battle reports of marches another player's phone resolved while the owner was offline - only the owner (and admins) can read them ----
           match /marchreports/{d} {
             allow read, delete: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);

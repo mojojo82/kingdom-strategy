@@ -1064,5 +1064,57 @@ function decideTradeClaim(ship, t, uid, id, now) {
   return { trade: s, items: tradeTotals(got), got };
 }
 
-module.exports = { TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
+/* ---- v1967: alliances behind the server (Dot's code review, 2 Dec 2026: "the database rules let signed-in players write alliance, membership and march
+   records without checking that those records belong to them. The server then uses those membership records to decide who can schedule Alliance Siege and
+   who counts as an ally"). Every membership change now goes through these checks in a server function; players can only update their own roster line
+   (name / power / Town Hall). Ranks follow Kingshot: R5 leader, R4 officers (settings, requests, kick / promote below R4), R3-R1 members. */
+const ALLY_MAX = 100, ALLY_MODES = ["open", "approval", "closed"];
+const allyName = (s) => String(s || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
+const allyTag = (s) => String(s || "").trim().toUpperCase();
+const allyPlayerName = (s) => String(s || "").replace(/[<>]/g, "").trim().slice(0, 16) || "Lord";
+function allyCheckCreate(me, name, tag) {
+  if (me && me.aid) throw new GameError("failed-precondition", "in_alliance");
+  if (allyName(name).length < 3) throw new GameError("invalid-argument", "name_short");
+  if (!/^[A-Z0-9]{3,4}$/.test(allyTag(tag))) throw new GameError("invalid-argument", "bad_tag");
+}
+/* -> "join" (open alliance) or "request" (needs approval) */
+function allyCheckJoin(me, a, stats) {
+  if (me && me.aid) throw new GameError("failed-precondition", "in_alliance");
+  if (!a) throw new GameError("not-found", "no_alliance");
+  if (a.joinMode === "closed") throw new GameError("failed-precondition", "closed");
+  if ((stats.power || 0) < (a.minPower || 0) || (stats.th || 1) < (a.minTH || 1)) throw new GameError("failed-precondition", "requirements", { minPower: a.minPower || 0, minTH: a.minTH || 1 });
+  if ((a.memberCount || 0) >= ALLY_MAX) throw new GameError("failed-precondition", "full");
+  return a.joinMode === "open" ? "join" : "request";
+}
+function allyCheckOfficer(me) { if (!me || !me.aid) throw new GameError("failed-precondition", "not_in_alliance"); if (!((me.rank | 0) >= 4)) throw new GameError("permission-denied", "officers_only"); }
+function allyCheckAccept(me, req, target, a) {
+  allyCheckOfficer(me);
+  if (!req) throw new GameError("not-found", "no_request");
+  if (target && target.aid) throw new GameError("failed-precondition", "joined_elsewhere");
+  if ((a && a.memberCount || 0) >= ALLY_MAX) throw new GameError("failed-precondition", "full");
+}
+function allyCheckKick(me, target, uid, pid) {
+  allyCheckOfficer(me);
+  if (pid === uid) throw new GameError("failed-precondition", "use_leave");
+  if (!target || target.aid !== me.aid) throw new GameError("not-found", "not_member");
+  if (!((target.rank | 0) < (me.rank | 0))) throw new GameError("permission-denied", "rank_too_high");
+}
+function allyCheckRank(me, target, uid, pid, rank) {
+  allyCheckKick(me, target, uid, pid);
+  const r = Math.trunc(+rank); if (!(r >= 1 && r <= 4) || !(r < (me.rank | 0))) throw new GameError("invalid-argument", "bad_rank");
+  return r;
+}
+function allyCheckTransfer(me, target, uid, pid) {
+  if (!me || !me.aid || (me.rank | 0) !== 5) throw new GameError("permission-denied", "leader_only");
+  if (pid === uid || !target || target.aid !== me.aid) throw new GameError("not-found", "not_member");
+}
+/* -> "leave" or "disband" (the last member leaving) */
+function allyCheckLeave(me, others) {
+  if (!me || !me.aid) throw new GameError("failed-precondition", "not_in_alliance");
+  if ((me.rank | 0) === 5 && others > 0) throw new GameError("failed-precondition", "leader_must_transfer");
+  return others > 0 ? "leave" : "disband";
+}
+function allySettings(o) { o = o || {}; return { joinMode: ALLY_MODES.indexOf(o.joinMode) >= 0 ? o.joinMode : "approval", minPower: Math.max(0, Math.floor(+o.minPower || 0)), minTH: Math.max(1, Math.min(40, Math.floor(+o.minTH || 1))) }; }
+
+module.exports = { ALLY_MAX, ALLY_MODES, allyName, allyTag, allyPlayerName, allyCheckCreate, allyCheckJoin, allyCheckOfficer, allyCheckAccept, allyCheckKick, allyCheckRank, allyCheckTransfer, allyCheckLeave, allySettings, TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
   decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };

@@ -369,6 +369,13 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - Parked idea (Harley: "leave it for now"): a "recent accounts on this device" list on the sign-in screen (name + partly hidden email, tap to sign in, ✕ to forget, max ~5, never stores passwords).
 - Firebase warning seen in deploys: "Unhandled error cleaning up build images". Harmless, but old images in Artifact Registry may cost a few cents; clean up occasionally.
 
+## Alliances + march records belong to their owners (v1967)
+- Dot's code review (2 Dec 2026): the rules let any signed-in player write alliance docs, membership (allyindex) and march records, and the server trusts allyindex (friendly fire, trade raids, Alliance Siege). Fixed on TEST:
+  - every membership change is a server function: `allyCreate` (tag locks in `allytags/`), `allyJoin` (open = join, approval = request; power / TH from the saved game), `allyAccept`, `allyDecline`, `allyKick`, `allySetRank`, `allyTransfer`, `allySettings`, `allyLeave` (the last member disbands; requests + chat tidied). Rules + checks: functions/core.js `allyCheck*`.
+  - TEST rules (tools/build-rules.js ALLY_STRICT / MARCH_STRICT): alliance docs, members, requests, allyindex = server or admin only; a player may update only their OWN roster line (name / power / th), delete their own request, and post chat only in their own alliance. Marches: create only your own (`<uid>_<id>`); others may only resolve an unresolved record (the offline-owner fields, `resolvedBy` = themselves); delete = owner, admin, or a week after it came home.
+  - LIVE still has the old loose rules (ALLY_LOOSE / MARCH_LOOSE) because the LIVE game is older and writes these itself. **When TEST is copied to LIVE, switch LIVE to the strict rules in build-rules.js (KBODY_LIVE = KB(true, ...)).**
+  - Still trusted: a foreign phone's march RESOLUTION (army / loot it writes for an offline owner) - task "World PvP through the referee" moves that to the server.
+
 ## Server fight referee (v1966)
 - Harley (2 Dec 2026, after a ChatGPT code review): fights that pay out must be decided by the SERVER, not the player's game ("arena will have big rewards later").
 - `tools/build-server-engine.js` turns test/index.html's main script into `functions/engine/test.js` (pictures stripped, every top-level statement fail-safe, the first `render()` skipped, `tools/server-engine/stub.js` in front). Generated, not committed: `functions/test/core.test.js` builds it in CI before the emulator tests, and `firebase.json` predeploy builds it before every deploy - so the server always fights by the TEST game's own rules. Needs acorn (functions devDependency).

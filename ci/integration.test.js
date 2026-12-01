@@ -95,14 +95,44 @@ const P = (s) => R + s;
     const r = await A.call("repairBase", { tileId: "10,10" }); assert.strictEqual(r.gems, 775); assert.ok(r.city.hp > 9900);
   });
   await t("alliances: no friendly fire; allies put out fires for free", async () => {
-    await setDoc(doc(A.db, P("allyindex/" + A.uid)), { aid: "wolves", tag: "WLF", rank: 5 });
-    await setDoc(doc(B.db, P("allyindex/" + B.uid)), { aid: "wolves", tag: "WLF", rank: 1 });
+    /* v1967: membership is made by the server only (ally* functions) */
+    const mk = await A.call("allyCreate", { name: "Wolves", tag: "WLF", pname: "A" }); assert.ok(mk.aid);
+    await A.call("allySettings", { joinMode: "open" }); const jn = await B.call("allyJoin", { aid: mk.aid, name: "B" }); assert.strictEqual(jn.joined, true);
     await sleep(31000);
     await fnErr(B.call("hitBase", { tileId: "10,10" }), /ally_city/);
     await Cc.call("hitBase", { tileId: "10,10" });
     const r = await B.call("extinguishAllyBase", { tileId: "10,10" }); assert.strictEqual(r.city.burnLeft, 0);
     const w = await getDoc(doc(A.db, P("players/" + A.uid + "/wallet/main"))); assert.strictEqual(w.data().gems, 775, "ally extinguish must not charge the owner");
     await fnErr(Cc.call("extinguishAllyBase", { tileId: "10,10" }), /not_allies/);
+  });
+  await t("v1967: alliance + march records belong to their owners (Dot's review)", async () => {
+    const w = (await getDoc(doc(A.db, P("allyindex/" + A.uid)))).data(), aid = w.aid;
+    await denied(setDoc(doc(Cc.db, P("allyindex/" + Cc.uid)), { aid, tag: "WLF", rank: 5 }));              /* can't put yourself in an alliance */
+    await denied(updateDoc(doc(B.db, P("allyindex/" + B.uid)), { rank: 5 }));                              /* or promote yourself */
+    await denied(updateDoc(doc(B.db, P("alliances/" + aid + "/members/" + B.uid)), { rank: 5 }));
+    await updateDoc(doc(B.db, P("alliances/" + aid + "/members/" + B.uid)), { name: "Bee", power: 123, th: 2 }); /* own roster line: ok */
+    await denied(updateDoc(doc(B.db, P("alliances/" + aid + "/members/" + A.uid)), { name: "x" }));
+    await denied(updateDoc(doc(B.db, P("alliances/" + aid)), { leader: B.uid }));
+    await denied(setDoc(doc(Cc.db, P("alliances/" + aid + "/members/" + Cc.uid)), { rank: 1 }));
+    await setDoc(doc(B.db, P("alliances/" + aid + "/chat/1_" + B.uid)), { pid: B.uid, name: "B", text: "hi", ts: 1 });
+    await denied(setDoc(doc(Cc.db, P("alliances/" + aid + "/chat/2_" + Cc.uid)), { pid: Cc.uid, name: "C", text: "spam", ts: 2 })); /* not a member */
+    await fnErr(B.call("allyKick", { pid: A.uid }), /officers_only/);
+    await fnErr(B.call("allySetRank", { pid: B.uid, rank: 4 }), /officers_only/);
+    await fnErr(Cc.call("allyAccept", { pid: Cc.uid }), /not_in_alliance/);
+    const r = await A.call("allySetRank", { pid: B.uid, rank: 4 }); assert.strictEqual(r.rank, 4);
+    await fnErr(B.call("allyKick", { pid: A.uid }), /rank_too_high/);
+    await A.call("allySetRank", { pid: B.uid, rank: 1 });
+    /* marches: own records only; someone else may only resolve an unresolved one */
+    await denied(setDoc(doc(B.db, P("marches/" + A.uid + "_9")), { ownerId: A.uid, tileId: "1,1" }));
+    await denied(setDoc(doc(B.db, P("marches/" + B.uid + "_9")), { ownerId: A.uid, tileId: "1,1" }));
+    await setDoc(doc(A.db, P("marches/" + A.uid + "_9")), { ownerId: A.uid, tileId: "1,1", army: { infantry: 10 }, returnAt: Date.now() + 60000 });
+    await denied(updateDoc(doc(B.db, P("marches/" + A.uid + "_9")), { ownerId: B.uid }));
+    await denied(updateDoc(doc(B.db, P("marches/" + A.uid + "_9")), { resolved: true, resolvedBy: Cc.uid }));
+    await denied(updateDoc(doc(B.db, P("marches/" + A.uid + "_9")), { tileId: "2,2", resolved: true, resolvedBy: B.uid }));
+    await updateDoc(doc(B.db, P("marches/" + A.uid + "_9")), { resolved: true, resolvedBy: B.uid, army: { infantry: 9 }, result: { loot: {} }, actionEnd: 1, returnAt: Date.now() + 60000, updatedAt: 1 });
+    await denied(updateDoc(doc(Cc.db, P("marches/" + A.uid + "_9")), { army: {}, resolvedBy: Cc.uid }));          /* already resolved */
+    await denied(deleteDoc(doc(B.db, P("marches/" + A.uid + "_9"))));                                             /* not a week old */
+    await deleteDoc(doc(A.db, P("marches/" + A.uid + "_9")));
   });
   await t("teleport keeps damage; deleting a damaged city client-side is denied", async () => {
     await denied(deleteDoc(doc(A.db, P("cities/10_10"))));
@@ -125,7 +155,9 @@ const P = (s) => R + s;
     await denied(getDoc(doc(Cc.db, K("marchreports/" + A.uid + "_1"))));
     await deleteDoc(doc(A.db, K("marchreports/" + A.uid + "_1")));
     await setDoc(doc(A.db, K("chunks/0_0")), { tiles: {} });
-    await setDoc(doc(A.db, K("allyindex/" + A.uid)), { aid: "k1", tag: "K1" });
+    await denied(setDoc(doc(A.db, K("allyindex/" + A.uid)), { aid: "k1", tag: "K1" })); /* v1967: the server writes membership */
+    const k1 = await A.call("allyCreate", { srv: "server1", name: "Kingdom One", tag: "KONE" }); assert.ok((await getDoc(doc(A.db, K("allyindex/" + A.uid)))).data().aid === k1.aid);
+    assert.ok(!(await getDoc(doc(A.db, P("allyindex/" + A.uid)))).data() || (await getDoc(doc(A.db, P("allyindex/" + A.uid)))).data().tag !== "KONE", "server1's alliance stays in server1");
     await setDoc(doc(A.db, K("worldchat/1_" + A.uid)), { pid: A.uid, name: "A", text: "hi", ts: 1 });
     await denied(setDoc(doc(A.db, K("terrain/0_0")), { s: "0", t: 1 }));
     await denied(setDoc(doc(A.db, K("patches/0_0")), { b: {} }));

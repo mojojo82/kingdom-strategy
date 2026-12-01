@@ -27,7 +27,22 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], info = {};
   const A = await player(b, "alice" + process.pid + "@test.dev", "Alice", errs), B = await player(b, "bob" + process.pid + "@test.dev", "Bob", errs);
-  info.build = await A.evaluate(() => KS_BUILD); info.tradeOnA = await A.evaluate(() => tradeOn()); info.dockA = await A.evaluate(() => !!document.querySelector('#ksEvDock [data-ek="trade"]'));
+  info.build = await A.evaluate(() => KS_BUILD);
+  if (process.env.ALLY) { /* v1967: alliances made by the server - create, open it, join, promote, chat, kick, leave (disband) */
+    const ok = async (P, f, arg) => { const r = await P.evaluate(f, arg); await sleep(300); await P.evaluate(() => window.__fbNotify && window.__fbNotify()); await sleep(300); return r; };
+    info.create = await ok(A, () => createAlliance("Wolves", "WLF")); await until(A, () => !!ALLY.my);
+    info.myA = await A.evaluate(() => ALLY.my); info.settings = await ok(A, () => saveAllianceSettings({ joinMode: "open", minPower: 0, minTH: 1 }));
+    await until(B, () => Object.keys(ALLY.list).length > 0); const aid = await B.evaluate(() => Object.keys(ALLY.list)[0]);
+    info.join = await ok(B, (a) => joinAlliance(a), aid); await until(B, () => !!ALLY.my); await until(A, () => Object.keys(ALLY.members).length === 2);
+    info.rank = await ok(A, (pid) => setMemberRank(pid, 4), await B.evaluate(() => PLAYER_ID)); await until(A, () => Object.values(ALLY.members).some((m) => m.rank === 4));
+    info.chat = await ok(B, () => sendAllianceChat("hello wolves"));
+    info.leaderLeave = await ok(A, () => leaveAlliance()); info.leaderMsg = await A.evaluate(() => ALLY.msg);
+    info.kick = await ok(A, (pid) => kickMember(pid), await B.evaluate(() => PLAYER_ID)); await until(B, () => !ALLY.my);
+    info.disband = await ok(A, () => leaveAlliance()); await until(A, () => !ALLY.my);
+    info.storeAlliances = Object.keys(store).filter((k) => /\/alliances\/[^/]+$/.test(k)).length; info.storeIdx = Object.keys(store).filter((k) => /allyindex\//.test(k)).length;
+    await A.evaluate(() => { setScreen("more", "alliance"); }); await A.waitForTimeout(800); await A.screenshot({ path: path.join(OUT, "ally_after.png") });
+    info.errors = errs.slice(0, 8); console.log(JSON.stringify(info, null, 1)); await b.close(); return;
+  } info.tradeOnA = await A.evaluate(() => tradeOn()); info.dockA = await A.evaluate(() => !!document.querySelector('#ksEvDock [data-ek="trade"]'));
   // Alice: open, wait for the roll, reroll once (free), send
   await A.evaluate(() => { tradeOpen(); TRD.tab = "mine"; tradeEnsureRoll(); tradeRender(); });
   info.rolled = await until(A, () => !!(KSW.trade && KSW.trade.roll));

@@ -15156,7 +15156,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1966";
+var KS_BUILD = "v1967";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -38519,85 +38519,69 @@ function subscribeMyAlliance(aid) {
   ALLY.subs.push(cloudDb.collection(base + "/requests").onSnapshot(function (q) { var r = {}; q.docs.forEach(function (d) { if (d.exists) r[d.id] = d.data(); }); ALLY.requests = r; allyNotify(); }));
   ALLY.subs.push(cloudDb.collection(base + "/chat").orderBy("ts", "desc").limit(100).onSnapshot(function (q) { var prevA = ALLY.chat; ALLY.chat = q.docs.filter(function (d) { return d.exists; }).map(function (d) { var o = d.data(); o._id = d.id; return o; }).reverse(); try { chatCarry(CHO.alliance, prevA, ALLY.chat); } catch (e) {} allyNotify(); }));
 }
-function allyWriteMember(aid, pid, rank, info) {
-  var tag = (ALLY.list[aid] && ALLY.list[aid].tag) || (info && info.tag) || "";
-  return Promise.all([
-    cloudDb.doc(allyPath("alliances/" + aid + "/members/" + pid)).set({ rank: rank, name: info.name || "Lord", power: info.power || 0, th: info.th || 1, joinedAt: Date.now() }),
-    cloudDb.doc(allyPath("allyindex/" + pid)).set({ aid: aid, tag: tag, rank: rank })
-  ]);
+/* v1967 (Dot's code review): every membership change goes through the server (functions/index.js ally*) - the database no longer lets a game write alliance
+   docs, members, requests or allyindex itself. The game keeps the friendly checks (to explain early) and shows the server's answer; the shared docs update
+   through the listeners above. Only my own roster line (name / power / TH) and my alliance's chat are still written from here. */
+var ALLY_ERR = { in_alliance: "Leave your alliance first.", name_short: "Name needs at least 3 characters.", bad_tag: "Tag must be 3–4 letters or numbers.", tag_taken: "That tag is taken.",
+  no_alliance: "Alliance not found.", closed: "That alliance isn't taking new members.", requirements: "You don't meet that alliance's power / Town Hall requirements.", full: "That alliance is full.",
+  not_in_alliance: "You're not in an alliance.", officers_only: "Only R4 and R5 can do that.", no_request: "That request is gone.", joined_elsewhere: "They already joined another alliance.",
+  use_leave: "Use Leave instead.", not_member: "They're not in your alliance.", rank_too_high: "You can only manage members below your rank.", bad_rank: "You can only change ranks below your own.",
+  leader_only: "Only the leader can do that.", leader_must_transfer: "Hand leadership to another member before leaving (or remove everyone to disband)." };
+function allyCall(fn, data) {
+  if (!cloudDb || !PLAYER_ID || !window.KS_BACKEND || !KS_BACKEND.call) return allyFail("Alliances need the online server.");
+  ALLY.msg = ""; allyNotify();
+  return KS_BACKEND.call(fn, data || {}).then(function (r) { return r || {}; }, function (e) { var m = String((e && e.message) || e || ""); var k = Object.keys(ALLY_ERR).filter(function (x) { return m.indexOf(x) >= 0; })[0];
+    ALLY.msg = k ? ALLY_ERR[k] : "Couldn't reach the server - try again."; allyNotify(); return null; });
 }
-function allyBumpCount(aid, d) { var a = ALLY.list[aid]; if (!a) return Promise.resolve(); return cloudDb.doc(allyPath("alliances/" + aid)).update({ memberCount: Math.max(0, (a.memberCount || 0) + d) }); }
 function allyFail(msg) { ALLY.msg = msg; allyNotify(); return Promise.resolve(false); }
 function createAlliance(name, tag) {
-  if (!cloudDb || !PLAYER_ID) return allyFail("Alliances need the online server.");
   if (ALLY.my) return allyFail("Leave your alliance first.");
   name = String(name || "").trim().slice(0, 24); tag = String(tag || "").trim().toUpperCase();
   if (name.length < 3) return allyFail("Name needs at least 3 characters.");
   if (!/^[A-Z0-9]{3,4}$/.test(tag)) return allyFail("Tag must be 3–4 letters or numbers.");
   if (Object.keys(ALLY.list).some(function (k) { return ALLY.list[k].tag === tag; })) return allyFail("That tag is taken.");
-  var aid = tag.toLowerCase() + "_" + Date.now().toString(36);
-  ALLY.msg = "";
-  return cloudDb.doc(allyPath("alliances/" + aid)).set({ name: name, tag: tag, leader: PLAYER_ID, joinMode: "approval", minPower: 0, minTH: 1, memberCount: 1, createdAt: Date.now() })
-    .then(function () { ALLY.list[aid] = { name: name, tag: tag, leader: PLAYER_ID, joinMode: "approval", minPower: 0, minTH: 1, memberCount: 1 }; return allyWriteMember(aid, PLAYER_ID, 5, { name: getPlayerName(), power: myPower(), th: myTH(), tag: tag }); })
-    .then(function () { return true; }, function (e) { return allyFail("Couldn't create: " + (e && e.message)); });
+  return allyCall("allyCreate", { name: name, tag: tag, pname: getPlayerName() }).then(function (r) { if (r && r.aid) { ALLY.list[r.aid] = r.alliance; return true; } return false; });
 }
 function allyMeetsReq(a) { return myPower() >= (a.minPower || 0) && myTH() >= (a.minTH || 1); }
 function joinAlliance(aid) {
-  var a = ALLY.list[aid]; if (!a || !cloudDb) return allyFail("Alliance not found.");
+  var a = ALLY.list[aid]; if (!a) return allyFail("Alliance not found.");
   if (ALLY.my) return allyFail("Leave your alliance first.");
   if (a.joinMode === "closed") return allyFail("That alliance isn't taking new members.");
   if (!allyMeetsReq(a)) return allyFail("You need " + fmt(a.minPower || 0) + " power and Town Hall " + (a.minTH || 1) + " to join.");
   if ((a.memberCount || 0) >= ALLY_MAX_MEMBERS) return allyFail("That alliance is full.");
-  ALLY.msg = "";
-  if (a.joinMode === "open") return allyWriteMember(aid, PLAYER_ID, 1, { name: getPlayerName(), power: myPower(), th: myTH() }).then(function () { return allyBumpCount(aid, 1); }).then(function () { return true; });
-  ALLY.pendingReq = aid;
-  return cloudDb.doc(allyPath("alliances/" + aid + "/requests/" + PLAYER_ID)).set({ name: getPlayerName(), power: myPower(), th: myTH(), at: Date.now() }).then(function () { ALLY.msg = "Request sent to [" + a.tag + "]."; allyNotify(); return true; });
+  try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} /* the server checks my saved power / Town Hall */
+  return allyCall("allyJoin", { aid: aid, name: getPlayerName() }).then(function (r) { if (!r) return false; if (r.requested) { ALLY.pendingReq = aid; ALLY.msg = "Request sent to [" + a.tag + "]."; allyNotify(); } return true; });
 }
 function acceptJoinRequest(pid) {
   if (myRank() < 4 || !ALLY.my) return allyFail("Only R4 and R5 can accept requests.");
-  var r = ALLY.requests[pid], aid = ALLY.my.aid; if (!r) return Promise.resolve(false);
-  if (ALLY.index[pid]) return cloudDb.doc(allyPath("alliances/" + aid + "/requests/" + pid)).delete().then(function () { return allyFail(r.name + " already joined another alliance."); });
-  return allyWriteMember(aid, pid, 1, r).then(function () { return Promise.all([cloudDb.doc(allyPath("alliances/" + aid + "/requests/" + pid)).delete(), allyBumpCount(aid, 1)]); }).then(function () { return true; });
+  return allyCall("allyAccept", { pid: pid }).then(function (r) { if (r && r.joinedElsewhere) { var q = ALLY.requests[pid]; ALLY.msg = ((q && q.name) || "They") + " already joined another alliance."; allyNotify(); } return !!(r && r.accepted); });
 }
-function declineJoinRequest(pid) { if (myRank() < 4 || !ALLY.my) return Promise.resolve(false); return cloudDb.doc(allyPath("alliances/" + ALLY.my.aid + "/requests/" + pid)).delete(); }
-function allyRemoveMember(aid, pid) {
-  return Promise.all([cloudDb.doc(allyPath("alliances/" + aid + "/members/" + pid)).delete(), cloudDb.doc(allyPath("allyindex/" + pid)).delete(), allyBumpCount(aid, -1)]);
-}
+function declineJoinRequest(pid) { if (myRank() < 4 || !ALLY.my) return Promise.resolve(false); return allyCall("allyDecline", { pid: pid }).then(function (r) { return !!r; }); }
 function leaveAlliance() {
   if (!ALLY.my) return Promise.resolve(false);
-  var aid = ALLY.my.aid, others = Object.keys(ALLY.members).filter(function (p) { return p !== PLAYER_ID; });
+  var others = Object.keys(ALLY.members).filter(function (p) { return p !== PLAYER_ID; });
   if (myRank() === 5 && others.length) return allyFail("Hand leadership to another member before leaving (or remove everyone to disband).");
-  if (!others.length) { /* last member: disband */
-    return Promise.all([cloudDb.doc(allyPath("alliances/" + aid + "/members/" + PLAYER_ID)).delete(), cloudDb.doc(allyPath("allyindex/" + PLAYER_ID)).delete()].concat(Object.keys(ALLY.requests).map(function (p) { return cloudDb.doc(allyPath("alliances/" + aid + "/requests/" + p)).delete(); }), ALLY.chat.map(function (c) { return cloudDb.doc(allyPath("alliances/" + aid + "/chat/" + c._id)).delete(); })))
-      .then(function () { return cloudDb.doc(allyPath("alliances/" + aid)).delete(); }).then(function () { delete ALLY.list[aid]; return true; });
-  }
-  return allyRemoveMember(aid, PLAYER_ID).then(function () { return true; });
+  var aid = ALLY.my.aid;
+  return allyCall("allyLeave", {}).then(function (r) { if (r && r.how === "disband") delete ALLY.list[aid]; return !!r; });
 }
 function kickMember(pid) {
   var m = ALLY.members[pid]; if (!m || !ALLY.my || pid === PLAYER_ID) return Promise.resolve(false);
   if (myRank() < 4 || m.rank >= myRank()) return allyFail("You can only remove members below your rank.");
-  return allyRemoveMember(ALLY.my.aid, pid).then(function () { return true; });
+  return allyCall("allyKick", { pid: pid }).then(function (r) { return !!r; });
 }
 function setMemberRank(pid, rank) {
   var m = ALLY.members[pid], me = myRank(); if (!m || !ALLY.my || pid === PLAYER_ID) return Promise.resolve(false);
   rank = Math.max(1, Math.min(4, rank | 0));
   if (me < 4 || m.rank >= me || rank >= me) return allyFail("You can only change ranks below your own.");
-  var aid = ALLY.my.aid;
-  return Promise.all([cloudDb.doc(allyPath("alliances/" + aid + "/members/" + pid)).update({ rank: rank }), cloudDb.doc(allyPath("allyindex/" + pid)).update({ rank: rank })]).then(function () { return true; });
+  return allyCall("allySetRank", { pid: pid, rank: rank }).then(function (r) { return !!r; });
 }
 function transferLeadership(pid) {
   if (myRank() !== 5 || !ALLY.members[pid] || pid === PLAYER_ID) return Promise.resolve(false);
-  var aid = ALLY.my.aid;
-  return Promise.all([
-    cloudDb.doc(allyPath("alliances/" + aid + "/members/" + pid)).update({ rank: 5 }), cloudDb.doc(allyPath("allyindex/" + pid)).update({ rank: 5 }),
-    cloudDb.doc(allyPath("alliances/" + aid + "/members/" + PLAYER_ID)).update({ rank: 4 }), cloudDb.doc(allyPath("allyindex/" + PLAYER_ID)).update({ rank: 4 }),
-    cloudDb.doc(allyPath("alliances/" + aid)).update({ leader: pid })
-  ]).then(function () { return true; });
+  return allyCall("allyTransfer", { pid: pid }).then(function (r) { return !!r; });
 }
 function saveAllianceSettings(o) {
   if (myRank() < 4 || !ALLY.my) return allyFail("Only R4 and R5 can change settings.");
-  var mode = ["open", "approval", "closed"].indexOf(o.joinMode) !== -1 ? o.joinMode : "approval";
-  return cloudDb.doc(allyPath("alliances/" + ALLY.my.aid)).update({ joinMode: mode, minPower: Math.max(0, Math.floor(+o.minPower || 0)), minTH: Math.max(1, Math.floor(+o.minTH || 1)) }).then(function () { ALLY.msg = "Settings saved."; allyNotify(); return true; });
+  return allyCall("allySettings", { joinMode: o.joinMode, minPower: o.minPower, minTH: o.minTH }).then(function (r) { if (r) { ALLY.msg = "Settings saved."; allyNotify(); } return !!r; });
 }
 function sendAllianceChat(text) {
   if (!ALLY.my || !cloudDb) return Promise.resolve(false);

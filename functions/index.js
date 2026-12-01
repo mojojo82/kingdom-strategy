@@ -742,6 +742,99 @@ exports.tradeClaim = wrap(async (req, uid, R, d) => {
     return { trade: r.trade, got: r.got, items: pay.save, wallet: pay.patch }; });
 });
 
+// ---- v1967: alliances (rules: C.allyCheck*). Every membership change is made here; the database rules no longer let players write alliance docs,
+// members, requests or allyindex (they can still update their own roster line: name / power / Town Hall, and post in their own alliance's chat).
+const allyRef = (K, aid) => db.doc(K + "alliances/" + aid), memRef = (K, aid, pid) => db.doc(K + "alliances/" + aid + "/members/" + pid);
+const reqRef = (K, aid, pid) => db.doc(K + "alliances/" + aid + "/requests/" + pid), idxRef = (K, pid) => db.doc(K + "allyindex/" + pid), tagRef = (K, tag) => db.doc(K + "allytags/" + tag);
+const AID_RE = /^[a-z0-9_]{3,40}$/, PID_RE = /^[A-Za-z0-9_-]{4,64}$/;
+async function allyStats(R, uid) { const sv = await db.doc(R + "players/" + uid + "/save/main").get(), s = sv.exists ? sv.data() || {} : {}; return { power: Math.max(0, Math.round(+s.power || 0)), th: (s.buildings && s.buildings.townhall && +s.buildings.townhall.level) || 1 }; }
+const allyMember = (rank, d, st) => ({ rank, name: C.allyPlayerName(d.name), power: st.power, th: st.th, joinedAt: Date.now() });
+const idxOf = (snap) => (snap.exists && snap.data() && snap.data().aid ? snap.data() : null);
+function allyPid(d) { const pid = String(d.pid || ""); if (!PID_RE.test(pid)) throw new C.GameError("invalid-argument", "bad_player"); return pid; }
+exports.allyCreate = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), name = C.allyName(d.name), tag = C.allyTag(d.tag), st = await allyStats(R, uid);
+  const old = await db.collection(K + "alliances").where("tag", "==", tag).get(); if (old.docs.length) throw new C.GameError("already-exists", "tag_taken"); /* alliances made before the tag locks */
+  return db.runTransaction(async (tx) => {
+    const [me, tl] = await Promise.all([tx.get(idxRef(K, uid)), tx.get(tagRef(K, tag))]);
+    C.allyCheckCreate(idxOf(me), name, tag); if (tl.exists) throw new C.GameError("already-exists", "tag_taken");
+    const aid = tag.toLowerCase() + "_" + Date.now().toString(36), a = { name, tag, leader: uid, joinMode: "approval", minPower: 0, minTH: 1, memberCount: 1, createdAt: Date.now() };
+    tx.set(allyRef(K, aid), a); tx.set(memRef(K, aid, uid), allyMember(5, { name: d.pname }, st)); /* d.name = the alliance's name, d.pname = mine */ tx.set(idxRef(K, uid), { aid, tag, rank: 5 }); tx.set(tagRef(K, tag), { aid });
+    return { aid, alliance: a };
+  });
+});
+exports.allyJoin = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), aid = String(d.aid || ""); if (!AID_RE.test(aid)) throw new C.GameError("invalid-argument", "bad_alliance");
+  const st = await allyStats(R, uid);
+  return db.runTransaction(async (tx) => {
+    const [me, as] = await Promise.all([tx.get(idxRef(K, uid)), tx.get(allyRef(K, aid))]), a = as.exists ? as.data() : null;
+    const how = C.allyCheckJoin(idxOf(me), a, st);
+    if (how === "request") { tx.set(reqRef(K, aid, uid), { name: C.allyPlayerName(d.name), power: st.power, th: st.th, at: Date.now() }); return { requested: true }; }
+    tx.set(memRef(K, aid, uid), allyMember(1, d, st)); tx.set(idxRef(K, uid), { aid, tag: a.tag, rank: 1 }); tx.update(allyRef(K, aid), { memberCount: (a.memberCount || 0) + 1 });
+    return { joined: true, aid };
+  });
+});
+exports.allyAccept = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), pid = allyPid(d);
+  return db.runTransaction(async (tx) => {
+    const ms = await tx.get(idxRef(K, uid)), me = idxOf(ms); C.allyCheckOfficer(me);
+    const [rq, ts, as] = await Promise.all([tx.get(reqRef(K, me.aid, pid)), tx.get(idxRef(K, pid)), tx.get(allyRef(K, me.aid))]), a = as.exists ? as.data() : null;
+    try { C.allyCheckAccept(me, rq.exists ? rq.data() : null, idxOf(ts), a); }
+    catch (e) { if (e.message === "joined_elsewhere") tx.delete(reqRef(K, me.aid, pid)); else throw e; return { joinedElsewhere: true }; }
+    const r = rq.data();
+    tx.set(memRef(K, me.aid, pid), { rank: 1, name: C.allyPlayerName(r.name), power: Math.max(0, +r.power || 0), th: Math.max(1, +r.th || 1), joinedAt: Date.now() });
+    tx.set(idxRef(K, pid), { aid: me.aid, tag: a.tag, rank: 1 }); tx.delete(reqRef(K, me.aid, pid)); tx.update(allyRef(K, me.aid), { memberCount: (a.memberCount || 0) + 1 });
+    return { accepted: true };
+  });
+});
+exports.allyDecline = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), pid = allyPid(d);
+  return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.delete(reqRef(K, me.aid, pid)); return { declined: true }; });
+});
+exports.allyKick = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), pid = allyPid(d);
+  return db.runTransaction(async (tx) => {
+    const [ms, ts] = await Promise.all([tx.get(idxRef(K, uid)), tx.get(idxRef(K, pid))]), me = idxOf(ms), target = idxOf(ts);
+    C.allyCheckKick(me, target, uid, pid); const as = await tx.get(allyRef(K, me.aid)), a = as.exists ? as.data() : {};
+    tx.delete(memRef(K, me.aid, pid)); tx.delete(idxRef(K, pid)); tx.update(allyRef(K, me.aid), { memberCount: Math.max(0, (a.memberCount || 1) - 1) });
+    return { kicked: true };
+  });
+});
+exports.allySetRank = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), pid = allyPid(d);
+  return db.runTransaction(async (tx) => {
+    const [ms, ts] = await Promise.all([tx.get(idxRef(K, uid)), tx.get(idxRef(K, pid))]), me = idxOf(ms), target = idxOf(ts);
+    const rank = C.allyCheckRank(me, target, uid, pid, d.rank);
+    tx.update(memRef(K, me.aid, pid), { rank }); tx.update(idxRef(K, pid), { rank }); return { rank };
+  });
+});
+exports.allyTransfer = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), pid = allyPid(d);
+  return db.runTransaction(async (tx) => {
+    const [ms, ts] = await Promise.all([tx.get(idxRef(K, uid)), tx.get(idxRef(K, pid))]), me = idxOf(ms), target = idxOf(ts);
+    C.allyCheckTransfer(me, target, uid, pid);
+    tx.update(memRef(K, me.aid, pid), { rank: 5 }); tx.update(idxRef(K, pid), { rank: 5 }); tx.update(memRef(K, me.aid, uid), { rank: 4 }); tx.update(idxRef(K, uid), { rank: 4 }); tx.update(allyRef(K, me.aid), { leader: pid });
+    return { leader: pid };
+  });
+});
+exports.allySettings = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), set = C.allySettings(d);
+  return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.update(allyRef(K, me.aid), set); return set; });
+});
+exports.allyLeave = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), me0 = idxOf(await idxRef(K, uid).get()); if (!me0) throw new C.GameError("failed-precondition", "not_in_alliance");
+  const mem = await db.collection(K + "alliances/" + me0.aid + "/members").get(), others = mem.docs.filter((x) => x.id !== uid).length;
+  const out = await db.runTransaction(async (tx) => {
+    const me = idxOf(await tx.get(idxRef(K, uid))), how = C.allyCheckLeave(me, others), as = await tx.get(allyRef(K, me.aid)), a = as.exists ? as.data() : {};
+    tx.delete(memRef(K, me.aid, uid)); tx.delete(idxRef(K, uid));
+    if (how === "disband") { tx.delete(allyRef(K, me.aid)); if (a.tag) tx.delete(tagRef(K, a.tag)); } else tx.update(allyRef(K, me.aid), { memberCount: Math.max(0, (a.memberCount || 1) - 1) });
+    return { how, aid: me.aid };
+  });
+  if (out.how === "disband") { /* tidy what a gone alliance leaves behind (requests, chat) - best effort, outside the transaction */
+    for (const sub of ["requests", "chat"]) { try { const q = await db.collection(K + "alliances/" + out.aid + "/" + sub).get(); const docs = q.docs.slice(0, 450); if (docs.length) { const b = db.batch(); docs.forEach((x) => b.delete(db.doc(K + "alliances/" + out.aid + "/" + sub + "/" + x.id))); await b.commit(); } } catch (e) {} }
+  }
+  return out;
+});
+
 // ---- admin panel lookups ----
 // v942: maintenance switch. { set: { on, msg, until } } changes it; always returns the current state.
 exports.adminMaintenance = wrap(async (req, uid, R, d) => {
