@@ -15104,7 +15104,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1961";
+var KS_BUILD = "v1962";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23516,7 +23516,7 @@ function marchGLDraw(ships, u, walkers) {
   if (!marchSharpOff) { var tpS = tilePxZ(); for (var si = 0; si < MARCH_GL_SHARP.length; si++) if (tpS >= MARCH_GL_SHARP[si][0]) { dpr = Math.min(window.devicePixelRatio || 1, MARCH_GL_SHARP[si][1]); glBudget = MARCH_GL_SHARP[si][2]; glSharp = true; break; } } /* v1956 */
   var vx0 = vp.scrollLeft - PADV, vy0 = vp.scrollTop - PADV, vx1 = vp.scrollLeft + VW + PADV, vy1 = vp.scrollTop + VH + PADV, bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
   ships.forEach(function (sh) {
-    var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], R = (march3dSize * (mk.size || 1) * 0.9 + 0.8) * u, c = marchWaterCfg(mk.model || "void");
+    var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], R = (march3dSize * (mk.size || 1) * 0.9 + 0.8) * u * (auraNow === 3 ? 1.7 : 1) /* v1962: streak tails + the shadow below */, c = marchWaterCfg(mk.model || "void");
     var w = auraNow === 2 ? Math.min(MARCH_AURA.stream.trail * march3dSize * (mk.size || 1) + 1, (sh.ld || 0) + 1) : auraNow ? 0 : wakeOn ? Math.min((c.wakeLen || 0) + 1, (sh.ld || 0) + 1) : 0, gl2 = Math.sqrt(sh.gx * sh.gx + sh.gz * sh.gz) || 1, Dx = sh.gx / gl2, Dz = sh.gz / gl2;
     var tx = sh.ox - (Dx - Dz) * 0.70711 * u * w, ty = sh.oy - (Dx + Dz) * 0.40558 * u * w;
     bx0 = Math.min(bx0, sh.ox - R, tx - R); by0 = Math.min(by0, sh.oy - R, ty - R); bx1 = Math.max(bx1, sh.ox + R, tx + R); by1 = Math.max(by1, sh.oy + R, ty + R);
@@ -23556,7 +23556,7 @@ function marchGLDraw(ships, u, walkers) {
     var bob = Math.sin(now / 420 + sh.id * 1.7) * 0.06 * (march3dBob / 100);
     gl.uniform2f(L.uOrg, sh.ox - G.ox, sh.oy - G.oy); gl.uniform2f(L.uCS, Math.cos(cur), Math.sin(cur));
     var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], mo = marchModelFor(mk), S = march3dSize * (mk.size || 1) / (2 * mo.M.h[0]); G.bind(mo); /* v1048: the march's skin; v1051: and its model */
-    gl.uniform1f(L.uS, S); gl.uniform1f(L.uLift, auraNow === 1 ? mo.M.h[1] * S + (MARCH_AURA.cone.hover + Math.sin(now / 650 + sh.id * 1.3) * 0.012) * march3dSize * (mk.size || 1) /* v1958: hovers on its energy cone */ : mo.M.h[1] * S + 0.14 + bob - (march3dWater ? marchWaterCfg(mk.model || "void").sink : 0)); /* v1057: sits in the water; the shader cuts the hull off at the waterline */ gl.uniform1f(L.uZ0, (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915); /* v1054: depth relative to the ships on screen — absolute tile coords pushed far-off ships (x+y > ~690) out of the depth range so they vanished */
+    gl.uniform1f(L.uS, S); gl.uniform1f(L.uLift, auraNow === 1 || auraNow === 3 ? mo.M.h[1] * S + ((auraNow === 3 ? MARCH_AURA.streaks.hover : MARCH_AURA.cone.hover) + Math.sin(now / 650 + sh.id * 1.3) * 0.012) * march3dSize * (mk.size || 1) /* v1958: hovers on its energy cone; v1962: flies high with the streaks */ : mo.M.h[1] * S + 0.14 + bob - (march3dWater ? marchWaterCfg(mk.model || "void").sink : 0)); /* v1057: sits in the water; the shader cuts the hull off at the waterline */ gl.uniform1f(L.uZ0, (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915); /* v1054: depth relative to the ships on screen — absolute tile coords pushed far-off ships (x+y > ~690) out of the depth range so they vanished */
     gl.uniform3fv(L.uLo, mk.lo); gl.uniform3fv(L.uHi, mk.hi); gl.uniform3fv(L.uGlow, mk.glow); gl.uniform3fv(L.uHot, mk.hot); gl.uniform1f(L.uVC, mo.vc); gl.uniform1f(L.uTX, mo.tex ? 1 : 0);
     if (mo.bsn && !farOL) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.uniform1f(L.uOL, Math.max(0.2, Math.min(1.4, MARCH_OUTLINE_K * march3dSize * (mk.size || 1) * u))); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.uniform1f(L.uOL, 0); } /* v1707: dark outline (back faces pushed out) */
     gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0);
@@ -24113,9 +24113,13 @@ function marchWaterGLDraw(gl, first, count, W, H) { /* draws a range of the wate
    magic water - a ribbon under and behind it, water flowing forward along the route, glow round the hull, spray at the bow and sides. Everything is drawn on
    the GPU: the shapes sit in fixed buffers, the animation is in the shaders (no per-frame geometry). Off at the castle zoom like the wake.
    marchAuraMode: 0 off, 1 cone, 2 stream (stress tool button, every 3D ship while testing). Colours / sizes in MARCH_AURA. */
-var marchAuraMode = 0, MARCH_AURA_NAMES = ["✨ Aura off", "🔥 Cone", "🌊 Stream"];
-var MARCH_AURA = { cone: { c1: [1.0, 0.82, 0.4], c2: [1.0, 0.32, 0.05], hover: 0.2 }, stream: { c1: [0.52, 0.97, 1.0], c2: [0.03, 0.36, 0.88], trail: 1.3, front: 0.55, spray: false } }; /* v1961 (Harley: "Remove that rising steam"): the foam spray off (spray: true brings it back) */ /* v1959 (Harley: "Remember the vid i gave ... looks like that and isnt needlessly long"): trail ends ~0.8 ship lengths past the stern (was 1.6 from the centre) */
-var marchAura = { prog: null, loc: null, bufQuad: null, bufCone: null, nCone: 0, bufStrip: null, nStrip: 0, bufPart: null, nPart: 40, nSpray: 100, failed: false, noise: null };
+var marchAuraMode = 0, MARCH_AURA_NAMES = ["✨ Aura off", "🔥 Cone", "🌊 Stream", "💨 Streaks"];
+var MARCH_AURA = { cone: { c1: [1.0, 0.82, 0.4], c2: [1.0, 0.32, 0.05], hover: 0.2 }, stream: { c1: [0.52, 0.97, 1.0], c2: [0.03, 0.36, 0.88], trail: 1.3, front: 0.55, spray: false },
+  /* v1962 (Harley: "There is depth to these effects. They arent just layered 2d" - Lord Rush Imperial Airship; "Try the streaks as a new option"): the ship
+     flies high with its real shape as a shadow on the ground (same sun as the map's cast shadows), golden streaks swoop past it bow to stern round the
+     hull - in front of it and behind it (depth-tested), twisting as they go - and gold dust streams off it. */
+  streaks: { c1: [1.0, 0.87, 0.48], c2: [1.0, 0.42, 0.06], hover: 0.32, n: 9 } }; /* v1961 (Harley: "Remove that rising steam"): the foam spray off (spray: true brings it back) */ /* v1959 (Harley: "Remember the vid i gave ... looks like that and isnt needlessly long"): trail ends ~0.8 ship lengths past the stern (was 1.6 from the centre) */
+var marchAura = { prog: null, loc: null, bufQuad: null, bufCone: null, nCone: 0, bufStrip: null, nStrip: 0, bufPart: null, nPart: 40, nSpray: 100, nDust: 50, bufStreak: null, nStreak: 0, failed: false, noise: null };
 /* v1959: the moving patterns read a small tiling noise picture made once here (3 layers of soft noise per colour channel, 8 cells across, wraps seamlessly)
    instead of working the noise out with ~27 hash sums per pixel - the stream / cone were pixel-heavy at full sharpness (headless: the stream cost more
    than the ships at the close zoom). One lookup per pattern now. */
@@ -24129,18 +24133,19 @@ function marchAuraNoise(gl) {
   return t;
 }
 function marchAuraActive() { return marchAuraMode > 0 && !mapResHidden(); }
+function marchAuraShadowK() { var E = MAP_ELEV_DEG * Math.PI / 180, L = 1 / Math.cos(E) / Math.tan(CAST_SUN_ELEV * Math.PI / 180), az = CAST_SUN_AZ * Math.PI / 180; return [-L * Math.sin(az), -L * Math.cos(az) * Math.sin(E)]; } /* v1962: as castShadowGet - h px up lands KX*h left, KY*h up */
 function marchAuraInitGL(gl) {
   var A = marchAura; if (A.prog) return true; if (A.failed) return false;
   try {
     var K = ISO_K.toFixed(5), C = ISO_C.toFixed(5);
     var sh = function (t, src) { var o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     var vs = "attribute vec3 aP; attribute vec2 aU; uniform vec2 uRes; uniform vec2 uOrg; uniform vec2 uCS; uniform vec2 uDir; uniform float uU; uniform float uZ0; uniform float uKind;" +
-      " uniform float uL; uniform float uB; uniform float uH; uniform float uT; uniform float uTrail; uniform float uFront; uniform float uDist; uniform float uMove;" +
+      " uniform float uL; uniform float uB; uniform float uH; uniform float uT; uniform float uTrail; uniform float uFront; uniform float uDist; uniform float uMove; uniform float uS; uniform float uLift; uniform vec2 uShK;" +
       " varying vec2 vUV; varying float vF; varying float vA; varying vec4 vX; float h1(float n){ return fract(sin(n) * 43758.5453); }" +
       " vec3 rot(vec3 q){ return vec3(q.x * uCS.x + q.z * uCS.y, q.y, -q.x * uCS.y + q.z * uCS.x); } vec2 sc(vec3 w){ return vec2((w.x - w.z) * 0.70711, (w.x + w.z) * 0.70711 * " + K + " - w.y * " + C + ") * uU; }" +
       /* the cone flares out toward the ground so it shows round the hull from the map camera (its top sits inside the hull) */
       " vec2 cTop(){ return vec2(uL * 0.3, uB * 0.8); } vec2 cBot(){ return vec2(uL * 0.42, max(uB * 1.25, uL * 0.16)); }" +
-      "void main(){ float c = uCS.x, s = uCS.y; vec3 w = vec3(0.0); vUV = aU; vF = 0.0; vA = 1.0; vX = vec4(0.0); vec2 off = vec2(0.0); float px = 0.0;" +
+      "void main(){ float c = uCS.x, s = uCS.y; vec3 w = vec3(0.0); vUV = aU; vF = 0.0; vA = 1.0; vX = vec4(0.0); vec2 off = vec2(0.0); float px = 0.0, fz = 0.0;" +
       /* ground glow pool: unit square stretched to an oval under the hull, turned with the ship */
       " if (uKind < 0.5) { vec2 q = aP.xz * cBot() * 1.35; w = vec3(q.x * c + q.y * s, 0.0, -q.x * s + q.y * c); }" +
       /* cone: aP = (cos a, t 0 ground .. 1 hull, sin a); oval the shape of the hull, narrower at the ground; vF = edge-on to the camera (brighter rim) */
@@ -24154,19 +24159,31 @@ function marchAuraInitGL(gl) {
       /* v1960 (Harley: "The stream particles look more 2d than the vid ... look like they are moving in 3d space"): foam spray = ~100 clumps per ship along the
          whole waterline (more at the bow), thrown out and up, arcing down under gravity, growing as they fly, stretched along their screen motion; ragged
          noise shapes that tumble, lit top-left / shaded blue bottom-right (fragment kind 4). Depth-tested, so the hull hides the ones behind it. */
+      /* v1962 streaks: aP = (s 0..1 bow-to-stern, side -1/1, streak index); each runs from ahead of the bow to behind the stern round an oval about the
+         hull (wider mid-ship), spiralling a little; its width direction turns round the path, so it thins when edge-on to the camera */
+      " else if (uKind > 5.5) { float i = aP.z, sN = aP.x, r = h1(i * 7.7 + 1.3), x = mix(-0.8, 1.15, sN) * uL;" +
+      "  float bul = 0.6 + 0.6 * sin(3.1416 * clamp((x / uL + 0.8) / 1.95, 0.0, 1.0)), an = i * 2.39996 + 0.5 + sN * (1.0 + 0.6 * r);" +
+      "  vec2 R = vec2(uB * (2.4 + 1.0 * r), uH * (0.7 + 0.3 * r)) * bul; vec3 rad = vec3(0.0, sin(an), cos(an)), bin = vec3(0.0, cos(an), -sin(an));" +
+      "  float tw = sN * 5.0 + i * 1.7; vec3 wd = rad * cos(tw) + bin * sin(tw);" +
+      "  vec3 q = vec3(x, -uH * 0.45 + R.y * sin(an), R.x * cos(an)) + wd * uL * (0.03 + 0.03 * r) * aP.y; w = rot(q); w.y += uLift; vUV = vec2(sN, aP.y); vX = vec4(i, r, 0.0, 0.0); }" +
+      /* v1962 shadow: the ship model flattened onto the ground along the map's sun (a point h px up lands uShK * h px from its foot); one fixed depth
+         per frame so overlapping triangles only darken once */
+      " else if (uKind > 4.5) { vec3 g3 = rot(aP * uS); g3.y += uLift; off = sc(vec3(g3.x, 0.0, g3.z)) + uShK * (g3.y * " + C + " * uU); w = vec3(0.0); fz = 1.0; }" +
       " else { float sd = aP.x, life, ph, g; vec3 sp, v;" +
       "  if (aU.x < 0.5) { life = 0.5 + 0.4 * h1(sd * 3.3); ph = fract(uT / life + sd * 7.31); float side = h1(sd * 91.7) < 0.5 ? -1.0 : 1.0;" +
       "   sp = vec3(mix(-0.52, 0.42, pow(h1(sd * 13.3), 1.6)) * uL, 0.03, side * uB * (0.9 + 0.15 * h1(sd * 6.7)));" +
       "   v = vec3(0.2 + 0.5 * h1(sd * 5.1), 0.8 + 1.0 * h1(sd * 3.7), side * (0.12 + 0.45 * h1(sd * 2.9))) * (sp.x < -0.3 * uL ? 1.3 : 1.0); g = 3.6;" +
       "   px = (0.025 + 0.04 * h1(sd * 8.3)) * uL * (0.6 + 0.8 * ph) * 0.5; vA = pow(1.0 - ph, 1.5) * min(1.0, ph * 8.0) * uMove; }" +
-      "  else { life = 0.9; ph = fract(uT / life + sd * 7.31); float a = h1(sd * 17.9) * 6.2832; vec2 r = mix(cTop(), cBot(), ph);" +
+      "  else if (aU.x < 1.5) { life = 0.9; ph = fract(uT / life + sd * 7.31); float a = h1(sd * 17.9) * 6.2832; vec2 r = mix(cTop(), cBot(), ph);" +
       "   sp = vec3(cos(a) * r.x, uH * (1.0 - ph), sin(a) * r.y); v = vec3(0.0); g = 0.0; px = (0.03 + 0.03 * h1(sd * 4.4)) * uL * 0.5; vA = sin(ph * 3.1416); }" +
-      "  float tt = ph * life, t2 = tt + 0.05; vec3 q = sp + v * tt; q.y = max(0.0, q.y - 0.5 * g * tt * tt); w = rot(q);" +
-      "  vec3 q2 = sp + v * t2; q2.y = max(0.0, q2.y - 0.5 * g * t2 * t2); vec2 dv = sc(rot(q2)) - sc(w); float sl = length(dv), pp = max(px * uU, 0.001);" +
-      "  vec2 ax = sl > 0.001 ? dv / sl : vec2(1.0, 0.0), ay = vec2(-ax.y, ax.x); float stc = aU.x < 0.5 ? 1.0 + min(1.8, sl / pp * 0.6) : 1.0;" +
+      "  else { life = 0.55 + 0.35 * h1(sd * 3.9); ph = fract(uT / life + sd * 7.31); sp = vec3(mix(-0.55, 0.45, h1(sd * 13.7)) * uL, -uH * 0.45 + (h1(sd * 5.3) - 0.5) * uH * 1.3, (h1(sd * 2.3) - 0.5) * uB * 3.6);" +
+      "   v = vec3(1.4 + 1.6 * h1(sd * 6.1), 0.0, 0.0); g = 0.0; px = (0.01 + 0.014 * h1(sd * 4.4)) * uL; vA = sin(ph * 3.1416) * (0.7 + 0.3 * h1(sd * 8.8)); }" +
+      "  float tt = ph * life, t2 = tt + 0.05; vec3 lf = vec3(0.0, aU.x > 1.5 ? uLift : 0.0, 0.0), q = sp + v * tt; if (aU.x < 1.5) q.y = max(0.0, q.y - 0.5 * g * tt * tt); w = rot(q) + lf;" +
+      "  vec3 q2 = sp + v * t2; if (aU.x < 1.5) q2.y = max(0.0, q2.y - 0.5 * g * t2 * t2); vec2 dv = sc(rot(q2) + lf) - sc(w); float sl = length(dv), pp = max(px * uU, 0.001);" +
+      "  vec2 ax = sl > 0.001 ? dv / sl : vec2(1.0, 0.0), ay = vec2(-ax.y, ax.x); float stc = (aU.x < 0.5 || aU.x > 1.5) ? 1.0 + min(aU.x > 1.5 ? 3.0 : 1.8, sl / pp * 0.6) : 1.0;" +
       "  off = (ax * aP.y * stc + ay * aP.z) * pp; vUV = aP.yz; vX = vec4(fract(sd * 0.618), ph, off / (pp * stc)); }" +
       " vec2 scr = uOrg + sc(w) + off;" +
-      " float depth = uZ0 + (w.x + w.z) * 0.70711 * " + C + " + w.y * " + K + "; gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, -depth / 400.0, 1.0); }";
+      " float depth = uZ0 + (w.x + w.z) * 0.70711 * " + C + " + w.y * " + K + "; gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, fz > 0.5 ? 0.999 : -depth / 400.0, 1.0); }";
     var fs = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n" +
       "uniform float uKind; uniform float uT; uniform float uTrail; uniform float uFront; uniform vec3 uC1; uniform vec3 uC2; uniform sampler2D uNoise; varying vec2 vUV; varying float vF; varying float vA; varying vec4 vX;" +
       /* v1959: soft noise from the tiling picture (8 cells across, so a pattern that goes round the cone uses a multiple of 8 and joins up) */
@@ -24189,6 +24206,11 @@ function marchAuraInitGL(gl) {
       "  float foam = smoothstep(0.45, 0.75, fn) * smoothstep(0.35, 0.65, abs(sd)) * (1.0 - smoothstep(0.75, 1.0, abs(sd))) * smoothstep(-uFront, -uFront * 0.6, al) * (1.0 - smoothstep(uFront * 0.4, uFront * 1.2, al));" +
       "  vec3 col = clamp((mix(uC2, uC1, fl * 0.7 + sk * 0.4) * (0.55 + 0.45 * sk) + vec3(0.85, 1.0, 1.0) * ca * 0.7 + uC1 * near * 0.6) * a * 0.85 + vec3(0.9, 0.98, 1.0) * foam * 0.8, 0.0, 1.0);" +
       "  gl_FragColor = vec4(col, max(a * 0.5, max(col.r, max(col.g, col.b)))); return; }" +
+      /* v1962 streak: a bright head races bow-to-stern along it with a fading tail; shadow: the map's cast-shadow colour */
+      " if (uKind > 5.5) { float sN = vUV.x, sd = vUV.y, r = vX.y; float head = fract(uT * (0.55 + 0.4 * r) + r * 3.7) * 1.9 - 0.2, len = 0.45 + 0.3 * r, k = (sN - head + len) / len;" +
+      "  if (k < 0.0 || k > 1.0) discard; float e = 1.0 - smoothstep(0.0, 1.0, abs(sd)), core = 1.0 - smoothstep(0.0, 0.35, abs(sd)), a = pow(k, 1.6) * smoothstep(1.0, 0.85, k) * e;" +
+      "  gl_FragColor = glow((mix(uC2, uC1, k) + vec3(1.0, 0.96, 0.85) * pow(k, 5.0) * core) * a * 2.0); return; }" +
+      " if (uKind > 4.5) { gl_FragColor = vec4(vec3(0.078, 0.125, 0.031) * 0.42, 0.42); return; }" +
       " if (uKind > 3.5) { float d = length(vUV); if (d > 1.0) discard; float an = vX.x * 6.2832 + vX.y * 1.8; vec2 p = mat2(cos(an), sin(an), -sin(an), cos(an)) * vUV;" +
       "  float n = nr(p * 1.4 + vec2(vX.x * 37.0, vX.y * 1.2)) * 0.65 + ng(p * 2.8 + vec2(vX.x * 11.0, 0.0)) * 0.45;" +
       "  float m = smoothstep(0.25 + 0.3 * vX.y, 0.62, n + (1.0 - d) * 0.45 - 0.25) * smoothstep(1.0, 0.55, d);" +
@@ -24198,7 +24220,7 @@ function marchAuraInitGL(gl) {
     var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     var L = { aP: gl.getAttribLocation(pr, "aP"), aU: gl.getAttribLocation(pr, "aU") };
-    ["uRes", "uOrg", "uCS", "uDir", "uU", "uZ0", "uKind", "uL", "uB", "uH", "uT", "uTrail", "uFront", "uDist", "uMove", "uC1", "uC2", "uNoise"].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
+    ["uRes", "uOrg", "uCS", "uDir", "uU", "uZ0", "uKind", "uL", "uB", "uH", "uT", "uTrail", "uFront", "uDist", "uMove", "uC1", "uC2", "uNoise", "uS", "uLift", "uShK"].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
     var mkBuf = function (arr) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
     var q = [], v = function (x, y, z, a, b) { q.push(x, y, z, a, b); };
     v(-1, 0, -1, -1, -1); v(1, 0, -1, 1, -1); v(1, 0, 1, 1, 1); v(-1, 0, -1, -1, -1); v(1, 0, 1, 1, 1); v(-1, 0, 1, -1, 1); A.bufQuad = mkBuf(q);
@@ -24208,8 +24230,11 @@ function marchAuraInitGL(gl) {
     var st = [], NM = 20, sv = function (k, sd) { st.push(k / NM, 0, sd, 0, 0); };
     for (var k = 0; k < NM; k++) { sv(k, -1); sv(k + 1, -1); sv(k + 1, 1); sv(k, -1); sv(k + 1, 1); sv(k, 1); }
     A.bufStrip = mkBuf(st); A.nStrip = st.length / 5;
-    var pa = []; for (var e = 0; e < 2; e++) for (var p = 0; p < (e ? A.nPart : A.nSpray); p++) { /* v1960: set 0 = stream spray (nSpray), set 1 = cone sparks (nPart) */ var sdd = (p + 1) * 1.6180339 + e * 0.37; [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (cc) { pa.push(sdd, cc[0], cc[1], e, 0); }); }
+    var pa = []; for (var e = 0; e < 3; e++) for (var p = 0; p < [A.nSpray, A.nPart, A.nDust][e]; p++) { /* v1960: set 0 = stream spray (nSpray), set 1 = cone sparks (nPart); v1962: set 2 = streaks' gold dust (nDust) */ var sdd = (p + 1) * 1.6180339 + e * 0.37; [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (cc) { pa.push(sdd, cc[0], cc[1], e, 0); }); }
     A.bufPart = mkBuf(pa);
+    var sk = [], NK = MARCH_AURA.streaks.n, MK = 28, kv = function (k, sd, i) { sk.push(k / MK, sd, i, 0, 0); };
+    for (var si = 0; si < NK; si++) for (var k2 = 0; k2 < MK; k2++) { kv(k2, -1, si); kv(k2 + 1, -1, si); kv(k2 + 1, 1, si); kv(k2, -1, si); kv(k2 + 1, 1, si); kv(k2, 1, si); }
+    A.bufStreak = mkBuf(sk); A.nStreak = sk.length / 5;
     A.noise = marchAuraNoise(gl); A.prog = pr; A.loc = L; return true;
   } catch (e) { console.error("Ship aura init failed:", e && e.message); A.failed = true; marchAuraMode = 0; return false; }
 }
@@ -24223,7 +24248,8 @@ function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.noise); gl.uniform1i(L.uNoise, 0); /* v1959: unit 0 is the ship models' too - marchAuraDraw ends with G.bound = null, so they re-bind theirs */
   gl.enableVertexAttribArray(L.aP); gl.enableVertexAttribArray(L.aU); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   if (pass === 0) gl.disable(gl.DEPTH_TEST); else { gl.enable(gl.DEPTH_TEST); gl.depthMask(false); }
-  var cfg = mode === 1 ? MARCH_AURA.cone : MARCH_AURA.stream; gl.uniform3fv(L.uC1, cfg.c1); gl.uniform3fv(L.uC2, cfg.c2);
+  var cfg = mode === 1 ? MARCH_AURA.cone : mode === 3 ? MARCH_AURA.streaks : MARCH_AURA.stream; gl.uniform3fv(L.uC1, cfg.c1); gl.uniform3fv(L.uC2, cfg.c2);
+  if (mode === 3 && pass === 0) { gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); var shk = marchAuraShadowK(); gl.uniform2f(L.uShK, shk[0], shk[1]); } /* v1962: shadow, one depth so it darkens once */
   var bound = null, use = function (buf) { if (bound === buf) return; bound = buf; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(L.aU, 2, gl.FLOAT, false, 20, 12); };
   ships.forEach(function (sh) {
     var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], mo = G.models[mk.model || "void"] || G.models[mk.fb] || G.models.void, Ls = march3dSize * (mk.size || 1), S = Ls / (2 * mo.M.h[0]), B = mo.M.h[2] * S;
@@ -24235,6 +24261,11 @@ function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
       gl.uniform1f(L.uH, MARCH_AURA.cone.hover * Ls + mo.M.h[1] * S * 0.35);
       if (pass === 0) { use(A.bufQuad); gl.uniform1f(L.uKind, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); }
       else { use(A.bufCone); gl.uniform1f(L.uKind, 1); gl.drawArrays(gl.TRIANGLES, 0, A.nCone); use(A.bufPart); gl.uniform1f(L.uKind, 3); gl.drawArrays(gl.TRIANGLES, A.nSpray * 6, A.nPart * 6); }
+    } else if (mode === 3) {
+      gl.uniform1f(L.uLift, mo.M.h[1] * S + (MARCH_AURA.streaks.hover + Math.sin(performance.now() / 650 + sh.id * 1.3) * 0.012) * Ls); gl.uniform1f(L.uH, mo.M.h[1] * S); gl.uniform1f(L.uS, S);
+      if (pass === 0) { bound = null; gl.bindBuffer(gl.ARRAY_BUFFER, mo.bp); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 0, 0); gl.disableVertexAttribArray(L.aU); gl.vertexAttrib2f(L.aU, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mo.bi); gl.uniform1f(L.uKind, 5); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.enableVertexAttribArray(L.aU); }
+      else { use(A.bufStreak); gl.uniform1f(L.uKind, 6); gl.drawArrays(gl.TRIANGLES, 0, A.nStreak); use(A.bufPart); gl.uniform1f(L.uKind, 3); gl.drawArrays(gl.TRIANGLES, (A.nSpray + A.nPart) * 6, A.nDust * 6); }
     } else {
       if (pass === 0) { var tr = moving ? Math.min(MARCH_AURA.stream.trail * Ls, (sh.ld || 0) + 0.5 * Ls) : 0.5 * Ls;
         gl.uniform1f(L.uTrail, Math.max(0.3 * Ls, tr)); gl.uniform1f(L.uFront, MARCH_AURA.stream.front * Ls); gl.uniform1f(L.uDist, sh.ld || 0);

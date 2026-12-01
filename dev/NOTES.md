@@ -7532,3 +7532,16 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 ## v1961 - stream spray removed (1 Dec 2026)
 - Harley (after the v1960 clip): "Remove that rising steam" - the foam clumps rising off the hull read as steam. Off: MARCH_AURA.stream.spray = false (the
   stream's after-ships pass draws nothing now). Code kept - spray: true brings it back. The stream ribbon, its hull foam and the cone are unchanged.
+
+## v1962 - new test aura: Streaks (Lord Rush Imperial Airship style) (1 Dec 2026)
+- Harley sent the Lord Rush "Imperial Airship" and Kraken Fleet clips: "There is depth to these effects. They arent just layered 2d". What gives the depth:
+  effects wrapped round the ship in 3D (in front of it and behind it), ribbons that twist (thin when edge-on), a shadow far below, glow. "Try the streaks as a
+  new option".
+- marchAuraMode 3 "💨 Streaks" (stress tool Aura button now cycles off / Cone / Stream / Streaks):
+  * the ship flies high (MARCH_AURA.streaks.hover 0.32 x ship length, gentle bob);
+  * its real shape as a shadow on the ground: the model drawn flattened along the map's sun (marchAuraShadowK = castShadowGet's KX / KY), the cast-shadow
+    colour at 42%, one fixed depth per frame so overlapping triangles darken once (fragment kind 5);
+  * 9 golden streaks (28 segments each) running from ahead of the bow to behind the stern round an oval about the hull, spiralling; the width turns round
+    the path so they thin edge-on; a bright head races along each with a fading tail; depth-tested so the hull hides the parts behind it (kind 6);
+  * 50 gold dust motes streaming back off the ship, stretched along their motion.
+- First pass streaks too thin / faint - widened 2.5x, longer, brighter, wider sweep. Headless: builds, no errors; real-speed clip via aura_fx.js ONLY=streaks.
