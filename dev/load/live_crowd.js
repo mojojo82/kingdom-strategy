@@ -1,4 +1,4 @@
-/* v1923-era (Harley 30 Nov): LIVE load crowd on the TEST database (Atlantis TEST), so a real phone gets real data under load:
+/* v1923-era (Harley 30 Nov; 1 Dec: 3,000 bases / 900 ships round his base): LIVE load crowd on the TEST database (Atlantis TEST), so a real phone gets real data under load:
    "a performance test under load for what a single player may experience on their device with other players doing whatever they're doing around the map".
    Run in an admin-signed-in TEST game tab (Claude runs it in the built-in browser on Harley's PC). Paste this file's text, then:
      await LC.setup(1000)   - writes 1000 labelled bot bases (cities docs, owner bot_load_N, loadBot:true) on land, then rebuilds the patch lists

@@ -7380,3 +7380,6 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   from the 65 bot bases within 100 tiles of his base, which is now at 321,697).
 - 16:35 correction: the PC tab is Harley's admin account (har...@gmail.com, base 321,697) but he plays on his phone as tomhector2003 (base 384,228).
   Ships moved: LC.stop() (300 removed) + LC.run(300, {x:384, y:228, r:100}) - 300 ships from the 77 bot bases within 100 tiles of his phone base.
+- 16:44 Harley: "Triple the ships and marches" / "Cities and marches": LC.setup(2000) (Supercontinent drawn in the PC tab first so they land on land)
+  -> 3,000 bot bases (patch rebuild: 209 patches, 3,012 bases); LC.run(900, {x:384, y:228, r:100}) -> 900 ships from 241 of the 244 bot bases within
+  100 tiles of his base (was 77). ~8,000 writes so far today. LC.teardown() removes all 3,000 bot bases + ships.
