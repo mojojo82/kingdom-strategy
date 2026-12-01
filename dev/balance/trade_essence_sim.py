@@ -6,7 +6,7 @@ import random, statistics as st
 random.seed(7)
 RAR=['C','R','E','L']; ODDS=[0.50,0.35,0.10,0.05]
 SLOTS={'C':3,'R':4,'E':5,'L':6}
-ESS={'C':(10,20),'R':(15,35),'E':(35,65),'L':(65,130)}   # Essence per Essence slot (uniform range)
+ESS={'C':(7,14),'R':(10,25),'E':(25,45),'L':(45,90)}   # v2 (Harley: stingy first, buff later) - ~70% of v1 (10-20 / 15-35 / 35-65 / 65-130)   # Essence per Essence slot (uniform range)
 P_ESS=0.25                                                   # chance each cargo slot is Essence
 def roll_ship():
     r=random.choices(RAR,ODDS)[0]

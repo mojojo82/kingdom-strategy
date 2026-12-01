@@ -111,6 +111,7 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - Inspiration: Shining Force 2, Ultima VII; genre references Kingshot / High Seas Hero.
 - Fixes must not noticeably change the established look.
 - Ask before doing anything expensive or irreversible. When he says stop or wait, stop.
+- **Rewards: stingy first, buff later (Harley, 2 Dec 2026).** "Once players start playing they will get angry if I nerf rewards, but if I buff rewards no one is going to complain." Every new reward / income source (trade ships, VIP store, alliance store, events) starts on the low side - ~70% of the reference game's rate - and is raised later if needed. Never pitch the generous end of a range.
 - **No player tracking/analytics.** Only what's needed: purchase audit, item ledger, account created / last seen. Chat is not auto-deleted (his call, for now).
 - **Mobile first.** Don't change the mobile layout unless asked. PC is only for Harley's checking/testing; the PC redesign is parked (branch `wip/pc-layout`).
 - **Art:** keep every asset twice - the full-size original in `art/originals/` (never shrunk) and a phone-size copy in the game. Show a mockup before new art goes into the game.
