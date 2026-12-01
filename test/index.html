@@ -15084,7 +15084,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1948";
+var KS_BUILD = "v1949";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23855,6 +23855,11 @@ function updateMarchMarkers(manual) {
        panning - so every arrow strip on screen got new left / top / width every frame (re-layout + a fresh picture of the strip). Now they're clipped to a
        coarser box snapped to a screen-sized grid (2x2 screen-sized cells that always hold the screen), which only moves when the screen crosses into a new cell: the
        strips stay put while you pan and the GPU just slides them along. Same look - the strips simply reach a bit further off screen. */
+    /* v1949 (Harley: 900-ship live crowd - "i definetly dont have 900 on screen. It barely looks 50. Ive done up to 120 ships with 60fps" with the stress tool):
+       ships were drawn (3D + a marker element each) anywhere in "view" = the screen plus HALF A SCREEN each way, 4x the visible area - with the live crowd
+       spread round the base that was ~4-5x the ships you can see (his PC tab: 90 drawn, 18 on screen). The stress tool's boats all sit in one 20-tile ring,
+       so there it rarely mattered. Now ships are drawn only on the screen plus the 3D layer's own edge (40 px) and one ship's size - nothing visible changes. */
+    var shipM = view ? 40 + (march3dSize * 1.2 * 0.9 + 0.8) * (tilePxZ() + gapPxZ()) : 0, sview = view ? { x0: vpEl.scrollLeft - shipM, y0: vpEl.scrollTop - shipM, x1: vpEl.scrollLeft + vpEl.clientWidth + shipM, y1: vpEl.scrollTop + vpEl.clientHeight + shipM } : null;
     var pview = null; if (view) { var cw = vpEl.clientWidth, ch = vpEl.clientHeight, gx = Math.floor(vpEl.scrollLeft / cw), gy = Math.floor(vpEl.scrollTop / ch); pview = { x0: gx * cw - 40, y0: gy * ch - 40, x1: (gx + 2) * cw + 40, y1: (gy + 2) * ch + 40 }; } /* the screen always lies inside these 2x2 cells - same area as the old view box, so no extra strips */
     if (home) {
       var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow())); /* v1254: + stress-test ships */
@@ -23880,7 +23885,7 @@ function updateMarchMarkers(manual) {
         }
         var px = fromPx.x + (toPx.x - fromPx.x) * t;
         var py = fromPx.y + (toPx.y - fromPx.y) * t;
-        var shipIn = !view || (px > view.x0 && px < view.x1 && py > view.y0 && py < view.y1);
+        var shipIn = !sview || (px > sview.x0 && px < sview.x1 && py > sview.y0 && py < sview.y1); /* v1949: screen + one ship, was + half a screen */
         var pA = m.status === "returning" ? targetPx : homePx, pB = m.status === "returning" ? homePx : targetPx, pclip = pview ? clipSegToRect(pA, pB, pview) : [0, 1], pathIn = !!pclip;
         if (shipIn) seen[m.id] = true;
         if (shipIn && m.status === "acting" && isAtk) marchFxVolley(m.id, px, py, targetPx, layer);

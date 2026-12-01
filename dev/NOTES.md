@@ -7399,3 +7399,12 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Measured so far: Harley's PC tab (real data, 557 bot marches in view range, small hidden pane): march code 17.8 ms per frame, of which the 3D ships
   12 ms. Headless swiftshader (60 stress boats, castle zoom; graphics on the CPU, so 3D is exaggerated): frame 163 ms -> 136 ms without arrows,
   -> 17 ms without 3D ships. Both point at the 3D layer; the phone switches give the real answer. No errors (dev/tests/march_layers.js).
+
+## v1949 - ships drawn only on screen (was screen + half a screen each way) (1 Dec 2026)
+- Harley (900-ship live crowd, ~42 FPS at the castle zoom): "i definetly dont have 900 on screen. It barely looks 50. Ive done up to 120 ships with 60fps"
+  (stress tool) - "Compare the stress tool and how its coded".
+- Same drawing path for both (stressMarchList and foreignMarchList both feed updateMarchMarkers). The difference: a ship counted as "in view" anywhere in
+  the screen plus HALF A SCREEN each way (4x the visible area) and got a 3D draw + a marker element there. The stress tool's boats sit in one 20-tile ring,
+  so at most 120 were drawn; the live crowd is spread round the base, so ~4-5x the visible ships were drawn. Measured on Harley's PC tab (real data):
+  90 ships drawn, 18 on screen.
+- Now: screen + the 3D layer's own 40 px edge + one ship's size (shipM). Nothing visible changes. Route arrows unchanged (their 2x2-screen box, v1923).
