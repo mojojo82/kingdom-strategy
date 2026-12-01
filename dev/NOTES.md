@@ -7367,3 +7367,14 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   visually". Past BASE_PIN_PX only your alliance's bases get a pin (plus your gold crown pin); everyone else's bases aren't drawn and can't be tapped
   there (baseAllyAt: the alliance list, or the tags remembered on this device until it arrives). The castle stage still shows everyone.
 - Checked headless (dev/tests/zoom_lod_mock.js ONLY_NOW=1 ZOOMS_NOW="0.22,0.15,0.1"): grey castles at 0.22, only blue pins + crown pin at 0.15 / 0.1. Not a phone.
+
+## v1946 - the Supercontinent is everyone's map (1 Dec 2026)
+- Harley: "Make sure super continent is on for everyone" ... "It no longer needs to be an admin thing. Its now the map for every player".
+- Every account on every device now draws the Supercontinent land (terrainSupercontinentGenerate(0.3) - fixed noise, so the same land for everyone) as
+  soon as the world map exists; no admin check (was: admin only, off by default since v1872, Dev Tools switch). Still made on each device, not saved
+  to the server's land (terrainStress: painted land isn't saved / sent while it's on - same as before for the admin).
+- Dev Tools button "Supercontinent map: ON (everyone's map)" can still turn it off on one device for testing (new key kingdom_prototype_continentOff_v1).
+- Headless (dev/tests/continent_default.js): a fresh NON-admin account gets 30% land on its own; switched off on that device + reload -> plain sea.
+  No errors. Not tested on a phone.
+- Same day: the live load crowd resumed on Atlantis TEST from the built-in browser on Harley's PC (LC.run(300, {x:321, y:697, r:100}) - 300 bot ships
+  from the 65 bot bases within 100 tiles of his base, which is now at 321,697).
