@@ -15104,7 +15104,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1963";
+var KS_BUILD = "v1964";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23359,7 +23359,7 @@ function marchModelFor(mk) {
   var G = marchGL, m = G.models[mk.model || "void"]; if (m) return m;
   if (mk.tx && !marchTxLoading[mk.model]) { marchTxLoading[mk.model] = 1; var base = (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/models/" + mk.tx;
     fetch(base + ".json").then(function (r) { return r.json(); }).then(function (M) { var im = new Image(); im.onload = function () { var gl = G.gl, mo = G.build(M), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); /* v1964: RGBA - a texture can carry cut-out holes (torn sails) */ gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         mo.tex = t; G.bound = null; G.models[mk.model] = mo; }; im.src = base + ".webp"; }).catch(function (e) { console.warn("march model", e && e.message); });
   }
   return G.models[mk.fb] || G.models.void;
@@ -23388,7 +23388,7 @@ function marchGLInit() {
       "if (uOL > 0.0) { vec3 s2 = vec3(aSN.x*c + aSN.z*s, aSN.y, -aSN.x*s + aSN.z*c); vec2 dir = vec2((s2.x - s2.z) * 0.70711, (s2.x + s2.z) * 0.70711 * " + ISO_K.toFixed(5) + " - s2.y * " + ISO_C.toFixed(5) + "); float dl = length(dir); if (dl > 0.001) scr += dir / dl * uOL; vOL = 1.0; }" +
       "float depth = uZ0 + (w.x + w.z) * 0.70711 * " + ISO_C.toFixed(5) + " + w.y * " + ISO_K.toFixed(5) + "; gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, -depth / 400.0, 1.0); }";
     var fs = "precision mediump float; uniform vec3 uLD; uniform vec4 uMS; varying vec3 vN; varying vec3 vP; varying vec3 vC; varying vec2 vUV; varying float vWY; varying float vOL; uniform float uVC; uniform float uTX; uniform sampler2D uTex; uniform vec3 uLo; uniform vec3 uHi; uniform vec3 uGlow; uniform vec3 uHot; void main(){ if (vWY < 0.0) discard; if (vOL > 0.5) { gl_FragColor = vec4(0.07, 0.08, 0.13, 1.0); return; } vec3 n = normalize(vN);" + /* v1707: outline pass */
-      "if (uTX > 0.5) { if (!gl_FrontFacing) n = -n; float dT = max(dot(n, normalize(uLD)), 0.0); vec3 tc = texture2D(uTex, vUV).rgb; if (uMS.x > 0.5) { vec3 c2 = tc * (uMS.y + (1.0 - uMS.y) * 1.25 * dT); float gy = dot(c2, vec3(0.299, 0.587, 0.114)); c2 = mix(vec3(gy), c2, uMS.w); gl_FragColor = vec4(min(mix(c2, vec3(0.74, 0.74, 0.70), uMS.z), vec3(1.0)), 1.0); return; } gl_FragColor = vec4(min(tc * (0.55 + 0.75 * dT) + tc * tc * 0.15, vec3(1.0)), 1.0); return; }" /* v1939: uMS = soft look for map monsters (on, ambient share, haze, saturation) */ + /* v1707: textured model (painted texture baked from the original) */
+      "if (uTX > 0.5) { vec4 t4 = texture2D(uTex, vUV); if (t4.a < 0.5) discard; /* v1964: cut-out holes (the dragon ship's torn sails) */ if (!gl_FrontFacing) n = -n; float dT = max(dot(n, normalize(uLD)), 0.0); vec3 tc = t4.rgb; if (uMS.x > 0.5) { vec3 c2 = tc * (uMS.y + (1.0 - uMS.y) * 1.25 * dT); float gy = dot(c2, vec3(0.299, 0.587, 0.114)); c2 = mix(vec3(gy), c2, uMS.w); gl_FragColor = vec4(min(mix(c2, vec3(0.74, 0.74, 0.70), uMS.z), vec3(1.0)), 1.0); return; } gl_FragColor = vec4(min(tc * (0.55 + 0.75 * dT) + tc * tc * 0.15, vec3(1.0)), 1.0); return; }" /* v1939: uMS = soft look for map monsters (on, ambient share, haze, saturation) */ + /* v1707: textured model (painted texture baked from the original) */
       "if (uVC > 0.5) { if (!gl_FrontFacing) n = -n; vec3 L0 = normalize(vec3(-0.35, 0.85, 0.45)); float d0 = max(dot(n, L0), 0.0); vec3 lit = vC * (0.42 + 0.85 * d0) + vC * vC * 0.25; gl_FragColor = vec4(min(lit, vec3(1.0)), 1.0); return; }" +
       " vec3 L = normalize(vec3(-0.35, 0.85, 0.45)); float d = max(dot(n, L), 0.0);" +
       "vec3 base = mix(uLo, uHi, clamp(vP.y * 0.9 + 0.45, 0.0, 1.0)); vec3 col = base * (0.35 + 0.75 * d) + vec3(0.05,0.06,0.10) * (0.5 + 0.5 * n.y);" +
@@ -24186,7 +24186,7 @@ function marchAuraInitGL(gl) {
       " vec2 scr = uOrg + sc(w) + off;" +
       " float depth = uZ0 + (w.x + w.z) * 0.70711 * " + C + " + w.y * " + K + "; gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, fz > 0.5 ? 0.999 : -depth / 400.0, 1.0); }";
     var fs = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n" +
-      "uniform float uKind; uniform float uT; uniform float uTrail; uniform float uFront; uniform vec3 uC1; uniform vec3 uC2; uniform sampler2D uNoise; varying vec2 vUV; varying float vF; varying float vA; varying vec4 vX;" +
+      "uniform float uKind; uniform float uT; uniform float uTrail; uniform float uFront; uniform vec3 uC1; uniform vec3 uC2; uniform sampler2D uNoise; uniform sampler2D uMTex; uniform float uCut; varying vec2 vUV; varying float vF; varying float vA; varying vec4 vX;" +
       /* v1959: soft noise from the tiling picture (8 cells across, so a pattern that goes round the cone uses a multiple of 8 and joins up) */
       " float nr(vec2 p){ return texture2D(uNoise, p * 0.125).r; } float ng(vec2 p){ return texture2D(uNoise, p * 0.125).g; } float nb(vec2 p){ return texture2D(uNoise, p * 0.125).b; }" +
       /* every colour goes out with alpha = its brightest channel (a valid premultiplied pixel: a glow that partly covers what is under it) */
@@ -24211,7 +24211,7 @@ function marchAuraInitGL(gl) {
       " if (uKind > 5.5) { float sN = vUV.x, sd = vUV.y, r = vX.y; float head = fract(uT * (0.55 + 0.4 * r) + r * 3.7) * 1.9 - 0.2, len = 0.45 + 0.3 * r, k = (sN - head + len) / len;" +
       "  if (k < 0.0 || k > 1.0) discard; float e = 1.0 - smoothstep(0.0, 1.0, abs(sd)), core = 1.0 - smoothstep(0.0, 0.35, abs(sd)), a = pow(k, 1.6) * smoothstep(1.0, 0.85, k) * e;" +
       "  gl_FragColor = glow((mix(uC2, uC1, k) + vec3(1.0, 0.96, 0.85) * pow(k, 5.0) * core) * a * 2.0); return; }" +
-      " if (uKind > 4.5) { gl_FragColor = vec4(vec3(0.078, 0.125, 0.031) * 0.42, 0.42); return; }" +
+      " if (uKind > 4.5) { if (uCut > 0.5 && texture2D(uMTex, vUV).a < 0.5) discard; gl_FragColor = vec4(vec3(0.078, 0.125, 0.031) * 0.42, 0.42); return; }" /* v1964: the shadow keeps the torn sails' holes */ +
       " if (uKind > 3.5) { float d = length(vUV); if (d > 1.0) discard; float an = vX.x * 6.2832 + vX.y * 1.8; vec2 p = mat2(cos(an), sin(an), -sin(an), cos(an)) * vUV;" +
       "  float n = nr(p * 1.4 + vec2(vX.x * 37.0, vX.y * 1.2)) * 0.65 + ng(p * 2.8 + vec2(vX.x * 11.0, 0.0)) * 0.45;" +
       "  float m = smoothstep(0.25 + 0.3 * vX.y, 0.62, n + (1.0 - d) * 0.45 - 0.25) * smoothstep(1.0, 0.55, d);" +
@@ -24221,7 +24221,7 @@ function marchAuraInitGL(gl) {
     var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     var L = { aP: gl.getAttribLocation(pr, "aP"), aU: gl.getAttribLocation(pr, "aU") };
-    ["uRes", "uOrg", "uCS", "uDir", "uU", "uZ0", "uKind", "uL", "uB", "uH", "uT", "uTrail", "uFront", "uDist", "uMove", "uC1", "uC2", "uNoise", "uS", "uLift", "uShK"].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
+    ["uRes", "uOrg", "uCS", "uDir", "uU", "uZ0", "uKind", "uL", "uB", "uH", "uT", "uTrail", "uFront", "uDist", "uMove", "uC1", "uC2", "uNoise", "uS", "uLift", "uShK", "uMTex", "uCut"].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
     var mkBuf = function (arr) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
     var q = [], v = function (x, y, z, a, b) { q.push(x, y, z, a, b); };
     v(-1, 0, -1, -1, -1); v(1, 0, -1, 1, -1); v(1, 0, 1, 1, 1); v(-1, 0, -1, -1, -1); v(1, 0, 1, 1, 1); v(-1, 0, 1, -1, 1); A.bufQuad = mkBuf(q);
@@ -24265,8 +24265,10 @@ function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
       else { use(A.bufCone); gl.uniform1f(L.uKind, 1); gl.drawArrays(gl.TRIANGLES, 0, A.nCone); use(A.bufPart); gl.uniform1f(L.uKind, 3); gl.drawArrays(gl.TRIANGLES, A.nSpray * 6, A.nPart * 6); }
     } else if (mode === 3 || isW) {
       gl.uniform1f(L.uLift, mo.M.h[1] * S + ((isW ? MARCH_WAKE.hover : MARCH_AURA.streaks.hover) + Math.sin(performance.now() / 650 + sh.id * 1.3) * 0.012) * Ls); gl.uniform1f(L.uH, mo.M.h[1] * S); gl.uniform1f(L.uS, S);
-      if (pass === 0) { bound = null; gl.bindBuffer(gl.ARRAY_BUFFER, mo.bp); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 0, 0); gl.disableVertexAttribArray(L.aU); gl.vertexAttrib2f(L.aU, 0, 0);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mo.bi); gl.uniform1f(L.uKind, 5); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.enableVertexAttribArray(L.aU); }
+      if (pass === 0) { bound = null; gl.bindBuffer(gl.ARRAY_BUFFER, mo.bp); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 0, 0);
+        if (mo.buv && mo.tex) { gl.bindBuffer(gl.ARRAY_BUFFER, mo.buv); gl.vertexAttribPointer(L.aU, 2, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mo.tex); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(L.uMTex, 1); gl.uniform1f(L.uCut, 1); } /* v1964: textured model - its cut-out holes (torn sails) show in the shadow */
+        else { gl.disableVertexAttribArray(L.aU); gl.vertexAttrib2f(L.aU, 0, 0); gl.uniform1f(L.uCut, 0); }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mo.bi); gl.uniform1f(L.uKind, 5); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.enableVertexAttribArray(L.aU); gl.uniform1f(L.uCut, 0); }
       else { if (!isW) { use(A.bufStreak); gl.uniform1f(L.uKind, 6); gl.drawArrays(gl.TRIANGLES, 0, A.nStreak); } use(A.bufPart); gl.uniform1f(L.uKind, 3); gl.drawArrays(gl.TRIANGLES, (A.nSpray + A.nPart) * 6, A.nDust * 6); }
     } else {
       if (pass === 0) { var tr = moving ? Math.min(MARCH_AURA.stream.trail * Ls, (sh.ld || 0) + 0.5 * Ls) : 0.5 * Ls;

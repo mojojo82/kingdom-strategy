@@ -7562,3 +7562,16 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
     sheets and a solid orange blob under the hull (headless comparison sheet, 2 Dec). Unity numbers kept in the comment.
 - Headless (aura_fx.js ONLY=dreadwake / goldwake, + a tuning run on green grass at zoom 1.6 / 2.2): both build, textures load (marchWake.ready 2),
   no errors, off at the castle zoom. Phone FPS not measured (Harley testing).
+
+## v1964 - dragon ship: torn sails cut out (2 Dec 2026)
+- Harley: "the next thing to do was your fix for the sails to be cutout properly". Meshy can't do transparency, so the torn parts of the sails and the
+  space round the rigging were painted flat grey (128,128,128) - they showed as grey sheets (sails_check_v1.png).
+- dev/glb/sail_cutout.py (new): cuts that grey into the texture's alpha - the grey patches (specks / 1-px lines left alone), the grey carrying Meshy's
+  faint reddish stain streaks (would float as threads), and the part-grey fringe; brown ropes and the dark cloth stay. Cut pixels take the nearest kept
+  colour so smoothing never pulls grey back in. 7.0% of the texture cut. art/models/dragon_ship.webp (2K) and dragon_ship_1k.webp (1K, in use) now RGBA
+  (1K 255 KB, was 207 KB).
+- Game: 3D model textures upload as RGBA; the textured-model shader drops pixels with alpha < 0.5 (only the dragon's texture has any - other textured
+  models / guns / map monsters unchanged). The streaks / energy wake ground shadow uses the model's UVs + texture too, so the shadow shows the holes.
+- Headless (dev/tests/sail_cutout.js, BEFORE = the old texture through the same code; aura_fx.js ONLY=streaks): ragged see-through sails, the grey jib
+  and the grey round the rigging gone, no light fringe, hull intact, shadow holes; no errors. Sails still run along the keel (edge-on when heading up /
+  down the screen) - a model issue, not touched.
