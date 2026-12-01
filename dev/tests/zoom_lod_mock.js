@@ -49,7 +49,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     d.textContent = txt; d.style.cssText = "position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:999999;background:rgba(10,14,30,.9);color:#f0c95f;font:800 15px system-ui,sans-serif;padding:6px 12px;border-radius:10px;border:2px dashed #c9a24a;white-space:nowrap;pointer-events:none"; }, txt);
   for (const z of (process.env.ZOOMS_NOW || "0.45,0.32,0.2").split(",").map(Number)) {
     await goZoom(z); const info = await P.evaluate(() => ({ px: tilePxZ().toFixed(1), lod: mapLod(), resHidden: mapResHidden() }));
-    await label((process.env.ONLY_NOW ? "v1944" : "NOW") + " - zoom " + z + (info.resHidden ? " (nodes gone)" : " (nodes showing)")); await P.waitForTimeout(400);
+    await label((process.env.ONLY_NOW ? "v1945" : "NOW") + " - zoom " + z + (info.resHidden ? " (nodes gone)" : " (nodes showing)")); await P.waitForTimeout(400);
     await P.screenshot({ path: path.join(OUT, "now_z" + z + ".png") }); console.log("now", z, JSON.stringify(info));
   }
   if (process.env.PINCH) { /* PINCH="0.6,1.4" (v1944): from zoom ZFLAT, stretch the map the way a two-finger pinch does (round the screen centre) and

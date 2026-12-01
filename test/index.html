@@ -15084,7 +15084,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1944";
+var KS_BUILD = "v1945";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -18840,9 +18840,10 @@ function mapResHidden() { return tilePxZ() < RES_HIDE_PX; }
 var BASE_PIN_PX = 5.7;
 var MAP_BASE_FLAT = { mine: ksA("assets/map-base-flat-mine-2a38fb16.webp"), ally: ksA("assets/map-base-flat-ally-2b2459c0.webp"), other: ksA("assets/map-base-flat-other-fe4750b6.webp") }; /* dev/skins/base_flat_icons.py (Royal Castle skin, one colour, dark outline + shadow baked in) */
 var BASE_FLAT_PIC = { w: 30, wMine: 38, wk: 0.8205, base: 0.7436, aspect: 149 / 156 }; /* castle width on screen (px); the picture: castle share of its width, base line, height / width */
-var BASE_PIN_SRC = {}; [["ally", "#4f96ff", "#123064"], ["other", "#b8c0cb", "#3a4250"]].forEach(function (c) { /* tip at (0.5, 0.865) of the 18 x 22.3 picture */
+var BASE_PIN_SRC = {}; [["ally", "#4f96ff", "#123064"]].forEach(function (c) { /* tip at (0.5, 0.865) of the 18 x 22.3 picture. v1945 (Harley: in Kingshot "after the icon state, enemy bases just dont exist visually"): pins only for your alliance */
   BASE_PIN_SRC[c[0]] = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="22.3" viewBox="-4 -2 42 52"><filter id="s"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-opacity=".6"/></filter><g filter="url(#s)"><path d="M17 43C17 43 3 26 3 16a14 14 0 0 1 28 0c0 10-14 27-14 27z" fill="' + c[1] + '" stroke="' + c[2] + '" stroke-width="3"/><circle cx="17" cy="16" r="5.5" fill="#fff" fill-opacity=".85"/></g></svg>'); });
 function mapBaseLook() { var px = tilePxZ(); return px >= RES_HIDE_PX ? "art" : px >= BASE_PIN_PX ? "flat" : "pin"; }
+function baseAllyAt(tileId) { var o = occupiedTileIds[tileId]; if (!o) return false; if (allyIndexLoaded) return isAlly(o); var rt = nearBasesTags[o]; return !!(rt && rt[1] && nearBasesMe && rt[1] === nearBasesMe[1]); } /* before the alliance list arrives: the tags remembered on this device */
 /* v1944 (Harley: "Those castle icons dont change size. As a player zooms in and out it just shows the icons closer or further from each other"):
    the flat castles and pins are no longer page elements inside the map (those were stretched with the whole map during a pinch, then snapped back).
    They are drawn on ONE canvas inside the map (so it scrolls with the ground, under ships and your crown pin). During a pinch the canvas gets the
@@ -18879,7 +18880,7 @@ function baseIconsDraw(pin) { /* pin = { ox, oy, tx, ty, f } while pinching (the
     if (px < -40 || py < -10 || px > w + 40 || py > h + 50) return;
     if (it.sel) { x.shadowColor = "#fff"; x.shadowBlur = 7 * dpr; }
     if (it.look === "flat") { var im = baseIconPic(it.side, MAP_BASE_FLAT[it.side]); if (im) { var iw = (it.side === "mine" ? P.wMine : P.w) / P.wk, ih = iw * P.aspect; x.drawImage(im, px - iw / 2, py - ih * P.base, iw, ih); } }
-    else if (it.side !== "mine") { var pc = baseIconPin(it.side, dpr); if (pc) x.drawImage(pc, px - 9, py - 22.3 * 0.865, 18, 22.3); }
+    else if (it.side === "ally") { var pc = baseIconPin(it.side, dpr); if (pc) x.drawImage(pc, px - 9, py - 22.3 * 0.865, 18, 22.3); }
     if (it.sel) { x.shadowColor = "transparent"; x.shadowBlur = 0; }
   });
 }
@@ -19628,10 +19629,11 @@ function renderVisibleTiles() {
     var hiddenAsEmpty = !isMyCity && !isOtherCity &&
       ((tile.type === "resource" && mapHideResources) || (tile.type === "npc" && mapHideThreats) || ((tile.type === "resource" || tile.type === "npc") && !!baseCenterNear(tile.x, tile.y))); /* v824: tiles under a base's 3x3 block show as ground */
     if (lod > 0 && !(lod === 1 && (isMyCity || isOtherCity) && !resHideNow)) { /* v862: zoomed out - markers only. v1009 (Harley): bases keep their real art one zoom step further (LOD 1); only resources become dots there. v1943: only down to RES_HIDE_PX - then flat castle icons, then pins */
-      var cAllyL = isOtherCity && (allyIndexLoaded ? isAlly(occupiedTileIds[tile.id]) : (function () { var rt = nearBasesTags[occupiedTileIds[tile.id]]; return !!(rt && rt[1] && nearBasesMe && rt[1] === nearBasesMe[1]); })()); /* v1943: before the alliance list arrives, the tags remembered on this device (as the base art does) */
+      var cAllyL = isOtherCity && baseAllyAt(tile.id); /* v1943 */
       var lodKind = isMyCity ? "mine" : isOtherCity ? (cAllyL ? "city lod-ally" : "city") : /* v1084: my alliance's bases in the alliance-tag blue; everyone else one colour */ (lod === 1 && tile.type === "resource" && !hiddenAsEmpty) ? "res " + tile.resourceType : null;
       var lodLook = (isMyCity || isOtherCity) ? baseLookNow : ""; /* v1943: "flat" | "pin" */
-      if (lodLook) { if (!isMyCity && world.classList.contains("nomid")) return; var bc = tileCenterPx(tile); /* v1944: drawn on the base icon canvas (baseIconsDraw), no element */
+      if (lodLook) { if (!isMyCity && world.classList.contains("nomid")) return; if (lodLook === "pin" && isOtherCity && !cAllyL) return; /* v1945: past the castle stage, bases outside your alliance aren't shown at all (Kingshot) */
+        var bc = tileCenterPx(tile); /* v1944: drawn on the base icon canvas (baseIconsDraw), no element */
         bIconList.push({ x: bc.x, y: bc.y, z: tile.x + tile.y, side: isMyCity ? "mine" : cAllyL ? "ally" : "other", look: lodLook, sel: selectedTile === tile.id }); return; }
       if (!lodKind && selectedTile !== tile.id) return;
       wanted[tile.id] = true;
@@ -23020,7 +23022,7 @@ function updateDailyBadge() { var b = document.getElementById("mapTasksBadge"); 
     if (mapLod() > 0) { /* v862: zoomed out - pick the nearest marker within a finger's reach */
       var wr0 = world.getBoundingClientRect(), mx = e.clientX - wr0.left, my = e.clientY - wr0.top, best = null, bd = 26 * 26;
       var ctile = mapLod() === 1 ? (function () { var gx, gy; if (mapIso) { var g0 = isoGeom(), a0 = (mx - g0.offX) / g0.r2, b0 = (my - g0.offY) / (g0.r2 * ISO_K); gx = Math.round((a0 + b0) / 2); gy = Math.round((b0 - a0) / 2); } else { var p0 = tilePxZ() + gapPxZ(); gx = Math.floor((mx - padPxZ()) / p0); gy = Math.floor((my - padPxZ()) / p0); } return [gx, gy]; })() : null;
-      (ctile ? lodCandidates(ctile[0] - 4, ctile[0] + 4, ctile[1] - 4, ctile[1] + 4) : lodCandidates()).forEach(function (t) { if (mapLod() === 2 && t.type === "resource") return; if (t.type !== "resource" && t.id !== game.state.homeTileId && !isTileOccupied(t.id)) return; var c = tileCenterPx(t), cy = c.y - (t.type !== "resource" && mapResHidden() ? 10 : 0), d = (c.x - mx) * (c.x - mx) + (cy - my) * (cy - my); if (d < bd) { bd = d; best = t; } }); /* v1943: base icons / pins are drawn above the base's centre */
+      (ctile ? lodCandidates(ctile[0] - 4, ctile[0] + 4, ctile[1] - 4, ctile[1] + 4) : lodCandidates()).forEach(function (t) { if (mapLod() === 2 && t.type === "resource") return; if (t.type !== "resource" && t.id !== game.state.homeTileId && !isTileOccupied(t.id)) return; if (t.type !== "resource" && t.id !== game.state.homeTileId && mapBaseLook() === "pin" && !baseAllyAt(t.id)) return; /* v1945: hidden bases can't be tapped */ var c = tileCenterPx(t), cy = c.y - (t.type !== "resource" && mapResHidden() ? 10 : 0), d = (c.x - mx) * (c.x - mx) + (cy - my) * (cy - my); if (d < bd) { bd = d; best = t; } }); /* v1943: base icons / pins are drawn above the base's centre */
       if (best) { selectedTile = best.id; renderVisibleTiles(); renderTileInfo(); return; }
       if (!mapIso) return;
     }

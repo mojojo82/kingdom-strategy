@@ -7361,3 +7361,9 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   land 0.33: 12.2 / 34.7 / 518 / 383 -> 7.6 / 23.1 / 206 / 112     sea 0.33: 5.8 / 16.7 / 426 / 142 -> 1.7 / 17.5 / 100 / 82
   land 0.25: 15.8 / 18.9 / 627 / 276 -> 5.7 / 19.7 / 257 / 89      sea 0.25: 4.2 / 16.7 / 476 / 140 -> 1.0 / 17.2 / 104 / 67
   land 0.15:  1.9 / 18.1 / 581 / 189 -> 0.8 / 16.7 / 139 / 57      sea 0.15: 2.6 / 18.9 / 573 / 381 -> 0.6 / 16.7 / 112 / 85
+
+## v1945 - pins only for your alliance (1 Dec 2026)
+- Harley: "Apparently the balloon state doesnt exist for bases outside your alliance in kingshot. So after the icon state, enemy bases just dont exist
+  visually". Past BASE_PIN_PX only your alliance's bases get a pin (plus your gold crown pin); everyone else's bases aren't drawn and can't be tapped
+  there (baseAllyAt: the alliance list, or the tags remembered on this device until it arrives). The castle stage still shows everyone.
+- Checked headless (dev/tests/zoom_lod_mock.js ONLY_NOW=1 ZOOMS_NOW="0.22,0.15,0.1"): grey castles at 0.22, only blue pins + crown pin at 0.15 / 0.1. Not a phone.
