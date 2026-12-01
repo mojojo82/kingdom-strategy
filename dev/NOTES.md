@@ -7309,3 +7309,8 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Harley: "Need to desaturate a bit so it fits better into the map". The model now uses a 75% colour copy of its texture
   (art/models/mon_lobster_s75.webp; a 60% copy mon_lobster_s60 is there too; new file names so phones don't keep the old cached texture).
   Comparison: dev/tests/mon3d_soft.js with SET=sat (now / 75% / 60% / old picture). Headless only, not a phone.
+
+## v1942 - 3D lobster at 60% colour (1 Dec 2026)
+- Harley: "Try 60" (after seeing 75% in v1941). MONSTER_3D.knight now uses art/models/mon_lobster_s60 (texture at 60% colour;
+  mon_lobster_s75 = 75%, mon_lobster = full colour are still there to switch back).
+- Headless check (dev/tests/mon3d_check.js): 3D layer ready, lobster drawn with the 60% texture, no console errors. Not tested on a phone.
