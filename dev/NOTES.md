@@ -7356,3 +7356,8 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   also the map's 1-second ones (first try forgot those and the icons still scaled). Your gold crown pin keeps its size the same way (myPinPinch).
 - Checked headless (dev/tests/zoom_lod_mock.js ONLY_NOW=1 PINCH="0.6,1,1.4"): icons and the crown pin same size at x0.6 / x1 / x1.4, on their bases,
   sharp at 3x. Not tested on a phone - the pinch itself was simulated (map transform + redraw), not real fingers.
+- Speed, v1943 (icons as page elements) vs v1944 (one canvas), dev/tests/zoom_lod_perf.js TRACE=1, 150 bases, headless swiftshader (1 run each, noisy):
+  ms per redraw / frame avg / page elements on the map / raster ms over the pan
+  land 0.33: 12.2 / 34.7 / 518 / 383 -> 7.6 / 23.1 / 206 / 112     sea 0.33: 5.8 / 16.7 / 426 / 142 -> 1.7 / 17.5 / 100 / 82
+  land 0.25: 15.8 / 18.9 / 627 / 276 -> 5.7 / 19.7 / 257 / 89      sea 0.25: 4.2 / 16.7 / 476 / 140 -> 1.0 / 17.2 / 104 / 67
+  land 0.15:  1.9 / 18.1 / 581 / 189 -> 0.8 / 16.7 / 139 / 57      sea 0.15: 2.6 / 18.9 / 573 / 381 -> 0.6 / 16.7 / 112 / 85
