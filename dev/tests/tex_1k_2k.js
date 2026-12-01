@@ -30,6 +30,10 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.waitForTimeout(3000);
   const st = () => P.evaluate(() => { const cv = document.getElementById("marchGL"); return { ratio: +(cv.width / parseFloat(cv.style.width)).toFixed(2), canvas: cv.width + "x" + cv.height, tilePx: +tilePxZ().toFixed(1) }; });
   console.log("ship", JSON.stringify(pos), JSON.stringify(await st()));
+  const swap = (src) => P.evaluate((src) => new Promise((done) => { const G = marchGL, gl = G.gl, mo = G.models.dragon_tx, im = new Image(); im.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    mo.tex = t; G.bound = null; done(im.naturalWidth + "x" + im.naturalHeight); }; im.onerror = () => done("load failed"); im.src = src; }), src);
+  console.log("2K:", await swap("../art/models/dragon_ship.webp")); await P.waitForTimeout(2500);   /* v1957: the skin itself now uses the 1K file, so load each one explicitly */
   await P.screenshot({ path: path.join(OUT, "tex_2k.png") });
   const sw = await P.evaluate(() => new Promise((done) => { const G = marchGL, gl = G.gl, mo = G.models.dragon_tx, im = new Image(); im.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

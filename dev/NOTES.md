@@ -7482,3 +7482,10 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Headless (dev/tests/sharp3d.js, 30 dragon ships, phone 430x932 @3x): close zoom ratio 1 -> 3 (canvas 576x896 -> 1728x2880), middle 1 -> 2; zoom sweep
   0.3 -> 2.5 -> 0.3 (82 steps): canvas resizes 11 (old) -> 7. Frame time in swiftshader (CPU graphics - 9x the pixels hits it hard, NOT phone numbers)
   50 -> 300 ms at the close zoom: the real cost must be measured on his phone with the new button. No errors.
+
+## v1957 - dragon ship on its 1K texture (1 Dec 2026)
+- Harley asked to compare 1K vs 2K up close; dev/tests/tex_1k_2k.js (same frozen frame, closest zoom 2.5, full 3x sharpness): only 0.3% of the ship's
+  pixels changed by more than 10/255 - the ship is ~700 px wide and its texture is cut into many small pieces, so the GPU already samples the 1K-sized mip
+  for almost all of it. Harley: "Ok lets try 1k on this ship".
+- Ghost Galleon march skin tx -> art/models/dragon_ship_1k (.json = same model, .webp 1024 px, 207 KB instead of 478 KB; ~1/4 the graphics memory).
+  New file name, so phones don't keep a cached 2K copy. The 2K files stay for the comparison test. Headless: loads 1K json + webp, no errors.
