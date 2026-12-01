@@ -15104,7 +15104,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1962";
+var KS_BUILD = "v1963";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23516,7 +23516,7 @@ function marchGLDraw(ships, u, walkers) {
   if (!marchSharpOff) { var tpS = tilePxZ(); for (var si = 0; si < MARCH_GL_SHARP.length; si++) if (tpS >= MARCH_GL_SHARP[si][0]) { dpr = Math.min(window.devicePixelRatio || 1, MARCH_GL_SHARP[si][1]); glBudget = MARCH_GL_SHARP[si][2]; glSharp = true; break; } } /* v1956 */
   var vx0 = vp.scrollLeft - PADV, vy0 = vp.scrollTop - PADV, vx1 = vp.scrollLeft + VW + PADV, vy1 = vp.scrollTop + VH + PADV, bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
   ships.forEach(function (sh) {
-    var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], R = (march3dSize * (mk.size || 1) * 0.9 + 0.8) * u * (auraNow === 3 ? 1.7 : 1) /* v1962: streak tails + the shadow below */, c = marchWaterCfg(mk.model || "void");
+    var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], R = (march3dSize * (mk.size || 1) * 0.9 + 0.8) * u * (auraNow === 3 ? 1.7 : auraNow >= 4 ? 2.0 : 1) /* v1962: streak tails + the shadow below; v1963: the energy wake reaches ~1.3 ship lengths back */, c = marchWaterCfg(mk.model || "void");
     var w = auraNow === 2 ? Math.min(MARCH_AURA.stream.trail * march3dSize * (mk.size || 1) + 1, (sh.ld || 0) + 1) : auraNow ? 0 : wakeOn ? Math.min((c.wakeLen || 0) + 1, (sh.ld || 0) + 1) : 0, gl2 = Math.sqrt(sh.gx * sh.gx + sh.gz * sh.gz) || 1, Dx = sh.gx / gl2, Dz = sh.gz / gl2;
     var tx = sh.ox - (Dx - Dz) * 0.70711 * u * w, ty = sh.oy - (Dx + Dz) * 0.40558 * u * w;
     bx0 = Math.min(bx0, sh.ox - R, tx - R); by0 = Math.min(by0, sh.oy - R, ty - R); bx1 = Math.max(bx1, sh.ox + R, tx + R); by1 = Math.max(by1, sh.oy + R, ty + R);
@@ -23556,12 +23556,13 @@ function marchGLDraw(ships, u, walkers) {
     var bob = Math.sin(now / 420 + sh.id * 1.7) * 0.06 * (march3dBob / 100);
     gl.uniform2f(L.uOrg, sh.ox - G.ox, sh.oy - G.oy); gl.uniform2f(L.uCS, Math.cos(cur), Math.sin(cur));
     var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], mo = marchModelFor(mk), S = march3dSize * (mk.size || 1) / (2 * mo.M.h[0]); G.bind(mo); /* v1048: the march's skin; v1051: and its model */
-    gl.uniform1f(L.uS, S); gl.uniform1f(L.uLift, auraNow === 1 || auraNow === 3 ? mo.M.h[1] * S + ((auraNow === 3 ? MARCH_AURA.streaks.hover : MARCH_AURA.cone.hover) + Math.sin(now / 650 + sh.id * 1.3) * 0.012) * march3dSize * (mk.size || 1) /* v1958: hovers on its energy cone; v1962: flies high with the streaks */ : mo.M.h[1] * S + 0.14 + bob - (march3dWater ? marchWaterCfg(mk.model || "void").sink : 0)); /* v1057: sits in the water; the shader cuts the hull off at the waterline */ gl.uniform1f(L.uZ0, (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915); /* v1054: depth relative to the ships on screen — absolute tile coords pushed far-off ships (x+y > ~690) out of the depth range so they vanished */
+    gl.uniform1f(L.uS, S); gl.uniform1f(L.uLift, auraNow === 1 || auraNow >= 3 ? mo.M.h[1] * S + ((auraNow >= 4 ? MARCH_WAKE.hover : auraNow === 3 ? MARCH_AURA.streaks.hover : MARCH_AURA.cone.hover) + Math.sin(now / 650 + sh.id * 1.3) * 0.012) * march3dSize * (mk.size || 1) /* v1958: hovers on its energy cone; v1962: flies high with the streaks */ : mo.M.h[1] * S + 0.14 + bob - (march3dWater ? marchWaterCfg(mk.model || "void").sink : 0)); /* v1057: sits in the water; the shader cuts the hull off at the waterline */ gl.uniform1f(L.uZ0, (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915); /* v1054: depth relative to the ships on screen — absolute tile coords pushed far-off ships (x+y > ~690) out of the depth range so they vanished */
     gl.uniform3fv(L.uLo, mk.lo); gl.uniform3fv(L.uHi, mk.hi); gl.uniform3fv(L.uGlow, mk.glow); gl.uniform3fv(L.uHot, mk.hot); gl.uniform1f(L.uVC, mo.vc); gl.uniform1f(L.uTX, mo.tex ? 1 : 0);
     if (mo.bsn && !farOL) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.uniform1f(L.uOL, Math.max(0.2, Math.min(1.4, MARCH_OUTLINE_K * march3dSize * (mk.size || 1) * u))); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.uniform1f(L.uOL, 0); } /* v1707: dark outline (back faces pushed out) */
     gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0);
   });
   if (water) marchWaterGLDraw(gl, marchWater.nU, marchWater.n - marchWater.nU, W, H); /* near-side foam over the hull edge */
+  if (auraNow >= 4 && ships.length && marchWakeInitGL(gl)) marchWakeDraw(gl, G, ships, u, zRef, W, H, auraNow === 4 ? "dread" : "gold"); /* v1963: energy wake ribbons + hull glow */
   if (auraNow && ships.length && marchAura.prog) marchAuraDraw(gl, G, ships, u, zRef, W, H, 1); /* v1958: cone + sparks over the ships */
   if (guns.length) { /* v1890: fort guns - textured model, own pivot, lit from the lower right like the fort's render */
     gl.uniform3f(L.uLD, 0.85, 0.75, 0.05); gl.uniform1f(L.uOL, 0); gl.uniform1f(L.uVC, 0); gl.uniform1f(L.uTX, 1);
@@ -24113,7 +24114,7 @@ function marchWaterGLDraw(gl, first, count, W, H) { /* draws a range of the wate
    magic water - a ribbon under and behind it, water flowing forward along the route, glow round the hull, spray at the bow and sides. Everything is drawn on
    the GPU: the shapes sit in fixed buffers, the animation is in the shaders (no per-frame geometry). Off at the castle zoom like the wake.
    marchAuraMode: 0 off, 1 cone, 2 stream (stress tool button, every 3D ship while testing). Colours / sizes in MARCH_AURA. */
-var marchAuraMode = 0, MARCH_AURA_NAMES = ["✨ Aura off", "🔥 Cone", "🌊 Stream", "💨 Streaks"];
+var marchAuraMode = 0, MARCH_AURA_NAMES = ["✨ Aura off", "🔥 Cone", "🌊 Stream", "💨 Streaks", "🌀 Dread wake", "🌟 Gold wake"]; /* v1963: 4 / 5 = the Unity-built energy wake (MARCH_WAKE) */
 var MARCH_AURA = { cone: { c1: [1.0, 0.82, 0.4], c2: [1.0, 0.32, 0.05], hover: 0.2 }, stream: { c1: [0.52, 0.97, 1.0], c2: [0.03, 0.36, 0.88], trail: 1.3, front: 0.55, spray: false },
   /* v1962 (Harley: "There is depth to these effects. They arent just layered 2d" - Lord Rush Imperial Airship; "Try the streaks as a new option"): the ship
      flies high with its real shape as a shadow on the ground (same sun as the map's cast shadows), golden streaks swoop past it bow to stern round the
@@ -24248,8 +24249,9 @@ function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.noise); gl.uniform1i(L.uNoise, 0); /* v1959: unit 0 is the ship models' too - marchAuraDraw ends with G.bound = null, so they re-bind theirs */
   gl.enableVertexAttribArray(L.aP); gl.enableVertexAttribArray(L.aU); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   if (pass === 0) gl.disable(gl.DEPTH_TEST); else { gl.enable(gl.DEPTH_TEST); gl.depthMask(false); }
-  var cfg = mode === 1 ? MARCH_AURA.cone : mode === 3 ? MARCH_AURA.streaks : MARCH_AURA.stream; gl.uniform3fv(L.uC1, cfg.c1); gl.uniform3fv(L.uC2, cfg.c2);
-  if (mode === 3 && pass === 0) { gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); var shk = marchAuraShadowK(); gl.uniform2f(L.uShK, shk[0], shk[1]); } /* v1962: shadow, one depth so it darkens once */
+  var isW = mode >= 4, wp = isW ? MARCH_WAKE.pal[mode === 4 ? "dread" : "gold"] : null; /* v1963: the energy wake - its shadow (pass 0) and its dust (pass 1) come from here, the ribbons from marchWakeDraw */
+  var cfg = mode === 1 ? MARCH_AURA.cone : mode === 3 ? MARCH_AURA.streaks : isW ? { c1: wp.dust, c2: wp.dust } : MARCH_AURA.stream; gl.uniform3fv(L.uC1, cfg.c1); gl.uniform3fv(L.uC2, cfg.c2);
+  if ((mode === 3 || isW) && pass === 0) { gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); var shk = marchAuraShadowK(); gl.uniform2f(L.uShK, shk[0], shk[1]); } /* v1962: shadow, one depth so it darkens once */
   var bound = null, use = function (buf) { if (bound === buf) return; bound = buf; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(L.aU, 2, gl.FLOAT, false, 20, 12); };
   ships.forEach(function (sh) {
     var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], mo = G.models[mk.model || "void"] || G.models[mk.fb] || G.models.void, Ls = march3dSize * (mk.size || 1), S = Ls / (2 * mo.M.h[0]), B = mo.M.h[2] * S;
@@ -24261,11 +24263,11 @@ function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
       gl.uniform1f(L.uH, MARCH_AURA.cone.hover * Ls + mo.M.h[1] * S * 0.35);
       if (pass === 0) { use(A.bufQuad); gl.uniform1f(L.uKind, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); }
       else { use(A.bufCone); gl.uniform1f(L.uKind, 1); gl.drawArrays(gl.TRIANGLES, 0, A.nCone); use(A.bufPart); gl.uniform1f(L.uKind, 3); gl.drawArrays(gl.TRIANGLES, A.nSpray * 6, A.nPart * 6); }
-    } else if (mode === 3) {
-      gl.uniform1f(L.uLift, mo.M.h[1] * S + (MARCH_AURA.streaks.hover + Math.sin(performance.now() / 650 + sh.id * 1.3) * 0.012) * Ls); gl.uniform1f(L.uH, mo.M.h[1] * S); gl.uniform1f(L.uS, S);
+    } else if (mode === 3 || isW) {
+      gl.uniform1f(L.uLift, mo.M.h[1] * S + ((isW ? MARCH_WAKE.hover : MARCH_AURA.streaks.hover) + Math.sin(performance.now() / 650 + sh.id * 1.3) * 0.012) * Ls); gl.uniform1f(L.uH, mo.M.h[1] * S); gl.uniform1f(L.uS, S);
       if (pass === 0) { bound = null; gl.bindBuffer(gl.ARRAY_BUFFER, mo.bp); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 0, 0); gl.disableVertexAttribArray(L.aU); gl.vertexAttrib2f(L.aU, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mo.bi); gl.uniform1f(L.uKind, 5); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.enableVertexAttribArray(L.aU); }
-      else { use(A.bufStreak); gl.uniform1f(L.uKind, 6); gl.drawArrays(gl.TRIANGLES, 0, A.nStreak); use(A.bufPart); gl.uniform1f(L.uKind, 3); gl.drawArrays(gl.TRIANGLES, (A.nSpray + A.nPart) * 6, A.nDust * 6); }
+      else { if (!isW) { use(A.bufStreak); gl.uniform1f(L.uKind, 6); gl.drawArrays(gl.TRIANGLES, 0, A.nStreak); } use(A.bufPart); gl.uniform1f(L.uKind, 3); gl.drawArrays(gl.TRIANGLES, (A.nSpray + A.nPart) * 6, A.nDust * 6); }
     } else {
       if (pass === 0) { var tr = moving ? Math.min(MARCH_AURA.stream.trail * Ls, (sh.ld || 0) + 0.5 * Ls) : 0.5 * Ls;
         gl.uniform1f(L.uTrail, Math.max(0.3 * Ls, tr)); gl.uniform1f(L.uFront, MARCH_AURA.stream.front * Ls); gl.uniform1f(L.uDist, sh.ld || 0);
@@ -24275,6 +24277,114 @@ function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
   });
   gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disableVertexAttribArray(L.aP); gl.disableVertexAttribArray(L.aU);
   gl.useProgram(G.prog); G.bound = null;
+}
+/* v1963 (Harley 2 Dec: built and tuned first in Unity - kingdom-unity Assets/Sandbox/ShipWake, "push this effect into the game"): the ENERGY WAKE. A few
+   tapered see-through ribbons leave the underside, sides and stern and stream back along the heading close to the hull; wispy streaks (art/fx/wake_wisp.png)
+   scroll along them, bent by a noise picture (art/fx/wake_noise.png), the ribbons bend and twist as they go, edges and tails fade. A soft glow under the
+   hull, gold dust (the streaks' dust, marchAuraDraw) and the ship's shadow on the ground (the streaks' shadow). Same numbers as the Unity lab (v5 shape):
+   ribbon table in the dragon ship's model units with Unity's axes (bow at +x; the web model's bow is at -x, flipped in the shader), scaled by ship length
+   for other models. Two colour sets: "dread" (Lord Rush Drifting Dread: pale blue-white wisps, electric indigo edges, navy shading) and "gold" (Imperial
+   Airship). Unity has bloom; here there is none and every pixel stays a valid premultiplied colour (alpha >= brightest channel, as the other auras).
+   All on the GPU: one fixed mesh (8 ribbons x 32 x 6 quads + the glow quad), the bending in the vertex shader - one draw per ship. */
+var MARCH_WAKE = { hover: 0.32, len0: 0.95654, /* the dragon model's length (2 x h[0]) - the ribbon units */
+  /*  root x, y, z            len   width spread rise  tilt opac  bend  freq  speed seed */
+  ribbons: [[0.18, -0.29, 0,      1.40, 0.40, 0,    -0.10, 0,  0.55, 0.070, 0.8, 0.8, 0.13],   /* keel front */
+            [-0.10, -0.28, 0,     1.20, 0.46, 0,    -0.06, 0,  0.60, 0.060, 0.7, 0.9, 0.41],   /* keel aft */
+            [0.30, -0.22, 0.07,   1.50, 0.24, 0.12, -0.04, 55, 0.65, 0.065, 0.9, 1.0, 0.67],   /* side L */
+            [0.30, -0.22, -0.07,  1.50, 0.24, -0.12, -0.04, 55, 0.65, 0.065, 0.85, 0.95, 0.29], /* side R */
+            [-0.26, -0.14, 0.085, 1.10, 0.22, 0.10, 0.02, 65, 0.60, 0.055, 1.0, 1.1, 0.83],   /* aft L */
+            [-0.26, -0.14, -0.085, 1.10, 0.22, -0.10, 0.02, 65, 0.60, 0.055, 0.95, 1.05, 0.57], /* aft R */
+            [-0.42, -0.17, 0,     1.00, 0.40, 0,    -0.02, 15, 0.70, 0.060, 0.75, 0.85, 0.91], /* stern low */
+            [-0.45, -0.06, 0,     0.75, 0.20, 0,    0.06, 35, 0.45, 0.045, 1.1, 1.2, 0.05]],   /* stern high */
+  look: { base: 0.1, speed: 0.9, distort: 0.14, hi: 0.06, tile: [1.6, 1] },
+  /* colour sets - lighter and less strong than the Unity numbers (dread int 3.6, near [0.45, 0.52, 1], edge [0.26, 0.26, 1], glowI 1.8; gold int 3.6, near [1, 0.44, 0.08],
+     far [1, 0.78, 0.3], glowI 2.4): with no bloom and every pixel a valid premultiplied colour, those read as solid blue / orange sheets and a solid orange blob
+     under the hull (headless, 2 Dec) */
+  pal: { dread: { int: 2.2, near: [0.62, 0.7, 1], far: [0.8, 0.9, 1], edge: [0.35, 0.36, 1], edgeMix: 1, shadeC: [0.03, 0.05, 0.2], shade: 0.3, add: 0.15, glow: [0.45, 0.45, 1], glowI: 0.5, dust: [0.82, 0.9, 1] },
+         gold: { int: 2.0, near: [1, 0.56, 0.16], far: [1, 0.84, 0.45], edge: [1, 0.56, 0.16], edgeMix: 0, shadeC: [0.03, 0.05, 0.2], shade: 0, add: 0.4, glow: [1, 0.45, 0.1], glowI: 0.7, dust: [1, 0.88, 0.42] } } };
+var marchWake = { prog: null, loc: null, buf: null, ibuf: null, nIdx: 0, wisp: null, noise: null, ready: 0, failed: false };
+function marchWakeInitGL(gl) {
+  var A = marchWake; if (A.prog) return A.ready === 2; if (A.failed) return false;
+  try {
+    var K = ISO_K.toFixed(5), C = ISO_C.toFixed(5), SEG = 32, ACR = 6, NR = MARCH_WAKE.ribbons.length;
+    var sh = function (t, src) { var o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    var vs = "attribute vec3 aG; uniform vec2 uRes; uniform vec2 uOrg; uniform vec2 uCS; uniform float uU; uniform float uZ0; uniform float uSd; uniform float uLift; uniform float uT; uniform vec4 uR[" + NR * 4 + "];" +
+      " varying vec2 vUV; varying vec3 vSd; varying float vK;" +
+      "void main(){ vec3 p;" +
+      /* the glow under the hull: a flat oval just below the keel (aG.z = -1) */
+      " if (aG.z < -0.5) { p = vec3(-0.08 + aG.x * 1.7, -0.31, aG.y * 0.95); vUV = aG.xy * 2.0; vSd = vec3(0.0); vK = 1.0; }" +
+      /* a ribbon (as the Unity lab's UpdateRibbon): centre line back along the heading, spreading / sinking / rising, travelling bends bigger toward the tail;
+         width tilted up from flat (mirrored on the right), twisting toward the tail; tapered - narrow at the hull, widest a third of the way back */
+      " else { int i = int(aG.z + 0.5) * 4; vec4 A = uR[i], B = uR[i + 1], Cc = uR[i + 2], D = uR[i + 3]; float s = aG.x, c = aG.y, ph = 6.28318 * (s * Cc.z - uT * Cc.w) + D.x * 6.28318;" +
+      "  vec3 cl = vec3(A.x - s * A.w, A.y + B.z * pow(s, 1.5), A.z + B.y * pow(s, 1.3)); cl.z += Cc.y * s * sin(ph); cl.y += Cc.y * 0.6 * s * sin(ph * 0.8 + 1.7);" +
+      "  float tl = B.w + 0.24435 * s * sin(ph * 0.5 + uT * 0.7); vec3 wd = vec3(0.0, sin(tl), cos(tl) * D.z); float w = B.x * (0.35 + 0.65 * smoothstep(0.0, 0.3, s)) * (1.0 - 0.35 * s);" +
+      "  p = cl + wd * ((c - 0.5) * w); vUV = vec2(s, c); vSd = vec3(D.x, D.y, Cc.x); vK = 0.0; }" +
+      " vec3 q = vec3(-p.x, p.y, p.z) * uSd; vec3 w3 = vec3(q.x * uCS.x + q.z * uCS.y, q.y + uLift, -q.x * uCS.y + q.z * uCS.x);" +
+      " vec2 scr = uOrg + vec2((w3.x - w3.z) * 0.70711, (w3.x + w3.z) * 0.70711 * " + K + " - w3.y * " + C + ") * uU;" +
+      " float depth = uZ0 + (w3.x + w3.z) * 0.70711 * " + C + " + w3.y * " + K + "; gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, -depth / 400.0, 1.0); }";
+    var fs = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n" +
+      "uniform sampler2D uWisp; uniform sampler2D uNoise; uniform float uT; uniform float uInt; uniform float uBase; uniform float uSpd; uniform float uDist; uniform float uHi; uniform float uAdd;" +
+      " uniform float uEdgeMix; uniform float uShade; uniform float uGlowI; uniform vec3 uNear; uniform vec3 uFar; uniform vec3 uEdge; uniform vec3 uShadeC; uniform vec3 uGlowC; uniform vec2 uTile;" +
+      " varying vec2 vUV; varying vec3 vSd; varying float vK;" +
+      "void main(){" +
+      " if (vK > 0.5) { float r = length(vUV); if (r >= 1.0) discard; float a = clamp(exp(-r * r * 3.2) * (1.0 - r) * uGlowI * (0.9 + 0.1 * sin(uT * 2.3)), 0.0, 1.0);" +
+      "  vec3 g = clamp(uGlowC * a, 0.0, 1.0); gl_FragColor = vec4(g, max(a * 0.25, max(g.r, max(g.g, g.b)))); return; }" +
+      /* the ribbon (as Sandbox/ShipWakeRibbon): two layers of the wisp picture scroll along it at different speeds and sizes, the noise bends them */
+      " float t = uT, s = vUV.x, c = vUV.y, sd = vSd.x, sp = uSpd * (0.8 + 0.4 * vSd.y);" +
+      " vec2 n = pow(texture2D(uNoise, vec2(s * 0.9 - t * 0.25 + sd, c * 0.7 + sd * 1.7)).rg, vec2(2.2)) - 0.5;" + /* Unity reads the noise as an sRGB picture */
+      " vec2 uv = vec2(s * uTile.x - t * sp + sd * 3.1, c * uTile.y + sd * 0.61) + n * uDist * (0.4 + s);" +
+      " float w1 = texture2D(uWisp, uv).r, w2 = texture2D(uWisp, uv * vec2(0.55, 1.35) + vec2(-t * sp * 0.45, 0.37 + sd)).r;" +
+      " float wisp = smoothstep(0.18, 0.95, clamp(uBase + w1 * 0.8 + w2 * 0.55, 0.0, 1.0)), edge = smoothstep(0.0, 0.38, c) * (1.0 - smoothstep(0.62, 1.0, c));" +
+      " float tail = pow(clamp(1.0 - s, 0.0, 1.0), 1.1), root = smoothstep(0.0, 0.07, s), a = clamp(wisp * edge * tail * root * vSd.z * uInt, 0.0, 1.0);" +
+      /* colour variety (Drifting Dread): a bright band along one edge of each ribbon (which edge per ribbon, wandering with the noise), the second wisp layer's
+         streaks lean toward it; a soft dark shading in the haze between the wisps */
+      " float side = (vSd.y > 0.5 ? c : 1.0 - c) + n.x * 0.35, k = clamp(smoothstep(0.3, 0.62, side) + (w2 - w1) * 0.7, 0.0, 1.0) * uEdgeMix;" +
+      " vec3 col = mix(mix(uNear, uFar, clamp(s * 2.2, 0.0, 1.0)), uEdge, k) * (0.85 + 0.45 * wisp) + uHi * pow(clamp(w1 + w2 - 0.6, 0.0, 1.0), 3.0) * edge;" +
+      " float aa = a * (1.0 - uAdd), shd = clamp(uShade * edge * tail * root * vSd.z * (1.0 - 0.7 * wisp), 0.0, 1.0) * (1.0 - aa);" +
+      " vec3 o = clamp(col * a + uShadeC * shd, 0.0, 1.0); gl_FragColor = vec4(o, max(aa + shd, max(o.r, max(o.g, o.b)))); }";
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    var L = { aG: gl.getAttribLocation(pr, "aG") };
+    ["uRes", "uOrg", "uCS", "uU", "uZ0", "uSd", "uLift", "uT", "uR", "uWisp", "uNoise", "uInt", "uBase", "uSpd", "uDist", "uHi", "uAdd", "uEdgeMix", "uShade", "uGlowI", "uNear", "uFar", "uEdge", "uShadeC", "uGlowC", "uTile"].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
+    /* the mesh: glow quad first (drawn under the ribbons), then each ribbon's (SEG+1) x (ACR+1) grid; aG = (s along, c across, ribbon index) */
+    var v = [-0.5, -0.5, -1, 0.5, -0.5, -1, 0.5, 0.5, -1, -0.5, 0.5, -1], ix = [0, 1, 2, 0, 2, 3];
+    for (var r = 0; r < NR; r++) { var b0 = v.length / 3; for (var i = 0; i <= SEG; i++) for (var j = 0; j <= ACR; j++) v.push(i / SEG, j / ACR, r);
+      for (i = 0; i < SEG; i++) for (j = 0; j < ACR; j++) { var a0 = b0 + i * (ACR + 1) + j, a1 = a0 + ACR + 1; ix.push(a0, a1, a0 + 1, a0 + 1, a1, a1 + 1); } }
+    A.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, A.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    A.ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, A.ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); A.nIdx = ix.length;
+    /* the ribbon table, once (uniform values stay with the program) */
+    var R = new Float32Array(NR * 16); MARCH_WAKE.ribbons.forEach(function (q, k) { var o = k * 16; R.set([q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7] * Math.PI / 180, q[8], q[9], q[10], q[11], q[12], (q[12] * 7.31) % 1, q[2] < -0.001 ? -1 : 1, 0], o); });
+    gl.useProgram(pr); gl.uniform4fv(L.uR, R); gl.uniform1i(L.uWisp, 0); gl.uniform1i(L.uNoise, 1);
+    var lk = MARCH_WAKE.look; gl.uniform1f(L.uBase, lk.base); gl.uniform1f(L.uSpd, lk.speed); gl.uniform1f(L.uDist, lk.distort); gl.uniform1f(L.uHi, lk.hi); gl.uniform2fv(L.uTile, lk.tile);
+    gl.useProgram(marchGL.prog);
+    /* the two pictures (power-of-two, tiling, mipmapped); the wake waits until both are in */
+    var base = (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/fx/";
+    var load = function (name, key) { var im = new Image(); im.onload = function () { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      A[key] = t; A.ready++; marchGL.bound = null; }; im.onerror = function () { console.warn("energy wake: missing " + name); }; im.src = base + name; };
+    load("wake_wisp.png", "wisp"); load("wake_noise.png", "noise");
+    A.prog = pr; A.loc = L; return false;
+  } catch (e) { console.error("Energy wake init failed:", e && e.message); A.failed = true; return false; }
+}
+function marchWakeDraw(gl, G, ships, u, zRef, W, H, palName) {
+  var A = marchWake, L = A.loc, P = MARCH_WAKE.pal[palName] || MARCH_WAKE.pal.gold, T = (performance.now() / 1000) % 600;
+  gl.disableVertexAttribArray(G.aP); gl.disableVertexAttribArray(G.aN); if (G.aC >= 0) gl.disableVertexAttribArray(G.aC); if (G.aU >= 0) gl.disableVertexAttribArray(G.aU); if (G.aS >= 0) gl.disableVertexAttribArray(G.aS);
+  gl.useProgram(A.prog); gl.uniform2f(L.uRes, W, H); gl.uniform1f(L.uU, u); gl.uniform1f(L.uT, T);
+  gl.uniform3fv(L.uNear, P.near); gl.uniform3fv(L.uFar, P.far); gl.uniform3fv(L.uEdge, P.edge); gl.uniform1f(L.uEdgeMix, P.edgeMix); gl.uniform3fv(L.uShadeC, P.shadeC); gl.uniform1f(L.uShade, P.shade);
+  gl.uniform1f(L.uAdd, P.add); gl.uniform3fv(L.uGlowC, P.glow); gl.uniform1f(L.uGlowI, P.glowI); gl.uniform1f(L.uInt, P.int);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.noise); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.wisp);
+  gl.bindBuffer(gl.ARRAY_BUFFER, A.buf); gl.enableVertexAttribArray(L.aG); gl.vertexAttribPointer(L.aG, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, A.ibuf);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); /* the ships are drawn: their hulls hide the wake behind / under them */
+  ships.forEach(function (sh) {
+    var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], mo = marchModelFor(mk), Ls = march3dSize * (mk.size || 1), S = Ls / (2 * mo.M.h[0]);
+    var ang = G.ang[sh.id]; if (ang === undefined) ang = Math.atan2(sh.gz, -sh.gx);
+    gl.uniform2f(L.uOrg, sh.ox - G.ox, sh.oy - G.oy); gl.uniform2f(L.uCS, Math.cos(ang), Math.sin(ang)); gl.uniform1f(L.uZ0, (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915);
+    gl.uniform1f(L.uSd, Ls / MARCH_WAKE.len0); gl.uniform1f(L.uLift, mo.M.h[1] * S + (MARCH_WAKE.hover + Math.sin(performance.now() / 650 + sh.id * 1.3) * 0.012) * Ls);
+    gl.drawElements(gl.TRIANGLES, A.nIdx, gl.UNSIGNED_SHORT, 0);
+  });
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.disableVertexAttribArray(L.aG);
+  gl.activeTexture(gl.TEXTURE0); gl.useProgram(G.prog); G.bound = null;
 }
 // v1054: attack visuals — every ~1s a volley of 2-3 glowing shells flies from the parked ship to the target and bursts on it. Purely cosmetic: the fight itself is still worked out by resolveAction.
 var MARCH_FX_STANDOFF = 3, marchFx = {};

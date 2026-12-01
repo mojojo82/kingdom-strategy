@@ -7545,3 +7545,20 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
     the path so they thin edge-on; a bright head races along each with a fading tail; depth-tested so the hull hides the parts behind it (kind 6);
   * 50 gold dust motes streaming back off the ship, stretched along their motion.
 - First pass streaks too thin / faint - widened 2.5x, longer, brighter, wider sweep. Headless: builds, no errors; real-speed clip via aura_fx.js ONLY=streaks.
+
+## v1963 - Energy wake (built in Unity first) as two new test auras (2 Dec 2026)
+- Harley asked for the wake to be built and rendered in Unity first, matching Lord Rush's Imperial Airship (gold look) and Kraken Fleet (how the energy flows):
+  kingdom-unity Assets/Sandbox/ShipWake (ShipWakeLab.cs, Sandbox/ShipWakeRibbon shader, renders a clip from the editor). Then "just use that colour variance
+  it has" (Lord Rush Drifting Dread energy: pale blue-white, electric indigo edges, navy shading), then "push this effect into the game. then i can test it".
+- Stress tool Aura button now cycles ... / 💨 Streaks / 🌀 Dread wake (marchAuraMode 4) / 🌟 Gold wake (5). MARCH_WAKE + marchWakeInitGL / marchWakeDraw:
+  * 8 tapered see-through ribbons (32 x 6 quads each) from under the hull, the sides and the stern, streaming back along the heading close to the hull;
+    two layers of a wispy streak picture (art/fx/wake_wisp.png, 512x256) scroll along them, bent by a noise picture (art/fx/wake_noise.png, 256x256);
+    the ribbons bend and twist (travelling waves, in the vertex shader); edges and tails fade; a soft glow under the hull. Ribbon table = the Unity lab's
+    v5 numbers (dragon ship model units, Unity axes - x flipped in the shader), scaled by ship length for other models. One fixed mesh, one draw per ship.
+  * Depth-tested after the ships, no depth writes: the hull hides the wake behind / under it. The ship flies at the streaks' height with the streaks'
+    ground shadow and gold dust (marchAuraDraw, now shared with modes 4 / 5).
+  * Colours: "dread" - bright band along one edge of each ribbon + streaks leaning to it + dark shading between wisps; "gold" - orange at the hull to
+    pale gold. Lighter / weaker than the Unity numbers: no bloom here and every pixel stays a valid premultiplied colour, so the Unity values read as solid
+    sheets and a solid orange blob under the hull (headless comparison sheet, 2 Dec). Unity numbers kept in the comment.
+- Headless (aura_fx.js ONLY=dreadwake / goldwake, + a tuning run on green grass at zoom 1.6 / 2.2): both build, textures load (marchWake.ready 2),
+  no errors, off at the castle zoom. Phone FPS not measured (Harley testing).

@@ -2,7 +2,7 @@
    then records a real-speed clip of each under a dragon ship (Ghost Galleon march skin) at a close zoom, plus a middle-zoom still with several ships.
    The page clock (performance.now + the game clock vnow) is driven by the test, 1/30 s per captured frame, so the clip plays at true speed even though
    swiftshader draws far slower than a phone. Headless phone 430x932 @3x, NOT a phone.
-   node dev/tests/aura_fx.js [OUTDIR]   env FRAMES (default 90 = 3 s), ZOOM (default 2.2), ONLY (cone / stream / streaks; v1962 streaks added) */
+   node dev/tests/aura_fx.js [OUTDIR]   env FRAMES (default 90 = 3 s), ZOOM (default 2.2), ONLY (cone / stream / streaks / dreadwake / goldwake; v1962 streaks, v1963 the energy wakes) */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
 const { chromium } = require(process.env.PW_PATH || "playwright");
 const G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || ".", FR = +(process.env.FRAMES || 90), ZOOM = +(process.env.ZOOM || 2.2);
@@ -31,9 +31,9 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     if (z) setMapZoom(z); const p = tileCenterPx({ x: h.x + (t.x - h.x) * k, y: h.y + (t.y - h.y) * k }), vp = document.getElementById("mapviewport"); vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2; }, z);
   const step = async (ms) => { await P.evaluate((ms) => new Promise((r) => { window.__ft += ms; requestAnimationFrame(() => requestAnimationFrame(r)); }), ms); };
   const info = { build: await P.evaluate(() => KS_BUILD) };
-  for (const [mode, nm] of [[1, "cone"], [2, "stream"], [3, "streaks"]].filter((m) => !process.env.ONLY || m[1] === process.env.ONLY)) {   /* env ONLY=cone|stream */
+  for (const [mode, nm] of [[1, "cone"], [2, "stream"], [3, "streaks"], [4, "dreadwake"], [5, "goldwake"]].filter((m) => !process.env.ONLY || m[1] === process.env.ONLY)) {   /* env ONLY=cone|stream */
     await P.evaluate((m) => { marchAuraMode = m; }, mode); await follow(ZOOM); await step(400); await step(33);
-    info[nm] = await P.evaluate(() => ({ shader: !!marchAura.prog, failed: marchAura.failed, mode: marchAuraMode }));
+    info[nm] = await P.evaluate(() => ({ shader: !!marchAura.prog, failed: marchAura.failed, mode: marchAuraMode, wake: marchWake.prog ? { ready: marchWake.ready, failed: marchWake.failed } : null }));
     const dir = path.join(OUT, nm); fs.mkdirSync(dir, { recursive: true });
     for (let i = 0; i < FR; i++) { await follow(); await step(1000 / 30); await P.screenshot({ path: path.join(dir, String(i).padStart(3, "0") + ".png"), clip: { x: 0, y: 250, width: 430, height: 400 } }); }
     // a middle-zoom still with several ships
