@@ -7,6 +7,8 @@ const { chromium } = require(process.env.PW_PATH || "playwright");
 const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2], FILE = process.argv[3], NAME = process.argv[4] || "skin";
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
 const NB = (process.env.NEIGHBOURS || "royal2:1:5,frostgate3:-4:2,seafurnace:6:6").split(",").map((s) => s.split(":"));
+/* a neighbour can also be a picture file (other candidates): NEIGHBOURS="titan:-4:2,cand2.webp:3:-4" */
+const EXTRA = {}; NB.forEach((e, i) => { if (/\.(webp|png)$/i.test(e[0])) { const id = "mockn" + i; EXTRA[id] = "data:image/" + (/png$/i.test(e[0]) ? "png" : "webp") + ";base64," + fs.readFileSync(e[0]).toString("base64"); e[0] = id; } });
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", args: ["--no-sandbox"] }), errs = [];
   const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });
@@ -23,16 +25,17 @@ const NB = (process.env.NEIGHBOURS || "royal2:1:5,frostgate3:-4:2,seafurnace:6:6
   await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); setScreen("world"); });
   await P.waitForTimeout(3000);
   const src = "data:image/webp;base64," + fs.readFileSync(FILE).toString("base64");
-  await P.evaluate(({ src, scale, nb }) => {
+  await P.evaluate(({ src, scale, nb, extra, nodecor }) => {
+    Object.keys(extra).forEach((id) => { CITY_SKINS[id] = { id: id, label: id, scale: scale, src: extra[id] }; });
     terrainEnsure(); const n = terrainN, h = mapTileById(game.state.map, game.state.homeTileId);
     for (let y = h.y - 16; y <= h.y + 16; y++) for (let x = h.x - 16; x <= h.x + 16; x++) { const d = Math.hypot(x - h.x, y - h.y) + (tnoise(x / 4, y / 4, 5) - 0.5) * 4; if (d <= 14) terrainArr[y * n + x] = 1; }
     terrainReindexAll(); terrainRev++; terrainClearAll();
-    const near = (x, y) => Math.abs(x - h.x) <= 1 && Math.abs(y - h.y) <= 1 || nb.some(([s, dx, dy]) => Math.abs(x - h.x - +dx) <= 1 && Math.abs(y - h.y - +dy) <= 1) || (x - h.x >= 4 && x - h.x <= 7 && y - h.y >= -3 && y - h.y <= 1);
+    const near = (x, y) => Math.abs(x - h.x) <= 1 && Math.abs(y - h.y) <= 1 || nb.some(([s, dx, dy]) => Math.abs(x - h.x - +dx) <= 1 && Math.abs(y - h.y - +dy) <= 1) || (!nodecor && x - h.x >= 4 && x - h.x <= 7 && y - h.y >= -3 && y - h.y <= 1);
     for (let y = h.y - 9; y <= h.y + 9; y++) for (let x = h.x - 9; x <= h.x + 9; x++) { const t = mapTileAt(game.state.map, x, y); if (t && t.type === "resource" && near(x, y)) { t.type = "empty"; delete t.resourceType; } }
     CITY_SKINS.mockskin = { id: "mockskin", label: "New skin", scale: scale, src: src }; skinAlignPreview = "mockskin";
-    mapDecor.rsMock = { s: "lm_royal_stables", x: h.x + 5, y: h.y - 1, fixed: true };
+    if (!nodecor) mapDecor.rsMock = { s: "lm_royal_stables", x: h.x + 5, y: h.y - 1, fixed: true }; /* NODECOR=1: no Royal Stables */
     nb.forEach(([sk, dx, dy], i) => applyCityRecord((h.x + +dx) + "," + (h.y + +dy), { owner: "bot_mock_" + i, sk: sk, bn: ["Ravenhold", "Seawatch", "Frostmere", "Stormkeep"][i % 4] }));
-    renderVisibleTiles(); }, { src, scale: +(process.env.SCALE || 1), nb: NB });
+    renderVisibleTiles(); }, { src, scale: +(process.env.SCALE || 1), nb: NB, extra: EXTRA, nodecor: !!process.env.NODECOR });
   await P.waitForTimeout(3000);
   for (const z of (process.env.ZOOMS || "1.3,0.95").split(",").map(Number)) {
     await P.evaluate(({ z, cx, cy }) => { setMapZoom(z); const h = mapTileById(game.state.map, game.state.homeTileId), p = tileCenterPx({ x: h.x + cx, y: h.y + cy }), vp = document.getElementById("mapviewport"); vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2; renderVisibleTiles(); }, { z, cx: +(process.env.CX || 1.5), cy: +(process.env.CY || 2.5) });
