@@ -7272,3 +7272,17 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   shore). The per-chunk land drawing (GPU land off) still leaves sea see-through, so there the back colour stays blue whenever any sea is on screen.
 - Checked headless (not a phone): his spot before / after panning away and back - blue sea with foam; inland view still grass; per-chunk drawing
   too; no errors.
+
+## v1938 - 3D map monster demo: the Ironclaw Lobster (1 Dec 2026)
+- Harley made a ~1.5k-triangle Meshy model of the Ironclaw Lobster (smart topology, 2K texture): "this is far better than i expected for the poly
+  counter. lets demo it in game". Original: art/originals/monsters3d/lobster_meshy_lowpoly.glb.
+- dev/glb/glb_to_model.py: small textured .glb -> art/models/mon_lobster.json (1540 triangles, int16 positions + uv per corner, 60 KB) + .webp
+  texture (512 px, 55 KB), no decimation / baking needed.
+- MONSTER_3D { knight: lobster model, size 1.1 tiles, face 75 deg (three-quarter view to the right like the picture), up 0.22 tiles }: every
+  Ironclaw Lobster on screen at normal zoom is drawn by the existing march WebGL layer (same path as the sea-fort guns - no new canvas), lit from
+  the lower right. Its picture is hidden while the model is drawn (class m3d; the picture keeps its place as the tap area); its level tag sits
+  above the 3D layer and a ground shadow under it. Falls back to the picture if 3D marches are off, the model hasn't loaded or the WebGL layer is
+  lost. Switch: localStorage kingdom_prototype_mon3d_v1 = "0".
+- No animation (Harley: not while panning): with only still monsters on screen the layer is not redrawn at all until the view or the list
+  changes - measured headless: 0 redraws in 2 s standing still, 1 per frame while panning (dev/tests/mon3d_check.js).
+- Checked headless (430x932 @3x, swiftshader WebGL, not a phone): lobster model vs picture side by side at zoom 1.3 and 2, tag clear, no errors.

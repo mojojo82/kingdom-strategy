@@ -1009,6 +1009,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   /* v1215: map monsters, monster card, Search panel */
   .mon-map { position:absolute; cursor:pointer; pointer-events:auto; }
   .mon-map img { width:100%; display:block; pointer-events:none; } /* v1216: no drop-shadow filter (costly while scrolling) - the ground shadow below does the job */
+  .mon-map.m3d img { visibility:hidden; } /* v1938: drawn as a 3D model (the picture keeps its place as the tap area) */
+  .mon-map.m3d .msh { display:none; } .mon-shd3 { position:absolute; pointer-events:none; border-radius:50%; background:radial-gradient(#0007, transparent 70%); }
   .mon-map .msh { position:absolute; left:50%; bottom:-4%; width:78%; height:22%; transform:translateX(-50%); border-radius:50%; background:radial-gradient(#0007, transparent 70%); z-index:-1; }
   .mon-map .mlv { position:absolute; left:50%; bottom:-11px; transform:translateX(-50%); background:#3a1414; border:1.5px solid #f0c95f; color:#ffe6a0; font:800 10px system-ui, sans-serif; padding:0 6px; border-radius:9px; white-space:nowrap; pointer-events:none; }
   .mon-map.locked .mlv { border-color:#7d6a4a; color:#c9b994; background:#2a2016; }
@@ -15082,7 +15084,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1937";
+var KS_BUILD = "v1938";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20852,6 +20854,28 @@ function fortGunsList(u) {
   });
   return out;
 }
+/* v1938 (Harley 1 Dec 2026: "the monsters on the map will be changed into very low poly 3d models" - test: the Ironclaw Lobster as a 1.5k-triangle
+   Meshy model, art/models/mon_lobster.json/.webp, made with dev/glb/glb_to_model.py). Drawn by the march WebGL layer like the sea-fort guns (no new
+   canvas), lit from the lower right; the monster's picture is hidden while its model is drawn (class m3d) and comes back if the 3D layer is off,
+   fails or the model hasn't loaded. No animation (Harley: not while panning) - the layer is only redrawn when the view or the monsters change.
+   size = model width in tiles, face = which way it looks (degrees; 75 = three-quarter view to the right like the pictures), up = how far above the picture's foot it stands (tiles, keeps the level tag clear). Dev Tools switch: kingdom_prototype_mon3d_v1. */
+var MONSTER_3D = { knight: { model: "mon_lobster", tx: "mon_lobster", size: 1.1, face: 75, up: 0.22 } }, mon3dOn = true;
+try { mon3dOn = localStorage.getItem("kingdom_prototype_mon3d_v1") !== "0"; } catch (e) {}
+function mon3dReady(type) { var c = MONSTER_3D[type]; return !!(c && mon3dOn && march3dOn && mapIso && marchGL.ok && marchGL.models && marchGL.models[c.model]); }
+function monster3dList(u) {
+  var out = []; if (!mon3dOn || !mapIso || mapLod() !== 0 || typeof monVisible === "undefined") return out;
+  var vp = document.getElementById("mapviewport"); if (!vp) return out;
+  var x0 = vp.scrollLeft - 160, y0 = vp.scrollTop - 160, x1 = vp.scrollLeft + vp.clientWidth + 160, y1 = vp.scrollTop + vp.clientHeight + 160, T = tilePxZ();
+  Object.keys(monVisible).forEach(function (id) {
+    var m = monVisible[id], c3 = MONSTER_3D[m.type]; if (!c3) return;
+    var mo = marchModelFor({ model: c3.model, tx: c3.tx }); /* the first call starts the download */ if (!marchGL.models[c3.model]) return;
+    var c = tileCenterPx({ x: m.x, y: m.y }), gy = c.y + (0.5 - isoCfg.y / 100) * T * 0.4; if (c.x < x0 || c.x > x1 || gy < y0 || gy > y1) return;
+    var M = mo.M, S = c3.size / (2 * Math.max(M.h[0], M.h[2]));
+    var el = monEls[id]; if (el && !el.classList.contains("m3d")) { el.classList.add("m3d"); monPlace(el, m); }
+    out.push({ gun: true, still: true, id: "m" + id, ox: c.x, oy: gy - (c3.up || 0) * T, tx: m.x, ty: m.y, lift: (M.h[1] - M.c[1]) * S + 0.002, S: S, ang: c3.face * Math.PI / 180, model: c3.model, txn: c3.tx });
+  });
+  return out;
+}
 function decorWaterPlace(wd, el) { wd.style.left = el.style.left; wd.style.top = el.style.top; wd.style.width = el.style.width; wd.style.height = el.style.height; }
 function decorRender(minX, maxX, minY, maxY) {
   var world = document.getElementById("mapworld"); if (!world) return;
@@ -22664,7 +22688,10 @@ function monPlace(el, m) {
   el.style.width = w + "px"; el.style.left = (c.x - w / 2) + "px";
   var img = el.firstChild, h = img && img.naturalWidth ? w * img.naturalHeight / img.naturalWidth : w * 0.7;
   el.style.top = (gy - h) + "px";
-  el.style.zIndex = mapIso ? String(11 + m.x + m.y) : "6";
+  var z3 = el.classList.contains("m3d"); el.style.zIndex = z3 ? "100000" : mapIso ? String(11 + m.x + m.y) : "6"; /* v1938: a 3D monster's tag sits above the 3D layer */
+  if (z3) { var sh = el._sh; if (!sh) { sh = el._sh = document.createElement("div"); sh.className = "mon-shd3"; el.parentNode && el.parentNode.appendChild(sh); } /* its ground shadow stays UNDER the 3D layer */
+    sh.style.left = (c.x - w * 0.39) + "px"; sh.style.width = (w * 0.78) + "px"; sh.style.height = (h * 0.22) + "px"; var up3 = ((MONSTER_3D[m.type] || {}).up || 0) * T; sh.style.top = (gy - up3 - h * 0.13) + "px"; sh.style.zIndex = mapIso ? String(11 + m.x + m.y) : "6"; }
+  else if (el._sh) { el._sh.remove(); el._sh = null; }
 }
 function monsterRender(minX, maxX, minY, maxY) {
   var world = document.getElementById("mapworld"); if (!world || !game.state.monsters) return;
@@ -22683,8 +22710,9 @@ function monsterRender(minX, maxX, minY, maxY) {
     }
     var lk = !game.monsterLevelOpen(m.level), st = m.level + (lk ? "L" : "") + "|" + mapZoom; /* v1216: touch the DOM only when something changed */
     if (el._st !== st) { el._st = st; el.querySelector(".mlv").textContent = "Lv " + m.level; el.classList.toggle("locked", lk); monPlace(el, m); }
+    if (el.classList.contains("m3d") && !mon3dReady(m.type)) { el.classList.remove("m3d"); monPlace(el, m); } /* v1938: 3D off / failed -> the picture again */
   });
-  Object.keys(monEls).forEach(function (id) { if (!keep[id]) { monEls[id].remove(); delete monEls[id]; } });
+  Object.keys(monEls).forEach(function (id) { if (!keep[id]) { if (monEls[id]._sh) monEls[id]._sh.remove(); monEls[id].remove(); delete monEls[id]; } });
   if (Math.random() < 0.01) monPrune();
   try { sgMapRender(); } catch (e) {} /* v1623 Alliance Siege boss */
 }
@@ -23311,6 +23339,7 @@ function marchGLInit() {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mo.bi); };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     ["uRes", "uOrg", "uU", "uS", "uCS", "uLift", "uZ0", "uLo", "uHi", "uGlow", "uHot", "uVC", "uTX", "uTex", "uOL", "uLD"].forEach(function (n) { marchGL.loc[n] = gl.getUniformLocation(pr, n); }); gl.uniform1i(marchGL.loc.uTex, 0);
+    cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); marchGL.ok = false; try { Object.keys(monEls).forEach(function (k) { var x = monEls[k]; if (x.classList.contains("m3d")) { x.classList.remove("m3d"); if (monVisible[k]) monPlace(x, monVisible[k]); } }); } catch (x) {} }); /* v1938: monsters fall back to their pictures */
     marchGL.cv = cv; marchGL.gl = gl; marchGL.prog = pr; marchGL.aP = aP; marchGL.aN = aN; marchGL.aC = aC; marchGL.aU = aU; marchGL.aS = aS; marchGL.ok = true;
   } catch (e) { console.error("March 3D init failed:", e && e.message); marchGL.ok = false; }
   return marchGL.ok;
@@ -23350,6 +23379,9 @@ function marchGLDraw(ships, u, walkers) {
   var guns = ships.filter(function (s0) { return s0.gun; }); if (guns.length) ships = ships.filter(function (s0) { return !s0.gun; }); /* v1890: fort guns */
   var vp = document.getElementById("mapviewport"); if (!vp) return;
   var gl = G.gl, cv = G.cv;
+  if (!ships.length && !walk.length && guns.length && guns.every(function (g0) { return g0.still; })) { /* v1938: only still 3D monsters - draw again only when the view or the list changes */
+    var sk = vp.scrollLeft + "|" + vp.scrollTop + "|" + u.toFixed(3) + "|" + vp.clientWidth + "x" + vp.clientHeight + "|" + guns.map(function (g0) { return g0.id; }).join(",");
+    if (G.hadShips && sk === G.stillKey) return; G.stillKey = sk; } else G.stillKey = null;
   if (!ships.length && !guns.length && !walk.length) { if (G.hadShips) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); G.hadShips = false; cv.style.display = "none"; } return; }
   /* v1236: the canvas only covers the box round the ships (+ their wakes), not the whole screen + 160px border - far fewer pixels to clear,
      draw and blend over the map every frame. Size moves in 64px steps and only shrinks when it's much too big (no resize every frame). */
@@ -23710,7 +23742,7 @@ function updateMarchMarkers(manual) {
      last ship goes home, so markers / routes / the GL layer are cleaned up exactly as before. */
   var anyShips = game.state.marches.length > 0 || stressMarches.length > 0;
   if (!anyShips) { var _t0 = vnow(); for (var _wk in worldMarches) { var _wr = worldMarches[_wk]; if (_wr && _wr.ownerId !== PLAYER_ID && _t0 < _wr.returnAt) { anyShips = true; break; } } }
-  var fortGuns = []; try { if (march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) fortGuns = fortGunsList(tilePxZ() + gapPxZ()); } catch (e) {} /* v1890 */
+  var fortGuns = []; try { if (march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) fortGuns = fortGunsList(tilePxZ() + gapPxZ()).concat(monster3dList(tilePxZ() + gapPxZ())); } catch (e) {} /* v1890; v1938: 3D monsters */
   var walk3d = []; try { if (mapWalkOn && march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) walk3d = mapWalkersFrame(); } catch (e) { console.warn("map walkers:", e && e.message); } /* v1902 */
   if (!anyShips && !fortGuns.length && !walk3d.length && !marchAnim.hadAny && !marchAnim.hadGuns && !marchAnim.hadWalk) { if (manual !== true) marchAnim.rafId = requestAnimationFrame(updateMarchMarkers); return; }
   marchAnim.hadWalk = walk3d.length > 0;
