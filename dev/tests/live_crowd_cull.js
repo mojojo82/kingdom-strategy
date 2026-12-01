@@ -36,5 +36,16 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const ft = []; await new Promise((done) => { let i = 0, last = performance.now(); const st = (n) => { if (i) ft.push(n - last); last = n; if (i++ > 6) return done(); requestAnimationFrame(st); }; requestAnimationFrame(st); });
     return { build: KS_BUILD, px: +tilePxZ().toFixed(1), shipsDrawn: ships.length, shipsOnScreen: on, markerDivs: document.querySelectorAll("#mapworld .march-marker").length, arrowStrips: document.querySelectorAll("#mapworld .march-path").length, marchJsMsPerFrame: +jsMs.toFixed(1), frameMs: +(ft.reduce((a, b) => a + b, 0) / ft.length).toFixed(0) };
   });
-  console.log(JSON.stringify(r)); console.log("errors", errs.length ? errs.slice(0, 5) : "none"); await b.close();
+  console.log(JSON.stringify(r));
+  if (process.env.PROFILE) { /* PROFILE=1: where the march code's time goes (self time by function over 6 updates, 3D drawing switched off so the CPU-drawn 3D doesn't swamp it) */
+    await P.evaluate(() => { window.devNoShips3d = true; });
+    const cdp = await ctx.newCDPSession(P); await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 100 }); await cdp.send("Profiler.start");
+    const ms = await P.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 6; i++) updateMarchMarkers(false); return (performance.now() - t0) / 6; });
+    const { profile } = await cdp.send("Profiler.stop"), self = {}, dt = {}; profile.samples.forEach((id, i) => { dt[id] = (dt[id] || 0) + (profile.timeDeltas[i] || 0); });
+    profile.nodes.forEach((nd) => { const k = (nd.callFrame.functionName || "(anon)") + ":" + nd.callFrame.lineNumber; self[k] = (self[k] || 0) + (dt[nd.id] || 0) / 1000; });
+    console.log("march ms/update without 3D:", ms.toFixed(1));
+    console.log("  timed:", JSON.stringify(await P.evaluate(() => { const tm = (f, n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) f(); return +((performance.now() - t0) / n).toFixed(2); }; const u = tilePxZ() + gapPxZ();
+      return { fortGunsList: tm(() => fortGunsList(u), 20), monster3dList: typeof monster3dList === "function" ? tm(() => monster3dList(u), 20) : null, foreignMarchList: tm(() => foreignMarchList(vnow()), 20), updateMarchMarkers: tm(() => updateMarchMarkers(false), 10), fortSeas: FORT_SEAS.length }; }))); console.log("  top:", Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => k + " " + (v / 6).toFixed(2) + "ms").join(" | "));
+  }
+  console.log("errors", errs.length ? errs.slice(0, 5) : "none"); await b.close();
 })();
