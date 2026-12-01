@@ -30,6 +30,11 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   }, +(process.env.Z || 0.3));
   await P.waitForTimeout(5000);
   if (process.env.NO3D) await P.evaluate(() => { window.devNoShips3d = true; }); /* NO3D=1: 3D ships off, so frame times show the route arrows (v1950 test) */
+  if (process.env.PROBE) console.log("probe", JSON.stringify(await P.evaluate(async () => { /* PROBE=1: how often each map part redraws while the map sits still (3 s) */
+    const C = {}, names = ["renderVisibleTiles", "baseIconsDraw", "updateMarchMarkers", "decorRender", "marchGLDraw", "forestRender", "terrainRenderRange", "paintMyPin", "renderTileInfo", "render"];
+    names.forEach((n) => { const f = window[n]; if (typeof f !== "function") return; window[n] = function () { const a = performance.now(); try { return f.apply(this, arguments); } finally { const c = C[n] || (C[n] = { n: 0, ms: 0 }); c.n++; c.ms += performance.now() - a; } }; window[n].__o = f; });
+    await new Promise((r) => setTimeout(r, 3000)); names.forEach((n) => { if (window[n] && window[n].__o) window[n] = window[n].__o; });
+    const out = {}; Object.keys(C).forEach((k) => out[k] = (C[k].n / 3).toFixed(1) + "/s " + (C[k].ms / 3).toFixed(1) + "ms/s"); out.filtersInMap = Array.from(document.querySelectorAll("#mapworld *")).filter((e) => { const c = getComputedStyle(e); return c.filter !== "none" || (c.boxShadow && c.boxShadow !== "none"); }).length; out.farClass = document.getElementById("mapworld").classList.contains("far"); out.iconCanvas = baseIcons.cv ? baseIcons.cv.width + "x" + baseIcons.cv.height + " (" + baseIcons.list.length + " icons)" : null; return out; })));
   if (process.env.SHOT) { await P.waitForTimeout(800); await P.screenshot({ path: process.env.SHOT }); }
   const r = await P.evaluate(async () => {
     const vp = document.getElementById("mapviewport"), orig = marchGLDraw; let cap = []; window.marchGLDraw = function (s) { cap = s; return orig.apply(this, arguments); };

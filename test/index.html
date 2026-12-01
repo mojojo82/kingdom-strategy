@@ -834,6 +834,10 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapworld .tile.lod-city.lod-ally { background:#7fd6ff; box-shadow:0 0 0 1px rgba(0,0,0,.75), 0 0 5px #7fd6ff; }
   #mapworld.nomid .tile.lod-city { display:none; }
   #mapworld .tile.lod.selected { outline:2px solid #fff; }
+  /* v1951 (Harley: "Shadows, glows, outlines etc" - not at the castle zoom): from the resource cut-off outwards nothing in the map gets a CSS shadow, glow or
+     filter (ship markers, map decorations, the crown pin ...): too small to see there, and each one costs the phone a repaint whenever something moves near it.
+     The castle icons keep theirs - baked into the pictures. */
+  #mapworld.far *, #mapworld.far *::before, #mapworld.far *::after { filter:none !important; box-shadow:none !important; }
   #mapBorder .kd-shade { position:absolute; background:rgba(8,20,40,.32); }
   #mapworld.pinch-gpu { will-change:transform; } /* v1914 */
   #mapBorder .kd-label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:800; letter-spacing:.5px; color:rgba(255,255,255,.8); text-align:center; transition:opacity .25s; } /* v1915: no text glow */
@@ -15084,7 +15088,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1950";
+var KS_BUILD = "v1951";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -19609,6 +19613,7 @@ function renderVisibleTiles() {
   world.classList.toggle("nomid", !!(lod === 2 && patchMidTooMany && patchMode())); /* v1084: too far out to load every patch on screen - no base markers rather than a patchy few (World zoom shows kingdom names) */
   var rhNow = mapResHidden(); if (lod !== mapLodLast || rhNow !== mapResHideLast) { Object.keys(mapTileEls).forEach(function (id) { mapTileEls[id].remove(); }); mapTileEls = {}; tilePool.forEach(function (d) { d.remove(); }); tilePool = []; mapLodLast = lod; mapResHideLast = rhNow; } /* v1787: also when resources hide / show */ /* v862: rebuild tiles when the detail level changes */
   if (lod > 0) world.style.setProperty("--lodk", String(Math.max(1, 7 / tilePxZ())));
+  world.classList.toggle("far", rhNow); /* v1951 (Harley: "Shadows, glows, outlines etc" must not be drawn at this zoom): see #mapworld.far CSS */
   world.classList.toggle("notags", lod > 0 && tilePxZ() < 13); /* v1009: bases drawn small at LOD 1 - their alliance tags would pile up, so they go below 13 px tiles */
   var wanted = {};
   // v824: footprint of the current selection (a base, or an empty tile you could teleport onto) -> {tileId: "fp" | "fp bad"}
@@ -23465,6 +23470,7 @@ var MARCH_GL_PX = 600000; /* v1238: most device pixels the 3D ship layer may use
 function marchGLDraw(ships, u, walkers) {
   var G = marchGL; if (!G.ok) return;
   if (window.devNoShips3d) { if (G.hadShips) { G.gl.clearColor(0, 0, 0, 0); G.gl.clear(G.gl.COLOR_BUFFER_BIT | G.gl.DEPTH_BUFFER_BIT); G.hadShips = false; G.cv.style.display = "none"; } return; } /* v1948: Dev Tools "no 3D ships" test switch */
+  var farOL = mapResHidden(); /* v1951: no dark outline pass (a second draw of every ship) from the castle zoom out - invisible at that size */
   var wakeOn = march3dWater && !mapResHidden(); /* v1947 (Harley: "The level where bases become icons turn the water wake off"): no foam / wake trail once zoomed out past the resource cut-off (the ships still sit in the water) */
   var wEl0 = document.getElementById("mapworld"), pinching = !!(wEl0 && wEl0.style.transform && wEl0.style.transform.indexOf("scale") >= 0);
   var walk = pinching ? [] : (walkers || []).filter(function (w) { return !w.hidden && w.s > 0.02; }); /* v1902: mini troops; v1907: none while pinching */
@@ -23522,7 +23528,7 @@ function marchGLDraw(ships, u, walkers) {
     var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], mo = marchModelFor(mk), S = march3dSize * (mk.size || 1) / (2 * mo.M.h[0]); G.bind(mo); /* v1048: the march's skin; v1051: and its model */
     gl.uniform1f(L.uS, S); gl.uniform1f(L.uLift, mo.M.h[1] * S + 0.14 + bob - (march3dWater ? marchWaterCfg(mk.model || "void").sink : 0)); /* v1057: sits in the water; the shader cuts the hull off at the waterline */ gl.uniform1f(L.uZ0, (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915); /* v1054: depth relative to the ships on screen — absolute tile coords pushed far-off ships (x+y > ~690) out of the depth range so they vanished */
     gl.uniform3fv(L.uLo, mk.lo); gl.uniform3fv(L.uHi, mk.hi); gl.uniform3fv(L.uGlow, mk.glow); gl.uniform3fv(L.uHot, mk.hot); gl.uniform1f(L.uVC, mo.vc); gl.uniform1f(L.uTX, mo.tex ? 1 : 0);
-    if (mo.bsn) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.uniform1f(L.uOL, Math.max(0.2, Math.min(1.4, MARCH_OUTLINE_K * march3dSize * (mk.size || 1) * u))); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.uniform1f(L.uOL, 0); } /* v1707: dark outline (back faces pushed out) */
+    if (mo.bsn && !farOL) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.uniform1f(L.uOL, Math.max(0.2, Math.min(1.4, MARCH_OUTLINE_K * march3dSize * (mk.size || 1) * u))); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.uniform1f(L.uOL, 0); } /* v1707: dark outline (back faces pushed out) */
     gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0);
   });
   if (water) marchWaterGLDraw(gl, marchWater.nU, marchWater.n - marchWater.nU, W, H); /* near-side foam over the hull edge */
@@ -23830,6 +23836,7 @@ function mapWalkersDraw(gl, G, walkers, u, zRef) {
   var P = mapWalk.perf; P.n++; P.ms += performance.now() - t0; P.drawn = drawn;
 }
 
+var marchGeo = {}; /* v1951: march id -> map positions of its route ends at the current zoom */
 function updateMarchMarkers(manual) {
   var layer = document.getElementById("mapMarchLayer");
   /* v1320 audit: this ran its whole body every frame even with NOTHING on the sea (own + foreign + stress all empty) - measured ~16% of a
@@ -23862,13 +23869,26 @@ function updateMarchMarkers(manual) {
     var shipM = view ? 40 + (march3dSize * 1.2 * 0.9 + 0.8) * (tilePxZ() + gapPxZ()) : 0, sview = view ? { x0: vpEl.scrollLeft - shipM, y0: vpEl.scrollTop - shipM, x1: vpEl.scrollLeft + vpEl.clientWidth + shipM, y1: vpEl.scrollTop + vpEl.clientHeight + shipM } : null;
     var arrK = Math.max(0.3, Math.min(1, mapZoom)); /* v1950 (Harley: "Kingshot shows chevrons getting smaller and smaller as you zoom out"): route arrows shrink with the map below zoom 1 (full size at 1 and closer, 0.3 at the far end) - far fewer pixels to draw every frame when zoomed out */
     var pview = null; if (view) { var cw = vpEl.clientWidth, ch = vpEl.clientHeight, gx = Math.floor(vpEl.scrollLeft / cw), gy = Math.floor(vpEl.scrollTop / ch); pview = { x0: gx * cw - 40, y0: gy * ch - 40, x1: (gx + 2) * cw + 40, y1: (gy + 2) * ch + 40 }; } /* the screen always lies inside these 2x2 cells - same area as the old view box, so no extra strips */
+    /* v1951 (Harley, 900-ship live crowd: 60 FPS one zoom step out, 32 one step in - "Something we cant see"): every frame this loop worked through EVERY
+       loaded march (both route ends looked up on the map, the arrow strip clipped and keyed) even when its whole route was far off screen. One step in, the
+       game loads the marches of every patch round the view (~900), one step out only the home patch's. Now each march's map positions are kept until the
+       zoom changes (marchGeo), and a march whose route doesn't come near the screen is skipped straight away (its ship and arrows can't show anyway). */
+    var gIso = mapIso ? isoGeom() : null, geoK = tilePxZ().toFixed(4) + "|" + (gIso ? gIso.offX + "," + gIso.offY : "f"), geoF = (marchGeo._f = (marchGeo._f || 0) + 1);
+    var rej = pview && sview ? { x0: Math.min(pview.x0, sview.x0), y0: Math.min(pview.y0, sview.y0), x1: Math.max(pview.x1, sview.x1), y1: Math.max(pview.y1, sview.y1) } : null;
     if (home) {
       var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow())); /* v1254: + stress-test ships */
       allMarches.forEach(function (m) {
-        var tile = mapTileById(game.state.map, m.tileId);
-        if (!tile) return;
-        var hm = m._home || home, homePx = marchTileCenterPx(hm); // shouldn't happen, but never crash the overlay over a stale/bad tileId
-        var targetPx = marchTileCenterPx(tile);
+        var hm0 = m._home || home, g = marchGeo[m.id];
+        if (!g || g.k !== geoK || g.tid !== m.tileId || g.hid !== hm0.id) {
+          var tile0 = mapTileById(game.state.map, m.tileId); if (!tile0) return;
+          var hp0 = marchTileCenterPx(hm0), tp0 = marchTileCenterPx(tile0);
+          g = marchGeo[m.id] = { k: geoK, tid: m.tileId, hid: hm0.id, tile: tile0, homePx: hp0, targetPx: tp0, bx0: Math.min(hp0.x, tp0.x), by0: Math.min(hp0.y, tp0.y), bx1: Math.max(hp0.x, tp0.x), by1: Math.max(hp0.y, tp0.y) };
+        }
+        g.f = geoF;
+        if (rej && (g.bx1 < rej.x0 || g.bx0 > rej.x1 || g.by1 < rej.y0 || g.by0 > rej.y1)) return; /* v1951: the whole route is off screen */
+        var tile = g.tile;
+        var hm = hm0, homePx = g.homePx; // shouldn't happen, but never crash the overlay over a stale/bad tileId
+        var targetPx = g.targetPx;
         /* v1054: an attack parks just short of its target (like a ship lining up a broadside) instead of on top of it, then fires at it while the fight runs */
         var isAtk = m.action === "attack", tdx = tile.x - hm.x, tdy = tile.y - hm.y, tdist = Math.sqrt(tdx * tdx + tdy * tdy), sf = isAtk && tdist > 0 ? Math.min(MARCH_FX_STANDOFF, tdist) / tdist : 0; /* v1055: flat 3-tile firing range for every ship/skin (Harley); v1056: a target closer than 3 tiles is the only exception — the ship just stays on its own city and fires from there */
         var stopPx = sf ? { x: targetPx.x + (homePx.x - targetPx.x) * sf, y: targetPx.y + (homePx.y - targetPx.y) * sf } : targetPx, stopX = tile.x - tdx * sf, stopY = tile.y - tdy * sf;
@@ -23888,7 +23908,8 @@ function updateMarchMarkers(manual) {
         var py = fromPx.y + (toPx.y - fromPx.y) * t;
         var shipIn = !sview || (px > sview.x0 && px < sview.x1 && py > sview.y0 && py < sview.y1); /* v1949: screen + one ship, was + half a screen */
         var pA = m.status === "returning" ? targetPx : homePx, pB = m.status === "returning" ? homePx : targetPx, pclip = pview ? clipSegToRect(pA, pB, pview) : [0, 1], pathIn = !!pclip;
-        if (shipIn) seen[m.id] = true;
+        var needEl = !use3d || m.status === "acting"; /* v1951: with 3D ships the marker only carries the acting badge - otherwise no element (an empty one still moved, and repainted, every frame) */
+        if (shipIn && needEl) seen[m.id] = true;
         if (shipIn && m.status === "acting" && isAtk) marchFxVolley(m.id, px, py, targetPx, layer);
         if (pathIn && (m.status === "outbound" || m.status === "returning")) { /* v856: route arrows */
           var pdx = pB.x - pA.x, pdy = pB.y - pA.y, plen = Math.sqrt(pdx * pdx + pdy * pdy);
@@ -23903,12 +23924,13 @@ function updateMarchMarkers(manual) {
           pathSeen[m.id] = true;
         }
         if (!shipIn) return; /* v1075: ship is off screen - no marker, no 3D ship */
-        var el = marchMarkerEls[m.id];
-        if (!el) { el = document.createElement("div"); layer.appendChild(el); marchMarkerEls[m.id] = el; }
-        /* v1255 (Harley: 20 ships = bad FPS): only touch the marker when something changed - class / title / content were rewritten every frame for every ship */
+        var el = needEl ? marchMarkerEls[m.id] : null;
+        if (needEl && !el) { el = document.createElement("div"); layer.appendChild(el); marchMarkerEls[m.id] = el; }
+        if (el) { /* v1255 (Harley: 20 ships = bad FPS): only touch the marker when something changed - class / title / content were rewritten every frame for every ship */
         var mcls = "march-marker" + (m.status === "acting" ? " acting" : ""); if (el._c !== mcls) { el._c = mcls; el.className = mcls; }
         var mtt = m.foreign ? ((m.ownerName || "Another player") + "'s march — " + m.status) : ("March #" + m.id + " — " + m.status); if (el._t !== mtt) { el._t = mtt; el.title = mtt; }
         var mpx = Math.round(px * 2) / 2, mpy = Math.round(py * 2) / 2; if (el._x !== mpx) { el._x = mpx; el.style.left = mpx + "px"; } if (el._y !== mpy) { el._y = mpy; el.style.top = mpy + "px"; }
+        }
         // Default march sprite: real ship art (Ironclad Starcruiser),
         // pre-rendered top-down at 16 fixed headings (see MARCH_SHIP_SPRITES
         // above) rather than one image rotated by CSS transform — the
@@ -23927,7 +23949,7 @@ function updateMarchMarkers(manual) {
         var dirIdx = Math.round((((angleDeg % 360) + 360) % 360) / 22.5) % 16;
         var badge = m.status === "acting" ? ('<span class="march-badge">' + (m.action === "attack" ? "⚔️" : "⛏️") + '</span>') : "";
         if (use3d) { /* v830: the ship itself is drawn by the WebGL layer; the marker keeps only its badge + tooltip */
-          if (el._h !== badge) { el._h = badge; el.innerHTML = badge; }
+          if (el && el._h !== badge) { el._h = badge; el.innerHTML = badge; }
           var ghx = tile.x - hm.x, ghz = tile.y - hm.y; if (m.status === "returning") { ghx = -ghx; ghz = -ghz; }
           var tt = m.status === "acting" ? 1 : t, fx = m.status === "returning" ? stopX + (hm.x - stopX) * tt : hm.x + (stopX - hm.x) * tt, fy = m.status === "returning" ? stopY + (hm.y - stopY) * tt : hm.y + (stopY - hm.y) * tt;
           if (m.status === "acting") { fx = stopX; fy = stopY; }
@@ -23938,6 +23960,7 @@ function updateMarchMarkers(manual) {
         }
       });
     }
+    if (geoF % 300 === 0) Object.keys(marchGeo).forEach(function (k) { if (k !== "_f" && marchGeo[k].f !== geoF) delete marchGeo[k]; }); /* v1951: forget marches that are gone */
     if (marchGL.ok !== null && marchGL.ok) marchGLDraw((use3d ? ships3d : []).concat(fortGuns), tilePxZ() + gapPxZ(), use3d ? walk3d : []);
     // Drop markers for marches that resolved/returned since the last frame —
     // same seen-map-diff idea as idleAnim's enemyById, just far fewer entries.
@@ -25481,15 +25504,16 @@ document.addEventListener("click", function (e) { var t = e.target && e.target.c
 setTimeout(stressBarShow, 1500); setTimeout(stressBarShow, 6000);
 (function () { var b = document.getElementById("devTpFree"); if (!b) return; var sync = function () { b.textContent = tpFree() ? "On" : "Off"; }; sync(); /* v1592 */
   b.addEventListener("click", function (e) { e.preventDefault(); try { localStorage.setItem(TP_FREE_KEY, tpFree() ? "0" : "1"); } catch (er) {} sync(); }); })();
+var fmCache = {}, fmF = 0;
 function foreignMarchList(t) {
-  var out = [];
+  var out = []; if (++fmF % 600 === 0) Object.keys(fmCache).forEach(function (k) { if (fmCache[k].f !== fmF - 1 && !worldMarches[k]) delete fmCache[k]; });
   Object.keys(worldMarches).forEach(function (k) {
     var r = worldMarches[k]; if (!r || r.ownerId === PLAYER_ID) return;
     var status = t < r.arriveAt ? "outbound" : t < r.actionEnd ? "acting" : t < r.returnAt ? "returning" : null;
     if (!status) return;
-    var home = mapTileById(game.state.map, r.homeTileId);
+    var fc = fmCache[k]; if (!fc || fc.hid !== r.homeTileId) { var home0 = mapTileById(game.state.map, r.homeTileId), h0 = 0; for (var i = 0; i < k.length; i++) h0 = (h0 * 31 + k.charCodeAt(i)) % 9973; fc = fmCache[k] = { hid: r.homeTileId, home: home0, h: h0 }; } /* v1951: looked up once per record, not every frame */
+    fc.f = fmF; var home = fc.home, h = fc.h;
     if (!home) return;
-    var h = 0; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 9973;
     out.push({ id: "w_" + k, _sid: 1000 + h, foreign: true, skin: r.skin || "voidspire", ownerName: r.ownerName, status: status, arriveAt: r.arriveAt, travelSec: r.travelSec, returnAt: r.returnAt, actionEnd: r.actionEnd, tileId: r.tileId, action: r.action, _home: home });
   });
   return out;

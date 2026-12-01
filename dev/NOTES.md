@@ -7419,3 +7419,14 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   blanket the screen (his screenshot) and the phone fills every one of those pixels every frame. Now each strip is drawn arrK = clamp(zoom, 0.3, 1) times
   smaller (transform scale on the strip, its width divided by arrK so it still runs the full route; the 26 px arrow step snaps at 26 x arrK so the
   arrows don't jump). Zoom 1 and closer: unchanged. Castle zoom (~0.33): a third of the size, about a ninth of the pixels.
+
+## v1951 - the hidden cost one zoom step in: all marches worked through every frame; no shadows / glows / outlines at the castle zoom (1 Dec 2026)
+- Harley (900-ship live crowd): 60 FPS one zoom step out, 32 FPS one step in, same castles / arrows / ships on screen - "Something we cant see" ...
+  "Shadows, glows, outlines etc" (not at this zoom).
+- The step is LOD 1 -> 2 (7 px tiles): closer in, the game listens to the marches of every patch round the view (~900), further out only the home patch.
+  updateMarchMarkers worked through EVERY loaded march every frame (both route ends looked up on the map, the arrow strip clipped and keyed) even when the
+  whole route was far off screen: headless ~10.6 ms per frame with the 3D ships off (17 runs/s). Now: each march's route-end positions are kept until the
+  zoom changes (marchGeo) and a march whose route doesn't come near the screen is skipped at once; foreignMarchList keeps each record's home tile + id hash.
+- From the resource cut-off outwards (#mapworld.far) nothing in the map gets a CSS filter or box-shadow (ship markers and their badge, map decorations,
+  the crown pin, any glow) - the castle icons keep their baked outline / shadow. The 3D ships' dark outline pass (a 2nd draw per ship) is skipped there too.
+- With 3D ships the per-ship marker element (only there for the acting badge, but moved every frame with a drop-shadow) now exists only while a ship is acting.
