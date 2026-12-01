@@ -7260,3 +7260,15 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   titanc2, titanc3 -> titan2 (saved choices, cloud copy, every city doc). Still the Neptune event reward (CITY_SKIN_LOCKED titan2 = city_titan;
   the reward mail now equips titan2). Base water: same round waves (BASE_WATER2_SKIN.titan2). Trial skins C1-C3 removed from the list.
 - Checked headless (dev/tests/skin_rename.js, not a phone): old "titan" and trial "titanc1" bases draw the new fountain, list order, lock, no errors.
+
+## v1937 - Sea no longer turns green near a coast (1 Dec 2026)
+- Harley (phone screenshot at X:278 Y:684, supercontinent land on): "i was panning the screen away from my base and the blue water turned green".
+- Reproduced headless (dev/tests/sea_green_repro.js - supercontinent at his spot: the same coast): the sea was green even before panning.
+  Cause: v1919's "gap colour" - #mapviewport turns grass green when the area round the view is mostly land (so a fast zoom out on land shows grass,
+  not sea, in the gaps). The land drawing left the sea SEE-THROUGH, so near a coast with more land than sea round the view, the real sea showed that
+  green back colour (white foam streaks on green).
+- Fix: the GPU land drawing now paints the sea itself (MAP_SEA_RGB, the middle of the map's blue), so the back colour only shows in real gaps;
+  the sea foam layer moved just above the land layer (it was under it and the painted sea hid it; foam is only placed on open sea away from the
+  shore). The per-chunk land drawing (GPU land off) still leaves sea see-through, so there the back colour stays blue whenever any sea is on screen.
+- Checked headless (not a phone): his spot before / after panning away and back - blue sea with foam; inland view still grass; per-chunk drawing
+  too; no errors.

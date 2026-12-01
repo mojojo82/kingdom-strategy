@@ -15082,7 +15082,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1936";
+var KS_BUILD = "v1937";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -19499,6 +19499,7 @@ function setTileHtml(div, html) { /* v825: tile content always sits in a .tile-u
    otherwise. Just one colour on #mapviewport: no picture, no canvas, no memory. Checked at the start of a pinch (wide area: a zoom out reveals
    everything round the screen) and, at most 4 times a second, as the map is drawn (pan / wheel zoom). */
 var MAP_GAP_LAND = "#8c9b3e", mapGap = { land: null, t: 0, on: true };
+var MAP_SEA_RGB = [50, 112, 151]; /* v1936: the sea colour the GPU land drawing paints (middle of #mapviewport's #2f6b93 -> #35759b) */
 try { mapGap.on = localStorage.getItem("kingdom_prototype_mapGap_v1") !== "0"; } catch (e) {}
 function mapGapUpdate(spread, force) {
   var vp = document.getElementById("mapviewport"); if (!vp) return;
@@ -19512,6 +19513,9 @@ function mapGapUpdate(spread, force) {
     all++; if (terrainArr[ty * terrainN + tx] > 0) land++;
   }
   var isLand = land * 2 >= all;
+  if (isLand && !(terrGLWanted() && terrGL.cv && terrGL.cv.parentNode)) { /* v1936: the per-chunk land drawing leaves the sea see-through - if any sea is on screen, the back colour stays sea blue (the GPU drawing paints its own sea) */
+    for (var sj = 0; sj < 10 && isLand; sj++) for (var si = 0; si < 10; si++) { var sx = cx + ((si + 0.5) / 10 - 0.5) * W, sy = cy + ((sj + 0.5) / 10 - 0.5) * H, sa = (sx - g.offX) / g.r2, sb = (sy - g.offY) / (g.r2 * ISO_K), stx = Math.round((sa + sb) / 2), sty = Math.round((sb - sa) / 2);
+      if (stx < 0 || sty < 0 || stx >= terrainN || sty >= terrainN || !terrainArr[sty * terrainN + stx]) { isLand = false; break; } } }
   if (isLand !== mapGap.land) { mapGap.land = isLand; vp.style.background = isLand ? MAP_GAP_LAND : ""; }
 }
 function renderVisibleTiles() {
@@ -19967,7 +19971,8 @@ function seaFoamBox() {
   var world = document.getElementById("mapworld"); if (!world) return null;
   var b = seaFoam.box;
   if (!b || !b.isConnected) { b = document.createElement("div"); b.id = "mapSeaFoam"; world.insertBefore(b, world.firstChild); seaFoam.box = b; seaFoam.els = []; }
-  if (world.firstChild !== b) world.insertBefore(b, world.firstChild); /* under the land layer and the tiles */
+  var tl = document.getElementById("mapTerrainLayer"); /* v1936: just ABOVE the land layer (the GPU land now paints the sea too, which hid the foam), still under the tiles - foam is only ever placed on open sea away from the shore */
+  if (tl && tl.parentNode === world) { if (tl.nextSibling !== b) world.insertBefore(b, tl.nextSibling); } else if (world.firstChild !== b) world.insertBefore(b, world.firstChild);
   return b;
 }
 function seaFoamPlace(el, vp, scale) { /* (re)start one streak somewhere on open sea in view */
@@ -20362,7 +20367,7 @@ var terrGL = { on: false, failed: "", cv: null, gl: null, prog: null, tex: null,
 function terrGLWanted() { return terrGL.on && !terrGL.failed; }
 var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; precision highp usampler2D;\n" +
   "uniform usampler2D uT; uniform sampler2D uG2; uniform int uN, uIso, uHd; uniform float uScale, uH, uTexN, uG2W, uG2Per, uSoft; uniform vec2 uOrig; uniform vec4 uGeo;\n" +
-  "uniform vec3 uGrass[5]; uniform vec3 uDirt[5]; uniform vec3 uSand[3]; uniform vec3 uForest[5]; out vec4 o;\n" +
+  "uniform vec3 uGrass[5]; uniform vec3 uDirt[5]; uniform vec3 uSand[3]; uniform vec3 uForest[5]; uniform vec3 uSea; out vec4 o;\n" +
   "float th(int x, int y, int s) { uint h = uint(x) * 374761393u + uint(y) * 668265263u + uint(s) * 1442695041u; h = (h ^ (h >> 13u)) * 1274126177u; h = h ^ (h >> 16u); return float(h >> 8u) / 16777216.0; }\n" +
   "float tn(float x, float y, int s) { float xi = floor(x), yi = floor(y), xf = x - xi, yf = y - yi; xf = xf * xf * (3.0 - 2.0 * xf); yf = yf * yf * (3.0 - 2.0 * yf); int X = int(xi), Y = int(yi);" +
   " float a = th(X, Y, s), b = th(X + 1, Y, s), c = th(X, Y + 1, s), d = th(X + 1, Y + 1, s); return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }\n" +
@@ -20377,7 +20382,7 @@ var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; p
   " vec2 mp = vec2(uOrig.x + gl_FragCoord.x * uScale, uOrig.y + (uH - gl_FragCoord.y) * uScale); float rx, ry;\n" +
   " if (uIso == 1) { float A = (mp.x - uGeo.x) / uGeo.z, B = (mp.y - uGeo.y) / (uGeo.z * uGeo.w); rx = (A + B) * 0.5; ry = (B - A) * 0.5; } else { rx = (mp.x - uGeo.x) / uGeo.z; ry = (mp.y - uGeo.y) / uGeo.z; }\n" +
   " int fx = int(floor(rx)), fy = int(floor(ry)); int t00 = at(fx, fy), t10 = at(fx + 1, fy), t01 = at(fx, fy + 1), t11 = at(fx + 1, fy + 1);\n" +
-  " if (t00 + t10 + t01 + t11 == 0) { o = vec4(0.0); return; }\n" +
+  " if (t00 + t10 + t01 + t11 == 0) { o = vec4(uSea, 1.0); return; }\n" /* v1936: the sea is drawn too (was see-through to #mapviewport, which v1919 turns grass green when the area round the view is mostly land - Harley saw the sea go green near a coast) */ +
   " bool hd = uHd == 1 && (t00 == 4 || t10 == 4 || t01 == 4 || t11 == 4); float N = uTexN > 0.0 ? uTexN : (uSoft > 0.5 ? 1200.0 : (t00 == 4 || t10 == 4 || t01 == 4 || t11 == 4 ? 64.0 : 20.0));\n" +
   " float gxf = floor(rx * N), gyf = floor(ry * N); int gx = int(gxf), gy = int(gyf); float wx = (gxf + 0.5) / N, wy = (gyf + 0.5) / N, u = wx - float(fx), v = wy - float(fy);\n" +
   " float w00 = (1.0 - u) * (1.0 - v), w10 = u * (1.0 - v), w01 = (1.0 - u) * v, w11 = u * v;\n" +
@@ -20385,7 +20390,7 @@ var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; p
      the coast wobble only runs next to the sea and the border wobble only between different kinds; the old path ran ~12 noise calls per grass pixel */
   " if (uPaint == 1) { vec3 pc; bool allLand = t00 > 0 && t10 > 0 && t01 > 0 && t11 > 0;\n" +
   "  if (!allLand) { float pf = w00 * float(t00 > 0) + w10 * float(t10 > 0) + w01 * float(t01 > 0) + w11 * float(t11 > 0); float pd = pf + (tn(wx * 4.0, wy * 4.0, 1) - 0.5) * 0.26 + (tn(wx * 9.0, wy * 9.0, 2) - 0.5) * 0.1 - 0.5;\n" +
-  "   if (pd < -0.045) { o = vec4(0.0); return; } if (pd < 0.0) { o = vec4(86.0, 146.0, 186.0, 255.0) / 255.0; return; } if (pd < 0.075) { o = vec4(floor(pt(uPS, wx, wy) + 0.5) / 255.0, 1.0); return; } }\n" +
+  "   if (pd < -0.045) { o = vec4(uSea, 1.0); return; } if (pd < 0.0) { o = vec4(86.0, 146.0, 186.0, 255.0) / 255.0; return; } if (pd < 0.075) { o = vec4(floor(pt(uPS, wx, wy) + 0.5) / 255.0, 1.0); return; } }\n" +
   "  int ty = t00; if (!(t00 == t10 && t00 == t01 && t00 == t11)) { float wb = (tn(wx * 3.0, wy * 3.0, 3) - 0.5) * 0.45; ty = 1;\n" +
   "   if (w00 * float(t00 == 2) + w10 * float(t10 == 2) + w01 * float(t01 == 2) + w11 * float(t11 == 2) + wb > 0.5) ty = 2; else if (w00 * float(t00 == 3) + w10 * float(t10 == 3) + w01 * float(t01 == 3) + w11 * float(t11 == 3) + wb > 0.5) ty = 3; else if (w00 * float(t00 == 4) + w10 * float(t10 == 4) + w01 * float(t01 == 4) + w11 * float(t11 == 4) + wb > 0.5) ty = 4; }\n" +
   "  if (ty == 0) ty = 1; pc = ty == 2 ? pt(uPD, wx, wy) : ty == 3 ? uForest[2] : (ty == 4 && uHd == 1) ? g2(wx, wy) : pt(uPG, wx, wy);\n" +
@@ -20401,7 +20406,7 @@ var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; p
   "  else { float t = clamp(0.5 + (tn(wx * 0.5, wy * 0.5, 11) - 0.5) * 0.9 + (tn(wx * 2.0, wy * 2.0, 12) - 0.5) * 0.4, 0.0, 1.0) * 3.0; int i = int(min(2.0, floor(t))); col = mix(uGrass[i], uGrass[i + 1], t - float(i));" +
   " float bl = tn(wx * 26.0 + wy * 6.0, wy * 9.0, 15) * 0.6 + tn(wx * 55.0, wy * 18.0 + wx * 9.0, 16) * 0.4; col *= 0.955 + bl * 0.09;" +
   " float hz = smoothstep(0.58, 0.82, tn(wx * 0.16, wy * 0.16, 17) * 0.75 + tn(wx * 0.6, wy * 0.6, 18) * 0.25); col = mix(col, uGrass[4], hz * 0.8); }\n" /* v1868: soft grass (Kingshot olive, Harley 24 Nov) - smooth patches + fine grain + pale haze, no pixel speckle */ +
-  " } else if (dd > -0.045) col = vec3(86.0, 146.0, 186.0); else { o = vec4(0.0); return; }\n" +
+  " } else if (dd > -0.045) col = vec3(86.0, 146.0, 186.0); else { o = vec4(uSea, 1.0); return; }\n" +
   " o = vec4(floor(col + 0.5) / 255.0, 1.0);\n}\n";
 /* v1910: painted ground textures (art/ground, 512 px, tint-matched to the old colours - dev/ground/README.md). Loaded once; until they arrive the old drawing is used. Dev Tools switch (this device). */
 var TERR_PAINT_KEY = "kingdom_terrPaint_v1", terrPaintOn = false; try { terrPaintOn = localStorage.getItem(TERR_PAINT_KEY) === "1"; } catch (e) {} /* off by default until it is measured faster on real hardware */
@@ -20445,7 +20450,8 @@ function terrGLInit() {
     gl.useProgram(p); terrGL.prog = p;
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var al = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-    ["uT", "uG2", "uN", "uIso", "uHd", "uScale", "uH", "uTexN", "uG2W", "uG2Per", "uSoft", "uOrig", "uGeo", "uGrass", "uDirt", "uSand", "uForest"].forEach(function (k) { terrGL.L[k] = gl.getUniformLocation(p, k); });
+    ["uT", "uG2", "uN", "uIso", "uHd", "uScale", "uH", "uTexN", "uG2W", "uG2Per", "uSoft", "uOrig", "uGeo", "uGrass", "uDirt", "uSand", "uForest", "uSea"].forEach(function (k) { terrGL.L[k] = gl.getUniformLocation(p, k); });
+    gl.uniform3f(terrGL.L.uSea, MAP_SEA_RGB[0] / 255, MAP_SEA_RGB[1] / 255, MAP_SEA_RGB[2] / 255); /* v1936 */
     var flat = function (a) { var o = []; a.forEach(function (c) { o.push(c[0], c[1], c[2]); }); return new Float32Array(o); };
     gl.uniform3fv(terrGL.L.uGrass, flat(TERR_GRASS)); gl.uniform3fv(terrGL.L.uDirt, flat(TERR_DIRT)); gl.uniform3fv(terrGL.L.uSand, flat(TERR_SAND)); gl.uniform3fv(terrGL.L.uForest, flat(TERR_FOREST));
     gl.uniform1i(terrGL.L.uT, 0); gl.uniform1i(terrGL.L.uG2, 1); gl.uniform1f(terrGL.L.uG2Per, GRASS2_PER);
