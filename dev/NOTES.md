@@ -7252,3 +7252,11 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   Titan); foundations measured into CITY_ART_BAKED. Art: art/originals/skins/titan_rhino/. The two he doesn't pick get removed (CITY_SKIN_RENAMED
   can point anyone who equipped them at the winner).
 - Checked headless (430x932 @3x, not a phone): the skins draw on the map as neighbours / your base, no errors.
+
+## v1936 - Titan Fountain replaced by candidate C2 (1 Dec 2026)
+- Harley (after trying the three live): "C2 wins. Replace the titan fountain skin with c2".
+- Titan Fountain is now his cel-shaded picture of the Meshy Poseidon fountain (lightly washed), under a new id "titan2" (label unchanged) so the
+  shared skin alignment tuned for the old picture (assetitems/_skinalign "titan") doesn't shift the new one. CITY_SKIN_RENAMED: titan, titanc1,
+  titanc2, titanc3 -> titan2 (saved choices, cloud copy, every city doc). Still the Neptune event reward (CITY_SKIN_LOCKED titan2 = city_titan;
+  the reward mail now equips titan2). Base water: same round waves (BASE_WATER2_SKIN.titan2). Trial skins C1-C3 removed from the list.
+- Checked headless (dev/tests/skin_rename.js, not a phone): old "titan" and trial "titanc1" bases draw the new fountain, list order, lock, no errors.

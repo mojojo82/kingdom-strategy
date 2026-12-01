@@ -28,14 +28,14 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.waitForTimeout(3000);
   const r = await P.evaluate(() => { const h = mapTileById(game.state.map, game.state.homeTileId), id = (h.x + 1) + "," + (h.y + 5);
     terrainEnsure(); const n = terrainN; for (let y = h.y - 12; y <= h.y + 12; y++) for (let x = h.x - 12; x <= h.x + 12; x++) terrainArr[y * n + x] = 1; terrainReindexAll(); terrainRev++; terrainClearAll();
-    applyCityRecord(id, { owner: "bot_mock_p", sk: "pirate", bn: "Old Galleon" }); applyCityRecord((h.x - 4) + "," + (h.y + 2), { owner: "bot_mock_r", sk: "royal2", bn: "Ravenhold" });
+    applyCityRecord(id, { owner: "bot_mock_p", sk: "pirate", bn: "Old Galleon" }); const idT = (h.x + 5) + "," + (h.y + 1); applyCityRecord(idT, { owner: "bot_mock_t", sk: "titan", bn: "Old Titan" }); const idC = (h.x - 3) + "," + (h.y + 7); applyCityRecord(idC, { owner: "bot_mock_c", sk: "titanc1", bn: "Trial" }); applyCityRecord((h.x - 4) + "," + (h.y + 2), { owner: "bot_mock_r", sk: "royal2", bn: "Ravenhold" });
     selectedTile = game.state.homeTileId; const st = document.createElement("style"); st.textContent = "#tileinfo, #tileinfoArrow { display: none !important; }"; document.head.appendChild(st);
     setMapZoom(1.3); const p = tileCenterPx({ x: h.x + 0.5, y: h.y + 2.5 }), vp = document.getElementById("mapviewport"); vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2; renderVisibleTiles();
-    return { mine: myCitySkinId(), otherPirate: citySkinIdAt(id) }; });
+    return { mine: myCitySkinId(), otherPirate: citySkinIdAt(id), oldTitan: citySkinIdAt(idT), trialC1: citySkinIdAt(idC), titanLocked: !!CITY_SKIN_LOCKED.titan2, inList: CITY_SKIN_ORDER.indexOf("titan2") >= 0 && CITY_SKIN_ORDER.indexOf("titan") < 0 }; });
   console.log("in game:", JSON.stringify(r));
   await P.waitForTimeout(5000); await P.evaluate(() => renderVisibleTiles()); await P.waitForTimeout(2500);
-  const imgs = await P.evaluate(() => [...document.querySelectorAll(".city-icon-img")].map((i) => i.src.split("/").pop()).filter((s) => /bonedock|city-skins-x/.test(s)));
-  console.log("bonedock pictures on the map:", imgs.length, imgs.some((s) => /city-skins-x/.test(s)) ? "GALLEON STILL DRAWN" : "no galleon");
+  const imgs = await P.evaluate(() => [...document.querySelectorAll(".city-icon-img")].map((i) => i.src.split("/").pop()).filter((s) => /bonedock|titanc2|city-skins-x|city-skins-titan-/.test(s)));
+  console.log("bonedock pictures on the map:", imgs.length, imgs.some((s) => /city-skins-x|city-skins-titan-/.test(s)) ? "OLD PICTURE STILL DRAWN" : "no old pictures");
   fs.mkdirSync(OUT, { recursive: true }); await P.screenshot({ path: path.join(OUT, "bonedock_map.png") });
   console.log("errors", errs.length ? errs.slice(0, 5) : "none"); await b.close();
 })();

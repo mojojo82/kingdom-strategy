@@ -12812,13 +12812,7 @@ function mapTileIconHtml(kind) { /* v866: each icon becomes ONE cached image (sh
 var CITY_SKINS = {
   tower: { id: "tower", label: "Watchtower", src: ksA("assets/city-skins-tower-f11a21df.png") },
   castle: { id: "castle", label: "Royal Castle", scale: 1.0, src: ksA("assets/city-skins-castle-b6975037.webp") },
-  titan: { id: "titan", label: "Titan Fountain", scale: 1.0, src: ksA("assets/city-skins-titan-ada31eda.webp") },
-  /* v1935 (Harley 1 Dec): three candidates for a new Titan Fountain, from his Meshy model, to compare live on his phone (TEMPORARY - the two he
-     doesn't pick get removed). C1 = his Rhino render, C2 = his cel-shaded picture (both lightly washed so they sit in the map like the Sentinels /
-     Bonewake Dock, dev/skins/soft_wash.py), C3 = Codex render with our lighting. art/originals/skins/titan_rhino/. Free, not locked like Neptune. */
-  titanc1: { id: "titanc1", label: "Titan Fountain C1", scale: 1.0, src: ksA("assets/city-skins-titanc1-8dc0e7d1.webp") },
-  titanc2: { id: "titanc2", label: "Titan Fountain C2", scale: 1.0, src: ksA("assets/city-skins-titanc2-491c4ee1.webp") },
-  titanc3: { id: "titanc3", label: "Titan Fountain C3", scale: 1.0, src: ksA("assets/city-skins-titanc3-7b419e63.webp") },
+  titan2: { id: "titan2", label: "Titan Fountain", scale: 1.0, src: ksA("assets/city-skins-titanc2-491c4ee1.webp") }, /* v1936 (Harley 1 Dec: "C2 wins. Replace the titan fountain skin with c2"): his cel-shaded picture of the Meshy Poseidon fountain, lightly washed (art/originals/skins/titan_rhino/). New id so the old picture's shared skin alignment doesn't apply; "titan" and the trial ids titanc1-3 show this (CITY_SKIN_RENAMED); still the Neptune event reward (CITY_SKIN_LOCKED). Old Titan Fountain was ksA("assets/city-skins-titan-ada31eda.webp"). */
   /* v1493 (Harley, 11 Nov): two olive mech skins from the skin process - "Iron Sentinel" = Harley's Meshy render restyled with base prompt 1 (worn olive + brass, teal lights); "Field Sentinel" = Harley's 2D painting used as-is. Originals in art/originals/skins/olive_mech/. Free like the others. */
   /* v1501 (Harley, 11 Nov): Frost Gate - Harley's frozen gothic portal castle with dragon wings (as he made it, cut off its white background); Frost Gate II = the same run through base prompt 1 (dev/skins/PROMPTS.md). Originals: art/originals/skins/ice_portal/. Wide, low design -> scale 1.3 (mockup approved). */
   frostgate: { id: "frostgate", label: "Frost Gate", scale: 1.3, src: ksA("assets/city-skins-frostgate-24181b3a.webp") },
@@ -12830,9 +12824,9 @@ var CITY_SKINS = {
   fieldsent: { id: "fieldsent", label: "Field Sentinel", scale: 1.0, src: ksA("assets/city-skins-fieldsent-87d9a886.webp") },
   bonedock: { id: "bonedock", label: "Bonewake Dock", scale: 1.3, src: ksA("assets/city-skins-bonedock-4f658255.webp") }, /* v1934 (Harley 1 Dec): NEW - Bonewake 2 held up on dry-dock machinery (ChatGPT concept -> Harley's Meshy model -> Codex render with our lighting), 30% bigger like Frost Gate; art/originals/skins/bonewake_dock/. It REPLACES the Ghost Galleon (id "pirate", removed): a saved or published "pirate" now shows this (CITY_SKIN_RENAMED). Ghost Galleon was: v1049 (Harley): pirate ship city skin at FULL resolution (only the white background cut out and its empty border trimmed - Harley sizes it with the skin alignment controls); original art/originals/pirate_ship_city.png */
 };
-var CITY_SKIN_RENAMED = { pirate: "bonedock" }; /* v1934: retired skin -> the skin that replaced it (this device's saved choice, its cloud copy, other players' city docs) */
+var CITY_SKIN_RENAMED = { pirate: "bonedock", titan: "titan2", titanc1: "titan2", titanc2: "titan2", titanc3: "titan2" }; /* v1936: Titan Fountain picture replaced (C2) */ /* v1934: retired skin -> the skin that replaced it (this device's saved choice, its cloud copy, other players' city docs) */
 function citySkinFix(id) { return CITY_SKIN_RENAMED[id] || id; }
-var CITY_SKIN_ORDER = ["seafurnace", "tower", "castle", "titan", "titanc1", "titanc2", "titanc3", "bonedock", "ironsent", "fieldsent", "frostgate", "frostgate2", "frostgate3", "royal2"]; /* v1500 (Harley 11 Nov): Watchtower II, Tech Citadel and Tech Fortress removed (art kept in art/originals); a saved choice of one falls back to "tower" */
+var CITY_SKIN_ORDER = ["seafurnace", "tower", "castle", "titan2", "bonedock", "ironsent", "fieldsent", "frostgate", "frostgate2", "frostgate3", "royal2"]; /* v1500 (Harley 11 Nov): Watchtower II, Tech Citadel and Tech Fortress removed (art kept in art/originals); a saved choice of one falls back to "tower" */
 // Per-device choice of which skin renders for THIS PLAYER'S OWN city
 // specifically (isMyCity) - a local display preference, same pattern as
 // mapZoom/mapHideResources above, NOT written to the shared "cities" doc.
@@ -12927,7 +12921,7 @@ function setMapCitySkin(id) {
 }
 /* v946: earnable city skins. The Neptune skin (Titan Fountain) is an event reward: locked until state.skins.city_titan is set
    (claimed from a reward mail). New players start on the Watchtower. Admins (and the claude.ai owner copy) keep every skin. */
-var CITY_SKIN_LOCKED = { titan: "city_titan" };
+var CITY_SKIN_LOCKED = { titan2: "city_titan" }; /* v1936: was titan */
 function citySkinOwned(id) {
   if (!CITY_SKIN_LOCKED[id]) return true;
   var K = window.KS_BACKEND; if (!K || K.kind !== "firebase" || K.isAdmin) return true;
@@ -15088,7 +15082,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1935";
+var KS_BUILD = "v1936";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -19180,7 +19174,7 @@ var cityArtMetrics = {};
 /* Where the art's foundation sits: centroid (as fractions of the image) of the opaque pixels in its lowest 22%, plus the image aspect. Measured once per image; until it loads a sensible guess is used and the map redraws. */
 /* v1026 (Harley: bases jumped well off their squares "on their own"): where each built-in skin's foundation sits in its picture, measured once
    (headless) and built in, so no phone has to measure it. A phone that failed to measure used to fall back to a rough guess about half a tile off. */
-var CITY_ART_BAKED = { titanc1: { fx: 0.502, fy: 0.7207, aspect: 1.2417 }, titanc2: { fx: 0.501, fy: 0.7192, aspect: 1.2385 }, titanc3: { fx: 0.5021, fy: 0.7163, aspect: 1.2 } /* v1935 */, bonedock: { fx: 0.4973, fy: 0.6816, aspect: 1.0933 } /* v1934 */, royal2: { fx: 0.4905, fy: 0.7091, aspect: 1.1817 }, seafurnace: { fx: 0.5026, fy: 0.6614, aspect: 1.0250 }, frostgate3: { fx: 0.5369, fy: 0.6975, aspect: 1.1383 }, frostgate: { fx: 0.4931, fy: 0.7144, aspect: 1.0033 }, frostgate2: { fx: 0.4902, fy: 0.7180, aspect: 1.0150 }, tower: { fx: 0.4916, fy: 0.7181, aspect: 1.0625 }, tower2: { fx: 0.5006, fy: 0.6559, aspect: 0.8321 },
+var CITY_ART_BAKED = { titan2: { fx: 0.501, fy: 0.7192, aspect: 1.2385 } /* v1936 */, bonedock: { fx: 0.4973, fy: 0.6816, aspect: 1.0933 } /* v1934 */, royal2: { fx: 0.4905, fy: 0.7091, aspect: 1.1817 }, seafurnace: { fx: 0.5026, fy: 0.6614, aspect: 1.0250 }, frostgate3: { fx: 0.5369, fy: 0.6975, aspect: 1.1383 }, frostgate: { fx: 0.4931, fy: 0.7144, aspect: 1.0033 }, frostgate2: { fx: 0.4902, fy: 0.7180, aspect: 1.0150 }, tower: { fx: 0.4916, fy: 0.7181, aspect: 1.0625 }, tower2: { fx: 0.5006, fy: 0.6559, aspect: 0.8321 },
   castle: { fx: 0.5256, fy: 0.6981, aspect: 0.9482 }, citadel: { fx: 0.5012, fy: 0.6784, aspect: 0.8929 }, titan: { fx: 0.5176, fy: 0.8112, aspect: 1.4846 },
   pirate: { fx: 0.4465, fy: 0.6750, aspect: 0.8134 }, techfort: { fx: 0.5027, fy: 0.7096, aspect: 0.9867 }, ironsent: { fx: 0.5244, fy: 0.7308, aspect: 1.2733 }, fieldsent: { fx: 0.5231, fy: 0.7236, aspect: 1.2483 } }; /* v1049; v1490 techfort, v1493 ironsent / fieldsent measured headless */
 function cityArtGet(src) {
@@ -19236,7 +19230,7 @@ var BASE_WATER_STYLE_KEY = "kingdom_baseWaterStyle_v1", baseWaterStyle = "new"; 
 try { if (localStorage.getItem(BASE_WATER_STYLE_KEY) === "classic") baseWaterStyle = "classic"; } catch (e) {}
 function setBaseWaterStyle(v, sync) { baseWaterStyle = v === "classic" ? "classic" : "new"; try { localStorage.setItem(BASE_WATER_STYLE_KEY, baseWaterStyle); } catch (e) {} if (sync) assetSyncUpload(BASE_WATER_STYLE_KEY, baseWaterStyle); try { renderBaseWaterStyleBtn(); renderVisibleTiles(); } catch (e) {} }
 var BASE_WATER2 = { shape: 0, fpX: 0, rot: 0, taper: 0.6, fpW: 1, fpD: 1, fpY: 0, round: 1.6, glow: 0.45, glowSize: 0.13, rim: 0.35, rimW: 0.014, rings: 3, ringA: 0.4, ringW: 0.03, ringEnd: 1.55, ringDur: 3.4, glowCol: "#4fc0e8", rimCol: "#cfeeff" };
-var BASE_WATER2_SKIN = { skybastion: { shape: 1, round: 1.15, glow: 0.3, glowSize: 0.06, rim: 0.23, rimW: 0.008, ringA: 0.26, ringW: 0.014, ringEnd: 1.2, ringDur: 5.2 } /* v1890: round sea fort, like the round skins */, fortress6: { round: 1.15, glow: 0.38, glowSize: 0.06, rim: 0.28, rimW: 0.008, ringA: 0.3, ringW: 0.014, ringEnd: 1.22, ringDur: 5.2 } /* v1889: 6x6 fortress, its art is ~2x a base so widths are halved */, ironsent: { shape: 1, glow: 0.3, rim: 0.23, ringA: 0.26 }, fieldsent: { shape: 1, glow: 0.3, rim: 0.23, ringA: 0.26 }, titan: { shape: 1, glow: 0.3, rim: 0.23, ringA: 0.26 } /* v1887 (Harley): round platforms get circle waves; v1888 about a third fainter (default glow 0.45, rim 0.35, rings 0.4) */, tower: { round: 1.15, glow: 0.49, glowSize: 0.05, rim: 0.17, ringA: 0.18, ringW: 0.016, ringEnd: 1.26, ringDur: 4.8 } /* v1067 */, castle: { round: 1.05, glowSize: 0.055, ringA: 0.16, ringW: 0.016 }, pirate: { fpW: 0.66, fpD: 0.54, fpX: 0.115, fpY: 0.09, rot: -28, taper: -0.17, glow: 0.29, rim: 0.19, ringA: 0.19, ringDur: 6.5 } /* v1066 */ }; /* Harley's Base Water Lab settings per skin */
+var BASE_WATER2_SKIN = { skybastion: { shape: 1, round: 1.15, glow: 0.3, glowSize: 0.06, rim: 0.23, rimW: 0.008, ringA: 0.26, ringW: 0.014, ringEnd: 1.2, ringDur: 5.2 } /* v1890: round sea fort, like the round skins */, fortress6: { round: 1.15, glow: 0.38, glowSize: 0.06, rim: 0.28, rimW: 0.008, ringA: 0.3, ringW: 0.014, ringEnd: 1.22, ringDur: 5.2 } /* v1889: 6x6 fortress, its art is ~2x a base so widths are halved */, ironsent: { shape: 1, glow: 0.3, rim: 0.23, ringA: 0.26 }, fieldsent: { shape: 1, glow: 0.3, rim: 0.23, ringA: 0.26 }, titan: { shape: 1, glow: 0.3, rim: 0.23, ringA: 0.26 }, titan2: { shape: 1, glow: 0.3, rim: 0.23, ringA: 0.26 } /* v1936: the new Titan Fountain, same round waves */ /* v1887 (Harley): round platforms get circle waves; v1888 about a third fainter (default glow 0.45, rim 0.35, rings 0.4) */, tower: { round: 1.15, glow: 0.49, glowSize: 0.05, rim: 0.17, ringA: 0.18, ringW: 0.016, ringEnd: 1.26, ringDur: 4.8 } /* v1067 */, castle: { round: 1.05, glowSize: 0.055, ringA: 0.16, ringW: 0.016 }, pirate: { fpW: 0.66, fpD: 0.54, fpX: 0.115, fpY: 0.09, rot: -28, taper: -0.17, glow: 0.29, rim: 0.19, ringA: 0.19, ringDur: 6.5 } /* v1066 */ }; /* Harley's Base Water Lab settings per skin */
 function baseWater2Cfg(src) { var id = null; for (var k in CITY_SKINS) if (CITY_SKINS[k].src === src) id = k; if (!id) for (var dk in DECOR_SPRITES) if (DECOR_SPRITES[dk].water && DECOR_SPRITES[dk].src === src) id = dk; /* v1889: sea structures */ var o = (id && BASE_WATER2_SKIN[id]) || {}, c = {}; for (var q in BASE_WATER2) c[q] = o[q] !== undefined ? o[q] : BASE_WATER2[q]; return c; }
 function baseWaterBuild(m, im) {
   var P = baseWater2Cfg(im.src), R = 420, Hs = Math.max(1, Math.round(im.naturalHeight * R / im.naturalWidth));
@@ -21204,7 +21198,7 @@ function ksMailApply(id, items) {
   (items || []).forEach(function (x) { var hm = /^heroes\.([a-z0-9_]+)\.unlock$/.exec(x.path || ""), h = hm && st.heroes && st.heroes[hm[1]]; if (!hm) return; if (h) { delete h.unlock; /* v947: a free hero. Already have them? Their shards instead */
     if (!h.owned) { h.owned = true; h.level = Math.max(1, h.level | 0); if (HERO_DEFS[hm[1]] && HERO_DEFS[hm[1]].class !== "governor") h.skillLevels = h.skillLevels || { conquest: [1, 1, 1], expedition: [1, 1, 1] }; game.log("🦸 New hero: " + (HERO_DEFS[hm[1]] || {}).name + "!"); }
     else { h.fragments = (h.fragments | 0) + 30 * (x.qty | 0); game.log("🦸 Already had " + (HERO_DEFS[hm[1]] || {}).name + " - got " + 30 * (x.qty | 0) + " shards instead."); } } });
-  (items || []).forEach(function (x) { if (x.path === "skins.city_titan") { game.state.skins.city_titan = 1; setTimeout(function () { try { setMapCitySkin("titan"); } catch (e) {} }, 0); } }); /* v946: an earned skin is put on straight away */
+  (items || []).forEach(function (x) { if (x.path === "skins.city_titan") { game.state.skins.city_titan = 1; setTimeout(function () { try { setMapCitySkin("titan2"); } catch (e) {} }, 0); /* v1936: was "titan" */ } }); /* v946: an earned skin is put on straight away */
   st.mailApplied[id] = Date.now(); persist(); if (cloudSyncReady) cloudSyncNow(true); /* saved straight away */
   try { render(); } catch (e) {} return true;
 }
