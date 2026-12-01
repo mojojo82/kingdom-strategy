@@ -7519,3 +7519,12 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   8 cells across, wraps) instead of ~27 hash sums per pixel. No mipmaps on it - round the cone's edges they averaged the streaks away.
 - Same headless scene: stream extra cost 810 -> ~320 ms (close), 150 -> ~67 ms (middle); cone ~+130 / +60 ms. On a phone GPU a texture read is far cheaper
   than that much maths, so the real saving should be bigger. Look checked: stream foam / narrower, cone streaks as before. No errors.
+
+## v1960 - stream spray looks 3D (1 Dec 2026)
+- Harley: "The stream particles look more 2d than the vid i gave. The particles in the vid look like they are moving in 3d space". The video's spray is a
+  cloud of ragged foam clumps with light and shade rising off the hull, partly hidden by it; ours were 40 small round glowing dots.
+- Spray now: 100 clumps per ship (nSpray; cone sparks unchanged, 40) along the whole waterline, weighted to the bow; thrown up and a little out, arcing down
+  under gravity, short life (0.5-0.9 s) so it stays close to the hull; grow as they fly; stretched along their screen motion (screen velocity worked out in
+  the vertex shader); ragged shape from the noise picture, tumbling; lit top-left, blue shade bottom-right; solid foam (alpha), not glow. Fragment kind 4.
+  First pass flew too far out (clouds on the water) - pulled in.
+- Headless: builds, no errors; real-speed clip dev/tests/aura_fx.js ONLY=stream.
