@@ -15084,7 +15084,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1947";
+var KS_BUILD = "v1948";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23464,6 +23464,7 @@ var MARCH_OUTLINE_K = 0.011; /* v1712 (Harley: "It should be thin not thick"): t
 var MARCH_GL_PX = 600000; /* v1238: most device pixels the 3D ship layer may use (~775 x 775) */
 function marchGLDraw(ships, u, walkers) {
   var G = marchGL; if (!G.ok) return;
+  if (window.devNoShips3d) { if (G.hadShips) { G.gl.clearColor(0, 0, 0, 0); G.gl.clear(G.gl.COLOR_BUFFER_BIT | G.gl.DEPTH_BUFFER_BIT); G.hadShips = false; G.cv.style.display = "none"; } return; } /* v1948: Dev Tools "no 3D ships" test switch */
   var wakeOn = march3dWater && !mapResHidden(); /* v1947 (Harley: "The level where bases become icons turn the water wake off"): no foam / wake trail once zoomed out past the resource cut-off (the ships still sit in the water) */
   var wEl0 = document.getElementById("mapworld"), pinching = !!(wEl0 && wEl0.style.transform && wEl0.style.transform.indexOf("scale") >= 0);
   var walk = pinching ? [] : (walkers || []).filter(function (w) { return !w.hidden && w.s > 0.02; }); /* v1902: mini troops; v1907: none while pinching */
@@ -24091,14 +24092,14 @@ function stopMarchAnim() {
 var mapProf = { on: false, t: {}, n: {} };
 function mapProfWrap(name) { var f = window[name]; if (typeof f !== "function" || f.__prof) return; var w = function () { if (!mapProf.on) return f.apply(this, arguments); var a = performance.now(); try { return f.apply(this, arguments); } finally { mapProf.t[name] = (mapProf.t[name] || 0) + performance.now() - a; mapProf.n[name] = (mapProf.n[name] || 0) + 1; } }; w.__prof = true; window[name] = w; }
 function mapProfText(elapsed) {
-  var k = 1000 / elapsed, short = { renderVisibleTiles: "tiles", terrainRenderRange: "terrain", decorRender: "decor", forestRender: "forest", baseFireRender: "fire", seaFoamTick: "foam", updateMarchMarkers: "march", updateMapCoords: "xy", updateHomeBubble: "home" };
+  var k = 1000 / elapsed, short = { renderVisibleTiles: "tiles", terrainRenderRange: "terrain", decorRender: "decor", forestRender: "forest", baseFireRender: "fire", seaFoamTick: "foam", updateMarchMarkers: "march", marchGLDraw: "3d", updateMapCoords: "xy", updateHomeBubble: "home" };
   var parts = Object.keys(mapProf.t).map(function (n) { return [short[n] || n, mapProf.t[n] * k, mapProf.n[n] * k]; }).filter(function (x) { return x[1] >= 0.5; }).sort(function (a, b) { return b[1] - a[1]; });
   var tot = parts.reduce(function (a, x) { return a + x[1]; }, 0); mapProf.t = {}; mapProf.n = {};
   var w = document.getElementById("mapworld"), vp = document.getElementById("mapviewport"), cvs = w ? w.querySelectorAll("canvas") : [], cpx = 0; for (var i = 0; i < cvs.length; i++) cpx += cvs[i].width * cvs[i].height;
   return " · JS " + Math.round(tot) + "ms/s" + (parts.length ? " (" + parts.slice(0, 4).map(function (x) { return x[0] + " " + Math.round(x[1]) + "×" + Math.round(x[2]); }).join(", ") + ")" : "") +
     " · el " + (w ? w.getElementsByTagName("*").length : 0) + " · cv " + cvs.length + "/" + (cpx / 1e6).toFixed(1) + "MP · vp " + (vp ? vp.clientWidth + "x" + vp.clientHeight + "@" + (window.devicePixelRatio || 1) : "") + " · z " + (typeof mapZoom !== "undefined" ? mapZoom.toFixed(2) + " L" + mapLod() : "");
 }
-function mapProfSet(on) { mapProf.on = !!on; mapProf.t = {}; mapProf.n = {}; if (on) ["renderVisibleTiles", "terrainRenderRange", "decorRender", "forestRender", "baseFireRender", "seaFoamTick", "updateMarchMarkers", "updateMapCoords", "updateHomeBubble"].forEach(mapProfWrap); var el = document.getElementById("fpsCounter"); if (el) { el.style.whiteSpace = on ? "normal" : ""; el.style.maxWidth = on ? "92vw" : ""; } }
+function mapProfSet(on) { mapProf.on = !!on; mapProf.t = {}; mapProf.n = {}; if (on) ["renderVisibleTiles", "terrainRenderRange", "decorRender", "forestRender", "baseFireRender", "seaFoamTick", "updateMarchMarkers", "marchGLDraw", "updateMapCoords", "updateHomeBubble"].forEach(mapProfWrap); /* v1948: marchGLDraw = the 3D ships' share of "march" */ var el = document.getElementById("fpsCounter"); if (el) { el.style.whiteSpace = on ? "normal" : ""; el.style.maxWidth = on ? "92vw" : ""; } }
 /* v1577 (Harley: Conquest drops to ~35-40 FPS after hopping between levels on his phone, not reproducible headless): a second line under the
    FPS counter - "game Xms" = our own code per frame (step + draw); "levels N pics XMP" = level background pictures the game holds (and which
    levels); "canvas XMP" = picture copies the game made itself and still holds (softened layers etc.); "heroes N XMP" = hero sheets loaded.
@@ -35267,10 +35268,12 @@ function devInvasionClear() {
     resart: ["Resource art", ".tile .res-art { display:none !important; }"],
     bases: ["Bases", "#mapworld .tile.mycity, #mapworld .tile.othercity, #mapworld .tile.npc { visibility:hidden !important; }"],
     terrain: ["Painted land", "#mapworld canvas { visibility:hidden !important; }"],
-    wchange: ["Layers (will-change)", "#mapworld *, #mapworld *::before { will-change:auto !important; }"] };
+    wchange: ["Layers (will-change)", "#mapworld *, #mapworld *::before { will-change:auto !important; }"],
+    arrows: ["Route arrows", "#mapworld .march-path { display:none !important; }"], /* v1948 (Harley: "Will it be the chevrons or 3d layer that is heavy") - this phone, until reload */
+    ships3d: ["3D ships", "#marchGL { display:none !important; }"] }; /* v1948: also skips drawing them (devNoShips3d) */
   var on = {};
   function apply() { st.textContent = Object.keys(on).filter(function (k) { return on[k]; }).map(function (k) { return V[k][1]; }).join("\n"); }
-  Object.keys(V).forEach(function (k) { var l = document.createElement("label"); l.style.cssText = "display:flex;align-items:center;gap:4px;cursor:pointer;"; l.innerHTML = '<input type="checkbox"> no ' + V[k][0]; l.firstChild.onchange = function (e) { on[k] = e.target.checked; apply(); }; row.appendChild(l); });
+  Object.keys(V).forEach(function (k) { var l = document.createElement("label"); l.style.cssText = "display:flex;align-items:center;gap:4px;cursor:pointer;"; l.innerHTML = '<input type="checkbox"> no ' + V[k][0]; l.firstChild.onchange = function (e) { on[k] = e.target.checked; if (k === "ships3d") window.devNoShips3d = on[k]; apply(); try { updateMarchMarkers(true); } catch (er) {} }; row.appendChild(l); });
 })();
 (function () { var t = document.getElementById("devHcChakraToggle"), on = false; try { on = localStorage.getItem("ks_hcChakra") === "1"; } catch (e) {} /* v1147 */
   function apply(v) { document.body.classList.toggle("hc-chakra", v); t.checked = v; if (heroDetailKey) setTimeout(hcFit, 50); }

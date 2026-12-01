@@ -7390,3 +7390,12 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   zoom where bases become flat castles); the box round each ship no longer reserves room for a wake there either. Ships still sit in the water (same
   waterline), so nothing jumps at the switch. The Dev Tools "Ship water" switch still turns wakes off at every zoom.
 - Headless (dev/tests/wake_zoom.js, the stress tool's 60 boats): wakes at zoom 0.45, none at 0.33; no errors. Not tested on a phone.
+
+## v1948 - speed test switches: no route arrows / no 3D ships (1 Dec 2026)
+- Harley (900-ship load crowd, 42 FPS on his phone after v1947): "Will it be the chevrons or 3d layer that is heavy".
+- Dev Tools > Performance tests > "Map speed test" row: two new switches (this phone, until reload): "no Route arrows" (hides the chevron strips -
+  their code still runs, so the change in FPS = their drawing cost) and "no 3D ships" (skips the 3D ship layer entirely, devNoShips3d). "Map timing
+  on the FPS readout" now also shows "3d" = the 3D ships' share of "march".
+- Measured so far: Harley's PC tab (real data, 557 bot marches in view range, small hidden pane): march code 17.8 ms per frame, of which the 3D ships
+  12 ms. Headless swiftshader (60 stress boats, castle zoom; graphics on the CPU, so 3D is exaggerated): frame 163 ms -> 136 ms without arrows,
+  -> 17 ms without 3D ships. Both point at the 3D layer; the phone switches give the real answer. No errors (dev/tests/march_layers.js).
