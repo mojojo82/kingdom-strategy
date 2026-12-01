@@ -656,6 +656,72 @@ exports.gearReset = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) 
   return { piece, refund: r.refund, arcsteel: r.arcsteel, gearReset: r.gearReset, govGear: r.govGear };
 }));
 
+// ---- v1965: Merchant trade ships (rules: C.decideTrade*). Player state: wallet.trade (+ wallet.tradeVoucher); ships: <kingdom>trades/<id>
+// (everyone in the kingdom can read them; only these functions write them). Items held by the server (gems, Arcsteel, vouchers) go into the
+// wallet here; everything else is returned for the game to add to the save (and recorded in the ledger).
+const tradeRef = (R, srv, id) => db.doc(kingdomRoot(R, srv) + "trades/" + id);
+const TRADE_ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
+async function tradeMe(R, uid) {
+  const sv = await db.doc(R + "players/" + uid + "/save/main").get(), s = sv.exists ? sv.data() || {} : {};
+  return { th: (s.buildings && s.buildings.townhall && +s.buildings.townhall.level) || 0, power: +s.power || 0 };
+}
+function tradePay(tx, R, uid, wd, items, reason, ref) {
+  const patch = {}, save = {};
+  Object.keys(items || {}).forEach((id) => { const n = Math.floor(items[id]); if (!(n > 0)) return;
+    if (C.TRADE_WALLET_ITEMS.indexOf(id) >= 0) { const bal = Math.max(0, Math.floor(wd[id] || 0)) + n; patch[id] = bal; wd[id] = bal; ledger(tx, R, uid, id, n, bal, reason, ref); }
+    else { save[id] = n; if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, n, null, reason, ref); } });
+  return { patch, save };
+}
+const tradeName = (d) => String((d && d.name) || "").replace(/[<>]/g, "").trim().slice(0, 16);
+exports.tradeRoll = wrap(async (req, uid, R, d) => {
+  const me = await tradeMe(R, uid);
+  return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
+    const r = C.decideTradeRoll(wd.trade, me.th, Date.now(), Math.random);
+    tx.set(walletRef(R, uid), { trade: r.trade }, { merge: true });
+    return { trade: r.trade, tradeVoucher: wd.tradeVoucher || 0, gems: wd.gems || 0 }; });
+});
+exports.tradeReroll = wrap(async (req, uid, R, d) => {
+  const me = await tradeMe(R, uid);
+  return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
+    const r = C.decideTradeReroll(wd.trade, String(d.pay || ""), wd, me.th, Date.now(), Math.random);
+    if (r.cost === "gems") ledger(tx, R, uid, "gems", -C.TRADE.REROLL_GEMS, r.gems, "trade_reroll", null);
+    if (r.cost === "voucher") ledger(tx, R, uid, "tradeVoucher", -1, r.tradeVoucher, "trade_reroll", null);
+    tx.set(walletRef(R, uid), { trade: r.trade, gems: r.gems, tradeVoucher: r.tradeVoucher }, { merge: true });
+    return { trade: r.trade, gems: r.gems, tradeVoucher: r.tradeVoucher, cost: r.cost }; });
+});
+exports.tradeSend = wrap(async (req, uid, R, d) => {
+  const me = await tradeMe(R, uid), K = kingdomRoot(R, d.srv), ai = await db.doc(K + "allyindex/" + uid).get(), ax = ai.exists ? ai.data() || {} : {};
+  return db.runTransaction(async (tx) => {
+    if (d.srv !== undefined || d.home !== undefined) await homeInKingdom(tx, R, uid, d);
+    const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, ref = db.collection(K + "trades").doc();
+    const r = C.decideTradeSend(wd.trade, d.from, { uid, name: tradeName(d), aid: ax.aid || null, tag: ax.tag || "", power: me.power, th: me.th }, ref.id, Date.now(), Math.random);
+    tx.set(ref, r.ship); tx.set(walletRef(R, uid), { trade: r.trade }, { merge: true });
+    return { id: ref.id, ship: r.ship, trade: r.trade }; });
+});
+exports.tradeRaid = wrap(async (req, uid, R, d) => {
+  const id = String(d.id || ""); if (!TRADE_ID_RE.test(id)) throw new C.GameError("invalid-argument", "bad_ship");
+  const K = kingdomRoot(R, d.srv);
+  return db.runTransaction(async (tx) => {
+    const sref = tradeRef(R, d.srv, id), [ss, ws, ai] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid))]);
+    const ship = ss.exists ? ss.data() : null, ax = ai.exists ? ai.data() || {} : {};
+    const ally = !!(ship && ship.o !== uid && await sameAlliance(tx, R, uid, ship.o, d.srv));
+    const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, d.win === true, ally, Date.now(), Math.random);
+    const pay = tradePay(tx, R, uid, wd, C.tradeTotals(r.took), "trade_raid", id);
+    tx.update(sref, r.shipPatch); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
+    return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, entry: r.entry }; });
+});
+exports.tradeClaim = wrap(async (req, uid, R, d) => {
+  const id = String(d.id || ""); if (!TRADE_ID_RE.test(id)) throw new C.GameError("invalid-argument", "bad_ship");
+  return db.runTransaction(async (tx) => {
+    const sref = tradeRef(R, d.srv, id), [ss, ws] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid))]);
+    const wd = ws.data() || {};
+    if (!ss.exists) { const t = C.tradeState(wd.trade, Date.now()); t.out = t.out.filter((x) => x.id !== id); tx.set(walletRef(R, uid), { trade: t }, { merge: true }); return { gone: true, trade: t }; } /* claimed before (or never existed): just tidy my list */
+    const r = C.decideTradeClaim(ss.data(), wd.trade, uid, id, Date.now());
+    const pay = tradePay(tx, R, uid, wd, r.items, "trade_ship", id);
+    tx.delete(sref); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
+    return { trade: r.trade, got: r.got, items: pay.save, wallet: pay.patch }; });
+});
+
 // ---- admin panel lookups ----
 // v942: maintenance switch. { set: { on, msg, until } } changes it; always returns the current state.
 exports.adminMaintenance = wrap(async (req, uid, R, d) => {

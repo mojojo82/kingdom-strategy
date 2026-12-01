@@ -949,5 +949,120 @@ function decideGearReset(wallet, piece) {
   return { refund, arcsteel: Math.max(0, Math.floor(w.arcsteel || 0)) + refund, gearReset: items - 1, govGear };
 }
 
-module.exports = { GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
+/* ---- v1965: Merchant trade ships (Harley 2 Dec 2026, claude/merchant-trade-design.md). Runs daily: 4 ships a day, 2 on the road at once, 3 h trips
+   between the outer provinces' sanctuary forts. A ship's rarity + cargo are rolled on the server; the first reroll per ship is free, later ones cost a
+   voucher or 200 gems. Other players (other alliances or no alliance) can raid a ship on the road: an instant hero fight (World PvP without troops,
+   fought on the raider's game); a win takes a random 10-40% of every cargo slot. A ship can be raided successfully at most twice; a raider gets 4
+   successful raids a day. Stingy first (Harley): every amount here is a starting point. Player state: wallet.trade; ships: <kingdom>trades/<id>. */
+const TRADE = { SHIPS_DAY: 4, ON_ROAD: 2, TRIP_MS: 3 * 3600 * 1000, RAIDS_DAY: 4, RAIDS_PER_SHIP: 2, STEAL_MIN: 0.10, STEAL_MAX: 0.40, REROLL_GEMS: 200, FORTS: 16, HIST: 20 };
+const TRADE_RAR = ["c", "r", "e", "l"]; /* Common, Rare, Epic, Legendary */
+const TRADE_SLOTS = { c: 3, r: 4, e: 5, l: 6 };
+/* rarity odds by how many times this ship was rerolled (Kingshot's table made gentler - stingy - and without its guaranteed Legendary) */
+const TRADE_ODDS = [[50, 35, 10, 5], [45, 35, 13, 7], [40, 35, 16, 9], [35, 35, 19, 11], [30, 35, 22, 13]];
+/* what one cargo slot can hold: weight (out of the row's total) and an amount range per rarity [min, max] (a missing rarity = can't roll there) */
+const TRADE_CARGO = [
+  { k: "essence", w: 25, c: [7, 14], r: [10, 25], e: [25, 45], l: [45, 90] },
+  { k: "arcsteel", w: 18, c: [100, 200], r: [200, 400], e: [500, 900], l: [1200, 2000] },
+  { k: "res", w: 20, c: [8000, 12000], r: [15000, 22000], e: [30000, 45000], l: [60000, 90000] },   /* food / wood amount; stone x0.2, gold x0.05; x Town Hall factor */
+  { k: "speedup", w: 14, c: ["speedup_general_5m", 3, 6], r: ["speedup_general_1h", 1, 1], e: ["speedup_general_3h", 1, 1], l: ["speedup_general_8h", 1, 1] },
+  { k: "gems", w: 5, r: [10, 30], e: [40, 100], l: [120, 250] },
+  { k: "frag", w: 7, c: ["item_ufrag_rare", 1, 1], r: ["item_ufrag_rare", 2, 3], e: ["item_ufrag_epic", 1, 2], l: ["item_ufrag_legendary", 1, 1] },
+  { k: "conquest_books", w: 6, c: [3, 5], r: [5, 10], e: [10, 20], l: [20, 40] },
+  { k: "tradeVoucher", w: 3, c: [1, 1], r: [1, 1], e: [1, 1], l: [1, 2] },
+  { k: "chest", w: 2, e: ["item_chest_eq_2", 1, 1], l: ["item_chest_eq_3", 1, 1] }
+];
+const TRADE_RES = [["food", 1], ["wood", 1], ["stone", 0.2], ["gold", 0.05]];
+const TRADE_WALLET_ITEMS = ["gems", "arcsteel", "tradeVoucher"]; /* held by the server; the rest are added to the save by the game */
+const tradeDay = (now) => Math.floor(now / 86400000);
+function tradeState(t, now) {
+  const s = Object.assign({ d: 0, sent: 0, raids: 0, roll: null, h: [], out: [] }, t || {}), d = tradeDay(now);
+  if (s.d !== d) { s.d = d; s.sent = 0; s.raids = 0; }
+  s.h = Array.isArray(s.h) ? s.h.slice(0, TRADE.HIST) : [];
+  s.out = Array.isArray(s.out) ? s.out.filter((x) => x && typeof x.id === "string").slice(0, 12) : []; /* my ships not claimed yet: { id, t1 } */
+  return s;
+}
+function tradePickRarity(k, rng) {
+  const row = TRADE_ODDS[Math.min(TRADE_ODDS.length - 1, Math.max(0, k | 0))], tot = row.reduce((a, b) => a + b, 0); let x = rng() * tot;
+  for (let i = 0; i < row.length; i++) { if (x < row[i]) return TRADE_RAR[i]; x -= row[i]; } return TRADE_RAR[row.length - 1];
+}
+const tradeInt = (lo, hi, rng) => lo + Math.floor(rng() * (hi - lo + 1));
+function tradeRollCargo(rar, th, rng) {
+  const rows = TRADE_CARGO.filter((x) => x[rar]), tot = rows.reduce((a, x) => a + x.w, 0), out = [], thF = Math.max(0.5, Math.min(4, (th || 1) / 8));
+  for (let s = 0; s < TRADE_SLOTS[rar]; s++) {
+    let x = rng() * tot, row = rows[rows.length - 1]; for (const r of rows) { if (x < r.w) { row = r; break; } x -= r.w; }
+    const a = row[rar];
+    if (row.k === "res") { const [id, f] = TRADE_RES[Math.floor(rng() * TRADE_RES.length)]; out.push({ i: id, n: Math.max(1, Math.round(tradeInt(a[0], a[1], rng) * f * thF / 100) * 100) }); }
+    else if (typeof a[0] === "string") out.push({ i: a[0], n: tradeInt(a[1], a[2], rng) });
+    else out.push({ i: row.k, n: tradeInt(a[0], a[1], rng) });
+  }
+  return out;
+}
+function tradeNewRoll(k, th, rng) { const r = tradePickRarity(k, rng); return { r, c: tradeRollCargo(r, th, rng), k }; }
+/* the ship being prepared (rolled once; the same roll comes back until it is sent or rerolled) */
+function decideTradeRoll(t, th, now, rng) {
+  const s = tradeState(t, now);
+  if (s.sent >= TRADE.SHIPS_DAY) throw new GameError("failed-precondition", "no_ships_left");
+  if (!s.roll) s.roll = tradeNewRoll(0, th, rng);
+  return { trade: s };
+}
+/* pay: "free" (first reroll of this ship), "voucher" or "gems" */
+function decideTradeReroll(t, pay, wallet, th, now, rng) {
+  const s = tradeState(t, now), w = wallet || {}; let gems = Math.max(0, Math.floor(w.gems || 0)), vouchers = Math.max(0, Math.floor(w.tradeVoucher || 0)), cost = null;
+  if (s.sent >= TRADE.SHIPS_DAY) throw new GameError("failed-precondition", "no_ships_left");
+  if (!s.roll) s.roll = tradeNewRoll(0, th, rng);
+  const k = s.roll.k | 0;
+  if (k === 0) cost = "free";
+  else if (pay === "voucher") { if (vouchers < 1) throw new GameError("failed-precondition", "no_voucher"); vouchers--; cost = "voucher"; }
+  else if (pay === "gems") { if (gems < TRADE.REROLL_GEMS) throw new GameError("failed-precondition", "not_enough_gems", { need: TRADE.REROLL_GEMS, have: gems }); gems -= TRADE.REROLL_GEMS; cost = "gems"; }
+  else throw new GameError("invalid-argument", "pay_how");
+  s.roll = tradeNewRoll(k + 1, th, rng);
+  return { trade: s, gems, tradeVoucher: vouchers, cost };
+}
+/* id = the new ship's document id; "on the road" = my ships whose arrival is still in the future */
+function decideTradeSend(t, from, me, id, now, rng) {
+  const s = tradeState(t, now), onRoad = s.out.filter((x) => x.t1 > now).length;
+  if (!s.roll) throw new GameError("failed-precondition", "no_ship_ready");
+  if (s.sent >= TRADE.SHIPS_DAY) throw new GameError("failed-precondition", "no_ships_left");
+  if (onRoad >= TRADE.ON_ROAD) throw new GameError("failed-precondition", "road_full");
+  const f = Math.trunc(+from); if (!(f >= 0 && f < TRADE.FORTS)) throw new GameError("invalid-argument", "bad_fort");
+  const to = (f + (rng() < 0.5 ? 1 : TRADE.FORTS - 1)) % TRADE.FORTS;
+  const ship = { o: me.uid, on: String(me.name || "").slice(0, 16), aid: me.aid || null, at: String(me.tag || "").slice(0, 6), pw: Math.max(0, Math.trunc(+me.power || 0)), th: Math.max(0, Math.trunc(+me.th || 0)),
+    r: s.roll.r, c: s.roll.c.map((x) => ({ i: x.i, n: x.n })), c0: s.roll.c.map((x) => ({ i: x.i, n: x.n })), t0: now, t1: now + TRADE.TRIP_MS, f, to, rd: [], rn: 0 };
+  s.roll = null; s.sent++; s.out.push({ id: String(id), t1: ship.t1 });
+  return { trade: s, ship };
+}
+function tradeTotals(slots) { const o = {}; (slots || []).forEach((x) => { if (x && x.n > 0) o[x.i] = (o[x.i] || 0) + x.n; }); return o; }
+/* a raid on someone else's ship; win = the raider's game fought the ship's owner (World PvP rules, heroes only) */
+function decideTradeRaid(ship, t, raider, win, ally, now, rng) {
+  const s = tradeState(t, now);
+  if (!ship) throw new GameError("not-found", "no_ship");
+  if (ship.o === raider.uid) throw new GameError("failed-precondition", "own_ship");
+  if (ally) throw new GameError("failed-precondition", "ally_ship");
+  if (!(now < ship.t1)) throw new GameError("failed-precondition", "arrived");
+  const rd = Array.isArray(ship.rd) ? ship.rd.slice() : [];
+  if (rd.some((x) => x && x.u === raider.uid)) throw new GameError("failed-precondition", "tried");
+  if ((ship.rn | 0) >= TRADE.RAIDS_PER_SHIP) throw new GameError("failed-precondition", "raided_out");
+  if (win && s.raids >= TRADE.RAIDS_DAY) throw new GameError("failed-precondition", "no_raids_left");
+  const e = { u: raider.uid, n: String(raider.name || "").slice(0, 16), at: String(raider.tag || "").slice(0, 6), t: now, w: !!win }, patch = { rd };
+  let took = [];
+  if (win) {
+    const p = TRADE.STEAL_MIN + rng() * (TRADE.STEAL_MAX - TRADE.STEAL_MIN);
+    const c = (ship.c || []).map((x) => { const n = Math.floor(x.n * p); if (n > 0) took.push({ i: x.i, n }); return { i: x.i, n: x.n - n }; });
+    e.p = Math.round(p * 100); e.took = took; patch.c = c; patch.rn = (ship.rn | 0) + 1; s.raids++;
+  }
+  rd.push(e);
+  s.h.unshift({ t: now, k: "raid", w: !!win, on: ship.on || "", r: ship.r, took }); s.h = s.h.slice(0, TRADE.HIST);
+  return { trade: s, shipPatch: patch, took, entry: e };
+}
+function decideTradeClaim(ship, t, uid, id, now) {
+  const s = tradeState(t, now); s.out = s.out.filter((x) => x.id !== String(id));
+  if (!ship) throw new GameError("not-found", "no_ship");
+  if (ship.o !== uid) throw new GameError("permission-denied", "not_yours");
+  if (now < ship.t1) throw new GameError("failed-precondition", "not_arrived");
+  const got = (ship.c || []).filter((x) => x && x.n > 0).map((x) => ({ i: x.i, n: x.n }));
+  s.h.unshift({ t: now, k: "claim", r: ship.r, got, raids: (ship.rd || []).map((x) => ({ n: x.n, at: x.at, w: x.w, p: x.p || 0 })) }); s.h = s.h.slice(0, TRADE.HIST);
+  return { trade: s, items: tradeTotals(got), got };
+}
+
+module.exports = { TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
   decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };

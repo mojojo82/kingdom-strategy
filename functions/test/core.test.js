@@ -424,4 +424,60 @@ t("v1842 Overlord gear: costs match the game, upgrade / reset rules", () => {
   assert.strictEqual(rs.arcsteel, 30000, "full refund"); assert.strictEqual(rs.gearReset, 1); assert.strictEqual(rs.govGear.cannon, undefined);
   assert.strictEqual(C.ITEMS.arcsteel.kind, "wallet"); assert.strictEqual(C.ITEMS.gearReset.kind, "wallet");
 });
+t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
+  let seed = 1; const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const now = 1.9e12, day = C.tradeDay(now);
+  // rarity odds: the first roll follows row 0 (~5% Legendary), rerolls get gentler odds up to row 4; never a guaranteed Legendary
+  const cnt = (k) => { const c = { c: 0, r: 0, e: 0, l: 0 }; for (let i = 0; i < 20000; i++) c[C.tradePickRarity(k, rng)]++; return c; };
+  const c0 = cnt(0), c9 = cnt(9); assert.ok(Math.abs(c0.l / 20000 - 0.05) < 0.01 && Math.abs(c0.c / 20000 - 0.5) < 0.02, JSON.stringify(c0));
+  assert.ok(Math.abs(c9.l / 20000 - 0.13) < 0.015 && c9.c > 0, JSON.stringify(c9));
+  // cargo: slot count by rarity, every item is a catalogue item, Essence about 1 slot in 4, nothing impossible (no gems / chests on Common)
+  let ess = 0, slots = 0;
+  C.TRADE_RAR.forEach((r) => { for (let i = 0; i < 400; i++) { const c = C.tradeRollCargo(r, 20, rng); assert.strictEqual(c.length, C.TRADE_SLOTS[r]);
+    c.forEach((x) => { assert.ok(C.ITEMS[x.i], "catalogue item " + x.i); assert.ok(x.n >= 1 && Number.isInteger(x.n)); slots++; if (x.i === "essence") ess++;
+      if (r === "c") assert.ok(x.i !== "gems" && !/chest/.test(x.i)); }); } });
+  assert.ok(Math.abs(ess / slots - 0.25) < 0.04, "essence share " + ess / slots);
+  assert.strictEqual(C.ITEMS.essence.kind, "save"); assert.strictEqual(C.ITEMS.essence.path, "training.essence"); assert.strictEqual(C.ITEMS.tradeVoucher.kind, "wallet");
+  // roll is kept until sent / rerolled; the first reroll is free, then voucher or 200 gems
+  const a = C.decideTradeRoll(null, 20, now, rng); assert.ok(a.trade.roll && a.trade.roll.k === 0 && a.trade.d === day);
+  const a2 = C.decideTradeRoll(a.trade, 20, now, rng); assert.deepStrictEqual(a2.trade.roll, a.trade.roll);
+  const b = C.decideTradeReroll(a.trade, "gems", { gems: 0 }, 20, now, rng); assert.strictEqual(b.cost, "free"); assert.strictEqual(b.trade.roll.k, 1);
+  assert.throws(() => C.decideTradeReroll(b.trade, "gems", { gems: 199 }, 20, now, rng), /not_enough_gems/);
+  assert.throws(() => C.decideTradeReroll(b.trade, "voucher", { gems: 999 }, 20, now, rng), /no_voucher/);
+  assert.throws(() => C.decideTradeReroll(b.trade, "", { gems: 999 }, 20, now, rng), /pay_how/);
+  const g = C.decideTradeReroll(b.trade, "gems", { gems: 450 }, 20, now, rng); assert.strictEqual(g.gems, 250); assert.strictEqual(g.trade.roll.k, 2);
+  const v = C.decideTradeReroll(g.trade, "voucher", { gems: 0, tradeVoucher: 2 }, 20, now, rng); assert.strictEqual(v.tradeVoucher, 1); assert.strictEqual(v.cost, "voucher");
+  // send: 2 on the road at once, 4 a day, forts 0-15, neighbouring fort, 3 h
+  assert.throws(() => C.decideTradeSend(v.trade, 16, { uid: "a" }, "s0", now, rng), /bad_fort/);
+  let tr = v.trade; const ships = [];
+  for (let i = 0; i < 2; i++) { if (!tr.roll) tr = C.decideTradeRoll(tr, 20, now, rng).trade; const s = C.decideTradeSend(tr, 15, { uid: "a", name: "Harley<b>", power: 5000, th: 20 }, "s" + i, now, rng); tr = s.trade; ships.push(s.ship);
+    assert.ok(s.ship.to === 14 || s.ship.to === 0); assert.strictEqual(s.ship.t1 - s.ship.t0, 3 * 3600 * 1000); assert.strictEqual(s.ship.rn, 0); }
+  tr = C.decideTradeRoll(tr, 20, now, rng).trade;
+  assert.throws(() => C.decideTradeSend(tr, 1, { uid: "a" }, "s2", now + 1000, rng), /road_full/);
+  const later = now + 3 * 3600 * 1000 + 1; let s3 = C.decideTradeSend(tr, 1, { uid: "a" }, "s2", later, rng); assert.strictEqual(s3.trade.sent, 3);
+  let tr4 = C.decideTradeRoll(s3.trade, 20, later, rng).trade; tr4 = C.decideTradeSend(tr4, 1, { uid: "a" }, "s3", later, rng).trade;
+  assert.throws(() => C.decideTradeRoll(tr4, 20, later, rng), /no_ships_left/);
+  assert.strictEqual(C.decideTradeRoll(tr4, 20, later + 86400000, rng).trade.sent, 0, "new day, new ships");
+  // raids: not your own, not your alliance, not after arrival, once per raider per ship, 2 wins per ship, 4 wins a day
+  const ship = ships[0];
+  assert.throws(() => C.decideTradeRaid(ship, null, { uid: "a" }, true, false, now + 5, rng), /own_ship/);
+  assert.throws(() => C.decideTradeRaid(ship, null, { uid: "b" }, true, true, now + 5, rng), /ally_ship/);
+  assert.throws(() => C.decideTradeRaid(ship, null, { uid: "b" }, true, false, ship.t1, rng), /arrived/);
+  const lose = C.decideTradeRaid(ship, null, { uid: "b" }, false, false, now + 5, rng); assert.strictEqual(lose.took.length, 0); assert.strictEqual(lose.shipPatch.rn, undefined);
+  assert.throws(() => C.decideTradeRaid(Object.assign({}, ship, lose.shipPatch), null, { uid: "b" }, true, false, now + 6, rng), /tried/);
+  const w1 = C.decideTradeRaid(ship, null, { uid: "c" }, true, false, now + 5, rng), s1 = Object.assign({}, ship, w1.shipPatch);
+  assert.strictEqual(s1.rn, 1); assert.ok(w1.entry.p >= 10 && w1.entry.p <= 40);
+  ship.c.forEach((x, i) => { const took = (w1.took.find((y) => y.i === x.i && y.n === x.n - s1.c[i].n) || { n: 0 }).n; assert.strictEqual(s1.c[i].n + took, x.n); assert.ok(took <= Math.floor(x.n * 0.4)); });
+  const w2 = C.decideTradeRaid(s1, null, { uid: "d" }, true, false, now + 7, rng), s2 = Object.assign({}, s1, w2.shipPatch);
+  assert.throws(() => C.decideTradeRaid(s2, null, { uid: "e" }, true, false, now + 8, rng), /raided_out/);
+  assert.ok(s2.c.every((x, i) => x.n >= Math.ceil(ship.c[i].n * 0.36) - 1), "the owner keeps at least ~36%");
+  assert.throws(() => C.decideTradeRaid(ships[1], { d: day, raids: 4 }, { uid: "c" }, true, false, now + 9, rng), /no_raids_left/);
+  // claim: owner only, after arrival, items = what's left; the ship leaves my list
+  assert.throws(() => C.decideTradeClaim(s2, tr, "a", "s0", now + 5), /not_arrived/);
+  assert.throws(() => C.decideTradeClaim(s2, tr, "b", "s0", ship.t1), /not_yours/);
+  const cl = C.decideTradeClaim(s2, s3.trade, "a", "s0", ship.t1); assert.deepStrictEqual(cl.items, C.tradeTotals(s2.c)); assert.ok(!cl.trade.out.some((x) => x.id === "s0"));
+  assert.strictEqual(cl.trade.h[0].k, "claim"); assert.strictEqual(cl.trade.h[0].raids.length, 2);
+  assert.deepStrictEqual(C.TRADE_WALLET_ITEMS.filter((k) => C.ITEMS[k].kind === "wallet"), C.TRADE_WALLET_ITEMS);
+});
+
 console.log(n + " tests passed");

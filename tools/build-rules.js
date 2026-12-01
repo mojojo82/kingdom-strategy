@@ -87,6 +87,7 @@ const KINGDOM = `
       match /bosslb/{per}/p/{pid} { allow read: if signedIn(); allow write: if false; } // v1600 Boss Rush leaderboard (server writes)
       match /siege/{aid} { allow read: if signedIn(); allow write: if false; } // v1623 Alliance Siege (server writes)
       match /siege/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
+      match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
 `;
 const KBODY = KINGDOM + "\n      match /servers/{sid} {" + KINGDOM.replace(/^      /gm, "        ") + "      }\n";
 

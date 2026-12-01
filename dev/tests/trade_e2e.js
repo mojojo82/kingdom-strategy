@@ -1,0 +1,71 @@
+/* v1965 merchant trade ships, end to end with TWO players on the local stand-ins (fakefb + the real functions/index.js via fnrunner). Headless phone 430x932 @3x, NOT a phone.
+   Alice rolls / rerolls / sends a ship; Bob sees it on the river, raids it (the real World PvP fight without troops, then tradeRaid); the ship is moved to
+   "arrived" in the store and Alice's game claims it. Screenshots of each step + the world map with the ship and the outer forts.
+   node dev/tests/trade_e2e.js OUTDIR */
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
+const { chromium } = require(process.env.PW_PATH || "playwright");
+const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "."; fs.mkdirSync(OUT, { recursive: true });
+const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function player(b, email, name, errs) {
+  const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); });
+  await ctx.exposeFunction("__fbcall", call);
+  await ctx.route(/mojojo82\.github\.io/, require(path.join(ROOT, "dev/tests/siteroute.js"))(G));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const P = await ctx.newPage(); P.on("pageerror", (e) => errs.push(name + ": " + e.message)); P.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(name + ": " + m.text()); });
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
+  await P.fill("#ksE", email); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
+  await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", name); await P.click("#ksGo"); await P.waitForTimeout(6000);
+  await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); setScreen("world"); });
+  await P.waitForTimeout(4000);
+  return P;
+}
+const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { await P.evaluate(() => window.__fbNotify && window.__fbNotify()); if (await P.evaluate(fn, arg)) return true; if (Date.now() - t0 > (ms || 20000)) return false; await sleep(400); } };
+(async () => {
+  const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], info = {};
+  const A = await player(b, "alice" + process.pid + "@test.dev", "Alice", errs), B = await player(b, "bob" + process.pid + "@test.dev", "Bob", errs);
+  info.build = await A.evaluate(() => KS_BUILD); info.tradeOnA = await A.evaluate(() => tradeOn()); info.dockA = await A.evaluate(() => !!document.querySelector('#ksEvDock [data-ek="trade"]'));
+  // Alice: open, wait for the roll, reroll once (free), send
+  await A.evaluate(() => { tradeOpen(); TRD.tab = "mine"; tradeEnsureRoll(); tradeRender(); });
+  info.rolled = await until(A, () => !!(KSW.trade && KSW.trade.roll));
+  await A.screenshot({ path: path.join(OUT, "1_alice_myships.png") });
+  const roll0 = await A.evaluate(() => JSON.stringify(KSW.trade.roll));
+  await A.click('#trWin [data-tr="reroll"]'); info.rerolled = await until(A, (r0) => KSW.trade && KSW.trade.roll && JSON.stringify(KSW.trade.roll) !== r0 && KSW.trade.roll.k === 1, roll0);
+  info.rerollLabel = await A.evaluate(() => (document.querySelector('#trWin [data-tr="reroll"]') || {}).textContent);
+  await A.click('#trWin [data-tr="send"]'); info.sent = await until(A, () => KSW.trade && KSW.trade.sent === 1 && Object.keys(TRD.ships).length === 1);
+  const shipId = await A.evaluate(() => Object.keys(TRD.ships)[0]); info.shipId = shipId; info.shipDoc = store["envs/test/trades/" + shipId] ? { r: store["envs/test/trades/" + shipId].r, slots: store["envs/test/trades/" + shipId].c.length, f: store["envs/test/trades/" + shipId].f, to: store["envs/test/trades/" + shipId].to, on: store["envs/test/trades/" + shipId].on } : null;
+  await A.waitForTimeout(800); await A.screenshot({ path: path.join(OUT, "2_alice_sent.png") });
+  // world map: the ship between two forts
+  await A.evaluate(() => tradeClose());
+  info.map = await A.evaluate(() => { const l = tradeMarchList(Date.now()); if (!l.length) return { ships: 0 }; const m = l[0], t = mapTileById(game.state.map, m.tileId), h = m._home; setMapZoom(1.4);
+    const k = 0, p = tileCenterPx({ x: h.x + (t.x - h.x) * k, y: h.y + (t.y - h.y) * k }), vp = document.getElementById("mapviewport"); vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2; renderVisibleTiles();
+    const forts = FORT_SEAS.filter((f) => f.tf != null); return { ships: l.length, skin: m.skin, from: [h.x, h.y], to: [t.x, t.y], forts: forts.filter((f) => f.x >= 0).length, land: forts.filter((f) => f.s === "skybastion_land").length }; });
+  await A.waitForTimeout(2500); await A.screenshot({ path: path.join(OUT, "3_alice_map.png") });
+  // Bob: sees it, raids it
+  await B.evaluate(() => { tradeOpen(); });
+  info.bobSees = await until(B, (id) => !!TRD.ships[id], shipId);
+  await B.evaluate((id) => { TRD.sel = id; tradeRender(); }, shipId); await B.waitForTimeout(600);
+  await B.screenshot({ path: path.join(OUT, "4_bob_river.png") });
+  info.bobRaidBtn = await B.evaluate(() => !!document.querySelector('#trWin [data-tr="raid"]'));
+  info.bobHeroes = await B.evaluate(() => tradeAttacker().heroKeys);
+  if (info.bobRaidBtn) { await B.click('#trWin [data-tr="raid"]'); await B.waitForTimeout(300); info.raidNote1 = await B.evaluate(() => TRD.note); info.raided = await until(B, () => !!TRD.res, null, 30000); info.raid = await B.evaluate(() => TRD.res); info.raidNote = await B.evaluate(() => TRD.note); }
+  await B.waitForTimeout(500); await B.screenshot({ path: path.join(OUT, "5_bob_raid.png") });
+  info.shipAfterRaid = store["envs/test/trades/" + shipId] ? { rn: store["envs/test/trades/" + shipId].rn, rd: (store["envs/test/trades/" + shipId].rd || []).length } : null;
+  info.bobEssenceBefore = info.raid && info.raid.took ? info.raid.took.essence || 0 : 0;
+  // the ship arrives (moved forward 3 h in the store), Alice's game claims it
+  const sd = store["envs/test/trades/" + shipId]; sd.t1 = Date.now() - 1000; sd.t0 = sd.t1 - 3 * 3600 * 1000;
+  const aw = Object.keys(store).find((k) => /players\/[^/]+\/wallet\/main$/.test(k) && store[k].trade && (store[k].trade.out || []).some((o) => o.id === shipId)); store[aw].trade.out.forEach((o) => { if (o.id === shipId) o.t1 = sd.t1; });
+  const ess0 = await A.evaluate(() => game.state.training.essence || 0);
+  await A.evaluate(() => { window.__fbNotify && window.__fbNotify(); });
+  await A.waitForTimeout(1500); await A.evaluate(() => { tradeOpen(); TRD.tab = "mine"; tradeRender(); });
+  info.claimed = await until(A, (id) => !(KSW.trade.out || []).some((o) => o.id === id), shipId, 20000);
+  info.shipGone = !store["envs/test/trades/" + shipId];
+  info.aliceEssence = [ess0, await A.evaluate(() => game.state.training.essence || 0)];
+  info.aliceWallet = { arcsteel: store[aw].arcsteel || 0, tradeVoucher: store[aw].tradeVoucher || 0, gems: store[aw].gems || 0 };
+  await A.waitForTimeout(600); await A.screenshot({ path: path.join(OUT, "6_alice_claimed.png") });
+  await A.click('#trWin [data-tr="tab"][data-t="hist"]'); await A.waitForTimeout(400); await A.screenshot({ path: path.join(OUT, "7_alice_history.png") });
+  info.errors = errs.slice(0, 8); console.log(JSON.stringify(info, null, 1)); await b.close();
+})();
