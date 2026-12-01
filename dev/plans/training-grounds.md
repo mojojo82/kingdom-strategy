@@ -43,3 +43,7 @@ Saved in dev/plans/refs/high_seas_hero_drones/ (Hydraulic Pump = ATK, High-Energ
   90, 135, 203, 305, 458, 687, 824, 989, 1,187, 1,424 = 6,302 a block per component. Only positions 0, 1, 5 and 9 are seen; the rest are inferred.
   Levels 130-160 look the same block to block (no growth) - unknown for low levels.
 - Bonus: +300% per level, flat; the level ending in 1 (141, 151, 161) gives +3,000% instead (the cheap first step of a block carries the milestone).
+- Harley's account (no money on blueprints): 135 / 159 / 135 after ~1 year very active + 9 months lazy = ~266K Bp if every block costs the same (~415 a day).
+  Heavy spenders: 120 / 120 / 120 after ~10 months (~227K, ~750 a day).
+- Where Drone Blueprints come from (IMG_5323): Guild Store, Daily Hotlist, Featured Packs, Sorcerer's Wheel, Windy Market, Trade, Amethyst Minefield
+  (the list may go on below the screenshot). No campaign / stage-progress source in that list.
