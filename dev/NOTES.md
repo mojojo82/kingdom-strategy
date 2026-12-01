@@ -7453,3 +7453,5 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Each arrow strip's ::before is its own layer with an endless slide animation (v1255) - fine for a few dozen, but the live crowd puts ~470 strips round
   the view at the castle zoom, all animating every frame. Now #mapworld.far (resource cut-off and out): no animation, no will-change, no transform on the
   strips - they're drawn once with the map. Closer in they flow as before. CSS only.
+- Headless (dev/tests/live_crowd_cull.js PROBE NO3D, zoom 0.33, ~470 strips, 3D ships off, 2 runs each): v1953 frame 46-59 ms (17-21 FPS), march code
+  ~9 ms per frame -> v1954 frame 17-18 ms (~58-60 FPS), march code ~2 ms. The arrows' endless slide animation was the hidden per-frame cost.
