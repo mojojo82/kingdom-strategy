@@ -28,7 +28,7 @@ const EXTRA = {}; NB.forEach((e, i) => { if (/\.(webp|png)$/i.test(e[0])) { cons
   await P.evaluate(({ src, scale, nb, extra, nodecor }) => {
     Object.keys(extra).forEach((id) => { CITY_SKINS[id] = { id: id, label: id, scale: scale, src: extra[id] }; });
     terrainEnsure(); const n = terrainN, h = mapTileById(game.state.map, game.state.homeTileId);
-    for (let y = h.y - 16; y <= h.y + 16; y++) for (let x = h.x - 16; x <= h.x + 16; x++) { const d = Math.hypot(x - h.x, y - h.y) + (tnoise(x / 4, y / 4, 5) - 0.5) * 4; if (d <= 14) terrainArr[y * n + x] = 1; }
+    for (let y = h.y - 22; y <= h.y + 22; y++) for (let x = h.x - 22; x <= h.x + 22; x++) { const d = Math.hypot(x - h.x, y - h.y) + (tnoise(x / 4, y / 4, 5) - 0.5) * 4; if (d <= 19) terrainArr[y * n + x] = 1; }
     terrainReindexAll(); terrainRev++; terrainClearAll();
     const near = (x, y) => Math.abs(x - h.x) <= 1 && Math.abs(y - h.y) <= 1 || nb.some(([s, dx, dy]) => Math.abs(x - h.x - +dx) <= 1 && Math.abs(y - h.y - +dy) <= 1) || (!nodecor && x - h.x >= 4 && x - h.x <= 7 && y - h.y >= -3 && y - h.y <= 1);
     for (let y = h.y - 9; y <= h.y + 9; y++) for (let x = h.x - 9; x <= h.x + 9; x++) { const t = mapTileAt(game.state.map, x, y); if (t && t.type === "resource" && near(x, y)) { t.type = "empty"; delete t.resourceType; } }
@@ -42,6 +42,12 @@ const EXTRA = {}; NB.forEach((e, i) => { if (/\.(webp|png)$/i.test(e[0])) { cons
     await P.waitForTimeout(4000);
     await P.evaluate((nb) => { const h = mapTileById(game.state.map, game.state.homeTileId); nb.forEach(([sk, dx, dy], i) => applyCityRecord((h.x + +dx) + "," + (h.y + +dy), { owner: "bot_mock_" + i, sk: sk, bn: ["Ravenhold", "Seawatch", "Frostmere", "Stormkeep"][i % 4] })); renderVisibleTiles(); }, NB);
     if (process.env.SELECT) await P.evaluate(() => { selectedTile = game.state.homeTileId; renderVisibleTiles(); const st = document.createElement("style"); st.textContent = "#tileinfo, #tileinfoArrow { display: none !important; }"; document.head.appendChild(st); }); /* the info card would cover the view */ /* SELECT=1: your base selected - its 3x3 footprint pad shows */
+    if (process.env.LABELS) await P.evaluate(({ labels, nb }) => { /* LABELS="home label|neighbour 1|neighbour 2..." - a name tag under each base */
+      const h = mapTileById(game.state.map, game.state.homeTileId), w = document.getElementById("mapworld"); document.querySelectorAll(".mock-lab").forEach((e) => e.remove());
+      const spots = [[0, 0]].concat(nb.map((e) => [+e[1], +e[2]]));
+      spots.forEach(([dx, dy], i) => { if (!labels[i]) return; const p = tileCenterPx({ x: h.x + dx, y: h.y + dy }), d = document.createElement("div"); d.className = "mock-lab"; d.textContent = labels[i];
+        d.style.cssText = "position:absolute;left:" + p.x + "px;top:" + (p.y + 28) + "px;transform:translateX(-50%);z-index:99999;background:rgba(10,14,30,.85);color:#f0c95f;font:800 12px system-ui,sans-serif;padding:3px 8px;border-radius:8px;border:1.5px dashed #c9a24a;white-space:nowrap;pointer-events:none"; w.appendChild(d); });
+    }, { labels: process.env.LABELS.split("|"), nb: NB });
     await P.waitForTimeout(3000);
     await P.screenshot({ path: path.join(OUT, NAME + "_z" + z + ".png") });
   }
