@@ -7408,3 +7408,6 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   so at most 120 were drawn; the live crowd is spread round the base, so ~4-5x the visible ships were drawn. Measured on Harley's PC tab (real data):
   90 ships drawn, 18 on screen.
 - Now: screen + the 3D layer's own 40 px edge + one ship's size (shipM). Nothing visible changes. Route arrows unchanged (their 2x2-screen box, v1923).
+- Headless (dev/tests/live_crowd_cull.js: 244 bot bases within 100 tiles + 900 live-style march records at zoom 0.3; swiftshader, so frame ms are
+  inflated - compare only): v1948 -> v1949: 3D ships drawn 360 -> 190 (on screen ~110-125), marker elements 334 -> 190, march code 31.7 -> 12.4 ms per
+  frame, frame 3652 -> 2309 ms. Route arrow strips ~500-560 in both (not changed) - likely the next big cost (each is an animated layer).
