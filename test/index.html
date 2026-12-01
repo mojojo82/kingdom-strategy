@@ -846,6 +846,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
      filter (ship markers, map decorations, the crown pin ...): too small to see there, and each one costs the phone a repaint whenever something moves near it.
      The castle icons keep theirs - baked into the pictures. */
   #mapworld.far *, #mapworld.far *::before, #mapworld.far *::after { filter:none !important; box-shadow:none !important; }
+  /* v1954 (Harley's Map perf panel test: "Route arrows" were the cost - ~470 strips at the castle zoom, each its own layer sliding every frame): from the
+     castle zoom outwards the arrows stand still (no flow animation, no own layer) - drawn once with the map instead of every frame. Closer in they flow as before. */
+  #mapworld.far .march-path::before { animation:none !important; will-change:auto !important; transform:none !important; }
   #mapBorder .kd-shade { position:absolute; background:rgba(8,20,40,.32); }
   #mapworld.pinch-gpu { will-change:transform; } /* v1914 */
   #mapBorder .kd-label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:800; letter-spacing:.5px; color:rgba(255,255,255,.8); text-align:center; transition:opacity .25s; } /* v1915: no text glow */
@@ -15101,7 +15104,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1953";
+var KS_BUILD = "v1954";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */

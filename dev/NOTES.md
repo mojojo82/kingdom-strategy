@@ -7447,3 +7447,9 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 ## v1953 - Map perf panel sits above the X / Y box (1 Dec 2026)
 - Harley (screenshot): "Notice how i cant see the co ordinates" - the panel covered #mapCoords. Its bottom edge is now set (every second) to just above the
   coordinates box. Headless check: panel bottom <= box top. No errors.
+
+## v1954 - route arrows stand still from the castle zoom out (1 Dec 2026)
+- Harley tested with the Map perf panel switches: "Route arrows" (turning them off gave the big FPS jump).
+- Each arrow strip's ::before is its own layer with an endless slide animation (v1255) - fine for a few dozen, but the live crowd puts ~470 strips round
+  the view at the castle zoom, all animating every frame. Now #mapworld.far (resource cut-off and out): no animation, no will-change, no transform on the
+  strips - they're drawn once with the map. Closer in they flow as before. CSS only.
