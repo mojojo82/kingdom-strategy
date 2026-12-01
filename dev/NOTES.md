@@ -7489,3 +7489,22 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   for almost all of it. Harley: "Ok lets try 1k on this ship".
 - Ghost Galleon march skin tx -> art/models/dragon_ship_1k (.json = same model, .webp 1024 px, 207 KB instead of 478 KB; ~1/4 the graphics memory).
   New file name, so phones don't keep a cached 2K copy. The 2K files stay for the comparison test. Headless: loads 1K json + webp, no errors.
+
+## v1958 - test auras under the 3D ships: energy cone + magic stream (1 Dec 2026)
+- Harley: "To replace the water and wake effects there is an aura type of effect i want to put under some of the ships" - option 1 = the circled fire
+  "cone of energy" in a Godot clip, option 2 = Lord Rush's "Kraken Fleet" march skin (blue water stream); "Both are meant to signal to the player that
+  the ships are floating via mystical means or a propulsion system". "Build both".
+- Drawn in the 3D ship layer (marchAuraInitGL / marchAuraDraw, own small shader), all on the GPU - shapes in fixed buffers, animation in the shaders:
+  * CONE (marchAuraMode 1): the ship hovers (MARCH_AURA.cone.hover 0.2 x ship length, gentle bob); a see-through cone flaring from inside the hull to
+    the ground (32 x 4 quads) with long noise streaks pouring down, see-through gaps, hot white-gold cores, brighter rim; a pulsing glow pool on the ground;
+    40 sparks running down the cone. Fire orange/gold.
+  * STREAM (2): a ribbon under and behind the ship along its route (20 quads, trail 1.6 ship lengths, limited to the distance sailed), water flowing
+    forward, caustic sparkles, glow round the hull; 40 spray sparks thrown out and up from the bow and sides while moving. Cyan / deep blue. The hull sits in
+    it (normal waterline cut).
+  * Glows go out as valid premultiplied pixels (alpha = brightest channel) - additive-looking without breaking the page compositing on iPhones.
+  * Ground layer drawn before the ships (no depth test, like the wake); cone + sparks after them, depth-tested (a hull hides the cone behind it), no depth
+    writes. Wake / foam are skipped while an aura is on; off at the castle zoom (mapResHidden) like the wake. Canvas box covers the stream trail.
+- Stress tool: new "✨ Aura off / 🔥 Cone / 🌊 Stream" button - applies to every 3D march ship while testing (later: per skin in MARCH_AURA).
+- Headless (dev/tests/aura_fx.js: page clock driven 1/30 s per frame, so the clips are real speed): both shaders build, no errors, aura off at the
+  castle zoom. First cone pass was too faint (the hull hid it) and then a flat orange sheet - raised the hover, flared the cone toward the ground, streaks
+  with gaps. Phone FPS not measured yet (Harley).
