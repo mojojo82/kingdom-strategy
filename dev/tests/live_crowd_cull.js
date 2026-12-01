@@ -36,7 +36,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     await new Promise((r) => setTimeout(r, 3000)); names.forEach((n) => { if (window[n] && window[n].__o) window[n] = window[n].__o; });
     const out = {}; Object.keys(C).forEach((k) => out[k] = (C[k].n / 3).toFixed(1) + "/s " + (C[k].ms / 3).toFixed(1) + "ms/s"); out.filtersInMap = Array.from(document.querySelectorAll("#mapworld *")).filter((e) => { const c = getComputedStyle(e); return c.filter !== "none" || (c.boxShadow && c.boxShadow !== "none"); }).length; out.farClass = document.getElementById("mapworld").classList.contains("far"); out.iconCanvas = baseIcons.cv ? baseIcons.cv.width + "x" + baseIcons.cv.height + " (" + baseIcons.list.length + " icons)" : null; return out; })));
   if (process.env.PANEL) { /* PANEL=out.png (v1952): the Map perf panel - numbers, then the switches open with 3 of them on */
-    await P.evaluate(() => mapPerfPanel(true)); await P.waitForTimeout(3500);
+    await P.evaluate(() => mapPerfPanel(true)); await P.waitForTimeout(3500); console.log("coords visible", await P.evaluate(() => { const a = document.getElementById("mapCoords").getBoundingClientRect(), b = document.getElementById("mapPerfPanel").getBoundingClientRect(); return b.bottom <= a.top + 1; }));
     console.log("panel", JSON.stringify(await P.evaluate(() => document.querySelector("#mapPerfPanel .mp-lines").innerText)));
     await P.screenshot({ path: process.env.PANEL });
     await P.click("#mapPerfPanel [data-mpa=sw]"); await P.waitForTimeout(300);

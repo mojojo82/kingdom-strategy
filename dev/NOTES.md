@@ -7443,3 +7443,7 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Headless (dev/tests/live_crowd_cull.js PANEL=...): numbers fill in, switches work, Dev Tools row follows; live listeners 27 -> 2 when paused. In that
   run the march code fell from ~14 ms to ~1.7 ms per frame with arrows + 3D off (3D alone ~2.5 ms) - the arrows' ~470 animated strips look costly; the
   phone panel will tell. No errors. Not tested on a phone.
+
+## v1953 - Map perf panel sits above the X / Y box (1 Dec 2026)
+- Harley (screenshot): "Notice how i cant see the co ordinates" - the panel covered #mapCoords. Its bottom edge is now set (every second) to just above the
+  coordinates box. Headless check: panel bottom <= box top. No errors.

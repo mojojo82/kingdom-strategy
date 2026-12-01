@@ -15101,7 +15101,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1952";
+var KS_BUILD = "v1953";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -35363,6 +35363,7 @@ function mapPerfPanel(on) {
 function mapPerfTick() {
   var el = document.getElementById("mapPerfPanel"); if (!el || !mapPerfPanelOn) return;
   el.style.display = appScreen === "world" ? "" : "none"; if (appScreen !== "world") return;
+  var co = document.getElementById("mapCoords"), cr = co && co.getBoundingClientRect(); if (cr && cr.height) { var bt = Math.round(window.innerHeight - cr.top + 6) + "px"; if (el.style.bottom !== bt) el.style.bottom = bt; } /* v1953 (Harley: "Notice how i cant see the co ordinates"): sit just above the X / Y box */
   var F = mapPerfFr, n = Math.max(1, F.n), per = function (k) { return ((mapPerfT[k] || 0) / n).toFixed(1); };
   var w = document.getElementById("mapworld"), cvs = w ? w.querySelectorAll("canvas") : [], cpx = 0, cvn = 0; for (var i = 0; i < cvs.length; i++) { if (cvs[i].style.display === "none" || cvs[i].width < 2) continue; cvn++; cpx += cvs[i].width * cvs[i].height; }
   var look = mapBaseLook(), stage = look === "art" ? "full bases" : look === "flat" ? "castles" : "pins";
