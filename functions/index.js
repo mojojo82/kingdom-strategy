@@ -521,6 +521,9 @@ exports.siegeHit = wrap(async (req, uid, R, d) => {
     const r = rs.data(); if (r.done) return { ok: true, dup: true, hit: r.hit, shares: r.shares };
     if (now < r.launch) throw new C.GameError("failed-precondition", "not yet");
     const href = db.doc(base + "/h/" + r.hid), h = (await tx.get(href)).data() || {}, ids = Object.keys(r.members);
+    if (C.sgHitTooLate(h, now)) { /* v1969: the results are locked (claims are open) - this rally counts for nothing */
+      const busy0 = Object.assign({}, h.busy || {}); ids.forEach((m) => { if (busy0[m] === rid) delete busy0[m]; });
+      tx.update(href, { busy: busy0 }); tx.update(rref, { done: true, hit: 0, shares: {}, expired: true }); return { ok: true, expired: true, hit: 0, shares: {} }; }
     let shares = {}, hit = 0;
     if (r.armies) { /* v1705 (Harley): troop rally - the game ran ONE World PvP-style battle (leader's heroes + every member's troops vs the boss) and reports
          the total + each member's share; the server checks the shares add up and the total is believable for the troops sent */
@@ -550,7 +553,8 @@ exports.siegeClaim = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), now = Date.now(), hid = sgId(d.hid), lo = (await liveopsConfig(R)) || {}, SG = lo.sg || C.LIVE_SG_DEFAULT;
   return db.runTransaction(async (tx) => {
     const me = await sgMember(tx, K, uid), href = db.doc(sgRoot(K, me.aid) + "/h/" + hid), hs = await tx.get(href); if (!hs.exists) throw new C.GameError("not-found", "no such hunt");
-    const h = hs.data(); if (now < h.end) throw new C.GameError("failed-precondition", "the hunt isn't over yet");
+    const h = hs.data(), cs = C.sgClaimState(h, now); if (cs === "early") throw new C.GameError("failed-precondition", "the hunt isn't over yet");
+    if (cs === "counting") throw new C.GameError("failed-precondition", "the last rallies are still being counted - try again in a minute", { pending: C.sgPending(h) }); /* v1969 */
     const mine = (h.dmg || {})[uid] || 0; if (!(mine > 0)) throw new C.GameError("failed-precondition", "you didn't take part in that hunt");
     if (h.claimed && h.claimed[uid]) return { dup: true };
     const place = C.sgRankOf(h.dmg, uid), pT = C.sgRankRow(SG.rank, place), aT = C.sgTier(SG.alliance, h.total || 0), items = {}; /* v1725 (Harley): your final place in the alliance's damage ranking + the alliance tier */

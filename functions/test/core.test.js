@@ -480,6 +480,16 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
   assert.deepStrictEqual(C.TRADE_WALLET_ITEMS.filter((k) => C.ITEMS[k].kind === "wallet"), C.TRADE_WALLET_ITEMS);
 });
 
+t("v1969 Alliance Siege: claims wait for the last rallies, then lock", () => {
+  const end = 1.9e12, h = { end, busy: { a: "r1", b: "r1" } }, S = C.SG_SETTLE_MS;
+  assert.strictEqual(C.sgClaimState(h, end - 1), "early");
+  assert.strictEqual(C.sgClaimState(h, end + 1000), "counting", "a rally is still marching");
+  assert.strictEqual(C.sgClaimState({ end, busy: {} }, end + 1000), "open", "everything settled");
+  assert.strictEqual(C.sgClaimState(h, end + S + 1), "open", "settle time is over - unsettled rallies count for nothing");
+  assert.strictEqual(C.sgHitTooLate(h, end + S - 1), false); assert.strictEqual(C.sgHitTooLate(h, end + S + 1), true);
+  assert.ok(S >= 5 * 60000 && S <= 30 * 60000);
+});
+
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });
