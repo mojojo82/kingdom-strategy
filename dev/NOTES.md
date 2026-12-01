@@ -7300,3 +7300,7 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   panning (the layer's clip box moves), none when only still monsters are on screen.
 - Also in the shader (not used yet): a softer-look switch for map monsters (uMS - softer light, haze, saturation), for when we come back to it.
 - Checked headless (swiftshader WebGL, not a phone): 14 s recording - idle moving, turned twice, tag clear; no errors (dev/tests/mon3d_check.js REC=).
+
+## v1940 - 3D lobster: legs only move while it turns (1 Dec 2026)
+- Harley: "don't animate the legs unless its rotating". The leg step now eases in when a turn starts and out when it ends (no snap); standing
+  still only the claws and the body bob move. Checked headless (dev/tests/mon3d_check.js REC=12): ~27 redraws a second at rest, no errors.
