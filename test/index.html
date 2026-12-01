@@ -4320,7 +4320,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
           </div>
             </div>
             <div id="fpsCounter">-- FPS</div>
-            <div id="mapStressBar" style="display:none;"><span>🧪 Stress</span><button type="button" data-stress="10">10</button><button type="button" data-stress="20">20</button><button type="button" data-stress="30">30</button><button type="button" data-stress="0">✕</button><button type="button" id="mapStressShip" data-stressship="1" title="Which ship the stress marches use">🚢 Mine</button><button type="button" id="mapStressAA" data-stressaa="1" title="Edge smoothing on the 3D ships">▫️ Smooth off</button><b id="mapStressN"></b></div>
+            <div id="mapStressBar" style="display:none;"><span>🧪 Stress</span><button type="button" data-stress="10">10</button><button type="button" data-stress="20">20</button><button type="button" data-stress="30">30</button><button type="button" data-stress="0">✕</button><button type="button" id="mapStressShip" data-stressship="1" title="Which ship the stress marches use">🚢 Mine</button><button type="button" id="mapStressAA" data-stressaa="1" title="Edge smoothing on the 3D ships">▫️ Smooth off</button><button type="button" id="mapStressSharp" data-stresssharp="1" class="on" title="Sharp 3D ships when zoomed in (v1956) - off = the old setting">🔍 Sharp on</button><b id="mapStressN"></b></div>
             <button id="mapMailBtn" type="button" title="Mail" aria-label="Mail"><span class="mmi">📪</span><span id="mapMailBadge"></span></button>
             <div id="mapHomeBubble" title="Back to my city" aria-label="Back to my city"><span class="ht"></span><span class="hi">🏠</span><span class="hd"></span></div>
             <div id="mapCoords" title="Tap to go to coordinates">X:– Y:–</div>
@@ -15104,7 +15104,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1955";
+var KS_BUILD = "v1956";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23487,6 +23487,12 @@ function marchVisualHeading(gx, gz, M) {
 // ships: [{id, ox, oy (viewport px of the ground point), tx, ty (tile coords), gx, gz (ground heading in tile coords)}]; u = pixels per tile step
 var MARCH_OUTLINE_K = 0.011; /* v1712 (Harley: "It should be thin not thick"): the thin zoomed-in look at every zoom */ /* v1707: outline for models made with one; v1711 (Harley: "zoomed out it looks thick vs the ship, zoomed in it looks thin"): width = this share of the ship's on-screen length (~1.1px at normal zoom), so it scales with zoom */
 var MARCH_GL_PX = 600000; /* v1238: most device pixels the 3D ship layer may use (~775 x 775) */
+/* v1956 (Harley: "Our goal is to show it crisp like that pumpkin head rider"): sharper 3D layer when zoomed in - [tile px at least, most pixel ratio, pixel budget].
+   Close in (few ships on screen) it draws at the phone's full 3x; middle zoom 2x; further out the old cheap setting (<= 2x, MARCH_GL_PX). The budgets fit the
+   whole screen + border at that ratio, so the ratio stays put inside a step: the layer only changes size when the zoom crosses a step (one change per pinch -
+   resizing the WebGL canvas over and over is what crashed his iPhone in v1877). At these zooms the layer is one FIXED size (like with soldiers out, v1907), so
+   it never resizes while ships move or you zoom inside a step (headless sweep: 24 resizes before -> see NOTES v1956). marchSharpOff = the stress tool's "Sharp off" (the old setting everywhere). */
+var MARCH_GL_SHARP = [[45, 3, 5700000], [22, 2, 2600000]], marchSharpOff = false; /* budgets = the fixed layer (screen + border + one 64px step) at 3x / 2x */
 function marchGLDraw(ships, u, walkers) {
   var G = marchGL; if (!G.ok) return;
   if (window.devNoShips3d) { if (G.hadShips) { G.gl.clearColor(0, 0, 0, 0); G.gl.clear(G.gl.COLOR_BUFFER_BIT | G.gl.DEPTH_BUFFER_BIT); G.hadShips = false; G.cv.style.display = "none"; } return; } /* v1948: Dev Tools "no 3D ships" test switch */
@@ -23504,7 +23510,8 @@ function marchGLDraw(ships, u, walkers) {
   if (!ships.length && !guns.length && !walk.length) { if (G.hadShips) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); G.hadShips = false; cv.style.display = "none"; } return; }
   /* v1236: the canvas only covers the box round the ships (+ their wakes), not the whole screen + 160px border - far fewer pixels to clear,
      draw and blend over the map every frame. Size moves in 64px steps and only shrinks when it's much too big (no resize every frame). */
-  var VW = vp.clientWidth, VH = vp.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2), PADV = 40;
+  var VW = vp.clientWidth, VH = vp.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2), PADV = 40, glBudget = MARCH_GL_PX, glSharp = false;
+  if (!marchSharpOff) { var tpS = tilePxZ(); for (var si = 0; si < MARCH_GL_SHARP.length; si++) if (tpS >= MARCH_GL_SHARP[si][0]) { dpr = Math.min(window.devicePixelRatio || 1, MARCH_GL_SHARP[si][1]); glBudget = MARCH_GL_SHARP[si][2]; glSharp = true; break; } } /* v1956 */
   var vx0 = vp.scrollLeft - PADV, vy0 = vp.scrollTop - PADV, vx1 = vp.scrollLeft + VW + PADV, vy1 = vp.scrollTop + VH + PADV, bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
   ships.forEach(function (sh) {
     var mk = MARCH_SKINS_BY_ID[sh.skin] || MARCH_SKINS[0], R = (march3dSize * (mk.size || 1) * 0.9 + 0.8) * u, c = marchWaterCfg(mk.model || "void");
@@ -23520,10 +23527,10 @@ function marchGLDraw(ships, u, walkers) {
   /* v1907 (Harley: crash while zooming): with soldiers out the box round everything changed on every zoom step and the WebGL surface was
      resized 33 times in 80 steps (0 without them) - resizing a WebGL canvas is what crashed his iPhone in v1877. While soldiers are out the
      layer is one FIXED size (the screen + margin, one extra step for scroll alignment) that only moves; it is sized once. */
-  if (walkers && walkers.length) { qx0 = Math.floor(vx0 / Q) * Q; qy0 = Math.floor(vy0 / Q) * Q; nW = Math.ceil((VW + 2 * PADV) / Q) * Q + Q; nH = Math.ceil((VH + 2 * PADV) / Q) * Q + Q; }
+  if ((walkers && walkers.length) || glSharp) { qx0 = Math.floor(vx0 / Q) * Q; /* v1956: also at the sharp zooms */ qy0 = Math.floor(vy0 / Q) * Q; nW = Math.ceil((VW + 2 * PADV) / Q) * Q + Q; nH = Math.ceil((VH + 2 * PADV) / Q) * Q + Q; }
   /* v1238: pixel budget - zoomed in or ships spread out made the box big and fps dropped again. Above MARCH_GL_PX device pixels the layer draws
      at lower sharpness (steps of 0.25, never under 0.75); small boxes keep full sharpness. */
-  var dprFit = Math.sqrt(MARCH_GL_PX / Math.max(1, nW * nH)); if (dprFit < dpr) dpr = Math.max(0.75, Math.floor(dprFit * 4) / 4);
+  var dprFit = Math.sqrt(glBudget / Math.max(1, nW * nH)); if (dprFit < dpr) dpr = Math.max(0.75, Math.floor(dprFit * 4) / 4);
   var W = G.w, H = G.h, keep = W >= nW && H >= nH && W * H <= 2 * nW * nH && dpr === G.dpr;
   if (!keep) { W = nW; H = nH; }
   G.ox = qx0; G.oy = qy0;
@@ -25498,6 +25505,8 @@ function stressMarchList(t) { if (stressMarches.length) stressMarches = stressMa
 /* v1707 (Harley): second option on the stress tool - which ship the stress marches use: your formation's own skin, the code-built Sky Gunship,
    or the textured Ghost Galleon (both test ships, not in the Skins list). Tapping it again re-sends the same number of marches with the new ship. */
 var STRESS_SHIPS = [["🚢 Mine", ""], ["🚀 Gunship", "gunship"], ["🛡️ Blackwatch", "blackwatch3d"], ["🏴‍☠️ Textured", "ghost_galleon_tx"], ["🐉 Dragon", "ghost_galleon"]], stressShip = 0; /* v1955: the Ghost Galleon is now the Meshy dragon ship (performance test) */
+document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-stresssharp]"); if (!b) return; e.preventDefault(); /* v1956: sharp 3D ships on / off (compare look + FPS) */
+  marchSharpOff = !marchSharpOff; b.textContent = marchSharpOff ? "🔍 Sharp off" : "🔍 Sharp on"; b.classList.toggle("on", !marchSharpOff); });
 document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-stressaa]"); if (!b) return; e.preventDefault(); /* v1708: edge smoothing on / off */
   marchGLRebuild(!marchAA); b.textContent = marchAA ? "✨ Smooth on" : "▫️ Smooth off"; b.classList.toggle("on", marchAA); });
 document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("[data-stressship]"); if (!b) return; e.preventDefault();

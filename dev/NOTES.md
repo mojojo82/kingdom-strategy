@@ -7471,3 +7471,14 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Seen: the model's sails run along the keel (like a side-view painting), so ships heading up / down the screen show the sails edge-on (thin lines);
   sideways they look right. Also the 3D layer draws at most MARCH_GL_PX (600k) device pixels, so with ships spread over the screen it renders at ~1x,
   not the phone's 3x - close up the 2K texture looks pixelated. Both reported to Harley; no change yet.
+
+## v1956 - crisp 3D ships when zoomed in (1 Dec 2026)
+- Harley (phone screenshot of the dragon ship at 60 FPS): "Its pretty rough looking on the edges. Is that the AA?" then "Our goal is to show it crisp like
+  that pumpkin head rider". Cause: the 3D layer was capped at 2x and a 600k-pixel budget - with ships spread over the screen it drew at ~1x on his 3x phone
+  and was stretched (3x3 blocks). AA (edge smoothing) is also off, but at 1x it would only blur the steps.
+- MARCH_GL_SHARP: tile px >= 45 (zoom >= 1.5) full device ratio (3x), >= 22 (zoom >= ~0.73) 2x, further out the old setting. At the sharp zooms the WebGL
+  canvas is one fixed size (screen + border, like with soldiers out, v1907), budgets sized so the ratio never steps down inside a zoom step - it only
+  resizes when the zoom crosses a step. Stress tool: new "🔍 Sharp on/off" button (off = the old setting everywhere) to compare look + FPS on the phone.
+- Headless (dev/tests/sharp3d.js, 30 dragon ships, phone 430x932 @3x): close zoom ratio 1 -> 3 (canvas 576x896 -> 1728x2880), middle 1 -> 2; zoom sweep
+  0.3 -> 2.5 -> 0.3 (82 steps): canvas resizes 11 (old) -> 7. Frame time in swiftshader (CPU graphics - 9x the pixels hits it hard, NOT phone numbers)
+  50 -> 300 ms at the close zoom: the real cost must be measured on his phone with the new button. No errors.
