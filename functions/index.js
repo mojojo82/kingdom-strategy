@@ -673,7 +673,11 @@ function tradePay(tx, R, uid, wd, items, reason, ref) {
   return { patch, save };
 }
 const tradeName = (d) => String((d && d.name) || "").replace(/[<>]/g, "").trim().slice(0, 16);
+/* v1965 follow-up (Harley / ChatGPT review, 2 Dec): a raid's win is still reported by the raider's game, so trade ships stay TEST-only on the server
+   (the LIVE game has no Trade screen, but these functions could be called with env "live" directly) until the server fights the raid itself. */
+function tradeTestOnly(R) { if (R !== "envs/test/") throw new C.GameError("permission-denied", "trade_test_only"); }
 exports.tradeRoll = wrap(async (req, uid, R, d) => {
+  tradeTestOnly(R);
   const me = await tradeMe(R, uid);
   return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
     const r = C.decideTradeRoll(wd.trade, me.th, Date.now(), Math.random);
@@ -681,6 +685,7 @@ exports.tradeRoll = wrap(async (req, uid, R, d) => {
     return { trade: r.trade, tradeVoucher: wd.tradeVoucher || 0, gems: wd.gems || 0 }; });
 });
 exports.tradeReroll = wrap(async (req, uid, R, d) => {
+  tradeTestOnly(R);
   const me = await tradeMe(R, uid);
   return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
     const r = C.decideTradeReroll(wd.trade, String(d.pay || ""), wd, me.th, Date.now(), Math.random);
@@ -690,6 +695,7 @@ exports.tradeReroll = wrap(async (req, uid, R, d) => {
     return { trade: r.trade, gems: r.gems, tradeVoucher: r.tradeVoucher, cost: r.cost }; });
 });
 exports.tradeSend = wrap(async (req, uid, R, d) => {
+  tradeTestOnly(R);
   const me = await tradeMe(R, uid), K = kingdomRoot(R, d.srv), ai = await db.doc(K + "allyindex/" + uid).get(), ax = ai.exists ? ai.data() || {} : {};
   return db.runTransaction(async (tx) => {
     if (d.srv !== undefined || d.home !== undefined) await homeInKingdom(tx, R, uid, d);
@@ -699,6 +705,7 @@ exports.tradeSend = wrap(async (req, uid, R, d) => {
     return { id: ref.id, ship: r.ship, trade: r.trade }; });
 });
 exports.tradeRaid = wrap(async (req, uid, R, d) => {
+  tradeTestOnly(R);
   const id = String(d.id || ""); if (!TRADE_ID_RE.test(id)) throw new C.GameError("invalid-argument", "bad_ship");
   const K = kingdomRoot(R, d.srv);
   return db.runTransaction(async (tx) => {
@@ -711,6 +718,7 @@ exports.tradeRaid = wrap(async (req, uid, R, d) => {
     return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, entry: r.entry }; });
 });
 exports.tradeClaim = wrap(async (req, uid, R, d) => {
+  tradeTestOnly(R);
   const id = String(d.id || ""); if (!TRADE_ID_RE.test(id)) throw new C.GameError("invalid-argument", "bad_ship");
   return db.runTransaction(async (tx) => {
     const sref = tradeRef(R, d.srv, id), [ss, ws] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid))]);
