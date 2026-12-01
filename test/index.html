@@ -15156,7 +15156,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1965";
+var KS_BUILD = "v1966";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25973,7 +25973,7 @@ function tradeTick() { /* countdowns once a second; ships that arrive get claime
   if (s % 5 === 0) tradeAutoClaim();
 }
 function tradeErr(e) { var m = String((e && e.message) || e || ""); var map = { no_ships_left: "No ships left today - 4 a day.", road_full: "2 ships are already on the road.", not_enough_gems: "Not enough gems.", no_voucher: "No Trade Vouchers.", own_ship: "That's your own ship.",
-  ally_ship: "That ship belongs to your alliance.", arrived: "Too late - that ship has arrived.", tried: "You've already raided that ship.", raided_out: "That ship has been raided twice already.", no_raids_left: "No raids left today - 4 a day.", not_arrived: "Not arrived yet.", other_kingdom: "That's in another kingdom." };
+  ally_ship: "That ship belongs to your alliance.", arrived: "Too late - that ship has arrived.", tried: "You've already raided that ship.", raided_out: "That ship has been raided twice already.", no_raids_left: "No raids left today - 4 a day.", not_arrived: "Not arrived yet.", other_kingdom: "That's in another kingdom.", no_heroes: "Put heroes in your formation first.", owner_unreadable: "Couldn't read that ship's defenders - try again.", trade_test_only: "Trade ships are only on the TEST game for now." };
   for (var k in map) if (m.indexOf(k) >= 0) return map[k]; return /network|unavailable|internal|deadline/i.test(m) ? "Couldn't reach the server - try again." : m; }
 function tradeEnsureRoll() { var t = tradeSt(); if (t.roll || t.sent >= TRADE_C.SHIPS_DAY || TRD.rolling) return; TRD.rolling = true;
   KS_BACKEND.call("tradeRoll", {}).then(function (r) { TRD.rolling = false; if (r && r.trade) { KSW.trade = r.trade; tradeRender(); } }, function (e) { TRD.rolling = false; if (!/no_ships_left/.test(String(e && e.message))) tradeNote(tradeErr(e)); }); }
@@ -25997,34 +25997,36 @@ function tradeClick(e) {
     function (er) { TRD.busy = false; tradeNote(tradeErr(er)); }); return; }
   if (a === "raid") { var x = TRD.ships[b.getAttribute("data-id")]; if (x) tradeRaid(x); return; }
 }
-/* the ship owner's defence: their City Guard heroes (when switched on), else their best formation's heroes. No troops on either side. */
-function tradeDefender(ownerId) {
-  var gearP = cloudDb.doc("players/" + ownerId + "/pub/gear").get().then(function (g) { return g.exists ? (g.data() || {}).g || null : null; }, function () { return null; });
-  return Promise.all([cloudDb.doc(botSaveDocPath(ownerId)).get(), gearP]).then(function (res) { var snap = res[0], saved = snap.exists ? snap.data() : null; if (!saved) return null;
-    saved = Object.assign({}, saved); if (res[1]) saved.govGear = res[1]; else delete saved.govGear;
-    var d = defenderFromSave(saved, { cityGuard: true }); if (!d || d.undefended || !(d.heroKeys || []).length) d = defenderFromSave(saved);
-    d.army = {}; return d; });
-}
-function tradeAttacker() { /* my active formation's heroes; else the first formation with heroes; else my Conquest heroes */
-  var st = game.state, ok = function (k) { return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills && st.heroes[k] && st.heroes[k].owned; }, fs = st.formations || [];
+function tradeAttacker() { return tradeAttackerOf(game.state); }
+function tradeAttackerOf(st) { /* a raider's heroes: their active formation's; else the first formation with heroes; else their Conquest heroes */
+  var ok = function (k) { return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills && st.heroes && st.heroes[k] && st.heroes[k].owned; }, fs = st.formations || [];
   var f = [fs[st.activeFormation]].concat(fs).filter(function (x) { return x && (x.heroKeys || []).some(ok); })[0] || null;
   var hk = (f ? f.heroKeys : st.conquestRoster || []).filter(ok);
   return { heroKeys: hk, fort: f ? formationFortType(f, st.fortressTech) : null }; }
-function tradeRaid(x) {
+function tradeRaid(x) { /* v1966: the server fights the raid (tradeRaidFight on the server, from both saves) and decides; this only asks and shows the result */
   var t = tradeSt(); if (t.raids >= TRADE_C.RAIDS_DAY) { tradeNote(tradeErr("no_raids_left")); return; }
-  var me = tradeAttacker(); if (!me.heroKeys.length) { tradeNote("Put heroes in your formation first - raids are hero fights (no troops)."); return; }
+  if (!tradeAttacker().heroKeys.length) { tradeNote("Put heroes in your formation first - raids are hero fights (no troops)."); return; }
   TRD.busy = true; TRD.res = null; tradeRender();
-  var tmo = new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timed out reading the ship owner's save")); }, 10000); });
-  Promise.race([tradeDefender(x.o), tmo]).then(function (def) {
-    if (!def) throw new Error("couldn't read the ship owner's heroes");
-    var march = { id: "tr_" + x.id, tileId: "trade", army: {}, heroKeys: me.heroKeys }; if (me.fort) march.fort = me.fort;
-    var r = worldPvpBattle(march, def, x.o);
-    return KS_BACKEND.call("tradeRaid", { id: x.id, win: !!r.win, name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (s) {
-      TRD.busy = false; if (s && s.trade) KSW.trade = s.trade; if (s && s.wallet) Object.keys(s.wallet).forEach(function (k) { KSW[k] = s.wallet[k]; if (k === "gems") game.state.gems = s.wallet[k]; });
-      tradeGrant(s && s.items); var took = {}; ((s && s.took) || []).forEach(function (y) { took[y.i] = (took[y.i] || 0) + y.n; });
-      TRD.res = { id: x.id, win: !!r.win, took: took, p: s && s.entry ? s.entry.p : 0, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0) }; if (r.win) { try { sfxReward(); } catch (e) {} }
-      if (s && s.entry) { var sh = TRD.ships[x.id]; if (sh) { sh.rd = (sh.rd || []).concat([s.entry]); if (s.entry.w) sh.rn = (sh.rn | 0) + 1; } } tradeChanged(); });
-  }).catch(function (e) { TRD.busy = false; console.error("Trade raid failed:", e); tradeNote(tradeErr(e)); });
+  try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} /* the server fights from my saved game - save my latest heroes first */
+  KS_BACKEND.call("tradeRaid", { id: x.id, name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (s) {
+    TRD.busy = false; if (s && s.trade) KSW.trade = s.trade; if (s && s.wallet) Object.keys(s.wallet).forEach(function (k) { KSW[k] = s.wallet[k]; if (k === "gems") game.state.gems = s.wallet[k]; });
+    tradeGrant(s && s.items); var took = {}; ((s && s.took) || []).forEach(function (y) { took[y.i] = (took[y.i] || 0) + y.n; }); var f = (s && s.fight) || {};
+    TRD.res = { id: x.id, win: !!f.win, took: took, p: s && s.entry ? s.entry.p : 0, ap: f.ap || 0, dp: f.dp || 0 }; if (f.win) { try { sfxReward(); } catch (e) {} }
+    if (s && s.entry) { var sh = TRD.ships[x.id]; if (sh) { sh.rd = (sh.rd || []).concat([s.entry]); if (s.entry.w) sh.rn = (sh.rn | 0) + 1; } } tradeChanged();
+  }, function (e) { TRD.busy = false; console.error("Trade raid failed:", e); tradeNote(tradeErr(e)); });
+}
+/* v1966 (Harley 2 Dec 2026, after a code review: "the server checks whether a raid is allowed, but trusts the player's browser to say who won"): the raid fight
+   worked out from the two SAVES - the server runs exactly this (functions/referee.js, inside the server engine built from this file) and decides the raid;
+   the game only shows the result. World PvP rules without troops: the raider's formation heroes vs the owner's City Guard (or best formation) heroes; no dice
+   (seeded by ship + raider), so the same two saves always give the same result. gear = each side's Overlord Gear (server-held) or null. */
+function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed) {
+  var a = Object.assign({}, raiderSave || {}), o = Object.assign({}, ownerSave || {}); if (raiderGear) a.govGear = raiderGear; else delete a.govGear; if (ownerGear) o.govGear = ownerGear; else delete o.govGear;
+  var asim = createGame({ mapSize: 3, seed: 1 }); asim.loadState(a);
+  var me = tradeAttackerOf(asim.state); if (!me.heroKeys.length) return { win: false, noHeroes: true, ap: 0, dp: 0 };
+  var d = defenderFromSave(o, { cityGuard: true }); if (!d || d.undefended || !(d.heroKeys || []).length) d = defenderFromSave(o); d.army = {};
+  var march = { id: String(seed), tileId: "trade", army: {}, heroKeys: me.heroKeys }; if (me.fort) march.fort = me.fort;
+  var r = worldPvpBattle(march, d, ownerId, { atkSim: asim, atkBaseHp: arenaBaseHpPlayer, seed: String(seed) });
+  return { win: !!r.win, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0), aLeft: Math.round(r.atkHpLeft || 0), dLeft: Math.round(r.defHpLeft || 0), ticks: r.ticks | 0, heroes: me.heroKeys.slice(), defHeroes: (d.heroKeys || []).slice() };
 }
 function tradeTiles(slots, cls) { return '<div class="tr-cargo' + (cls || "") + '">' + (slots || []).map(function (y) { return evTile(y.i, y.n, y.n > 0 ? "" : " got"); }).join("") + "</div>"; }
 function tradeRarBadge(r) { return '<span class="tr-rar" style="background:' + (TRADE_RAR_COL[r] || "#777") + '">' + (TRADE_RAR_NAME[r] || r) + "</span>"; }
@@ -26047,7 +26049,7 @@ function tradeRender() {
       h += '<div class="tr-card"><div class="tr-own"><div><b>' + (x.at ? "[" + escapeHtml(x.at) + "] " : "") + escapeHtml(x.on || "A merchant") + "</b><span>⚡ " + fmtShort(x.pw || 0) + (x.th ? " · TH " + x.th : "") + "</span></div>" + tradeRarBadge(x.r) + '<button type="button" class="tr-xs" data-tr="unsel" aria-label="Close">✕</button></div>'
         + '<div class="tr-meta">Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b> · Raided " + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</div>" + tradeTiles(x.c);
       if (TRD.res && TRD.res.id === x.id) h += tradeResHtml(TRD.res);
-      else h += why ? '<div class="tr-why">' + why + "</div>" : '<button type="button" class="tr-btn wide ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button><div class="tr-sub">An instant hero fight (no troops) with your active formation against their defence heroes. Win = take 10-40% of the cargo.</div>';
+      else h += why ? '<div class="tr-why">' + why + "</div>" : '<button type="button" class="tr-btn wide ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button><div class="tr-sub">An instant hero fight (no troops) with your active formation against their defence heroes, fought on the server. Win = take 10-40% of the cargo.</div>';
       h += "</div>";
     } else h += '<div class="tr-empty">' + (live.length - mineN > 0 ? "Tap a ship on the river to see its cargo." : "No other ships on the river right now.") + "<br><small>Ships sail for 3 hours between the outer provinces' forts.</small></div>";
   } else {

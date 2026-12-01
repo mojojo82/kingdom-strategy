@@ -1,0 +1,28 @@
+// v1966: the server's fight referee. Runs the TEST game's own script (functions/engine/test.js, built by tools/build-server-engine.js from test/index.html)
+// in a sandbox once per server instance, then fights from players' saves - the server decides who won, never the player's game (Harley, 2 Dec 2026).
+// Used by trade raids (tradeRaidFight); Arena and World PvP are next.
+"use strict";
+const vm = require("vm"), fs = require("fs"), path = require("path");
+const ENGINES = { "envs/test/": "engine/test.js" }; /* LIVE gets its own engine (built from the root index.html) when a refereed feature goes live */
+const cache = {};
+function engine(R) {
+  if (cache[R]) return cache[R];
+  const file = ENGINES[R]; if (!file) throw new Error("no fight engine for " + R);
+  const src = fs.readFileSync(path.join(__dirname, file), "utf8"), t0 = Date.now();
+  const quiet = { log() {}, info() {}, warn() {}, error() {}, debug() {} };
+  const ctx = { console: quiet, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, queueMicrotask() {}, performance: { now: () => Date.now() - t0 },
+    TextEncoder, TextDecoder, URL, atob: (s) => Buffer.from(String(s), "base64").toString("binary"), btoa: (s) => Buffer.from(String(s), "binary").toString("base64") };
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx, { filename: file, timeout: 60000 });
+  if (typeof ctx.tradeRaidFight !== "function" || typeof ctx.worldPvpBattle !== "function") throw new Error("fight engine incomplete (" + file + ")");
+  ctx.__loadMs = Date.now() - t0;
+  return (cache[R] = ctx);
+}
+const plain = (v) => (v == null ? null : JSON.parse(JSON.stringify(v))); /* Firestore data -> plain JSON for the sandbox */
+/* a trade raid: raider's save + their Overlord Gear (wallet), owner's save + gear (pub/gear). Returns { win, ap, dp, ... } */
+function raidFight(R, raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed) {
+  const E = engine(R);
+  const r = E.tradeRaidFight(plain(raiderSave) || {}, plain(raiderGear), plain(ownerSave) || {}, plain(ownerGear), String(ownerId), String(seed));
+  return plain(r);
+}
+module.exports = { engine, raidFight };

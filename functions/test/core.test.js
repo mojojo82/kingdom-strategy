@@ -481,3 +481,6 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
 });
 
 console.log(n + " tests passed");
+/* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
+require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });
+require("./referee.test.js");

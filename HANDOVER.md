@@ -369,6 +369,13 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - Parked idea (Harley: "leave it for now"): a "recent accounts on this device" list on the sign-in screen (name + partly hidden email, tap to sign in, ✕ to forget, max ~5, never stores passwords).
 - Firebase warning seen in deploys: "Unhandled error cleaning up build images". Harmless, but old images in Artifact Registry may cost a few cents; clean up occasionally.
 
+## Server fight referee (v1966)
+- Harley (2 Dec 2026, after a ChatGPT code review): fights that pay out must be decided by the SERVER, not the player's game ("arena will have big rewards later").
+- `tools/build-server-engine.js` turns test/index.html's main script into `functions/engine/test.js` (pictures stripped, every top-level statement fail-safe, the first `render()` skipped, `tools/server-engine/stub.js` in front). Generated, not committed: `functions/test/core.test.js` builds it in CI before the emulator tests, and `firebase.json` predeploy builds it before every deploy - so the server always fights by the TEST game's own rules. Needs acorn (functions devDependency).
+- `functions/referee.js` loads it once per server instance in a Node vm (~0.2 s, ~90 MB) and runs fights from saves: `raidFight` -> the game's `tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed)` (World PvP rules, no troops, seeded = no dice). `tradeRaid` uses it and ignores anything the game says about winning. Tests: functions/test/referee.test.js, dev/tests/trade_e2e.js.
+- Next: Arena (the game today only reports "+N points", up to 200 a day) and World PvP the same way. LIVE needs its own engine built from the root index.html before a refereed feature goes live (ENGINES in referee.js).
+- Limits: the fight uses each player's SAVED game, which players write themselves (the anti-cheat save checks still matter); the game saves just before a raid so the server sees the latest heroes.
+
 ## Repo layout
 
 ```

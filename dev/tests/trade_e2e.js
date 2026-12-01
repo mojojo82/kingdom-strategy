@@ -51,6 +51,9 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   await B.screenshot({ path: path.join(OUT, "4_bob_river.png") });
   info.bobRaidBtn = await B.evaluate(() => !!document.querySelector('#trWin [data-tr="raid"]'));
   info.bobHeroes = await B.evaluate(() => tradeAttacker().heroKeys);
+  if (process.env.BOB_STRONG !== "0") { /* v1966: the server fights from Bob's SAVED game - make his heroes strong and save, so the raid wins */
+    await B.evaluate(() => { Object.keys(game.state.heroes).forEach((k) => { if (game.state.heroes[k].owned) game.state.heroes[k].level = 60; }); persist(); cloudSyncNow(true); });
+    await B.waitForTimeout(2500); }
   if (info.bobRaidBtn) { await B.click('#trWin [data-tr="raid"]'); await B.waitForTimeout(300); info.raidNote1 = await B.evaluate(() => TRD.note); info.raided = await until(B, () => !!TRD.res, null, 30000); info.raid = await B.evaluate(() => TRD.res); info.raidNote = await B.evaluate(() => TRD.note); }
   await B.waitForTimeout(500); await B.screenshot({ path: path.join(OUT, "5_bob_raid.png") });
   info.shipAfterRaid = store["envs/test/trades/" + shipId] ? { rn: store["envs/test/trades/" + shipId].rn, rd: (store["envs/test/trades/" + shipId].rd || []).length } : null;

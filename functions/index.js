@@ -7,6 +7,7 @@ const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const C = require("./core");
+const Ref = require("./referee"); /* v1966: the server fights raids itself (the game's own rules, functions/engine) */
 const ADMIN_UIDS = require("./admins.json");
 const PACKS = require("./packs.json");
 
@@ -44,8 +45,8 @@ async function secConfig(R) {
   let cfg = C.normalizeSecConfig(null); try { const s = await db.doc(R + "secconfig/main").get(); if (s.exists) cfg = C.normalizeSecConfig(s.data()); } catch (e) { if (c) cfg = c.cfg; }
   secCache[R] = { cfg, t: now }; return cfg;
 }
-function wrap(fn) {
-  return onCall(async (req) => {
+function wrap(fn, opts) {
+  const run = async (req) => {
     try {
       const uid = uidOf(req), R = C.envRoot((req.data || {}).env);
       if (!isAdmin(uid, req) && await maintOn(R)) throw new HttpsError("unavailable", "maintenance");
@@ -57,7 +58,8 @@ function wrap(fn) {
       if (e instanceof C.GameError) throw new HttpsError(e.code, e.message, e.extra);
       console.error(e); throw new HttpsError("internal", "server error");
     }
-  });
+  };
+  return opts ? onCall(opts, run) : onCall(run); /* v1966: opts = per-function settings (memory) */
 }
 const walletRef = (R, uid) => db.doc(R + "players/" + uid + "/wallet/main");
 /* v1079: kingdoms. d.srv = the kingdom the game is in ("server0" = Atlantis, the original unprefixed paths; others live under servers/<id>/). */
@@ -707,16 +709,26 @@ exports.tradeSend = wrap(async (req, uid, R, d) => {
 exports.tradeRaid = wrap(async (req, uid, R, d) => {
   tradeTestOnly(R);
   const id = String(d.id || ""); if (!TRADE_ID_RE.test(id)) throw new C.GameError("invalid-argument", "bad_ship");
-  const K = kingdomRoot(R, d.srv);
+  const K = kingdomRoot(R, d.srv), sref = tradeRef(R, d.srv, id);
+  /* v1966 (Harley 2 Dec, after a code review): the SERVER fights the raid - from both players' saves and their server-held Overlord Gear, with the game's
+     own rules (functions/referee.js). The game no longer says who won; it only shows the result returned here. */
+  const s0 = await sref.get(), ship0 = s0.exists ? s0.data() : null;
+  if (!ship0) throw new C.GameError("not-found", "no_ship");
+  if (ship0.o === uid) throw new C.GameError("failed-precondition", "own_ship");
+  const base = (u) => R + "players/" + u + "/";
+  const [rs, os, og, rw] = await Promise.all([db.doc(base(uid) + "save/main").get(), db.doc(base(ship0.o) + "save/main").get(), gearPubRef(R, ship0.o).get(), walletRef(R, uid).get()]);
+  if (!os.exists) throw new C.GameError("failed-precondition", "owner_unreadable");
+  const fight = Ref.raidFight(R, rs.exists ? rs.data() : {}, ((rw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, ship0.o, id + "|" + uid);
+  if (fight.noHeroes) throw new C.GameError("failed-precondition", "no_heroes");
   return db.runTransaction(async (tx) => {
-    const sref = tradeRef(R, d.srv, id), [ss, ws, ai] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid))]);
+    const [ss, ws, ai] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid))]);
     const ship = ss.exists ? ss.data() : null, ax = ai.exists ? ai.data() || {} : {};
     const ally = !!(ship && ship.o !== uid && await sameAlliance(tx, R, uid, ship.o, d.srv));
-    const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, d.win === true, ally, Date.now(), Math.random);
+    const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, fight.win === true, ally, Date.now(), Math.random);
     const pay = tradePay(tx, R, uid, wd, C.tradeTotals(r.took), "trade_raid", id);
     tx.update(sref, r.shipPatch); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
-    return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, entry: r.entry }; });
-});
+    return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, entry: r.entry, fight: { win: fight.win, ap: fight.ap, dp: fight.dp, aLeft: fight.aLeft, dLeft: fight.dLeft } }; });
+}, { memory: "512MiB", timeoutSeconds: 60 });
 exports.tradeClaim = wrap(async (req, uid, R, d) => {
   tradeTestOnly(R);
   const id = String(d.id || ""); if (!TRADE_ID_RE.test(id)) throw new C.GameError("invalid-argument", "bad_ship");

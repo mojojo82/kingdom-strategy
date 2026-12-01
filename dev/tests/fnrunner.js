@@ -30,7 +30,7 @@ module.exports = function makeRunner(store) {
   // give docRef a .set for adminSetWallet
   const origDoc = db.doc; db.doc = (p) => Object.assign(origDoc(p), { get: async () => snap(p), delete: async () => { delete store[p]; }, set: async (d, o) => { store[p] = o && o.merge ? Object.assign({}, store[p] || {}, clone(d)) : clone(d); } });
   const fakes = {
-    "firebase-functions/v2/https": { onCall: (h) => h, HttpsError },
+    "firebase-functions/v2/https": { onCall: (a, b) => (typeof a === "function" ? a : b), HttpsError }, /* v1966: onCall(opts, handler) too */
     "firebase-functions/v2": { setGlobalOptions: () => {} },
     "firebase-functions/v2/firestore": { onDocumentWritten: (pattern, h) => h }, /* v920: save triggers are plain handlers here (see call.trigger) */
     "firebase-admin/app": { initializeApp: () => {} },
