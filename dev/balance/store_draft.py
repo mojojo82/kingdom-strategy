@@ -1,6 +1,6 @@
 """Store draft v1 (2 Dec 2026, Harley: "vip store and guild store rewards are weekly ... Lord Rush has a weekly and daily guild store.
 Use all of this information to find a happy medium for all our items"). Reference screenshots: dev/plans/refs/stores/.
-Prints the VIP store (gems, weekly, more rows at higher VIP) and the alliance store (coins: a Daily tab + a Weekly tab) as markdown tables,
+VIP = levels 1-12 only, everyone starts at VIP 1 (Harley, 2 Dec: no VIP time). Prints the VIP store (gems, weekly, more rows at higher VIP) and the alliance store (coins: a Daily tab + a Weekly tab) as markdown tables,
 plus what buying everything costs at each VIP level and how much Essence each store gives. Nothing here is in the game yet.
   python3 dev/balance/store_draft.py            (markdown to stdout)
 Rules used:
@@ -11,15 +11,15 @@ Rules used:
 
 # (name, qty, price, [(vip_level, stock_added), ...], reference)
 VIP = [
-    ("Free weekly gift: Supply Chest 10K", 1, 0, [(0, 1)], "HSH: free 10K silver (-100%)"),
+    ("Free weekly gift: Supply Chest 10K", 1, 0, [(1, 1)], "HSH: free 10K silver (-100%)"),
     # speedups (General only here - the typed ones are in the alliance store)
-    ("5 min General speedup", 1, 30, [(0, 30), (3, 30), (6, 30)], "HSH 20 x200 / LR 40 x60"),
-    ("1 h General speedup", 1, 350, [(0, 5), (2, 10), (5, 15), (8, 20)], "HSH 220 x60 / LR 500 x20"),
+    ("5 min General speedup", 1, 30, [(1, 30), (3, 30), (6, 30)], "HSH 20 x200 / LR 40 x60"),
+    ("1 h General speedup", 1, 350, [(1, 5), (2, 10), (5, 15), (8, 20)], "HSH 220 x60 / LR 500 x20"),
     ("3 h General speedup", 1, 1000, [(4, 2), (9, 2)], "LR 1,500 x2"),
     ("8 h General speedup", 1, 2500, [(6, 2), (10, 2)], "HSH 1,500 x10 / LR 4,000 x2"),
     ("24 h General speedup", 1, 7000, [(12, 1)], "none (our call)"),
     # map and war
-    ("Stamina +10", 1, 100, [(0, 7)], "LR stamina x10: 100 x10"),
+    ("Stamina +10", 1, 100, [(1, 7)], "LR stamina x10: 100 x10"),
     ("Stamina +50", 1, 400, [(3, 2), (7, 2)], "HSH stamina 50: 275 x5"),
     ("Advanced Teleport", 1, 1600, [(2, 1), (8, 1)], "HSH ~2,000 (-45%) / LR 1,500 x2; ours 2,000 direct"),
     ("8h Peace Shield", 1, 1500, [(2, 1), (7, 1)], "HSH blue shield 2,000 (-45%) x1"),
@@ -28,12 +28,12 @@ VIP = [
     ("March Speedup", 1, 150, [(1, 5), (6, 5)], "none (our call)"),
     ("Recall", 1, 150, [(3, 3), (8, 3)], "none (our call)"),
     # heroes
-    ("Universal Rare Fragment", 1, 20, [(0, 14)], "LR blue shard 200 x20 (priced like our Hero Shop)"),
+    ("Universal Rare Fragment", 1, 20, [(1, 14)], "LR blue shard 200 x20 (priced like our Hero Shop)"),
     ("Universal Epic Fragment", 1, 40, [(3, 7)], "LR purple shard 500 x10; our Hero Shop 40"),
     ("Universal Legendary Fragment", 1, 80, [(6, 3), (10, 4)], "LR orange shard 2,500 x10; our Hero Shop 80"),
     ("Hero Selector Chest", 1, 500, [(9, 1), (12, 1)], "none in VIP stores; our Hero Shop 500 x3"),
-    ("Valor x1,000", 1, 400, [(0, 10), (5, 10)], "LR EXP 75-150 x30 / HSH EXP potion 300 x10"),
-    ("Conquest Books x10", 1, 200, [(0, 14), (5, 14)], "LR skill books 50-500 x20-40"),
+    ("Valor x1,000", 1, 400, [(1, 10), (5, 10)], "LR EXP 75-150 x30 / HSH EXP potion 300 x10"),
+    ("Conquest Books x10", 1, 200, [(1, 14), (5, 14)], "LR skill books 50-500 x20-40"),
     # weapons
     ("Weapon draw ticket", 1, 50, [(1, 10)], "none in VIP stores; our Hero Shop 50 x20"),
     ("Weapon Fragment Selector (half price)", 1, 625, [(4, 1)], "HSH red drone part x10: 500 (-75%) x1"),
@@ -45,7 +45,7 @@ VIP = [
     ("Super Rare Equipment Chest", 1, 750, [(5, 3), (9, 4)], "HSH pink chest 750 x10"),
     ("Epic Equipment Chest", 1, 4000, [(10, 1), (12, 1)], "LR equipment chest (VIP 12); HSH pink gear 5,000 x1"),
     # resources
-    ("Custom Resource Chest Lv 1", 1, 50, [(0, 50)], "HSH meat/iron/fuel chest 120 x100 each / LR 10K resources 2-40 x200 each"),
+    ("Custom Resource Chest Lv 1", 1, 50, [(1, 50)], "HSH meat/iron/fuel chest 120 x100 each / LR 10K resources 2-40 x200 each"),
     ("Custom Resource Chest Lv 2", 1, 400, [(4, 10)], "as above"),
     ("Custom Resource Chest Lv 3", 1, 3000, [(8, 3)], "as above"),
     # Essence: a half-price slot, then more full-price stock at higher VIP
@@ -87,7 +87,7 @@ ALLY_WEEKLY = [
     ("Supply Chest 100K", 1, 10000, 2, "HSH gold 500K: 10,000 x3"),
     ("Custom Resource Chest Lv 2", 1, 4000, 5, "HSH resource choice chest 12,000 x50"),
 ]
-COINS_PER_DAY = 4000   # ASSUMPTION for an active member (how coins are earned is still open)
+COINS_PER_DAY = 4000   # ASSUMPTION: coins come from donating resources to alliance tech (Harley, 2 Dec; alliance tech not built yet) - set this when it is
 GEMS_PER_WEEK = 20000  # active free player today: daily tasks 980 + gem activities up to ~1,700 a day + level clears / events
 
 
@@ -107,7 +107,7 @@ for name, q, p, st, ref in VIP:
     out.append("| %s | %s | %s | %s |" % (name, fmt(p) if p else "free", gates(st), ref))
 out.append("\nBuying everything (and the Essence in it), per VIP level:\n")
 out.append("| VIP | Rows open | Cost of everything (gems) | Weeks of a free player's gems (~%s) | Essence a week | Essence cost (gems) |\n|---|---|---|---|---|---|" % fmt(GEMS_PER_WEEK))
-for v in [0, 1, 3, 5, 8, 10, 12]:
+for v in [1, 3, 5, 8, 10, 12]:
     rows = [r for r in VIP if stock_at(r[3], v) > 0]
     cost = sum(stock_at(r[3], v) * r[2] for r in rows)
     ess = sum(stock_at(r[3], v) * r[1] for r in rows if r[0].startswith("Essence"))

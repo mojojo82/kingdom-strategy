@@ -6,16 +6,21 @@ Harley (2 Dec): "vip store and guild store rewards are weekly" - "Lord Rush has 
 - Numbers come from dev/balance/store_draft.py (edit the lists there and re-run; it prints these tables and the totals).
 - Nothing is in the game yet. There is no VIP system and no alliance store today.
 
+**Decided (Harley, 2 Dec, after draft v1):**
+- **Essence level: start at ~60% of HSH** (this draft) - "I'll know if this is good or not once I see and play with it in game".
+- **Alliance coins come from donating resources to alliance tech.** Alliance tech isn't built yet; the coin amounts (this draft assumes ~4,000 a day for an active member) get set when it is.
+- **VIP = levels 1-12 only** (no Kingshot-style VIP time). Everyone starts at VIP 1. What each level holds is decided later; the VIP gates below are placeholders.
+
 ## How the numbers were picked
 - **Price:** the middle of HSH and LR where both sell the item.
   - Hero items match our own Hero Shop instead: both games price a hero shard ~25x higher than our Hero Shop (LR Legendary shard 2,500 gems; ours 100).
   - The Advanced Teleport anchors on our own 2,000-gem teleport.
 - **Stock:** ~70% of the references' stock, rounded (stingy first, buff later).
-- **VIP store:** General speedups only (the flexible, premium kind). Grows with VIP level 0-12, like LR (rows locked at VIP 11 / 12) and Kingshot.
+- **VIP store:** General speedups only (the flexible, premium kind). Grows with VIP level 1-12, like LR (rows locked at VIP 11 / 12) and Kingshot.
 - **Alliance store:** a Daily tab of small things (LR "Today") and a Weekly tab of the big things (HSH guild store and LR "Week"). The typed speedups (Construction / Research / Training / Healing) live here, as in HSH's guild store.
 - **Essence:** our stores carry more than the reference stores, because they replace HSH's free event sources (Daily Hotlist, Windy Market, Amethyst Minefield and so on). HSH's VIP store sells 100 Bp a week (800 gems per 10); its guild store sells 75.
 - Like the references, nobody can buy everything. Players pick:
-  - VIP 5 = ~3 weeks of a free player's gems;
+  - everything at VIP 5 = ~3 weeks of a free player's gems;
   - the alliance store = ~10 weeks of coins.
 - **Gem income assumed:** an active free player gets ~20,000 gems a week today (daily tasks 980 a day, plus gem activities up to ~1,700 a day, plus level clears and events).
 
@@ -23,13 +28,13 @@ Harley (2 Dec): "vip store and guild store rewards are weekly" - "Lord Rush has 
 
 | Item | Price (gems) | Weekly stock by VIP level | Reference (price x stock) |
 |---|---|---|---|
-| Free weekly gift: Supply Chest 10K | free | VIP 0: 1 | HSH: free 10K silver (-100%) |
-| 5 min General speedup | 30 | VIP 0: 30, VIP 3: +30, VIP 6: +30 | HSH 20 x200 / LR 40 x60 |
-| 1 h General speedup | 350 | VIP 0: 5, VIP 2: +10, VIP 5: +15, VIP 8: +20 | HSH 220 x60 / LR 500 x20 |
+| Free weekly gift: Supply Chest 10K | free | VIP 1: 1 | HSH: free 10K silver (-100%) |
+| 5 min General speedup | 30 | VIP 1: 30, VIP 3: +30, VIP 6: +30 | HSH 20 x200 / LR 40 x60 |
+| 1 h General speedup | 350 | VIP 1: 5, VIP 2: +10, VIP 5: +15, VIP 8: +20 | HSH 220 x60 / LR 500 x20 |
 | 3 h General speedup | 1,000 | VIP 4: 2, VIP 9: +2 | LR 1,500 x2 |
 | 8 h General speedup | 2,500 | VIP 6: 2, VIP 10: +2 | HSH 1,500 x10 / LR 4,000 x2 |
 | 24 h General speedup | 7,000 | VIP 12: 1 | none (our call) |
-| Stamina +10 | 100 | VIP 0: 7 | LR stamina x10: 100 x10 |
+| Stamina +10 | 100 | VIP 1: 7 | LR stamina x10: 100 x10 |
 | Stamina +50 | 400 | VIP 3: 2, VIP 7: +2 | HSH stamina 50: 275 x5 |
 | Advanced Teleport | 1,600 | VIP 2: 1, VIP 8: +1 | HSH ~2,000 (-45%) / LR 1,500 x2; ours 2,000 direct |
 | 8h Peace Shield | 1,500 | VIP 2: 1, VIP 7: +1 | HSH blue shield 2,000 (-45%) x1 |
@@ -37,12 +42,12 @@ Harley (2 Dec): "vip store and guild store rewards are weekly" - "Lord Rush has 
 | 3-day Peace Shield | 8,000 | VIP 11: 1 | none in VIP stores (HSH guild 20,000 coins) |
 | March Speedup | 150 | VIP 1: 5, VIP 6: +5 | none (our call) |
 | Recall | 150 | VIP 3: 3, VIP 8: +3 | none (our call) |
-| Universal Rare Fragment | 20 | VIP 0: 14 | LR blue shard 200 x20 (priced like our Hero Shop) |
+| Universal Rare Fragment | 20 | VIP 1: 14 | LR blue shard 200 x20 (priced like our Hero Shop) |
 | Universal Epic Fragment | 40 | VIP 3: 7 | LR purple shard 500 x10; our Hero Shop 40 |
 | Universal Legendary Fragment | 80 | VIP 6: 3, VIP 10: +4 | LR orange shard 2,500 x10; our Hero Shop 80 |
 | Hero Selector Chest | 500 | VIP 9: 1, VIP 12: +1 | none in VIP stores; our Hero Shop 500 x3 |
-| Valor x1,000 | 400 | VIP 0: 10, VIP 5: +10 | LR EXP 75-150 x30 / HSH EXP potion 300 x10 |
-| Conquest Books x10 | 200 | VIP 0: 14, VIP 5: +14 | LR skill books 50-500 x20-40 |
+| Valor x1,000 | 400 | VIP 1: 10, VIP 5: +10 | LR EXP 75-150 x30 / HSH EXP potion 300 x10 |
+| Conquest Books x10 | 200 | VIP 1: 14, VIP 5: +14 | LR skill books 50-500 x20-40 |
 | Weapon draw ticket | 50 | VIP 1: 10 | none in VIP stores; our Hero Shop 50 x20 |
 | Weapon Fragment Selector (half price) | 625 | VIP 4: 1 | HSH red drone part x10: 500 (-75%) x1 |
 | Weapon Fragment Selector | 1,250 | VIP 8: 2 | HSH red drone part x10: 1,250 x10 |
@@ -51,7 +56,7 @@ Harley (2 Dec): "vip store and guild store rewards are weekly" - "Lord Rush has 
 | Elite Equipment Chest | 300 | VIP 2: 10, VIP 5: +10 | HSH red chest 350 x30 |
 | Super Rare Equipment Chest | 750 | VIP 5: 3, VIP 9: +4 | HSH pink chest 750 x10 |
 | Epic Equipment Chest | 4,000 | VIP 10: 1, VIP 12: +1 | LR equipment chest (VIP 12); HSH pink gear 5,000 x1 |
-| Custom Resource Chest Lv 1 | 50 | VIP 0: 50 | HSH meat/iron/fuel chest 120 x100 each / LR 10K resources 2-40 x200 each |
+| Custom Resource Chest Lv 1 | 50 | VIP 1: 50 | HSH meat/iron/fuel chest 120 x100 each / LR 10K resources 2-40 x200 each |
 | Custom Resource Chest Lv 2 | 400 | VIP 4: 10 | as above |
 | Custom Resource Chest Lv 3 | 3,000 | VIP 8: 3 | as above |
 | Essence x10 (half price) | 200 | VIP 1: 5 | HSH Drone Blueprint x10: 800 x10 |
@@ -62,7 +67,6 @@ Buying everything (and the Essence in it), per VIP level:
 
 | VIP | Rows open | Cost of everything (gems) | Weeks of a free player's gems (~20,000) | Essence a week | Essence cost (gems) |
 |---|---|---|---|---|---|
-| 0 | 8 | 12,930 | 0.6 | 0 (~0 a day) | 0 |
 | 1 | 11 | 15,180 | 0.8 | 50 (~7 a day) | 1,000 |
 | 3 | 18 | 31,210 | 1.6 | 150 (~21 a day) | 5,000 |
 | 5 | 22 | 59,135 | 3.0 | 250 (~36 a day) | 9,000 |
@@ -159,10 +163,14 @@ Assumed income: ~4,000 coins a day (28,000 a week) for an active member. Daily t
 - **Not usable yet:** Anti-Scout (until scouting exists), Enhance Stone (until enhancing exists), Custom Card Chest (until cards can be collected). They go in later. Anti-Scout fits next to the shields.
 - **Supply Chest 1K:** too small to be worth a row.
 
-## Open (for Harley)
-1. **Alliance coins: how they're earned.** The draft assumes ~4,000 a day for an active member. Ideas: alliance tasks, Alliance Siege, helping members, trade-ship escorts.
-2. **VIP structure:** VIP levels only, or Kingshot's VIP time that you activate with gems? The draft lets VIP 0 (everyone) open the store with 8 rows.
-3. **Where VIP points come from:** purchases only, or also a daily login claim?
-4. **Resource chest sizes:** Custom Lv 1 = 10K food / wood, 2K stone or 500 gold. Check these against Town Hall costs before the prices are final.
-5. **Arcsteel amounts:** check them against the trade-ship Arcsteel in step 3.
-6. **Hero Shop prices:** ours are far below both reference games. This draft matches the Hero Shop, so nothing changes there unless Harley wants it to.
+## VIP gates - pointers for when the levels get decided
+- Lord Rush keeps its best items at the top: VIP 11 = diamond scroll + forgehammer, VIP 12 = gold book + equipment chest (top skill / gear materials and the equipment chest).
+- High Seas Hero (VIP 1-18): its cog item (purple, 1 a week for 5,000 gems - the priciest row in its VIP store) unlocks around VIP 10-11 (Harley, from memory). On our 1-12 scale that's about VIP 7.
+- This draft already follows that shape: the 24 h speedup, 3-day shield, Gear Reset, Epic Equipment Chest, 2nd Hero Selector Chest and the big Essence packs sit at VIP 10-12.
+
+## Still open
+1. **Alliance tech** (donate resources -> alliance coins) has to be designed before the alliance store can work. It sets the real coin income.
+2. **Resource chest sizes:** Custom Lv 1 = 10K food / wood, 2K stone or 500 gold. Check these against Town Hall costs before the prices are final.
+3. **Arcsteel amounts:** check them against the trade-ship Arcsteel in step 3.
+4. **Hero Shop prices:** ours are far below both reference games. This draft matches the Hero Shop, so nothing changes there unless Harley wants it to.
+5. **What each VIP level unlocks** (store rows and any perks) - later.
