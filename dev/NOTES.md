@@ -7314,3 +7314,18 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Harley: "Try 60" (after seeing 75% in v1941). MONSTER_3D.knight now uses art/models/mon_lobster_s60 (texture at 60% colour;
   mon_lobster_s75 = 75%, mon_lobster = full colour are still there to switch back).
 - Headless check (dev/tests/mon3d_check.js): 3D layer ready, lobster drawn with the 60% texture, no console errors. Not tested on a phone.
+
+## v1943 - Kingshot-style map zoom for bases: flat castles, then pins (1 Dec 2026)
+- Harley (with a Kingshot screen recording): "use kingshot/lord rush zoom system to help lighten the map ... where the nodes on ours disappear change
+  the base skins to plain 2d images. And as we get higher then bases just become a balloon indicator". Mockup first (dev/tests/zoom_lod_mock.js):
+  he picked "Shared castle image with different colours like kingshot" and asked for the pin point to be estimated from the video.
+- Bases now: full art down to RES_HIDE_PX (11 px tiles, ~zoom 0.37, where resource nodes vanish) -> one flat castle in the base's colour
+  (yours gold, your alliance blue, others grey; fixed 30 px on screen) -> below BASE_PIN_PX (5.7 px, ~zoom 0.19) map pins (yours = gold crown pin).
+  Was: full art down to 7 px, then small diamond dots.
+- Pin point from the video: the same two bases (leader, My City) are ~732 px apart where Kingshot's resources vanish and ~383 px apart where its pins
+  start -> pins at about half the zoom (11 px x 0.52 = 5.7 px).
+- Icons: test/assets/map-base-flat-<mine|ally|other>-*.webp (dev/skins/base_flat_icons.py from the Royal Castle skin; full size in
+  art/originals/map_icons/base_flat/). Shadows baked into the pictures; pins are small SVG pictures. A CSS drop-shadow on every icon more than doubled
+  the headless raster time (212 -> 515 ms over the test pan), so no filters (only on the one selected base).
+- Flat icons / pins: no base water, fire or tags (fire now only shows with the full art). Taps aim a bit above the base centre, where the icon is.
+- Speed (dev/tests/zoom_lod_perf.js, 150 bases, headless swiftshader - noisy, not a phone): see the next entry for the before/after table.

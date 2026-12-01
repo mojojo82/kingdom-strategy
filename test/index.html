@@ -834,6 +834,13 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapworld .tile.lod-city.lod-ally { background:#7fd6ff; box-shadow:0 0 0 1px rgba(0,0,0,.75), 0 0 5px #7fd6ff; }
   #mapworld.nomid .tile.lod-city { display:none; }
   #mapworld .tile.lod.selected { outline:2px solid #fff; }
+  /* v1943: zoomed out past the resource cut-off - one flat castle per base (yours gold, alliance blue, others grey), then map pins (renderVisibleTiles) */
+  #mapworld .tile.lod.lod-flat, #mapworld .tile.lod.lod-pin { --lsz:8px; background:none; box-shadow:none; overflow:visible; }
+  #mapworld .tile.lod.lod-flat.selected, #mapworld .tile.lod.lod-pin.selected { outline:none; }
+  #mapworld .tile.lod-flat img.bflat { position:absolute; left:50%; top:50%; width:34.7px; height:auto; max-width:none; transform:translate(-50%,-75.7%); pointer-events:none; } /* castle 30 px wide (the picture has 10% shadow margin); its base line on the base's centre. No CSS filters here: the shadow is in the picture */
+  #mapworld .tile.lod-mine.lod-flat img.bflat { width:43.9px; }
+  #mapworld .tile.lod-pin img.bpin { position:absolute; left:50%; top:50%; width:18px; height:22.3px; max-width:none; transform:translate(-50%,-86.5%); pointer-events:none; } /* the pin's tip on the base's centre */
+  #mapworld .tile.lod-flat.selected img.bflat, #mapworld .tile.lod-pin.selected img.bpin { filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff); } /* only the one selected base */
   #mapBorder .kd-shade { position:absolute; background:rgba(8,20,40,.32); }
   #mapworld.pinch-gpu { will-change:transform; } /* v1914 */
   #mapBorder .kd-label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:800; letter-spacing:.5px; color:rgba(255,255,255,.8); text-align:center; transition:opacity .25s; } /* v1915: no text glow */
@@ -15084,7 +15091,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1942";
+var KS_BUILD = "v1943";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -18832,6 +18839,18 @@ function mapZoomMin() {
 var LOD_MID_PX = 16, LOD_FAR_PX = 7, mapLodLast = 0;
 var RES_HIDE_PX = 11; /* v1788 (Harley: 24 "feels too soon", showed the zoom he wants - about 0.35-0.37x, where monsters are already gone and bases are small). v1787 (Harley: an earlier cut-off like Kingshot / Lords Rush, to save work): resource nodes are not drawn at all once a tile is smaller than this on screen (24 px = zoom 0.8 at the default tile size) - no art, no dots. Monsters and bases are unchanged. Measured headless: zooming ~45 -> ~26 ms per frame, worst ~143 -> ~77 ms (up to ~600 dots were drawn before). */
 function mapResHidden() { return tilePxZ() < RES_HIDE_PX; }
+/* v1943 (Harley: "use kingshot/lord rush zoom system to help lighten the map ... where the nodes on ours disappear change the base skins to plain 2d
+   images. And as we get higher then bases just become a balloon indicator"; picked "Shared castle image with different colours like kingshot").
+   Bases by zoom: full art down to RES_HIDE_PX (where resources vanish), then ONE flat castle icon in the base's colour (yours gold, my alliance blue,
+   everyone else grey; fixed size on screen), then below BASE_PIN_PX a map pin (yours = the gold crown pin, paintMyPin).
+   BASE_PIN_PX: measured from Harley's Kingshot recording - its pins start at about half the zoom where its resources vanish (11 px -> 5.7 px tiles). */
+var BASE_PIN_PX = 5.7;
+var MAP_BASE_FLAT = { mine: ksA("assets/map-base-flat-mine-cd256d0e.webp"), ally: ksA("assets/map-base-flat-ally-86bf9f0c.webp"), other: ksA("assets/map-base-flat-other-120758b2.webp") }; /* dev/skins/base_flat_icons.py (Royal Castle skin, one colour, shadow baked in) */
+var BASE_PIN_SVG = { ally: ["#4f96ff", "#123064"], other: ["#b8c0cb", "#3a4250"] };
+Object.keys(BASE_PIN_SVG).forEach(function (k) { var c = BASE_PIN_SVG[k]; /* a picture (not inline SVG): drawn once with its shadow, 3 elements per base instead of 5, no CSS filter (those tripled the raster time) */
+  BASE_PIN_SVG[k] = '<img class="bpin" alt="" draggable="false" src="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="22.3" viewBox="-4 -2 42 52"><filter id="s"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-opacity=".6"/></filter><g filter="url(#s)"><path d="M17 43C17 43 3 26 3 16a14 14 0 0 1 28 0c0 10-14 27-14 27z" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="3"/><circle cx="17" cy="16" r="5.5" fill="#fff" fill-opacity=".85"/></g></svg>') + '">'; });
+function mapBaseLook() { var px = tilePxZ(); return px >= RES_HIDE_PX ? "art" : px >= BASE_PIN_PX ? "flat" : "pin"; }
+function baseMarkHtml(side, look) { return look === "flat" ? '<img class="bflat" src="' + MAP_BASE_FLAT[side] + '" alt="" draggable="false">' : side === "mine" ? "" : BASE_PIN_SVG[side]; }
 var mapResHideLast = false;
 function mapLod() { var px = tilePxZ(); return px >= LOD_MID_PX ? 0 : px >= LOD_FAR_PX ? 1 : 2; }
 var lodResCache = null;
@@ -19568,7 +19587,7 @@ function renderVisibleTiles() {
       for (var fdx = -BASE_FP_R; fdx <= BASE_FP_R; fdx++) for (var fdy = -BASE_FP_R; fdy <= BASE_FP_R; fdy++) fpMark[(sxy[0] + fdx) + "," + (sxy[1] + fdy)] = fpBad ? "fp bad" : "fp";
     }
   }
-  var resHideNow = mapResHidden();
+  var resHideNow = mapResHidden(), baseLookNow = mapBaseLook(); /* v1943 */
   var visitTile = function (tile) { /* v859: called only for tiles inside the visible window (see the loop below), not for every tile in the world */
     if (isoRect) { var icx = isoG.offX + (tile.x - tile.y) * isoG.r2, icy = isoG.offY + (tile.x + tile.y) * isoG.r2 * ISO_K; if (icx < isoRect.L || icx > isoRect.R || icy < isoRect.T || icy > isoRect.B) return; }
     var isMyCity = tile.id === game.state.homeTileId;
@@ -19576,16 +19595,19 @@ function renderVisibleTiles() {
     if (tile.type === "resource" && !isMyCity && !isOtherCity && resHideNow && selectedTile !== tile.id) return; /* v1787: zoomed out past RES_HIDE_PX - resources aren't drawn */
     var hiddenAsEmpty = !isMyCity && !isOtherCity &&
       ((tile.type === "resource" && mapHideResources) || (tile.type === "npc" && mapHideThreats) || ((tile.type === "resource" || tile.type === "npc") && !!baseCenterNear(tile.x, tile.y))); /* v824: tiles under a base's 3x3 block show as ground */
-    if (lod > 0 && !(lod === 1 && (isMyCity || isOtherCity))) { /* v862: zoomed out - markers only. v1009 (Harley): bases keep their real art one zoom step further (LOD 1); only resources become dots there */
-      var lodKind = isMyCity ? "mine" : isOtherCity ? (isAlly(occupiedTileIds[tile.id]) ? "city lod-ally" : "city") : /* v1084: my alliance's bases in the alliance-tag blue; everyone else one colour */ (lod === 1 && tile.type === "resource" && !hiddenAsEmpty) ? "res " + tile.resourceType : null;
+    if (lod > 0 && !(lod === 1 && (isMyCity || isOtherCity) && !resHideNow)) { /* v862: zoomed out - markers only. v1009 (Harley): bases keep their real art one zoom step further (LOD 1); only resources become dots there. v1943: only down to RES_HIDE_PX - then flat castle icons, then pins */
+      var cAllyL = isOtherCity && (allyIndexLoaded ? isAlly(occupiedTileIds[tile.id]) : (function () { var rt = nearBasesTags[occupiedTileIds[tile.id]]; return !!(rt && rt[1] && nearBasesMe && rt[1] === nearBasesMe[1]); })()); /* v1943: before the alliance list arrives, the tags remembered on this device (as the base art does) */
+      var lodKind = isMyCity ? "mine" : isOtherCity ? (cAllyL ? "city lod-ally" : "city") : /* v1084: my alliance's bases in the alliance-tag blue; everyone else one colour */ (lod === 1 && tile.type === "resource" && !hiddenAsEmpty) ? "res " + tile.resourceType : null;
+      var lodLook = (isMyCity || isOtherCity) ? baseLookNow : ""; /* v1943: "flat" | "pin" */
       if (!lodKind && selectedTile !== tile.id) return;
       wanted[tile.id] = true;
       var ld = mapTileEls[tile.id];
       if (!ld) { ld = document.createElement("div"); var lp = tileTopLeftPx(tile); ld.style.left = lp.x + "px"; ld.style.top = lp.y + "px"; ld.title = tile.id;
         ld.onclick = function () { selectedTile = baseCenterNear(tile.x, tile.y) || tile.id; renderVisibleTiles(); renderTileInfo(); };
         if (marchLayer) world.insertBefore(ld, marchLayer); else world.appendChild(ld); mapTileEls[tile.id] = ld; }
-      var lc = "tile lod " + (lodKind ? "lod-" + lodKind : "lod-sel") + (selectedTile === tile.id ? " selected" : "");
-      if (ld.className !== lc) { ld.className = lc; setTileHtml(ld, ""); }
+      var lc = "tile lod " + (lodKind ? "lod-" + lodKind : "lod-sel") + (lodLook ? " lod-" + lodLook : "") + (selectedTile === tile.id ? " selected" : "");
+      if (ld.className !== lc) { ld.className = lc; setTileHtml(ld, lodLook ? baseMarkHtml(isMyCity ? "mine" : cAllyL ? "ally" : "other", lodLook) : ""); }
+      if (lodLook) { var zi = String(10 + tile.x + tile.y); if (ld.style.zIndex !== zi) ld.style.zIndex = zi; } else if (ld.style.zIndex) ld.style.zIndex = ""; /* nearer icons over farther ones */
       return;
     }
     /* v826: in the isometric map taps are resolved from the pointer position (see the #mapworld click handler), so plain empty ground needs no element at all */
@@ -22611,7 +22633,7 @@ function holdBaseFire(tileId, delayMs) {
 function baseFireHeld(id) { var h = baseFireHold[id]; return !!(h && !h.was && Date.now() < h.until); }
 function baseFireRender(minX, maxX, minY, maxY) {
   var world = document.getElementById("mapworld"); if (!world) return;
-  var now = Date.now(), show = mapLod() <= 1, M = 4; /* v1009: bases are drawn at LOD 1 too */
+  var now = Date.now(), show = mapLod() <= 1 && !mapResHidden(), M = 4; /* v1009: bases are drawn at LOD 1 too. v1943: not once they are flat icons */
   Object.keys(baseFireEls).forEach(function (id) { var xy = tileXY(id); if (!show || !isBaseBurning(id) || baseFireHeld(id) || !isBaseTile(id) || xy[0] < minX - M || xy[0] > maxX + M || xy[1] < minY - M || xy[1] > maxY + M) { baseFireEls[id].remove(); delete baseFireEls[id]; } });
   if (!show) return;
   Object.keys(cityHp).forEach(function (id) {
@@ -22964,7 +22986,7 @@ function updateDailyBadge() { var b = document.getElementById("mapTasksBadge"); 
     if (mapLod() > 0) { /* v862: zoomed out - pick the nearest marker within a finger's reach */
       var wr0 = world.getBoundingClientRect(), mx = e.clientX - wr0.left, my = e.clientY - wr0.top, best = null, bd = 26 * 26;
       var ctile = mapLod() === 1 ? (function () { var gx, gy; if (mapIso) { var g0 = isoGeom(), a0 = (mx - g0.offX) / g0.r2, b0 = (my - g0.offY) / (g0.r2 * ISO_K); gx = Math.round((a0 + b0) / 2); gy = Math.round((b0 - a0) / 2); } else { var p0 = tilePxZ() + gapPxZ(); gx = Math.floor((mx - padPxZ()) / p0); gy = Math.floor((my - padPxZ()) / p0); } return [gx, gy]; })() : null;
-      (ctile ? lodCandidates(ctile[0] - 4, ctile[0] + 4, ctile[1] - 4, ctile[1] + 4) : lodCandidates()).forEach(function (t) { if (mapLod() === 2 && t.type === "resource") return; if (t.type !== "resource" && t.id !== game.state.homeTileId && !isTileOccupied(t.id)) return; var c = tileCenterPx(t), d = (c.x - mx) * (c.x - mx) + (c.y - my) * (c.y - my); if (d < bd) { bd = d; best = t; } });
+      (ctile ? lodCandidates(ctile[0] - 4, ctile[0] + 4, ctile[1] - 4, ctile[1] + 4) : lodCandidates()).forEach(function (t) { if (mapLod() === 2 && t.type === "resource") return; if (t.type !== "resource" && t.id !== game.state.homeTileId && !isTileOccupied(t.id)) return; var c = tileCenterPx(t), cy = c.y - (t.type !== "resource" && mapResHidden() ? 10 : 0), d = (c.x - mx) * (c.x - mx) + (cy - my) * (cy - my); if (d < bd) { bd = d; best = t; } }); /* v1943: base icons / pins are drawn above the base's centre */
       if (best) { selectedTile = best.id; renderVisibleTiles(); renderTileInfo(); return; }
       if (!mapIso) return;
     }

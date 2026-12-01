@@ -49,9 +49,10 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     d.textContent = txt; d.style.cssText = "position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:999999;background:rgba(10,14,30,.9);color:#f0c95f;font:800 15px system-ui,sans-serif;padding:6px 12px;border-radius:10px;border:2px dashed #c9a24a;white-space:nowrap;pointer-events:none"; }, txt);
   for (const z of (process.env.ZOOMS_NOW || "0.45,0.32,0.2").split(",").map(Number)) {
     await goZoom(z); const info = await P.evaluate(() => ({ px: tilePxZ().toFixed(1), lod: mapLod(), resHidden: mapResHidden() }));
-    await label("NOW - zoom " + z + (info.resHidden ? " (nodes gone)" : " (nodes showing)")); await P.waitForTimeout(400);
+    await label((process.env.ONLY_NOW ? "v1943" : "NOW") + " - zoom " + z + (info.resHidden ? " (nodes gone)" : " (nodes showing)")); await P.waitForTimeout(400);
     await P.screenshot({ path: path.join(OUT, "now_z" + z + ".png") }); console.log("now", z, JSON.stringify(info));
   }
+  if (process.env.ONLY_NOW) { console.log("errors", errs.length ? errs.slice(0, 5) : "none"); await b.close(); return; } /* ONLY_NOW=1: just the game's own look at ZOOMS_NOW (v1943+: the real flat icons / pins) */
   /* proposed looks, painted over the live map: one-colour icons made from the art in a canvas (no new picture files) */
   const COL = { mine: [255, 200, 70], ally: [80, 150, 255], other: [175, 182, 192] };
   await P.evaluate((COL) => {
