@@ -12813,6 +12813,12 @@ var CITY_SKINS = {
   tower: { id: "tower", label: "Watchtower", src: ksA("assets/city-skins-tower-f11a21df.png") },
   castle: { id: "castle", label: "Royal Castle", scale: 1.0, src: ksA("assets/city-skins-castle-b6975037.webp") },
   titan: { id: "titan", label: "Titan Fountain", scale: 1.0, src: ksA("assets/city-skins-titan-ada31eda.webp") },
+  /* v1935 (Harley 1 Dec): three candidates for a new Titan Fountain, from his Meshy model, to compare live on his phone (TEMPORARY - the two he
+     doesn't pick get removed). C1 = his Rhino render, C2 = his cel-shaded picture (both lightly washed so they sit in the map like the Sentinels /
+     Bonewake Dock, dev/skins/soft_wash.py), C3 = Codex render with our lighting. art/originals/skins/titan_rhino/. Free, not locked like Neptune. */
+  titanc1: { id: "titanc1", label: "Titan Fountain C1", scale: 1.0, src: ksA("assets/city-skins-titanc1-8dc0e7d1.webp") },
+  titanc2: { id: "titanc2", label: "Titan Fountain C2", scale: 1.0, src: ksA("assets/city-skins-titanc2-491c4ee1.webp") },
+  titanc3: { id: "titanc3", label: "Titan Fountain C3", scale: 1.0, src: ksA("assets/city-skins-titanc3-7b419e63.webp") },
   /* v1493 (Harley, 11 Nov): two olive mech skins from the skin process - "Iron Sentinel" = Harley's Meshy render restyled with base prompt 1 (worn olive + brass, teal lights); "Field Sentinel" = Harley's 2D painting used as-is. Originals in art/originals/skins/olive_mech/. Free like the others. */
   /* v1501 (Harley, 11 Nov): Frost Gate - Harley's frozen gothic portal castle with dragon wings (as he made it, cut off its white background); Frost Gate II = the same run through base prompt 1 (dev/skins/PROMPTS.md). Originals: art/originals/skins/ice_portal/. Wide, low design -> scale 1.3 (mockup approved). */
   frostgate: { id: "frostgate", label: "Frost Gate", scale: 1.3, src: ksA("assets/city-skins-frostgate-24181b3a.webp") },
@@ -12826,7 +12832,7 @@ var CITY_SKINS = {
 };
 var CITY_SKIN_RENAMED = { pirate: "bonedock" }; /* v1934: retired skin -> the skin that replaced it (this device's saved choice, its cloud copy, other players' city docs) */
 function citySkinFix(id) { return CITY_SKIN_RENAMED[id] || id; }
-var CITY_SKIN_ORDER = ["seafurnace", "tower", "castle", "titan", "bonedock", "ironsent", "fieldsent", "frostgate", "frostgate2", "frostgate3", "royal2"]; /* v1500 (Harley 11 Nov): Watchtower II, Tech Citadel and Tech Fortress removed (art kept in art/originals); a saved choice of one falls back to "tower" */
+var CITY_SKIN_ORDER = ["seafurnace", "tower", "castle", "titan", "titanc1", "titanc2", "titanc3", "bonedock", "ironsent", "fieldsent", "frostgate", "frostgate2", "frostgate3", "royal2"]; /* v1500 (Harley 11 Nov): Watchtower II, Tech Citadel and Tech Fortress removed (art kept in art/originals); a saved choice of one falls back to "tower" */
 // Per-device choice of which skin renders for THIS PLAYER'S OWN city
 // specifically (isMyCity) - a local display preference, same pattern as
 // mapZoom/mapHideResources above, NOT written to the shared "cities" doc.
@@ -15082,7 +15088,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1934";
+var KS_BUILD = "v1935";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -19174,7 +19180,7 @@ var cityArtMetrics = {};
 /* Where the art's foundation sits: centroid (as fractions of the image) of the opaque pixels in its lowest 22%, plus the image aspect. Measured once per image; until it loads a sensible guess is used and the map redraws. */
 /* v1026 (Harley: bases jumped well off their squares "on their own"): where each built-in skin's foundation sits in its picture, measured once
    (headless) and built in, so no phone has to measure it. A phone that failed to measure used to fall back to a rough guess about half a tile off. */
-var CITY_ART_BAKED = { bonedock: { fx: 0.4973, fy: 0.6816, aspect: 1.0933 } /* v1934 */, royal2: { fx: 0.4905, fy: 0.7091, aspect: 1.1817 }, seafurnace: { fx: 0.5026, fy: 0.6614, aspect: 1.0250 }, frostgate3: { fx: 0.5369, fy: 0.6975, aspect: 1.1383 }, frostgate: { fx: 0.4931, fy: 0.7144, aspect: 1.0033 }, frostgate2: { fx: 0.4902, fy: 0.7180, aspect: 1.0150 }, tower: { fx: 0.4916, fy: 0.7181, aspect: 1.0625 }, tower2: { fx: 0.5006, fy: 0.6559, aspect: 0.8321 },
+var CITY_ART_BAKED = { titanc1: { fx: 0.502, fy: 0.7207, aspect: 1.2417 }, titanc2: { fx: 0.501, fy: 0.7192, aspect: 1.2385 }, titanc3: { fx: 0.5021, fy: 0.7163, aspect: 1.2 } /* v1935 */, bonedock: { fx: 0.4973, fy: 0.6816, aspect: 1.0933 } /* v1934 */, royal2: { fx: 0.4905, fy: 0.7091, aspect: 1.1817 }, seafurnace: { fx: 0.5026, fy: 0.6614, aspect: 1.0250 }, frostgate3: { fx: 0.5369, fy: 0.6975, aspect: 1.1383 }, frostgate: { fx: 0.4931, fy: 0.7144, aspect: 1.0033 }, frostgate2: { fx: 0.4902, fy: 0.7180, aspect: 1.0150 }, tower: { fx: 0.4916, fy: 0.7181, aspect: 1.0625 }, tower2: { fx: 0.5006, fy: 0.6559, aspect: 0.8321 },
   castle: { fx: 0.5256, fy: 0.6981, aspect: 0.9482 }, citadel: { fx: 0.5012, fy: 0.6784, aspect: 0.8929 }, titan: { fx: 0.5176, fy: 0.8112, aspect: 1.4846 },
   pirate: { fx: 0.4465, fy: 0.6750, aspect: 0.8134 }, techfort: { fx: 0.5027, fy: 0.7096, aspect: 0.9867 }, ironsent: { fx: 0.5244, fy: 0.7308, aspect: 1.2733 }, fieldsent: { fx: 0.5231, fy: 0.7236, aspect: 1.2483 } }; /* v1049; v1490 techfort, v1493 ironsent / fieldsent measured headless */
 function cityArtGet(src) {

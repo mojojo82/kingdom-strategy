@@ -7243,3 +7243,12 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Not touched: the Ghost Galleon MARCH ship (march skins) - a different item.
 - Checked headless (dev/tests/skin_rename.js, 430x932 @3x, not a phone): saved "pirate" loads as bonedock, a neighbour with sk "pirate" draws the
   dock (no Galleon picture anywhere), skin list order, no errors; map mockups with the 3x3 pad (dev/skins/mock_skin_map.js).
+
+## v1935 - Three Titan Fountain candidates to try live (1 Dec 2026)
+- Harley: "can you add these 3 into the game. i need to check them live on my device to make a decision" (circled C1, C2, 3A on the grid mockup).
+- New city skins (TEMPORARY, free, after Titan Fountain in the skin list): titanc1 "Titan Fountain C1" = his Rhino render of the Meshy Poseidon
+  fountain, titanc2 "C2" = his cel-shaded picture (keyed off black, 2 px outline given back), titanc3 "C3" = Codex render with our lighting.
+  C1 and C2 lightly washed (dev/skins/soft_wash.py) so they sit in the map like the Sentinels / Bonewake Dock. Scale 1.0 (same as the current
+  Titan); foundations measured into CITY_ART_BAKED. Art: art/originals/skins/titan_rhino/. The two he doesn't pick get removed (CITY_SKIN_RENAMED
+  can point anyone who equipped them at the winner).
+- Checked headless (430x932 @3x, not a phone): the skins draw on the map as neighbours / your base, no errors.
