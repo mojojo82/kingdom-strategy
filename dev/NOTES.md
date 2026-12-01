@@ -7508,3 +7508,14 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Headless (dev/tests/aura_fx.js: page clock driven 1/30 s per frame, so the clips are real speed): both shaders build, no errors, aura off at the
   castle zoom. First cone pass was too faint (the hull hid it) and then a flat orange sheet - raised the hover, flared the cone toward the ground, streaks
   with gaps. Phone FPS not measured yet (Harley).
+
+## v1959 - aura stream like the Kraken Fleet video, cheaper patterns (1 Dec 2026)
+- Harley asked if a shorter stream saves ms. Headless (20 dragon ships, positions frozen, swiftshader - proportions only): full stream (1.6) added
+  ~810 ms at the close zoom / ~150 ms at the middle zoom; half length 55% / 30% less, short 70% / 50% less - a pixel-heavy effect. Harley: "Remember the
+  vid i gave. You can do what you want so long as the effect looks like that and isnt needlessly long".
+- Stream shaped like the video: trail ends ~0.8 ship lengths past the stern (MARCH_AURA.stream.trail 1.6 -> 1.3 from the centre, front 0.62 -> 0.55),
+  about the ship's width at the hull spreading a little behind (half-width 2.2-3.2 -> 1.6-2.6 x half beam), + white foam along the hull sides.
+- Patterns (stream and cone) now read a small tiling noise picture made once at start (marchAuraNoise: 128 px, 3 soft-noise layers per channel,
+  8 cells across, wraps) instead of ~27 hash sums per pixel. No mipmaps on it - round the cone's edges they averaged the streaks away.
+- Same headless scene: stream extra cost 810 -> ~320 ms (close), 150 -> ~67 ms (middle); cone ~+130 / +60 ms. On a phone GPU a texture read is far cheaper
+  than that much maths, so the real saving should be bigger. Look checked: stream foam / narrower, cone streaks as before. No errors.

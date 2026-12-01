@@ -15104,7 +15104,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1958";
+var KS_BUILD = "v1959";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24114,8 +24114,20 @@ function marchWaterGLDraw(gl, first, count, W, H) { /* draws a range of the wate
    the GPU: the shapes sit in fixed buffers, the animation is in the shaders (no per-frame geometry). Off at the castle zoom like the wake.
    marchAuraMode: 0 off, 1 cone, 2 stream (stress tool button, every 3D ship while testing). Colours / sizes in MARCH_AURA. */
 var marchAuraMode = 0, MARCH_AURA_NAMES = ["✨ Aura off", "🔥 Cone", "🌊 Stream"];
-var MARCH_AURA = { cone: { c1: [1.0, 0.82, 0.4], c2: [1.0, 0.32, 0.05], hover: 0.2 }, stream: { c1: [0.52, 0.97, 1.0], c2: [0.03, 0.36, 0.88], trail: 1.6, front: 0.62 } };
-var marchAura = { prog: null, loc: null, bufQuad: null, bufCone: null, nCone: 0, bufStrip: null, nStrip: 0, bufPart: null, nPart: 40, failed: false };
+var MARCH_AURA = { cone: { c1: [1.0, 0.82, 0.4], c2: [1.0, 0.32, 0.05], hover: 0.2 }, stream: { c1: [0.52, 0.97, 1.0], c2: [0.03, 0.36, 0.88], trail: 1.3, front: 0.55 } }; /* v1959 (Harley: "Remember the vid i gave ... looks like that and isnt needlessly long"): trail ends ~0.8 ship lengths past the stern (was 1.6 from the centre) */
+var marchAura = { prog: null, loc: null, bufQuad: null, bufCone: null, nCone: 0, bufStrip: null, nStrip: 0, bufPart: null, nPart: 40, failed: false, noise: null };
+/* v1959: the moving patterns read a small tiling noise picture made once here (3 layers of soft noise per colour channel, 8 cells across, wraps seamlessly)
+   instead of working the noise out with ~27 hash sums per pixel - the stream / cone were pixel-heavy at full sharpness (headless: the stream cost more
+   than the ships at the close zoom). One lookup per pattern now. */
+function marchAuraNoise(gl) {
+  var N = 128, C = 8, d = new Uint8Array(N * N * 4), hs = function (x, y, sd, P) { x = ((x % P) + P) % P; y = ((y % P) + P) % P; var h = Math.sin(x * 127.1 + y * 311.7 + sd * 74.7) * 43758.5453; return h - Math.floor(h); };
+  var vn = function (x, y, P, sd) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); var a = hs(ix, iy, sd, P), b = hs(ix + 1, iy, sd, P), c = hs(ix, iy + 1, sd, P), e = hs(ix + 1, iy + 1, sd, P); return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy; };
+  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) { var u = x / N * C, v = y / N * C, o = (y * N + x) * 4;
+    for (var k = 0; k < 3; k++) d[o + k] = Math.round(255 * (vn(u, v, C, k) * 0.5 + vn(u * 2, v * 2, C * 2, k) * 0.25 + vn(u * 4, v * 4, C * 4, k) * 0.125) / 0.875); d[o + 3] = 255; }
+  var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); /* no mipmaps: round the cone's edges the pattern wraps fast and mipmaps averaged the streaks away (soft noise doesn't shimmer) */ gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
 function marchAuraActive() { return marchAuraMode > 0 && !mapResHidden(); }
 function marchAuraInitGL(gl) {
   var A = marchAura; if (A.prog) return true; if (A.failed) return false;
@@ -24135,7 +24147,7 @@ function marchAuraInitGL(gl) {
       "  w = vec3(q.x * c + q.y * s, t * uH, -q.x * s + q.y * c); vec2 nq = normalize(vec2(aP.x / r.x, aP.z / r.y)); vec3 n = normalize(vec3(nq.x * c + nq.y * s, 0.3, -nq.x * s + nq.y * c));" +
       "  vF = 1.0 - abs(dot(n, normalize(vec3(0.70711 * " + C + ", " + K + ", 0.70711 * " + C + ")))); }" +
       /* stream: aP.x 0 (just ahead of the bow) .. 1 (end of the trail), aP.z -1..1 across; along the route, not the (easing) hull heading */
-      " else if (uKind < 2.5) { float al = mix(-uFront, uTrail, aP.x), k = clamp(al / max(uTrail, 0.01), 0.0, 1.0), hw = uB * mix(2.2, 3.2, k) * (al < 0.0 ? sqrt(max(0.0, 1.0 + al / uFront)) : 1.0);" +
+      " else if (uKind < 2.5) { float al = mix(-uFront, uTrail, aP.x), k = clamp(al / max(uTrail, 0.01), 0.0, 1.0), hw = uB * mix(1.6, 2.6, k) * (al < 0.0 ? sqrt(max(0.0, 1.0 + al / uFront)) : 1.0);" +
       "  vec2 R = vec2(uDir.y, -uDir.x), p2 = -uDir * al + R * aP.z * hw; w = vec3(p2.x, 0.0, p2.y); vUV = vec2(uDist - al, aP.z); vA = al; }" +
       /* sparks: aP = (seed, corner x, corner y), aU.x 0 = stream spray (bow / sides, thrown out and up, falling), 1 = cone sparks (stream down the cone) */
       " else { float sd = aP.x, life, ph, g; vec3 sp, v;" +
@@ -24148,32 +24160,32 @@ function marchAuraInitGL(gl) {
       " float sx = (w.x - w.z) * 0.70711 * uU, sy = ((w.x + w.z) * 0.70711 * " + K + " - w.y * " + C + ") * uU; vec2 scr = uOrg + vec2(sx, sy) + corner * px * uU;" +
       " float depth = uZ0 + (w.x + w.z) * 0.70711 * " + C + " + w.y * " + K + "; gl_Position = vec4(scr.x / uRes.x * 2.0 - 1.0, 1.0 - scr.y / uRes.y * 2.0, -depth / 400.0, 1.0); }";
     var fs = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n" +
-      "uniform float uKind; uniform float uT; uniform float uTrail; uniform float uFront; uniform vec3 uC1; uniform vec3 uC2; varying vec2 vUV; varying float vF; varying float vA;" +
-      " float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
-      " float ns(vec2 p, float P){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float x0 = mod(i.x, P), x1 = mod(i.x + 1.0, P);" +
-      "  return mix(mix(hs(vec2(x0, i.y)), hs(vec2(x1, i.y)), f.x), mix(hs(vec2(x0, i.y + 1.0)), hs(vec2(x1, i.y + 1.0)), f.x), f.y); }" +
-      " float fb(vec2 p, float P){ return (ns(p, P) * 0.5 + ns(p * 2.0 + vec2(0.0, 1.7), P * 2.0) * 0.25 + ns(p * 4.0 + vec2(0.0, 3.1), P * 4.0) * 0.125) / 0.875; }" +
+      "uniform float uKind; uniform float uT; uniform float uTrail; uniform float uFront; uniform vec3 uC1; uniform vec3 uC2; uniform sampler2D uNoise; varying vec2 vUV; varying float vF; varying float vA;" +
+      /* v1959: soft noise from the tiling picture (8 cells across, so a pattern that goes round the cone uses a multiple of 8 and joins up) */
+      " float nr(vec2 p){ return texture2D(uNoise, p * 0.125).r; } float ng(vec2 p){ return texture2D(uNoise, p * 0.125).g; } float nb(vec2 p){ return texture2D(uNoise, p * 0.125).b; }" +
       /* every colour goes out with alpha = its brightest channel (a valid premultiplied pixel: a glow that partly covers what is under it) */
       " vec4 glow(vec3 c){ c = clamp(c, 0.0, 1.0); return vec4(c, max(c.r, max(c.g, c.b))); }" +
       "void main(){" +
       " if (uKind < 0.5) { float d = length(vUV); if (d > 1.0) discard; float a = (1.0 - d); a *= a; float ring = smoothstep(0.1, 0.0, abs(d - 0.72 - 0.05 * sin(uT * 3.0))) * 0.45;" +
       "  gl_FragColor = glow(mix(uC2, uC1, a) * (a * 0.85 * (0.85 + 0.15 * sin(uT * 2.6)) + ring * (1.0 - d))); return; }" +
       /* cone: long streaks pouring down, see-through gaps between them, hot white-gold cores, bright rim where it turns away from the camera */
-      " if (uKind < 1.5) { float t = vUV.y, an = vUV.x; float n1 = fb(vec2(an * 14.0, t * 1.5 + uT * 2.4), 14.0), n2 = fb(vec2(an * 31.0, t * 3.0 + uT * 4.2), 31.0);" +
+      " if (uKind < 1.5) { float t = vUV.y, an = vUV.x; float n1 = nr(vec2(an * 16.0, t * 1.5 + uT * 2.4)), n2 = ng(vec2(an * 32.0, t * 3.0 + uT * 4.2));" +
       "  float body = (0.4 + 0.6 * t) * smoothstep(0.0, 0.1, t), st = smoothstep(0.42, 0.78, n1 * 0.6 + n2 * 0.5), rim = pow(vF, 1.5);" +
       "  float a = 1.6 * body * (0.1 + 1.1 * st * st) * (0.25 + 1.0 * rim + 0.35 * st) * (0.88 + 0.12 * sin(uT * 9.0 + an * 6.2832));" +
       "  gl_FragColor = glow((mix(uC2, uC1, clamp(t * 0.4 + st * 0.8, 0.0, 1.0)) + vec3(1.0, 0.95, 0.8) * st * st * st * 0.6) * a); return; }" +
       " if (uKind < 2.5) { float al = vA, sd = vUV.y, wa = vUV.x;" +
       "  float edge = 1.0 - smoothstep(0.5, 1.0, abs(sd)), tail = 1.0 - smoothstep(uTrail * 0.45, uTrail, al), fr = smoothstep(-uFront, -uFront * 0.25, al);" +
-      "  float fl = fb(vec2(wa * 1.1 + uT * 1.4, sd * 1.8), 4096.0), sk = fb(vec2(wa * 0.55 + uT * 2.2, sd * 5.0), 4096.0), ca = smoothstep(0.58, 0.8, fb(vec2(wa * 2.4 + uT * 1.1, sd * 3.6 - uT * 0.25), 4096.0));" +
+      "  float fl = nr(vec2(wa * 1.1 + uT * 1.4, sd * 1.8)), sk = ng(vec2(wa * 0.55 + uT * 2.2, sd * 5.0)), fn = nb(vec2(wa * 2.4 + uT * 1.1, sd * 3.6 - uT * 0.25)), ca = smoothstep(0.58, 0.8, fn);" +
       "  float near = exp(-al * al / (uFront * uFront * 0.6)) * (1.0 - smoothstep(0.3, 0.9, abs(sd))), a = edge * tail * fr;" +
-      "  vec3 col = clamp((mix(uC2, uC1, fl * 0.7 + sk * 0.4) * (0.55 + 0.45 * sk) + vec3(0.85, 1.0, 1.0) * ca * 0.7 + uC1 * near * 0.6) * a * 0.85, 0.0, 1.0);" +
+      /* v1959: white foam hugging the hull sides (the mist along the waterline in the Kraken Fleet video) */
+      "  float foam = smoothstep(0.45, 0.75, fn) * smoothstep(0.35, 0.65, abs(sd)) * (1.0 - smoothstep(0.75, 1.0, abs(sd))) * smoothstep(-uFront, -uFront * 0.6, al) * (1.0 - smoothstep(uFront * 0.4, uFront * 1.2, al));" +
+      "  vec3 col = clamp((mix(uC2, uC1, fl * 0.7 + sk * 0.4) * (0.55 + 0.45 * sk) + vec3(0.85, 1.0, 1.0) * ca * 0.7 + uC1 * near * 0.6) * a * 0.85 + vec3(0.9, 0.98, 1.0) * foam * 0.8, 0.0, 1.0);" +
       "  gl_FragColor = vec4(col, max(a * 0.5, max(col.r, max(col.g, col.b)))); return; }" +
       " float d = length(vUV); if (d > 1.0) discard; float a = (1.0 - d); a = a * a * vA; gl_FragColor = glow(mix(uC1, vec3(1.0), 0.45) * a * 1.4); }";
     var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     var L = { aP: gl.getAttribLocation(pr, "aP"), aU: gl.getAttribLocation(pr, "aU") };
-    ["uRes", "uOrg", "uCS", "uDir", "uU", "uZ0", "uKind", "uL", "uB", "uH", "uT", "uTrail", "uFront", "uDist", "uMove", "uC1", "uC2"].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
+    ["uRes", "uOrg", "uCS", "uDir", "uU", "uZ0", "uKind", "uL", "uB", "uH", "uT", "uTrail", "uFront", "uDist", "uMove", "uC1", "uC2", "uNoise"].forEach(function (k) { L[k] = gl.getUniformLocation(pr, k); });
     var mkBuf = function (arr) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
     var q = [], v = function (x, y, z, a, b) { q.push(x, y, z, a, b); };
     v(-1, 0, -1, -1, -1); v(1, 0, -1, 1, -1); v(1, 0, 1, 1, 1); v(-1, 0, -1, -1, -1); v(1, 0, 1, 1, 1); v(-1, 0, 1, -1, 1); A.bufQuad = mkBuf(q);
@@ -24185,7 +24197,7 @@ function marchAuraInitGL(gl) {
     A.bufStrip = mkBuf(st); A.nStrip = st.length / 5;
     var pa = []; for (var e = 0; e < 2; e++) for (var p = 0; p < A.nPart; p++) { var sdd = (p + 1) * 1.6180339 + e * 0.37; [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(function (cc) { pa.push(sdd, cc[0], cc[1], e, 0); }); }
     A.bufPart = mkBuf(pa);
-    A.prog = pr; A.loc = L; return true;
+    A.noise = marchAuraNoise(gl); A.prog = pr; A.loc = L; return true;
   } catch (e) { console.error("Ship aura init failed:", e && e.message); A.failed = true; marchAuraMode = 0; return false; }
 }
 /* pass 0 = before the ships (glow pool / stream on the ground, no depth test - like the wake); pass 1 = after the ships (cone + sparks, depth-tested
@@ -24195,6 +24207,7 @@ function marchAuraDraw(gl, G, ships, u, zRef, W, H, pass) {
   if (pass === 1 && mode === 2) { var anyMove = ships.some(function (sh) { return sh.st !== "acting"; }); if (!anyMove) return; }
   gl.disableVertexAttribArray(G.aP); gl.disableVertexAttribArray(G.aN); if (G.aC >= 0) gl.disableVertexAttribArray(G.aC); if (G.aU >= 0) gl.disableVertexAttribArray(G.aU); if (G.aS >= 0) gl.disableVertexAttribArray(G.aS);
   gl.useProgram(A.prog); gl.uniform2f(L.uRes, W, H); gl.uniform1f(L.uU, u); gl.uniform1f(L.uT, (performance.now() / 1000) % 1000);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.noise); gl.uniform1i(L.uNoise, 0); /* v1959: unit 0 is the ship models' too - marchAuraDraw ends with G.bound = null, so they re-bind theirs */
   gl.enableVertexAttribArray(L.aP); gl.enableVertexAttribArray(L.aU); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   if (pass === 0) gl.disable(gl.DEPTH_TEST); else { gl.enable(gl.DEPTH_TEST); gl.depthMask(false); }
   var cfg = mode === 1 ? MARCH_AURA.cone : MARCH_AURA.stream; gl.uniform3fv(L.uC1, cfg.c1); gl.uniform3fv(L.uC2, cfg.c2);
