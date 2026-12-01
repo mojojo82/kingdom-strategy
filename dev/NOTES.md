@@ -7304,3 +7304,8 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 ## v1940 - 3D lobster: legs only move while it turns (1 Dec 2026)
 - Harley: "don't animate the legs unless its rotating". The leg step now eases in when a turn starts and out when it ends (no snap); standing
   still only the claws and the body bob move. Checked headless (dev/tests/mon3d_check.js REC=12): ~27 redraws a second at rest, no errors.
+
+## v1941 - 3D lobster a little less saturated (1 Dec 2026)
+- Harley: "Need to desaturate a bit so it fits better into the map". The model now uses a 75% colour copy of its texture
+  (art/models/mon_lobster_s75.webp; a 60% copy mon_lobster_s60 is there too; new file names so phones don't keep the old cached texture).
+  Comparison: dev/tests/mon3d_soft.js with SET=sat (now / 75% / 60% / old picture). Headless only, not a phone.

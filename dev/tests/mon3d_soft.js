@@ -4,7 +4,12 @@ const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, ".
 const { chromium } = require(process.env.PW_PATH || "playwright");
 const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2], DPR = +(process.env.DPR || 1);
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
-const VARIANTS = [
+const VARIANTS = (process.env.SET === "sat") ? [
+  ["A_now", {}],
+  ["S75_saturation_75", { model: "mon_lobster_s75", tx: "mon_lobster_s75" }],
+  ["S60_saturation_60", { model: "mon_lobster_s60", tx: "mon_lobster_s60" }],
+  ["P_picture", { off: true }],
+] : [
   ["A_now", {}],
   ["B_softlight", { soft: [0.8, 0.12, 0.82] }],
   ["C_softlight_softtex", { soft: [0.8, 0.12, 0.82], model: "mon_lobster_soft", tx: "mon_lobster_soft" }],
