@@ -834,6 +834,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapworld .tile.lod-city.lod-ally { background:#7fd6ff; box-shadow:0 0 0 1px rgba(0,0,0,.75), 0 0 5px #7fd6ff; }
   #mapworld.nomid .tile.lod-city { display:none; }
   #mapworld .tile.lod.selected { outline:2px solid #fff; }
+  /* v1952: Map perf panel (Dev Tools > Performance tests) */
+  #mapPerfPanel { position:fixed; left:6px; right:6px; max-width:440px; margin:0 auto; bottom:calc(var(--bnH, 86px) + 58px); z-index:9290; background:rgba(10,14,30,.9); border:1.5px dashed #c9a24a; border-radius:10px; padding:5px 8px; color:#e8eefc; font:600 10.5px/1.35 system-ui, sans-serif; pointer-events:auto; }
+  #mapPerfPanel .mp-head { display:flex; align-items:center; justify-content:space-between; color:#f0c95f; margin-bottom:2px; }
+  #mapPerfPanel .mp-btns { display:flex; gap:6px; }
+  #mapPerfPanel button { background:#57cfdf; color:#0e3440; border:none; border-radius:7px; font:800 10.5px system-ui, sans-serif; padding:3px 8px; }
+  #mapPerfPanel .mp-lines div { white-space:normal; }
+  #mapPerfPanel .mp-sws { display:flex; flex-wrap:wrap; gap:3px 10px; margin-top:4px; padding-top:4px; border-top:1px dashed #c9a24a88; }
+  #mapPerfPanel .mp-sw, #devMapPerfRow .mp-sw { display:flex; align-items:center; gap:3px; cursor:pointer; }
   /* v1951 (Harley: "Shadows, glows, outlines etc" - not at the castle zoom): from the resource cut-off outwards nothing in the map gets a CSS shadow, glow or
      filter (ship markers, map decorations, the crown pin ...): too small to see there, and each one costs the phone a repaint whenever something moves near it.
      The castle icons keep theirs - baked into the pictures. */
@@ -4450,6 +4458,11 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-row">
                   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
                     <input type="checkbox" id="devMapProfToggle"> 🗺️ Map timing on the FPS readout (screenshot it when the map is slow)
+                  </label>
+                </div>
+                <div class="dev-tools-row">
+                  <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
+                    <input type="checkbox" id="devMapPerfPanelToggle"> 📈 Map perf panel on the world map - live numbers + switches (this phone, stays on until you untick it)
                   </label>
                 </div>
                 <div class="dev-tools-row" id="devMapPerfRow" style="flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);">
@@ -15088,7 +15101,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1951";
+var KS_BUILD = "v1952";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -18854,6 +18867,7 @@ function baseAllyAt(tileId) { var o = occupiedTileIds[tileId]; if (!o) return fa
    exact opposite of the map's stretch and is redrawn every frame with each icon at its stretched spot: the icons keep their size, only the gaps
    change. One canvas instead of 100+ elements is lighter too. renderVisibleTiles fills baseIcons.list; pinch frames call baseIconsDraw(pinch). */
 var BASE_ICON_PX = 4500000; /* most device pixels for the canvas (screen + 48 px round it; ~2.75x on a 430 x 932 phone) */
+var mapPerfOff = {}, marchStat = { loaded: 0, drawn: 0, onScreen: 0, strips: 0 }, marchUpdN = 0, marchLivePaused = false; /* v1952: Map perf panel state (declared early: the map code uses it from the first render) */
 var baseIcons = { cv: null, ctx: null, list: [], img: {}, pinC: {}, w: 0, h: 0, dpr: 0, pin: null }; /* pin: the pinch in progress (set by the pinch code) - every redraw uses it, also the map's own 1-second redraws */
 function baseIconPic(key, src) { var im = baseIcons.img[key]; if (!im) { im = baseIcons.img[key] = new Image(); im.onload = function () { baseIconsDraw(); }; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
 function baseIconPin(side, dpr) { var k = side + "@" + dpr; if (baseIcons.pinC[k]) return baseIcons.pinC[k]; var im = baseIconPic("pin_" + side, BASE_PIN_SRC[side]); if (!im) return null;
@@ -18867,7 +18881,7 @@ function myPinPinch(pin) { /* v1944: your gold crown pin keeps its size during a
 function baseIconsDraw(pin) { /* pin = { ox, oy, tx, ty, f } while pinching (the map's transform-origin, move and stretch) */
   var B = baseIcons, L = B.list, world = document.getElementById("mapworld"), vp = document.getElementById("mapviewport"); if (!world || !vp) return;
   pin = pin || B.pin || null; try { myPinPinch(pin); } catch (e) {}
-  if (!L.length) { if (B.cv && B.cv.style.display !== "none") B.cv.style.display = "none"; return; }
+  if (!L.length || mapPerfOff.castles) { if (B.cv && B.cv.style.display !== "none") B.cv.style.display = "none"; return; } /* v1952: Map perf "no Castle icons" skips the drawing too */
   if (!B.cv) { B.cv = document.createElement("canvas"); B.cv.id = "baseIcons"; B.cv.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:99990;transform-origin:0 0;will-change:transform;"; B.ctx = B.cv.getContext("2d"); }
   var cv = B.cv, x = B.ctx; if (cv.parentNode !== world) world.appendChild(cv); if (cv.style.display === "none") cv.style.display = "";
   var M = 48, wW = parseFloat(world.style.width) || 1e6, wH = parseFloat(world.style.height) || 1e6, mL = parseFloat(world.style.marginLeft) || 0, mT = parseFloat(world.style.marginTop) || 0;
@@ -23877,6 +23891,7 @@ function updateMarchMarkers(manual) {
     var rej = pview && sview ? { x0: Math.min(pview.x0, sview.x0), y0: Math.min(pview.y0, sview.y0), x1: Math.max(pview.x1, sview.x1), y1: Math.max(pview.y1, sview.y1) } : null;
     if (home) {
       var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow())); /* v1254: + stress-test ships */
+      var stOn = 0, stStrips = 0, vL = vpEl ? vpEl.scrollLeft : 0, vT = vpEl ? vpEl.scrollTop : 0, vR = vL + (vpEl ? vpEl.clientWidth : 0), vB = vT + (vpEl ? vpEl.clientHeight : 0); marchStat.loaded = allMarches.length; /* v1952: Map perf panel numbers */
       allMarches.forEach(function (m) {
         var hm0 = m._home || home, g = marchGeo[m.id];
         if (!g || g.k !== geoK || g.tid !== m.tileId || g.hid !== hm0.id) {
@@ -23921,9 +23936,10 @@ function updateMarchMarkers(manual) {
           /* v1255: the arrow strip only changes when the map scrolls / zooms - skip the 4 style writes (and the re-layout they cause) when nothing moved */
           var pl = Math.round(pA.x + pux * poff), ptp = Math.round(pA.y + puy * poff), pw = Math.round(Math.max(0, pend - poff)), pk = pl + "|" + ptp + "|" + pw + "|" + Math.round(Math.atan2(pdy, pdx) * 1e4) + "|" + arrK.toFixed(3);
           if (pe._k !== pk) { pe._k = pk; pe.style.left = pl + "px"; pe.style.top = ptp + "px"; pe.style.width = (pw / arrK).toFixed(1) + "px"; pe.style.transform = "rotate(" + Math.atan2(pdy, pdx) + "rad)" + (arrK < 1 ? " scale(" + arrK.toFixed(3) + ")" : ""); } /* v1950: the strip is drawn arrK times smaller (same length on the map) */
-          pathSeen[m.id] = true;
+          pathSeen[m.id] = true; stStrips++;
         }
         if (!shipIn) return; /* v1075: ship is off screen - no marker, no 3D ship */
+        if (px > vL && px < vR && py > vT && py < vB) stOn++;
         var el = needEl ? marchMarkerEls[m.id] : null;
         if (needEl && !el) { el = document.createElement("div"); layer.appendChild(el); marchMarkerEls[m.id] = el; }
         if (el) { /* v1255 (Harley: 20 ships = bad FPS): only touch the marker when something changed - class / title / content were rewritten every frame for every ship */
@@ -23960,6 +23976,7 @@ function updateMarchMarkers(manual) {
         }
       });
     }
+    marchStat.drawn = ships3d.length; marchStat.onScreen = typeof stOn === "number" ? stOn : 0; marchStat.strips = typeof stStrips === "number" ? stStrips : 0;
     if (geoF % 300 === 0) Object.keys(marchGeo).forEach(function (k) { if (k !== "_f" && marchGeo[k].f !== geoF) delete marchGeo[k]; }); /* v1951: forget marches that are gone */
     if (marchGL.ok !== null && marchGL.ok) marchGLDraw((use3d ? ships3d : []).concat(fortGuns), tilePxZ() + gapPxZ(), use3d ? walk3d : []);
     // Drop markers for marches that resolved/returned since the last frame —
@@ -25435,6 +25452,7 @@ function marchPatchList(fromTileId, toTileId) {
 }
 var marchSrc = {}, marchSrcSubs = {}, marchAllyAid = null;
 function marchSrcApply(src, docs) { /* docs: [{id, data}] from one listener */
+  marchUpdN++; /* v1952: Map perf panel */
   var prev = marchSrc[src] || {}, now = {};
   docs.forEach(function (d) { now[d.id] = 1; worldMarches[d.id] = d.data; });
   marchSrc[src] = now;
@@ -25450,7 +25468,7 @@ function marchSrcListen(src, query, onFirst) {
   }, function (e) { console.error("March sync error:", src, e && e.code, e && e.message); if (onFirst) { onFirst(); onFirst = null; } });
 }
 function syncMarchPatchSubs() {
-  if (!worldMarchSyncStarted || !patchMode()) return;
+  if (!worldMarchSyncStarted || !patchMode() || marchLivePaused) return; /* v1952: Map perf "no Live march updates" */
   var col = cloudDb.collection(marchesCol()), mw = {};
   /* v1084: march listeners only at the normal zooms (ships aren't drawn at the Middle zoom) - the patches on screen + ring, and always my base's patch */
   if (mapLod() <= 1) Object.keys(patchesWanted()).forEach(function (pid) { mw[pid] = 1; }); /* what's wanted now - not the bases' lingering listeners */
@@ -35286,9 +35304,8 @@ function devInvasionClear() {
 (function () { var t = document.getElementById("devTerrGLToggle"); if (!t) return; t.onchange = function () { terrGLSet(t.checked); }; })(); /* v1162 */
 (function () { var t = document.getElementById("devTerrCellsToggle"); if (!t) return; t.checked = !TERR_USE_CHUNKS; t.onchange = function () { try { if (t.checked) localStorage.setItem("ks_terrCells", "1"); else localStorage.removeItem("ks_terrCells"); } catch (e) {} location.reload(); }; })(); /* v1160 */
 (function () { var t = document.getElementById("devMapProfToggle"); t.onchange = function (e) { mapProfSet(e.target.checked); }; })(); /* v1153 */
-(function () { /* v1154: live switches to find what makes the PC map slow at full detail */
-  var row = document.getElementById("devMapPerfRow"), st = document.createElement("style"); document.head.appendChild(st);
-  var V = { shadows: ["Shadows", "#mapworld *, #mapworld *::before, #mapworld *::after { filter:none !important; box-shadow:none !important; }"],
+/* v1154: live switches to find what makes the map slow; v1952: one shared table + mapPerfSet so the Dev Tools row and the Map perf panel stay in step */
+var MAP_PERF_V = { shadows: ["Shadows / glows", "#mapworld *, #mapworld *::before, #mapworld *::after, #myPin * { filter:none !important; box-shadow:none !important; }"],
     anims: ["Animations", "#mapworld *, #mapworld *::before, #mapworld *::after, #mapSeaFoam * { animation-play-state:paused !important; }"],
     decor: ["Painted sprites", ".map-decor { display:none !important; }"],
     forest: ["Forests", ".map-forest { display:none !important; }"],
@@ -35296,15 +35313,70 @@ function devInvasionClear() {
     fires: ["Base fires", ".base-fire { display:none !important; }"],
     foam: ["Sea foam", "#mapSeaFoam { display:none !important; }"],
     resart: ["Resource art", ".tile .res-art { display:none !important; }"],
-    bases: ["Bases", "#mapworld .tile.mycity, #mapworld .tile.othercity, #mapworld .tile.npc { visibility:hidden !important; }"],
-    terrain: ["Painted land", "#mapworld canvas { visibility:hidden !important; }"],
+    bases: ["Bases (full art)", "#mapworld .tile.mycity, #mapworld .tile.othercity, #mapworld .tile.npc { visibility:hidden !important; }"],
+    castles: ["Castle icons", "#baseIcons { display:none !important; }"], /* v1952: also skips drawing them */
+    terrain: ["All map canvases", "#mapworld canvas { visibility:hidden !important; }"],
     wchange: ["Layers (will-change)", "#mapworld *, #mapworld *::before { will-change:auto !important; }"],
-    arrows: ["Route arrows", "#mapworld .march-path { display:none !important; }"], /* v1948 (Harley: "Will it be the chevrons or 3d layer that is heavy") - this phone, until reload */
-    ships3d: ["3D ships", "#marchGL { display:none !important; }"] }; /* v1948: also skips drawing them (devNoShips3d) */
-  var on = {};
-  function apply() { st.textContent = Object.keys(on).filter(function (k) { return on[k]; }).map(function (k) { return V[k][1]; }).join("\n"); }
-  Object.keys(V).forEach(function (k) { var l = document.createElement("label"); l.style.cssText = "display:flex;align-items:center;gap:4px;cursor:pointer;"; l.innerHTML = '<input type="checkbox"> no ' + V[k][0]; l.firstChild.onchange = function (e) { on[k] = e.target.checked; if (k === "ships3d") window.devNoShips3d = on[k]; apply(); try { updateMarchMarkers(true); } catch (er) {} }; row.appendChild(l); });
-})();
+    arrows: ["Route arrows", "#mapworld .march-path { display:none !important; }"], /* v1948 (Harley: "Will it be the chevrons or 3d layer that is heavy") */
+    markers: ["Ship markers", "#mapworld .march-marker { display:none !important; }"], /* v1952 */
+    ships3d: ["3D ships", "#marchGL { display:none !important; }"], /* v1948: also skips drawing them (devNoShips3d) */
+    live: ["Live march updates", ""] }; /* v1952: stops listening to the map patches' marches (ships already loaded keep sailing) - shows what the database updates cost */
+var mapPerfStyle = null;
+function mapPerfSet(k, v) {
+  mapPerfOff[k] = !!v; if (k === "ships3d") window.devNoShips3d = mapPerfOff[k]; if (k === "live") marchLivePause(mapPerfOff[k]);
+  if (!mapPerfStyle) { mapPerfStyle = document.createElement("style"); document.head.appendChild(mapPerfStyle); }
+  mapPerfStyle.textContent = Object.keys(mapPerfOff).filter(function (q) { return mapPerfOff[q] && MAP_PERF_V[q][1]; }).map(function (q) { return MAP_PERF_V[q][1]; }).join("\n");
+  document.querySelectorAll("input[data-mpk]").forEach(function (c) { c.checked = !!mapPerfOff[c.getAttribute("data-mpk")]; });
+  try { updateMarchMarkers(true); } catch (e) {} try { renderVisibleTiles(); } catch (e) {}
+}
+function mapPerfSwitchesHtml() { return Object.keys(MAP_PERF_V).map(function (k) { return '<label class="mp-sw"><input type="checkbox" data-mpk="' + k + '"' + (mapPerfOff[k] ? " checked" : "") + '> no ' + MAP_PERF_V[k][0] + '</label>'; }).join(""); }
+(function () { var row = document.getElementById("devMapPerfRow"); if (!row) return; var d = document.createElement("div"); d.style.cssText = "display:flex;flex-wrap:wrap;gap:4px 10px;"; d.innerHTML = mapPerfSwitchesHtml(); row.appendChild(d); })();
+document.addEventListener("change", function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-mpk")) mapPerfSet(t.getAttribute("data-mpk"), t.checked); });
+/* v1952 (Harley: "Why not add a perf tool for the map so i can diagnose"): a floating panel on the world map with live numbers and the switches above.
+   Dev Tools > Performance tests > "Map perf panel". Numbers refresh once a second: FPS + worst frame, zoom / stage / LOD, ships loaded / drawn / on screen,
+   route arrow strips, ship markers, our code's time per frame by part, elements and canvases in the map, castle icons, live march listeners + updates/s. */
+var MAP_PERF_PANEL_KEY = "ks_mapPerfPanel_v1", mapPerfPanelOn = false, mapPerfT = {}, mapPerfFr = { n: 0, worst: 0, last: 0, raf: 0 };
+try { mapPerfPanelOn = localStorage.getItem(MAP_PERF_PANEL_KEY) === "1"; } catch (e) {}
+function marchLivePause(p) { /* v1952: stop / restart the patch march listeners; the records already loaded stay (ships keep sailing their timelines) */
+  marchLivePaused = !!p;
+  if (p) Object.keys(marchSrcSubs).forEach(function (src) { if (src.indexOf("p:") !== 0) return; var u = marchSrcSubs[src]; try { u && u(); } catch (e) {} delete marchSrcSubs[src]; });
+  else try { syncMarchPatchSubs(); } catch (e) {}
+}
+var MAP_PERF_FNS = { updateMarchMarkers: "march", marchGLDraw: "3D ships", renderVisibleTiles: "tiles", baseIconsDraw: "castles", decorRender: "decor", seaFoamTick: "foam", terrainRenderRange: "land", forestRender: "forest" };
+function mapPerfWrap() { Object.keys(MAP_PERF_FNS).forEach(function (n) { var f = window[n]; if (typeof f !== "function" || f.__mp) return; var w = function () { if (!mapPerfPanelOn) return f.apply(this, arguments); var a = performance.now(); try { return f.apply(this, arguments); } finally { mapPerfT[n] = (mapPerfT[n] || 0) + performance.now() - a; } }; w.__mp = true; window[n] = w; }); }
+function mapPerfFrame(t) { var F = mapPerfFr; if (!mapPerfPanelOn) { F.raf = 0; return; } if (F.last) { var dt = t - F.last; F.n++; if (dt > F.worst) F.worst = dt; } F.last = t; F.raf = requestAnimationFrame(mapPerfFrame); }
+function mapPerfPanel(on) {
+  mapPerfPanelOn = !!on; try { localStorage.setItem(MAP_PERF_PANEL_KEY, on ? "1" : "0"); } catch (e) {} var tg = document.getElementById("devMapPerfPanelToggle"); if (tg) tg.checked = mapPerfPanelOn;
+  var el = document.getElementById("mapPerfPanel");
+  if (!on) { if (el) el.style.display = "none"; return; }
+  mapPerfWrap();
+  if (!el) {
+    el = document.createElement("div"); el.id = "mapPerfPanel";
+    el.innerHTML = '<div class="mp-head"><b>📈 Map perf</b><span class="mp-btns"><button type="button" data-mpa="sw">switches ▾</button><button type="button" data-mpa="x">✕</button></span></div><div class="mp-lines"></div><div class="mp-sws" hidden></div>';
+    el.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-mpa]"); if (!b) return; var a = b.getAttribute("data-mpa");
+      if (a === "x") mapPerfPanel(false); else { var sw = el.querySelector(".mp-sws"); sw.hidden = !sw.hidden; if (!sw.hidden) sw.innerHTML = mapPerfSwitchesHtml(); b.textContent = sw.hidden ? "switches ▾" : "switches ▴"; } });
+    document.body.appendChild(el);
+  }
+  mapPerfT = {}; mapPerfFr.n = 0; mapPerfFr.worst = 0; mapPerfFr.last = 0; marchUpdN = 0; if (!mapPerfFr.raf) mapPerfFr.raf = requestAnimationFrame(mapPerfFrame);
+  mapPerfTick();
+}
+function mapPerfTick() {
+  var el = document.getElementById("mapPerfPanel"); if (!el || !mapPerfPanelOn) return;
+  el.style.display = appScreen === "world" ? "" : "none"; if (appScreen !== "world") return;
+  var F = mapPerfFr, n = Math.max(1, F.n), per = function (k) { return ((mapPerfT[k] || 0) / n).toFixed(1); };
+  var w = document.getElementById("mapworld"), cvs = w ? w.querySelectorAll("canvas") : [], cpx = 0, cvn = 0; for (var i = 0; i < cvs.length; i++) { if (cvs[i].style.display === "none" || cvs[i].width < 2) continue; cvn++; cpx += cvs[i].width * cvs[i].height; }
+  var look = mapBaseLook(), stage = look === "art" ? "full bases" : look === "flat" ? "castles" : "pins";
+  var lines = [
+    "<b>" + F.n + " FPS</b> · worst frame " + Math.round(F.worst) + " ms · zoom " + mapZoom.toFixed(2) + " (" + stage + ") · LOD " + mapLod() + " · " + KS_BUILD,
+    "Ships: " + marchStat.loaded + " loaded · " + marchStat.drawn + " drawn · " + marchStat.onScreen + " on screen · arrows " + marchStat.strips + " · markers " + Object.keys(marchMarkerEls).length,
+    "Code ms/frame: march " + per("updateMarchMarkers") + " (3D ships " + per("marchGLDraw") + ") · tiles " + per("renderVisibleTiles") + " · castles " + per("baseIconsDraw") + " · decor " + per("decorRender") + " · foam " + per("seaFoamTick") + " · land " + per("terrainRenderRange"),
+    "Map: " + (w ? w.getElementsByTagName("*").length : 0) + " elements · " + cvn + " canvases " + (cpx / 1e6).toFixed(1) + " MP · castles " + baseIcons.list.length + " · live " + Object.keys(marchSrcSubs).length + " listeners, " + marchUpdN + " updates/s" + (marchLivePaused ? " (paused)" : "")
+  ];
+  el.querySelector(".mp-lines").innerHTML = lines.map(function (l) { return "<div>" + l + "</div>"; }).join("");
+  mapPerfT = {}; F.n = 0; F.worst = 0; marchUpdN = 0;
+}
+setInterval(mapPerfTick, 1000);
+(function () { var t = document.getElementById("devMapPerfPanelToggle"); if (t) { t.checked = mapPerfPanelOn; t.onchange = function (e) { mapPerfPanel(e.target.checked); }; } if (mapPerfPanelOn) setTimeout(function () { mapPerfPanel(true); }, 1500); })();
 (function () { var t = document.getElementById("devHcChakraToggle"), on = false; try { on = localStorage.getItem("ks_hcChakra") === "1"; } catch (e) {} /* v1147 */
   function apply(v) { document.body.classList.toggle("hc-chakra", v); t.checked = v; if (heroDetailKey) setTimeout(hcFit, 50); }
   apply(on); t.onchange = function (e) { apply(e.target.checked); try { localStorage.setItem("ks_hcChakra", e.target.checked ? "1" : "0"); } catch (er) {} }; })();

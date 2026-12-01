@@ -7430,3 +7430,16 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - From the resource cut-off outwards (#mapworld.far) nothing in the map gets a CSS filter or box-shadow (ship markers and their badge, map decorations,
   the crown pin, any glow) - the castle icons keep their baked outline / shadow. The 3D ships' dark outline pass (a 2nd draw per ship) is skipped there too.
 - With 3D ships the per-ship marker element (only there for the acting badge, but moved every frame with a drop-shadow) now exists only while a ship is acting.
+
+## v1952 - Map perf panel (1 Dec 2026)
+- Harley: "Why not add a perf tool for the map so i can diagnose".
+- Dev Tools > Performance tests > "Map perf panel on the world map" (this phone, stays on until unticked): a floating panel above the chat bar (navy,
+  dashed gold, cyan buttons) with numbers refreshed every second - FPS + worst frame, zoom / stage (full bases, castles, pins) / LOD, ships loaded / drawn /
+  on screen, route arrow strips, ship markers, our code's ms per frame (march, 3D ships, tiles, castles, decor, foam, land), elements + canvases (MP) in
+  the map, castle icons, live march listeners + updates/s - and "switches ▾" with every map speed switch.
+- The switches are one shared table now (MAP_PERF_V / mapPerfSet), so the Dev Tools row and the panel stay in step. New: no Castle icons (also skips the
+  drawing), no Ship markers, no Live march updates (stops the patch march listeners; ships already loaded keep sailing - shows what the database updates
+  cost). "Shadows" now also covers glows and the crown pin.
+- Headless (dev/tests/live_crowd_cull.js PANEL=...): numbers fill in, switches work, Dev Tools row follows; live listeners 27 -> 2 when paused. In that
+  run the march code fell from ~14 ms to ~1.7 ms per frame with arrows + 3D off (3D alone ~2.5 ms) - the arrows' ~470 animated strips look costly; the
+  phone panel will tell. No errors. Not tested on a phone.
