@@ -15084,7 +15084,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1949";
+var KS_BUILD = "v1950";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23860,6 +23860,7 @@ function updateMarchMarkers(manual) {
        spread round the base that was ~4-5x the ships you can see (his PC tab: 90 drawn, 18 on screen). The stress tool's boats all sit in one 20-tile ring,
        so there it rarely mattered. Now ships are drawn only on the screen plus the 3D layer's own edge (40 px) and one ship's size - nothing visible changes. */
     var shipM = view ? 40 + (march3dSize * 1.2 * 0.9 + 0.8) * (tilePxZ() + gapPxZ()) : 0, sview = view ? { x0: vpEl.scrollLeft - shipM, y0: vpEl.scrollTop - shipM, x1: vpEl.scrollLeft + vpEl.clientWidth + shipM, y1: vpEl.scrollTop + vpEl.clientHeight + shipM } : null;
+    var arrK = Math.max(0.3, Math.min(1, mapZoom)); /* v1950 (Harley: "Kingshot shows chevrons getting smaller and smaller as you zoom out"): route arrows shrink with the map below zoom 1 (full size at 1 and closer, 0.3 at the far end) - far fewer pixels to draw every frame when zoomed out */
     var pview = null; if (view) { var cw = vpEl.clientWidth, ch = vpEl.clientHeight, gx = Math.floor(vpEl.scrollLeft / cw), gy = Math.floor(vpEl.scrollTop / ch); pview = { x0: gx * cw - 40, y0: gy * ch - 40, x1: (gx + 2) * cw + 40, y1: (gy + 2) * ch + 40 }; } /* the screen always lies inside these 2x2 cells - same area as the old view box, so no extra strips */
     if (home) {
       var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow())); /* v1254: + stress-test ships */
@@ -23892,13 +23893,13 @@ function updateMarchMarkers(manual) {
         if (pathIn && (m.status === "outbound" || m.status === "returning")) { /* v856: route arrows */
           var pdx = pB.x - pA.x, pdy = pB.y - pA.y, plen = Math.sqrt(pdx * pdx + pdy * pdy);
           /* v1075: only the part of the arrow near the screen is drawn (a long route used to be one strip up to ~30,000px wide). The start is snapped to the 16px arrow pattern so the arrows don't jump */
-          var poff = Math.floor(plen * pclip[0] / 26) * 26, /* v1710: arrow step 26px */ pend = plen * pclip[1], pux = plen ? pdx / plen : 0, puy = plen ? pdy / plen : 0;
+          var poff = Math.floor(plen * pclip[0] / (26 * arrK)) * (26 * arrK), /* v1710: arrow step 26px; v1950: x arrK */ pend = plen * pclip[1], pux = plen ? pdx / plen : 0, puy = plen ? pdy / plen : 0;
           var pe = marchPathEls[m.id];
           if (!pe) { pe = document.createElement("div"); (document.getElementById("mapPathLayer") || layer).appendChild(pe); marchPathEls[m.id] = pe; }
           var pc = "march-path " + (m.foreign ? "foe" : m.status === "returning" ? "back" : "out"); if (pe.className !== pc) pe.className = pc;
           /* v1255: the arrow strip only changes when the map scrolls / zooms - skip the 4 style writes (and the re-layout they cause) when nothing moved */
-          var pl = Math.round(pA.x + pux * poff), ptp = Math.round(pA.y + puy * poff), pw = Math.round(Math.max(0, pend - poff)), pk = pl + "|" + ptp + "|" + pw + "|" + Math.round(Math.atan2(pdy, pdx) * 1e4);
-          if (pe._k !== pk) { pe._k = pk; pe.style.left = pl + "px"; pe.style.top = ptp + "px"; pe.style.width = pw + "px"; pe.style.transform = "rotate(" + Math.atan2(pdy, pdx) + "rad)"; }
+          var pl = Math.round(pA.x + pux * poff), ptp = Math.round(pA.y + puy * poff), pw = Math.round(Math.max(0, pend - poff)), pk = pl + "|" + ptp + "|" + pw + "|" + Math.round(Math.atan2(pdy, pdx) * 1e4) + "|" + arrK.toFixed(3);
+          if (pe._k !== pk) { pe._k = pk; pe.style.left = pl + "px"; pe.style.top = ptp + "px"; pe.style.width = (pw / arrK).toFixed(1) + "px"; pe.style.transform = "rotate(" + Math.atan2(pdy, pdx) + "rad)" + (arrK < 1 ? " scale(" + arrK.toFixed(3) + ")" : ""); } /* v1950: the strip is drawn arrK times smaller (same length on the map) */
           pathSeen[m.id] = true;
         }
         if (!shipIn) return; /* v1075: ship is off screen - no marker, no 3D ship */

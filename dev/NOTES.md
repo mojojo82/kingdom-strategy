@@ -7411,3 +7411,11 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
 - Headless (dev/tests/live_crowd_cull.js: 244 bot bases within 100 tiles + 900 live-style march records at zoom 0.3; swiftshader, so frame ms are
   inflated - compare only): v1948 -> v1949: 3D ships drawn 360 -> 190 (on screen ~110-125), marker elements 334 -> 190, march code 31.7 -> 12.4 ms per
   frame, frame 3652 -> 2309 ms. Route arrow strips ~500-560 in both (not changed) - likely the next big cost (each is an animated layer).
+
+## v1950 - route chevrons shrink with the map when zoomed out (1 Dec 2026)
+- Harley: "The chevrons dont have a glow or shadows on them right?" (no - flat shapes; shadow removed v1255, outline v1710) ... "Kingshot shows chevrons
+  getting smaller and smaller as you zoom out. There must be a benefit".
+- The benefit: our arrows stayed full size at every zoom, so zoomed out the same arrows covered far more of the shrunken map - at the castle zoom they
+  blanket the screen (his screenshot) and the phone fills every one of those pixels every frame. Now each strip is drawn arrK = clamp(zoom, 0.3, 1) times
+  smaller (transform scale on the strip, its width divided by arrK so it still runs the full route; the 26 px arrow step snaps at 26 x arrK so the
+  arrows don't jump). Zoom 1 and closer: unchanged. Castle zoom (~0.33): a third of the size, about a ninth of the pixels.

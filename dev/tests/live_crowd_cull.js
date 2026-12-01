@@ -29,11 +29,13 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     setMapZoom(Z); centerMapOnHome(); renderVisibleTiles();
   }, +(process.env.Z || 0.3));
   await P.waitForTimeout(5000);
+  if (process.env.NO3D) await P.evaluate(() => { window.devNoShips3d = true; }); /* NO3D=1: 3D ships off, so frame times show the route arrows (v1950 test) */
+  if (process.env.SHOT) { await P.waitForTimeout(800); await P.screenshot({ path: process.env.SHOT }); }
   const r = await P.evaluate(async () => {
     const vp = document.getElementById("mapviewport"), orig = marchGLDraw; let cap = []; window.marchGLDraw = function (s) { cap = s; return orig.apply(this, arguments); };
     const t0 = performance.now(); for (let i = 0; i < 3; i++) updateMarchMarkers(false); const jsMs = (performance.now() - t0) / 3; window.marchGLDraw = orig;
     const ships = cap.filter((s) => !s.gun), L = vp.scrollLeft, T = vp.scrollTop, W = vp.clientWidth, H = vp.clientHeight, on = ships.filter((s) => s.ox > L && s.ox < L + W && s.oy > T && s.oy < T + H).length;
-    const ft = []; await new Promise((done) => { let i = 0, last = performance.now(); const st = (n) => { if (i) ft.push(n - last); last = n; if (i++ > 6) return done(); requestAnimationFrame(st); }; requestAnimationFrame(st); });
+    const ft = []; await new Promise((done) => { let i = 0, last = performance.now(); const st = (n) => { if (i) ft.push(n - last); last = n; if (i++ > (window.devNoShips3d ? 40 : 6)) return done(); requestAnimationFrame(st); }; requestAnimationFrame(st); });
     return { build: KS_BUILD, px: +tilePxZ().toFixed(1), shipsDrawn: ships.length, shipsOnScreen: on, markerDivs: document.querySelectorAll("#mapworld .march-marker").length, arrowStrips: document.querySelectorAll("#mapworld .march-path").length, marchJsMsPerFrame: +jsMs.toFixed(1), frameMs: +(ft.reduce((a, b) => a + b, 0) / ft.length).toFixed(0) };
   });
   console.log(JSON.stringify(r));
