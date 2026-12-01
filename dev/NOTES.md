@@ -7455,3 +7455,5 @@ Harley: "We need to undo it for now. Zero change at all." Baelgor back on his v1
   strips - they're drawn once with the map. Closer in they flow as before. CSS only.
 - Headless (dev/tests/live_crowd_cull.js PROBE NO3D, zoom 0.33, ~470 strips, 3D ships off, 2 runs each): v1953 frame 46-59 ms (17-21 FPS), march code
   ~9 ms per frame -> v1954 frame 17-18 ms (~58-60 FPS), march code ~2 ms. The arrows' endless slide animation was the hidden per-frame cost.
+- Harley asked for a cheaper way to fake the arrow flow; options given (WebGL arrows in the march layer / animate only on-screen strips / one shared
+  stepped animation). He: "Bank that idea for later" (more detailed march ships coming, keep the 3D layer light) - noted in HANDOVER, no code change.
