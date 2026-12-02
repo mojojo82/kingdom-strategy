@@ -63,6 +63,14 @@
   window.ksAsk = function (msg, onYes, o) { o = o || {}; var a = { msg: msg, onYes: onYes, onNo: o.onNo, yes: o.yes, no: o.no, title: o.title, input: o.input, danger: o.danger, noCancel: !!o.noCancel };
     if (cur) Q.push(a); else show(a); };
   window.ksTell = function (msg, o) { o = o || {}; window.ksAsk(msg, o.onOk || null, { yes: o.ok || "OK", noCancel: true, title: o.title }); };
+  /* v2002 (the Alliance freeze came from an extension in Harley's Edge - Dashlane, a password manager, is one): the game's input boxes are never
+     logins, so mark them for password managers to skip (Dashlane: data-form-type="other"; LastPass, 1Password, Bitwarden: their ignore tags) and
+     tell the browser not to offer autofill. ksNoAutofill(root) marks every box under root; the whole page is marked once it has loaded. */
+  window.ksNoAutofill = function (root) { [].forEach.call((root || document).querySelectorAll("input:not([data-form-type]), select:not([data-form-type]), textarea:not([data-form-type])"), function (x) {
+    if (x.closest && x.closest("#ksAuth")) return; /* the sign-in box is a real login */
+    x.setAttribute("data-form-type", "other"); x.setAttribute("data-lpignore", "true"); x.setAttribute("data-1p-ignore", "true"); x.setAttribute("data-bwignore", "true");
+    if (x.tagName !== "SELECT" && !x.hasAttribute("autocomplete")) x.setAttribute("autocomplete", "off"); }); };
+  document.addEventListener("DOMContentLoaded", function () { try { window.ksNoAutofill(document); } catch (e) {} });
 })();
 </script>
 <script id="ksLagBoot">
@@ -296,7 +304,7 @@
               if (s.exists) return null;
               return askName(u.displayName || (u.email ? u.email.split("@")[0] : "")).then(function (n) { KS.pendingName = n; });
             }).catch(function () {}).then(function () {
-              var ov = document.getElementById("ksAuth"); if (ov) ov.style.display = "none";
+              var ov = document.getElementById("ksAuth"); if (ov) ov.remove(); /* v2002: gone, not hidden - its email / name boxes stayed in the page for password managers to keep checking */
               KS.name = KS.pendingName || u.displayName || null; KS.status = "ready"; badge();
               resolve(makeDb(fs));
             });
@@ -15967,7 +15975,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2001";
+var KS_BUILD = "v2002";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -16892,13 +16900,14 @@ var cardsReorderSelectedPos = null;
 function renderCards() {
   var el = document.getElementById("cardsGrid");
   if (!el) return;
-  el.innerHTML = "";
   if (!Array.isArray(game.state.cardOrder) || game.state.cardOrder.length !== CARD_COUNT) {
     // Belt-and-suspenders — loadState already validates this, but a
     // brand-new game or any other path that skips loadState still needs a
     // safe order to iterate.
     game.state.cardOrder = []; for (var oi = 0; oi < CARD_COUNT; oi++) game.state.cardOrder.push(oi);
   }
+  if (typeof mapMode !== "undefined" && mapMode !== "cards") return; /* v2002: the grid is hidden - opening Cards draws it (it was rebuilt, ~250 elements, on every card / picture update) */
+  el.innerHTML = "";
   game.state.cardOrder.forEach(function (idx, pos) {
     var slot = document.createElement("div");
     var art = getCardArt(idx);
@@ -22736,7 +22745,7 @@ function evWinOpen(tab) {
   clearInterval(EVW.timer); EVW.timer = setInterval(function () { evWinRender(false); }, 1000);
   try { dailyServerSync(); } catch (e) {} try { evPaySync(); } catch (e) {}
 }
-function evWinClose() { var ov = document.getElementById("evWin"); if (ov) ov.style.display = "none"; clearInterval(EVW.timer); }
+function evWinClose() { var ov = document.getElementById("evWin"); if (ov) ov.style.display = "none"; clearInterval(EVW.timer); try { allyPanelUncovered(); } catch (e) {} }
 function evWinSig() { var E = game.evSync(), D = game.dailySync(); return JSON.stringify([EVW.tab, EVW.npd, typeof ALLY !== "undefined" && !!ALLY.my, EVW.sub, EVA.sub, EVW.pick, EVW.note, E, D.p, D.c, D.ch, LIVEOPS, (KSE.list || []).length, typeof KSW !== "undefined" ? KSW.events : 0, Math.floor(Date.now() / 60000)]); }
 function evWinRender(force) {
   var ov = document.getElementById("evWin"); if (!ov || ov.style.display === "none") return;
@@ -27697,7 +27706,7 @@ setInterval(function () { try { warTick(); } catch (e) {} try { warAlertRender()
 /* ---- the Rallies window (Alliance > Rallies & Garrisons) ---- */
 function warOpen() { var w = document.getElementById("warWin"); if (!w) { w = document.createElement("div"); w.id = "warWin"; document.body.appendChild(w); w.addEventListener("click", warClick); }
   w.style.display = "flex"; WAR.note = ""; warRender(); }
-function warClose() { var w = document.getElementById("warWin"); if (w) w.style.display = "none"; }
+function warClose() { var w = document.getElementById("warWin"); if (w) w.style.display = "none"; try { allyPanelUncovered(); } catch (e) {} }
 function warClock(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
 function warRallyCard(r, now) {
   var stg = warStage(r, now), me = PLAYER_ID, lead = r.leader === me, mem = !!(r.members || {})[me], ids = [r.leader].concat(warOrderOf(r)), res = r.res || {};
@@ -27895,7 +27904,7 @@ function atOpen(tab) { var w = document.getElementById("atWin");
   if (tab) ATW.tab = tab; ATW.note = ""; ATW.pick = null; w.style.display = "flex"; atSync(); atRender(); w.querySelector(".vw-page").scrollTop = 0; ksWarm(["allyDonate", "allyStoreBuy", "allyTechStart"]); /* v1994 */
   clearInterval(ATW.cdT); ATW.cdT = setInterval(function () { var ww = document.getElementById("atWin"); if (!ww || ww.style.display !== "flex") { clearInterval(ATW.cdT); return; }
     var re = false; [].forEach.call(ww.querySelectorAll("[data-atcd]"), function (e) { var ms = +e.getAttribute("data-atcd") - Date.now(); if (ms <= 0) re = true; else e.textContent = vipCdTxt(ms); }); if (re && !ATW.busy) { atApply(); atRender(); atAskDone(); } }, 1000); }
-function atClose() { var w = document.getElementById("atWin"); if (w) w.style.display = "none"; clearInterval(ATW.cdT); }
+function atClose() { var w = document.getElementById("atWin"); if (w) w.style.display = "none"; clearInterval(ATW.cdT); try { allyPanelUncovered(); } catch (e) {} }
 function atRallyBonusNow() { var s = atStateOf(ATW.doc, Date.now()); return ALLY_TECH.filter(function (t) { return t.fx === "rally"; }).reduce(function (a, t) { return a + (s.lv[t.id] | 0) * t.per; }, 0); } /* Rally Expansion I-III */
 function atAskDone() { var s = atStateOf(ATW.doc, Date.now()); if (!s.done || Date.now() - ATW.doneAsk < 15000) return; ATW.doneAsk = Date.now(); KS_BACKEND.call("allyTechDone", {}).then(function () {}, function () {}); }
 function atHead() {
@@ -27949,9 +27958,10 @@ function atBuyHtml() {
 function atRender() {
   var w = document.getElementById("atWin"); if (!w) return; var pg = w.querySelector(".vw-page"), sc = pg.scrollTop;
   var tabs = [["g", "Growth"], ["e", "Economy"], ["b", "Battle"], ["s", "Store"]];
-  w.querySelector(".vw-tabs").innerHTML = tabs.map(function (x) { return '<button type="button" class="sk-tab' + (ATW.tab === x[0] ? " on" : "") + '" data-at="tab" data-t="' + x[0] + '"><span>' + x[1] + "</span></button>"; }).join("");
-  pg.innerHTML = !atOn() ? '<div class="vw-card"><div class="vw-sm">Join an alliance to use alliance tech and the alliance store.</div></div>' : ATW.tab === "s" ? atStoreHtml() : atTreeHtml(ATW.tab); pg.scrollTop = sc;
-  var sh = document.getElementById("atBuy"); sh.innerHTML = ATW.pick ? atBuyHtml() : ""; sh.style.display = ATW.pick ? "flex" : "none";
+  var put = function (e, html) { if (e._h !== html) { e.innerHTML = html; e._h = html; } }; /* v2002: only redraw a part that changed (every redraw was a whole new page for extensions to scan) */
+  put(w.querySelector(".vw-tabs"), tabs.map(function (x) { return '<button type="button" class="sk-tab' + (ATW.tab === x[0] ? " on" : "") + '" data-at="tab" data-t="' + x[0] + '"><span>' + x[1] + "</span></button>"; }).join(""));
+  put(pg, !atOn() ? '<div class="vw-card"><div class="vw-sm">Join an alliance to use alliance tech and the alliance store.</div></div>' : ATW.tab === "s" ? atStoreHtml() : atTreeHtml(ATW.tab)); pg.scrollTop = sc;
+  var sh = document.getElementById("atBuy"); put(sh, ATW.pick ? atBuyHtml() : ""); sh.style.display = ATW.pick ? "flex" : "none";
 }
 function atErr(e) { var m = String((e && e.message) || e || ""); return /no_chances/.test(m) ? "No donations left - one more every 10 minutes." : /not_enough_gems/.test(m) ? "Not enough gems." : /not_enough_coins/.test(m) ? "Not enough coins." : /r4_only/.test(m) ? "Only R4 / R5 can do that." : /busy/.test(m) ? "Another research is already running." : /bar_full/.test(m) ? "That bar is full - an R4 / R5 needs to start the research." : /locked/.test(m) ? "That tech isn't open yet." : /researching/.test(m) ? "That tech is being researched." : /maxed/.test(m) ? "That tech is maxed." : /sold out/.test(m) ? "Sold out - it refills soon." : /not in an alliance/.test(m) ? "Join an alliance first." : /network|unavailable|internal|deadline/i.test(m) ? "Couldn't reach the server - try again." : m; }
 /* v1994: a donation shows at once (the bar, coins, chances and food move on the tap); taps while one is on its way are added up and sent as ONE request */
@@ -40820,11 +40830,19 @@ function extinguishAllyBase(tileId) {
 }
 function renderAllyProfileLine() { var el = document.getElementById("gpAlliance"); if (el) el.textContent = ALLY.my ? "[" + ALLY.my.tag + "] " + ((ALLY.alliance && ALLY.alliance.name) || "") : "—"; }
 // ---- the Alliance screen (More > Alliance) ----
+/* v2002 (Harley 3 Dec: the Alliance / Alliance Tech freeze is in his normal Edge, not in a private window - an extension; Dashlane, a password
+   manager, is one of his): the Alliance page was rebuilt from scratch - its 3 input boxes included - twice on every alliance update, even while
+   Alliance Tech / Rallies / the siege window covered it. Password managers check every new input box. Now it waits while it's covered (one redraw
+   when the window closes), only redraws when its content changed, and its boxes are marked for password managers to skip (ksNoAutofill). */
+function allyPanelCovered() { return ["atWin", "warWin", "evWin"].some(function (id) { var w = document.getElementById(id); return !!(w && w.style.display === "flex"); }); }
+function allyPanelUncovered() { var el = document.getElementById("alliancePanel"); if (el && el._dirty && !allyPanelCovered()) renderAlliancePanel(); }
+function allyPanelSet(el, html) { if (el._h === html) return false; el.innerHTML = html; el._h = html; try { ksNoAutofill(el); } catch (e) {} return true; }
 function renderAlliancePanel() {
   var el = document.getElementById("alliancePanel"); if (!el || !((appScreen === "more" && appSub === "alliance") || mapMode === "alliance")) return;
+  if (allyPanelCovered()) { el._dirty = true; return; } el._dirty = false;
   if (el.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON") return; /* don't wipe a field the player is typing in */
   var h = "", msg = ALLY.msg ? '<div class="al-msg">' + escapeHtml(ALLY.msg) + '</div>' : "";
-  if (!cloudDb || !PLAYER_ID) { el.innerHTML = '<div class="al-card"><b>Alliances need the online server.</b><div class="al-sub">Open the game from its published page to create or join one.</div></div>'; return; }
+  if (!cloudDb || !PLAYER_ID) { allyPanelSet(el, '<div class="al-card"><b>Alliances need the online server.</b><div class="al-sub">Open the game from its published page to create or join one.</div></div>'); return; }
   allyRefreshMyMemberInfo();
   if (!ALLY.my) {
     h += '<div class="al-card"><div class="al-h">🏳️ Create an alliance</div>' +
@@ -40840,7 +40858,7 @@ function renderAlliancePanel() {
         ((a.minPower || 0) > 0 ? ' · ' + fmt(a.minPower) + ' power' : '') + ((a.minTH || 1) > 1 ? ' · TH ' + a.minTH : '') + '</div></div>' +
         '<button class="al-btn al-sm" data-join="' + escapeHtml(id) + '"' + (mode === "closed" || !ok || pending ? " disabled" : "") + '>' + label + '</button></div>';
     });
-    el.innerHTML = msg + h;
+    if (!allyPanelSet(el, msg + h)) return; /* v2002: nothing changed - the buttons keep their handlers */
     document.getElementById("alCreate").onclick = function () { createAlliance(document.getElementById("alName").value, document.getElementById("alTag").value); };
     [].forEach.call(el.querySelectorAll("[data-join]"), function (b) { b.onclick = function () { joinAlliance(b.getAttribute("data-join")); }; });
     return;
@@ -40872,7 +40890,7 @@ function renderAlliancePanel() {
     return '<div class="al-item"><div><b>' + escapeHtml(m.name || "Lord") + (you ? " (you)" : "") + '</b><div class="al-sub">' + (ALLY_RANK_LABEL[m.rank] || "R" + m.rank) + ' · ' + fmt(m.power || 0) + ' power · TH ' + (m.th || 1) + '</div></div><div class="al-acts">' + acts + '</div></div>';
   }).join("") + '</div>';
   h += '<button class="al-btn al-ghost" id="alLeave" style="margin-top:6px">' + (mids.length <= 1 ? "Disband alliance" : "Leave alliance") + '</button>';
-  el.innerHTML = msg + h;
+  if (!allyPanelSet(el, msg + h)) return; /* v2002: nothing changed - the buttons keep their handlers */
   var sv = document.getElementById("alSave"); if (sv) sv.onclick = function () { saveAllianceSettings({ joinMode: document.getElementById("alMode").value, minPower: document.getElementById("alMinP").value, minTH: document.getElementById("alMinT").value }); };
   function wire(attr, fn) { [].forEach.call(el.querySelectorAll("[" + attr + "]"), function (b) { b.onclick = function () { fn(b.getAttribute(attr)); }; }); }
   wire("data-acc", acceptJoinRequest); wire("data-dec", declineJoinRequest); wire("data-kick", function (p) { ksAsk("Remove " + (ALLY.members[p].name || "this member") + " from the alliance?", function () { kickMember(p); }, { yes: "Remove", danger: true }); }); /* v2001: the game's own box, not the browser's */

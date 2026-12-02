@@ -20,6 +20,6 @@ var innerWidth = 430, innerHeight = 932, devicePixelRatio = 1, screen = { width:
 var MutationObserver = function () { return { observe: function () {}, disconnect: function () {} }; }, ResizeObserver = MutationObserver, IntersectionObserver = MutationObserver;
 var CustomEvent = function (t, o) { this.type = t; this.detail = o && o.detail; }, Event = CustomEvent, KeyboardEvent = CustomEvent;
 var alert = function () {}, confirm = function () { return false; }, prompt = function () { return null; };
-var ksAsk = function () {}, ksTell = function () {}; /* v2001: the game's own "are you sure?" box (a separate <script> in the page) */
+var ksAsk = function () {}, ksTell = function () {}, ksNoAutofill = function () {}; /* v2001: the game's own "are you sure?" box (a separate <script> in the page) */
 var firebase = undefined, Blob = function () {}, FileReader = function () { return __mk("fr"); };
 var ksA = function (p) { return "../" + String(p || ""); }; /* the page's asset-path helper lives in another script */
