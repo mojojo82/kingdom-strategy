@@ -46,6 +46,9 @@ const med = (t) => { const p = []; for (let i = 0; i < 12; i++) { const sv = Ref
 const pw = [0, 1, 2, 3].map(med); assert.ok(pw[0] < pw[1] && pw[1] < pw[2] && pw[2] < pw[3], "Easy < Medium < Hard < Very Hard: " + pw.join(" / "));
 const bs = Ref.botSave("envs/test/", 0, { name: "Nessa Frost" }), bo = Ref.botOpp("envs/test/", bs, "bot_t1"); assert.strictEqual(bo.botId, "bot_t1"); assert.strictEqual(bo.name, "Nessa Frost"); assert.deepStrictEqual(bo.roster, bs.conquestRoster.slice(0, 5));
 assert.ok(["player", "ai", "draw"].indexOf(af(strong, bo).winner) >= 0, "a bot fights in the Arena");
+{ const used = {}, names = []; for (let i = 0; i < 300; i++) names.push(Ref.botName("envs/test/", i, used)); /* v1973: natural player-style bot names */
+  assert.ok(names.every((n) => n.length >= 3 && n.length <= 16 && !/[<>]/.test(n)), "3-16 characters"); assert.strictEqual(new Set(names.map((n) => n.toLowerCase())).size, 300, "all different");
+  assert.ok(names.filter((n) => /^(Lord|Lady|Sir|Captain|Duchess|Warlord|General|Marshal) /.test(n)).length === 0, "no medieval titles"); }
 assert.ok(Ref.has("envs/test/") && !Ref.has("live-root/"));
 assert.throws(() => Ref.engine("live-root/"), /no fight engine/);
 console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; raid", JSON.stringify(r1), "pvp", JSON.stringify(w1), "arena", JSON.stringify(f1), "boss", k1.dealt, "bot power medians", pw.join("/"));

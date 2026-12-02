@@ -5081,6 +5081,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-hint" style="margin-bottom:6px;">Bots that act like players: on the map (3 bot alliances - 2 in the sea, 1 on land, 20-30 each, Sea Furnace, packed side by side - and 10-15 alone), in the Arena, raidable (a won attack takes 10% of their resources). Easy from the day they start; Medium day 20, Hard day 40, Very Hard day 60. <b>Reset &amp; start removes every bot in this kingdom first</b> (except the stress-test crowd, bot_load_).</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" id="devSbInfo" style="flex:1;">-</span></div>
                 <div class="dev-tools-row"><button class="dev-btn danger" id="devSbReset">🤖 Reset &amp; start bots in this kingdom</button></div>
+                <div class="dev-tools-row"><button class="dev-btn" id="devSbRename">🏷️ New names for every bot here</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" id="devSbStatus"></span></div>
               </div>
             </div>
@@ -15170,7 +15171,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1972";
+var KS_BUILD = "v1973";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24800,7 +24801,7 @@ function applyCityRecord(tileId, data) {
   if (tpCount > 0 && data && data.owner === PLAYER_ID && tileId !== game.state.homeTileId) return false; /* v1206/v1213: the server copy is a moment behind my teleport(s) */
   var dsk = data ? citySkinFix(data.sk) : null; /* v1934: a retired skin on a city doc -> its replacement */
   if (data && data.owner && (occupiedTileIds[tileId] !== data.owner || (citySkinByTile[tileId] || "") !== (CITY_SKINS[dsk] ? dsk : ""))) changed = true; /* v1076 */
-  if (data && data.owner) { occupiedTileIds[tileId] = data.owner; if (CITY_SKINS[dsk]) citySkinByTile[tileId] = dsk; else delete citySkinByTile[tileId]; if (data.bn && data.owner.indexOf(BOT_OWNER_PREFIX) === 0) botNameByOwner[data.owner] = String(data.bn);
+  if (data && data.owner) { occupiedTileIds[tileId] = data.owner; if (CITY_SKINS[dsk]) citySkinByTile[tileId] = dsk; else delete citySkinByTile[tileId]; if (data.bn && data.owner.indexOf(BOT_OWNER_PREFIX) === 0 && botNameByOwner[data.owner] !== String(data.bn)) { botNameByOwner[data.owner] = String(data.bn); if (ownerProfileCache[data.owner] && ownerProfileCache[data.owner].bot) ownerProfileCache[data.owner].name = String(data.bn); changed = true; } /* v1973: a renamed bot shows its new name */
     if (data.pn && cityNameByOwner[data.owner] !== String(data.pn)) { cityNameByOwner[data.owner] = String(data.pn); changed = true; } } /* v1972: the player's name on the map */ /* v999: bot alliance members carry their own name */
   if (data && typeof data.hp === "number") { var ch = cityHp[tileId]; if (!ch || ch.hp !== data.hp || ch.hpT !== (data.hpT || 0) || ch.burnLeft !== (data.burnLeft || 0)) changed = true; cityHp[tileId] = { hp: data.hp, hpT: data.hpT || 0, burnLeft: data.burnLeft || 0, raidedAt: data.raidedAt || 0 }; } else delete cityHp[tileId]; /* v894: base HP */
   if (tileId === game.state.homeTileId && data && data.raidedAt) applyRaidIfNew(data.raidedAt);
@@ -25129,6 +25130,30 @@ function destroyAllBotPlayers() {
 var botNameByOwner = {};
 var BOT_ALLY_FIRST = ["Aldric", "Brenna", "Cassian", "Dara", "Edric", "Fenna", "Garrick", "Hilde", "Ivo", "Jora", "Kael", "Lysa", "Marek", "Nessa", "Orrin", "Petra", "Quill", "Rowan", "Sable", "Tarek", "Ulla", "Varn", "Wren", "Yorik", "Zara"];
 var BOT_ALLY_LAST = ["Stone", "Vale", "Ash", "Thorn", "Reed", "Frost", "Holt", "Marsh", "Crane", "Briar", "Storm", "Flint", "Wolfe", "Ridge", "Hale"];
+/* v1973 (Harley: "look a bit more natural instead of making them all sound like a medieval character"): server bots get names like real players pick -
+   first names with numbers, gamer tags, lowercase handles, a few xX..Xx and clan-style ones; max 16 characters, unique per kingdom. */
+var BOT_GN_FIRST = ["Jake", "Liam", "Noah", "Mia", "Emma", "Olivia", "Lucas", "Mateo", "Sofia", "Ana", "Pedro", "Diego", "Carlos", "Lucia", "Ahmed", "Omar", "Fatima", "Yusuf", "Aisha", "Priya", "Arjun", "Rohan", "Kenji", "Yuki", "Sakura", "Haruto", "Minh", "Linh", "Wei", "Jun", "Mei", "Hana", "Jin", "Ivan", "Dima", "Olga", "Lukas", "Finn", "Emil", "Lena", "Chloe", "Zoe", "Max", "Leo", "Kai", "Tane", "Aroha", "Mikaere", "Sione", "Tavita", "Mateus", "Rafael", "Bruno", "Tomas", "Nina", "Elif", "Can", "Burak", "Kofi", "Ama", "Tunde", "Zara", "Ryan", "Josh", "Ben", "Sam", "Tom", "Alex", "Chris", "Dan", "Mike", "Kev", "Nate", "Ella", "Ruby", "Grace", "Jess", "Amy"];
+var BOT_GN_ADJ = ["Dark", "Silent", "Lucky", "Crazy", "Lazy", "Toxic", "Frozen", "Wild", "Little", "Big", "Sneaky", "Golden", "Shadow", "Iron", "Salty", "Sleepy", "Angry", "Happy", "Mighty", "Rapid", "Lone", "Night", "Ice", "Fire", "Storm", "Neon", "Cosmic", "Rusty", "Savage", "Chill"];
+var BOT_GN_NOUN = ["Wolf", "Fox", "Panda", "Tiger", "Shark", "Dragon", "Ninja", "Hunter", "Sniper", "Viking", "Pirate", "Knight", "Raven", "Falcon", "Bear", "Cat", "Potato", "Taco", "Noodle", "Ghost", "Rider", "Gamer", "Boss", "King", "Queen", "Slayer", "Captain", "Kraken", "Otter", "Phoenix"];
+var BOT_GN_HANDLE = ["noobmaster", "bigmike", "kingkev", "lazycat", "sushilover", "pizzaguy", "coffeebean", "nightowl", "justaguy", "chillvibes", "sk8rboi", "babyshark", "moonlight", "sunnyday", "dadgamer", "momof3", "teamwork", "lilbro", "grandpa", "mrbean", "missy", "tinytank", "bananas", "cookies"];
+var BOT_GN_CLAN = ["OG", "TH", "NZ", "PH", "BR", "VN", "ID", "MX", "UK", "DE"];
+function botGamerName(used) { /* -> a fresh natural-looking name (used = names taken so far, filled in) */
+  var r = function (a) { return a[Math.floor(Math.random() * a.length)]; }, d = function (n) { var x = ""; for (var i = 0; i < n; i++) x += Math.floor(Math.random() * 10); return x; };
+  var yr = function () { return String(r([88, 90, 92, 95, 97, 99, 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12])).padStart(2, "0"); };
+  for (var t = 0; t < 80; t++) {
+    var k = Math.random(), n;
+    if (k < 0.24) n = r(BOT_GN_FIRST) + (Math.random() < 0.6 ? (Math.random() < 0.5 ? yr() : d(1 + Math.floor(Math.random() * 3))) : ""); /* Jake92, Mia, Kenji007 */
+    else if (k < 0.36) n = r(BOT_GN_FIRST).toLowerCase() + r(["_", ".", "x", ""]) + (Math.random() < 0.5 ? r(BOT_GN_FIRST).charAt(0).toLowerCase() : d(2)); /* sofia_k, liam.07 */
+    else if (k < 0.62) n = r(BOT_GN_ADJ) + r(["", "", "_"]) + r(BOT_GN_NOUN) + (Math.random() < 0.4 ? d(1 + Math.floor(Math.random() * 2)) : ""); /* DarkWolf, Lazy_Panda7 */
+    else if (k < 0.76) n = r(BOT_GN_HANDLE) + (Math.random() < 0.55 ? d(1 + Math.floor(Math.random() * 3)) : ""); /* noobmaster69, lazycat */
+    else if (k < 0.84) n = r(BOT_GN_ADJ).toLowerCase() + r(BOT_GN_NOUN).toLowerCase() + d(2); /* sneakyfox42 */
+    else if (k < 0.91) n = r(BOT_GN_CLAN) + r([" ", "_", ""]) + r(BOT_GN_NOUN.concat(BOT_GN_FIRST)); /* NZ Kraken, TH_Mike */
+    else if (k < 0.95) n = "xX" + r(BOT_GN_NOUN) + "Xx"; /* xXGhostXx */
+    else n = r(["The", "Mr", "Lil", "Its", "Just"]) + r(BOT_GN_NOUN.concat(BOT_GN_FIRST)); /* TheKraken, LilMia */
+    n = n.slice(0, 16); if (n.length >= 3 && !(used && used[n.toLowerCase()])) { if (used) used[n.toLowerCase()] = 1; return n; }
+  }
+  return "Player" + d(4);
+}
 function botAllyName(i, used) { for (var t = 0; t < 50; t++) { var n = BOT_ALLY_FIRST[Math.floor(Math.random() * BOT_ALLY_FIRST.length)] + " " + BOT_ALLY_LAST[Math.floor(Math.random() * BOT_ALLY_LAST.length)]; if (!used[n]) { used[n] = 1; return n; } } return "Lord " + (i + 1); }
 function botAllySpots(count, ax, ay, maxR) { /* nearest legal spots to the anchor, any tile (not a fixed grid), so bases squeeze into the gaps
   between resources (v1000: a base may not cover one). Grows outward until every bot has a place (or the map runs out). */
@@ -35961,6 +35986,8 @@ document.getElementById("devDestroyBotPlayersBtn").onclick = function () {
     if (!confirm("Remove every bot in this kingdom (the stress-test crowd stays) and start fresh Easy bots (3 alliances + lone bots)?")) return;
     b.disabled = true; botsResetHere(document.getElementById("devSbStatus")).then(function () { b.disabled = false; info(); });
   };
+  var rn = document.getElementById("devSbRename"); if (rn) rn.onclick = function () { var stE = document.getElementById("devSbStatus"); rn.disabled = true; stE.textContent = "Renaming…"; /* v1973 */
+    KS_BACKEND.call("adminBotsRename", {}).then(function (r) { stE.textContent = "✓ " + r.renamed + " bots renamed (e.g. " + (r.sample || []).slice(0, 4).join(", ") + ")."; try { renderVisibleTiles(); } catch (e) {} }, function (e) { stE.textContent = "Couldn't rename: " + (e && e.message); }).then(function () { rn.disabled = false; }); };
 })();
 (function devBotAllyWire() { /* v999 */
   var st = function (t) { document.getElementById("devBaStatus").textContent = t; };

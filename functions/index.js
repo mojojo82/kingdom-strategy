@@ -552,6 +552,25 @@ exports.adminBotsReset = wrap(async (req, uid, R, d) => {
   return out;
 }, { memory: "512MiB", timeoutSeconds: 120 });
 
+// v1973 (Harley: bot names "a bit more natural"): give every bot in this kingdom a new player-style name - saved game, base label, alliance roster,
+// Arena list and ships on the road (the stress-test crowd has no names and is left alone).
+exports.adminBotsRename = wrap(async (req, uid, R, d) => {
+  adminOnly(uid, req); if (!Ref.has(R)) throw new C.GameError("failed-precondition", "bots are TEST only for now");
+  const K = kingdomRoot(R, d.srv), is = await botsRef(K, "index").get(), idx = is.data() || {}, list = Array.isArray(idx.list) ? idx.list.slice() : [];
+  if (!list.length) return { renamed: 0 };
+  const used = {}, ops = [], byOwner = {}, sample = [];
+  for (const b of list) {
+    const n = Ref.botName(R, 0, used); byOwner[b.o] = n; b.n = n; if (sample.length < 8) sample.push(n);
+    ops.push([db.doc(R + "players/" + b.o + "/save/main"), { botName: n }]);
+    if (b.tile) ops.push([cityRef(R, b.tile, d.srv), { bn: n }]);
+    if (b.aid) ops.push([memRef(K, b.aid, b.o), { name: n }]);
+  }
+  const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const o = (x.data() || {}).o; if (byOwner[o]) ops.push([db.doc(K + "trades/" + x.id), { on: byOwner[o].slice(0, 16) }]); });
+  ops.push([botsRef(K, "index"), { list }]);
+  for (let i = 0; i < ops.length; i += 400) { const bt = db.batch(); ops.slice(i, i + 400).forEach(([ref, v]) => bt.set(ref, v, { merge: true })); await bt.commit(); }
+  const patches = patchesOn(R) ? await rebuildPatches(R, d.srv) : null;
+  return { renamed: list.length, sample, patches };
+}, { memory: "512MiB", timeoutSeconds: 120 });
 // v1971: the bots' clock - called by games that are online (every few minutes; the server does the work at most every 5 minutes per kingdom).
 // Sends the merchant ships that are due today, clears bot ships that have arrived, and on day 20 / 40 / 60 raises bots to Medium / Hard / Very Hard.
 exports.botsTick = wrap(async (req, uid, R, d) => {

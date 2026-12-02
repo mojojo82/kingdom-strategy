@@ -40,6 +40,6 @@ function arenaFight(R, save, gear, opp, seed, rw, rh, lo) {
 function botSave(R, tier, opts) { return plain(engine(R).botTierSave(tier, plain(opts))); }
 function botOpp(R, save, owner) { return plain(engine(R).botArenaOpp(plain(save), String(owner))); }
 function botPower(R, save) { return engine(R).botPowerOf(plain(save)) | 0; }
-function botName(R, i, used) { return String(engine(R).botAllyName(i, used)); }
+function botName(R, i, used) { return String(engine(R).botGamerName(used)); } /* v1973: natural player-style names */
 const has = (R) => !!ENGINES[R]; /* does this environment have a fight referee? (TEST yes; LIVE when a refereed feature goes live) */
 module.exports = { engine, raidFight, pvpFight, arenaFight, botSave, botOpp, botPower, botName, has };
