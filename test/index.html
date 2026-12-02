@@ -30,6 +30,29 @@
   location.replace("phone.html" + location.hash);
 })();
 </script>
+<script id="ksLagBoot">
+/* v1998 TEST-only freeze finder, part 1 (Harley 3 Dec: the game froze for up to 9.2 s at a time, 5 times a minute, with the Alliance window open). Every timer,
+   animation-frame and event callback is timed; one that runs over 200 ms is noted with the start of its code, so the freeze line can say what started
+   it. Times only, nothing sent anywhere. Remove with part 2 (end of the main script) once the cause is found. */
+(function () {
+  if (typeof location === "undefined" || !/\/test\//.test(location.pathname)) return;
+  var L = window.KS_LAGB = { long: [], depth: 0, onTop: null };
+  function wrapCb(cb, kind) {
+    if (typeof cb !== "function") return cb;
+    return function () { var t0 = performance.now(), top = L.depth === 0; L.depth++; if (top && L.onTop) L.onTop();
+      try { return cb.apply(this, arguments); }
+      finally { L.depth--; var d = performance.now() - t0; if (top && d > 200) { var lb; try { lb = cb.name || String(cb).replace(/\s+/g, " ").slice(0, 110); } catch (e) { lb = "?"; }
+        L.long.push({ at: Date.now(), ms: Math.round(d), kind: kind, src: lb, inside: L.inside ? L.inside() : "" }); if (L.long.length > 40) L.long.shift(); } } };
+  }
+  var st = window.setTimeout, si = window.setInterval, raf = window.requestAnimationFrame;
+  window.setTimeout = function (cb, ms) { var a = [].slice.call(arguments); a[0] = wrapCb(cb, "a timer (" + (ms | 0) + " ms)"); return st.apply(window, a); };
+  window.setInterval = function (cb, ms) { var a = [].slice.call(arguments); a[0] = wrapCb(cb, "a repeating timer (every " + (ms | 0) + " ms)"); return si.apply(window, a); };
+  if (raf) window.requestAnimationFrame = function (cb) { return raf.call(window, wrapCb(cb, "an animation frame")); };
+  var ael = EventTarget.prototype.addEventListener, rel = EventTarget.prototype.removeEventListener, M = new WeakMap();
+  EventTarget.prototype.addEventListener = function (type, fn, opt) { if (typeof fn !== "function") return ael.call(this, type, fn, opt); var w = M.get(fn); if (!w) { w = wrapCb(fn, "a \"" + type + "\" event"); M.set(fn, w); } return ael.call(this, type, w, opt); };
+  EventTarget.prototype.removeEventListener = function (type, fn, opt) { return rel.call(this, type, (typeof fn === "function" && M.get(fn)) || fn, opt); };
+})();
+</script>
 <script id="ksFirebaseAdapter">
 /* v905: Firebase backend with real accounts. Only switches on OUTSIDE claude.ai (GitHub Pages / Firebase Hosting, or ?fb=1).
    It provides the same window.claude.use("db") the game already talks to, backed by Cloud Firestore, so game code barely changes.
@@ -15901,7 +15924,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1997";
+var KS_BUILD = "v1998";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -47832,16 +47855,23 @@ if (mapMode === "world") startMarchAnim();
 (function () {
   if (typeof document === "undefined" || typeof location === "undefined" || !/\/test\//.test(location.pathname)) return;
   var LW = window.KS_LAG = { fz: [], fn: {}, lost: 0, lostOn: "", down: null, rebuilds: 0, t0: Date.now() };
-  var names = ["render", "renderVisibleTiles", "renderTileInfo", "renderAlliancePanel", "allyNotify", "atRender", "atSync", "atApply", "persist", "cloudSyncNow", "evWinRender", "ksEvRender", "ksShopRender",
-    "tradeChanged", "tradeRender", "vipChanged", "vipRender", "renderArena", "sgSync", "sgRefresh", "warSync", "warRender", "renderGovGear", "renderGovGearSlots", "ksMailRender", "startMarchAnim",
-    "renderStats", "ksClaimLoop", "gemsShown", "evPaySync", "dailyServerSync", "renderDailyTasks", "updateDailyBadge", "nearBasesSave", "allyRefreshMyMemberInfo", "botsSubscribe", "ksEvDockUpdate"];
-  names.forEach(function (n) { var f = window[n]; if (typeof f !== "function" || f.__lw) return;
-    var w = function () { var a = performance.now(); try { return f.apply(this, arguments); } finally { var d = performance.now() - a, r = LW.fn[n] || (LW.fn[n] = { n: 0, ms: 0, max: 0, win: 0 }); r.n++; r.ms += d; r.win += d; if (d > r.max) r.max = d; } };
-    w.__lw = true; try { window[n] = w; } catch (e) {} });
-  var blame = function () { var top = Object.keys(LW.fn).map(function (k) { return [k, LW.fn[k].win]; }).filter(function (x) { return x[1] > 30; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2);
-    Object.keys(LW.fn).forEach(function (k) { LW.fn[k].win = 0; }); return top.map(function (x) { return x[0] + " " + Math.round(x[1]) + "ms"; }).join(", ") || "something outside the game's own jobs"; };
+  /* v1998: every function of the game's own code is timed (its OWN time - time inside functions it calls goes to them); two 2-second buckets so a freeze
+     is still counted when the report runs right after it */
+  var FN = {}, stack = [], cur = 0;
+  Object.getOwnPropertyNames(window).forEach(function (n) {
+    if (/^(KS_LAG|webkit|on[a-z])/.test(n)) return; var dsc = Object.getOwnPropertyDescriptor(window, n); if (!dsc || !dsc.writable || typeof dsc.value !== "function") return;
+    var f = dsc.value, src; if (f.__lw) return; try { src = Function.prototype.toString.call(f); } catch (e) { return; } if (src.indexOf("[native code]") >= 0 || /^class\b/.test(src) || src.length < 160) return; /* tiny helpers (noise, hashes, formatting) aren't timed on their own - their time counts for whoever called them (timing them cost more than they do) */
+    var r = FN[n] = { b: [0, 0], n: 0 };
+    var w = function () { if (++r.n > 40000 && !r.hot) { r.hot = true; try { window[n] = f; } catch (e) {} } /* called very often (noise, hashes): stop timing it - its time goes to its callers */
+      var fr = { c: 0 }, t0 = performance.now(); stack.push(fr);
+      try { return new.target ? Reflect.construct(f, arguments, new.target) : f.apply(this, arguments); }
+      finally { var d = performance.now() - t0; stack.pop(); r.b[cur] += d - fr.c; if (stack.length) stack[stack.length - 1].c += d; } };
+    try { Object.keys(f).forEach(function (k) { w[k] = f[k]; }); w.prototype = f.prototype; w.__lw = true; window[n] = w; } catch (e) {} });
+  setInterval(function () { cur = 1 - cur; Object.keys(FN).forEach(function (k) { FN[k].b[cur] = 0; if (!FN[k].hot) FN[k].n = 0; }); }, 2000);
+  var blame = function () { var top = Object.keys(FN).map(function (k) { return [k, FN[k].b[0] + FN[k].b[1]]; }).filter(function (x) { return x[1] > 40; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
+    return top.map(function (x) { return x[0] + " " + (x[1] >= 1000 ? (x[1] / 1000).toFixed(1) + " s" : Math.round(x[1]) + " ms"); }).join(", ") || "not in the game's own code (Firebase / the browser)"; };
+  if (window.KS_LAGB) window.KS_LAGB.inside = blame;
   try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.duration < 120) return; LW.fz.push({ at: Date.now(), ms: Math.round(e.duration), by: blame() }); if (LW.fz.length > 30) LW.fz.shift(); show(); }); }).observe({ type: "longtask", buffered: false }); } catch (e) {}
-  setInterval(function () { Object.keys(LW.fn).forEach(function (k) { LW.fn[k].win = 0; }); }, 1500); /* "win" = time in the last moment before a freeze */
   /* a click inside the Alliance window whose press and release didn't end in a click = lost */
   document.addEventListener("pointerdown", function (e) { var aw = document.getElementById("atWin"); if (!aw || aw.style.display !== "flex") return; var el = document.elementFromPoint(e.clientX, e.clientY);
     LW.down = { t: Date.now(), el: el, inWin: !!(el && aw.contains(el)), what: el ? (el.id ? "#" + el.id : (el.className && el.className.baseVal == null ? "." + String(el.className).split(" ")[0] : el.tagName)) : "nothing" };
@@ -47851,10 +47881,13 @@ if (mapMode === "world") startMarchAnim();
   var watchAt = function () { var aw = document.getElementById("atWin"), pg = aw && aw.querySelector(".vw-page"); if (!pg || pg.__lw) return; pg.__lw = true; try { new MutationObserver(function () { LW.rebuilds++; }).observe(pg, { childList: true }); } catch (e) {} };
   function show() { var aw = document.getElementById("atWin"), open = aw && aw.style.display === "flex", big = LW.fz.some(function (f) { return f.ms > 1000 && Date.now() - f.at < 60000; });
     var el = document.getElementById("ksLag"); if (!open && !big) { if (el) el.style.display = "none"; return; }
-    if (!el) { el = document.createElement("div"); el.id = "ksLag"; el.style.cssText = "position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:2147483450;background:rgba(40,8,8,.9);color:#ffe4c9;font:600 11px/1.35 system-ui,sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none;white-space:normal"; document.body.appendChild(el); }
+    if (!el) { el = document.createElement("div"); el.id = "ksLag"; el.style.cssText = "position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:2147483450;background:rgba(40,8,8,.92);color:#ffe4c9;font:600 11px/1.35 system-ui,sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none;white-space:normal;word-break:break-word;max-height:40vh;overflow:hidden"; document.body.appendChild(el); }
     el.style.display = "block"; watchAt();
     var rec = LW.fz.filter(function (f) { return Date.now() - f.at < 60000; }), worst = rec.slice().sort(function (a, b) { return b.ms - a.ms; })[0];
-    el.textContent = "⏱ Freeze check (TEST): " + (rec.length ? rec.length + " freezes in the last minute, longest " + (worst.ms / 1000).toFixed(1) + " s (busy in: " + worst.by + ")" : "no freezes") + " · lost clicks: " + LW.lost + (LW.lostOn ? " (last: " + LW.lostOn + ")" : "") + " · window redraws: " + LW.rebuilds + " · " + KS_BUILD; }
+    var lc = ((window.KS_LAGB || {}).long || []).filter(function (x) { return Date.now() - x.at < 60000; }).sort(function (a, b) { return b.ms - a.ms; })[0];
+    el.textContent = "⏱ Freeze check (TEST): " + (rec.length ? rec.length + " freezes in the last minute, longest " + (worst.ms / 1000).toFixed(1) + " s (busy in: " + worst.by + ")" : "no freezes")
+      + (lc ? " · slowest job " + (lc.ms / 1000).toFixed(1) + " s, started by " + lc.kind + ": " + lc.src + (lc.inside ? " [inside: " + lc.inside + "]" : "") : "")
+      + " · lost clicks: " + LW.lost + (LW.lostOn ? " (last: " + LW.lostOn + ")" : "") + " · window redraws: " + LW.rebuilds + " · " + KS_BUILD; }
   setInterval(show, 1000);
 })();
 </script>
