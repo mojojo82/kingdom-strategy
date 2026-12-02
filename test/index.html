@@ -15975,7 +15975,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2002";
+var KS_BUILD = "v2003";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22741,7 +22741,7 @@ function evWinOpen(tab) {
     ov.addEventListener("click", evWinClick); }
   ksWarm(["claimEvent", "claimEv", "buyHeroShop"]); /* v1994 */
   ov.classList.add("rp"); /* v1984: the City > Research look */
-  if (tab) EVW.tab = tab; EVW.note = ""; EVW.sig = ""; ov.style.display = "flex"; evWinRender(true);
+  if (tab) EVW.tab = tab; EVW.note = ""; EVW.sig = ""; ov.style.display = "flex"; try { allyPanelHide(true); } catch (e) {} evWinRender(true);
   clearInterval(EVW.timer); EVW.timer = setInterval(function () { evWinRender(false); }, 1000);
   try { dailyServerSync(); } catch (e) {} try { evPaySync(); } catch (e) {}
 }
@@ -27705,7 +27705,7 @@ function warTick() {
 setInterval(function () { try { warTick(); } catch (e) {} try { warAlertRender(); } catch (e) {} try { warDefReports(); } catch (e) {} }, 1000);
 /* ---- the Rallies window (Alliance > Rallies & Garrisons) ---- */
 function warOpen() { var w = document.getElementById("warWin"); if (!w) { w = document.createElement("div"); w.id = "warWin"; document.body.appendChild(w); w.addEventListener("click", warClick); }
-  w.style.display = "flex"; WAR.note = ""; warRender(); }
+  w.style.display = "flex"; try { allyPanelHide(true); } catch (e) {} WAR.note = ""; warRender(); }
 function warClose() { var w = document.getElementById("warWin"); if (w) w.style.display = "none"; try { allyPanelUncovered(); } catch (e) {} }
 function warClock(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
 function warRallyCard(r, now) {
@@ -27901,7 +27901,7 @@ function atOpen(tab) { var w = document.getElementById("atWin");
   if (!w) { w = document.createElement("div"); w.id = "atWin"; document.body.appendChild(w); w.addEventListener("click", atClick);
     w.appendChild(ksBarEl("Alliance", "", atClose)); var t = document.createElement("div"); t.className = "vw-tabs"; w.appendChild(t); var pg = document.createElement("div"); pg.className = "vw-page"; w.appendChild(pg);
     var sh = document.createElement("div"); sh.id = "atBuy"; w.appendChild(sh); }
-  if (tab) ATW.tab = tab; ATW.note = ""; ATW.pick = null; w.style.display = "flex"; atSync(); atRender(); w.querySelector(".vw-page").scrollTop = 0; ksWarm(["allyDonate", "allyStoreBuy", "allyTechStart"]); /* v1994 */
+  if (tab) ATW.tab = tab; ATW.note = ""; ATW.pick = null; w.style.display = "flex"; try { allyPanelHide(true); } catch (e) {} atSync(); atRender(); w.querySelector(".vw-page").scrollTop = 0; ksWarm(["allyDonate", "allyStoreBuy", "allyTechStart"]); /* v1994 */
   clearInterval(ATW.cdT); ATW.cdT = setInterval(function () { var ww = document.getElementById("atWin"); if (!ww || ww.style.display !== "flex") { clearInterval(ATW.cdT); return; }
     var re = false; [].forEach.call(ww.querySelectorAll("[data-atcd]"), function (e) { var ms = +e.getAttribute("data-atcd") - Date.now(); if (ms <= 0) re = true; else e.textContent = vipCdTxt(ms); }); if (re && !ATW.busy) { atApply(); atRender(); atAskDone(); } }, 1000); }
 function atClose() { var w = document.getElementById("atWin"); if (w) w.style.display = "none"; clearInterval(ATW.cdT); try { allyPanelUncovered(); } catch (e) {} }
@@ -40835,11 +40835,15 @@ function renderAllyProfileLine() { var el = document.getElementById("gpAlliance"
    Alliance Tech / Rallies / the siege window covered it. Password managers check every new input box. Now it waits while it's covered (one redraw
    when the window closes), only redraws when its content changed, and its boxes are marked for password managers to skip (ksNoAutofill). */
 function allyPanelCovered() { return ["atWin", "warWin", "evWin"].some(function (id) { var w = document.getElementById(id); return !!(w && w.style.display === "flex"); }); }
-function allyPanelUncovered() { var el = document.getElementById("alliancePanel"); if (el && el._dirty && !allyPanelCovered()) renderAlliancePanel(); }
+function allyPanelUncovered() { var el = document.getElementById("alliancePanel"); if (!el || allyPanelCovered()) return; allyPanelHide(false); if (el._dirty) renderAlliancePanel(); }
+/* v2003: while a window covers it, the Alliance page is hidden for real - Dashlane counts its input boxes as on screen (it checks their position, not
+   what's on top) and scans the page for them */
+function allyPanelHide(on) { var el = document.getElementById("alliancePanel"); if (!el) return;
+  if (on) { if (!el._hid) { el._disp = el.style.display; el.style.display = "none"; el._hid = true; } } else if (el._hid) { el.style.display = el._disp || ""; el._hid = false; } }
 function allyPanelSet(el, html) { if (el._h === html) return false; el.innerHTML = html; el._h = html; try { ksNoAutofill(el); } catch (e) {} return true; }
 function renderAlliancePanel() {
   var el = document.getElementById("alliancePanel"); if (!el || !((appScreen === "more" && appSub === "alliance") || mapMode === "alliance")) return;
-  if (allyPanelCovered()) { el._dirty = true; return; } el._dirty = false;
+  if (allyPanelCovered()) { el._dirty = true; allyPanelHide(true); return; } el._dirty = false; allyPanelHide(false);
   if (el.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON") return; /* don't wipe a field the player is typing in */
   var h = "", msg = ALLY.msg ? '<div class="al-msg">' + escapeHtml(ALLY.msg) + '</div>' : "";
   if (!cloudDb || !PLAYER_ID) { allyPanelSet(el, '<div class="al-card"><b>Alliances need the online server.</b><div class="al-sub">Open the game from its published page to create or join one.</div></div>'); return; }
@@ -47969,6 +47973,16 @@ if (mapMode === "world") startMarchAnim();
       + (LW.loaf && LW.loaf.none ? " · (this browser has no long-frame report)" : LW.loaf ? " · WORST FRAME since loading: " + (LW.loaf.ms / 1000).toFixed(1) + " s, " + LW.loaf.after + " s after loading = scripts " + (LW.loaf.script / 1000).toFixed(1) + " s (forced layout " + (LW.loaf.forced / 1000).toFixed(1) + " s) + styles/layout " + (LW.loaf.style / 1000).toFixed(1) + " s + drawing " + (LW.loaf.draw / 1000).toFixed(1) + " s" + (LW.loaf.top ? " [" + LW.loaf.top + "]" : "") : "")
       + " · lost clicks: " + LW.lost + (LW.lostOn ? " (last: " + LW.lostOn + ")" : "") + " · window redraws: " + LW.rebuilds + " · " + KS_BUILD; }
   setInterval(show, 1000);
+})();
+/* v2003 (Harley's Edge trace, 3 Dec: both 9.6 s freezes were Dashlane's own code - kwift.CHROME.js, started by its own timer - splitting a huge piece of
+   text into words: regexes for spaces, non-letters and camelCase, 70% of the time in one tokenizer loop, the rest garbage collection). The page's text
+   included the whole game script (22 MB) and the embedded music (2.2 MB): both stay in the page as text after they've run. Dashlane reads the page's text
+   when it finds input boxes (the Alliance page has three), and retries on a timer - a freeze every ~10 s. Once the game is running, the script tags are
+   taken out of the page: the code keeps running (removing a script that has run changes nothing), the music was already read (MUSIC_DATA_B64).
+   The page's text: ~24 MB -> what's on the screens. */
+(function ksDropScriptText() {
+  try { var n = 0; [].slice.call(document.querySelectorAll("script")).forEach(function (s) { if (s.src) return; n += (s.textContent || "").length; if (s.parentNode) s.parentNode.removeChild(s); });
+    window.KS_SCRIPT_TEXT_DROPPED = n; } catch (e) {}
 })();
 </script>
 </body>
