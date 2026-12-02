@@ -15174,7 +15174,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1976";
+var KS_BUILD = "v1977";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25289,11 +25289,26 @@ var botsLadderShift = 0;
 function botsArenaLeaderboard() {
   var p = arenaPlayerRosterAndHeroes(), mePts = game.state.arena.points, list = BOTS.list.slice().sort(function (a, b) { return Math.abs((a.a || 0) - mePts) - Math.abs((b.a || 0) - mePts); });
   var start = Math.min(Math.max(0, list.length - ARENA_LEADERBOARD_SIZE), botsLadderShift % Math.max(1, list.length)), pick = list.slice(start, start + ARENA_LEADERBOARD_SIZE);
-  var entries = pick.map(function (b) { return { isPlayer: false, id: b.o, bot: b.o, name: b.n, tag: b.t || "", server: 1, icon: "🤖", points: b.a || 1000, power: b.p || 0, opponent: null }; });
+  var entries = pick.map(function (b) { return { isPlayer: false, id: b.o, bot: b.o, name: b.n, tag: b.t || "", server: 1, icon: "🤖", points: b.a || 1000, power: b.p || 0, opponent: null }; }).concat(sentinelEntries()); /* v1977 */
   entries.push({ isPlayer: true, name: getPlayerName(), avatar: getAvatar(), points: mePts, power: arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap()), record: game.state.arena.record, opponent: null });
   entries.sort(function (a, b) { return b.points - a.points; }); entries.forEach(function (e, i) { e.rank = i + 1; });
   return entries;
 }
+/* v1977 (Harley, 2 Dec 2026, circling the old Arena bots' "about even" and "stronger" rolls: "Insert 1 of each into the ladder. Name them Sentinel1 and
+   Sentinel2"): two opponents on the bots' Arena ladder, made from MY strength like the old Arena bots - Sentinel1 about even (0.85-1.15x), Sentinel2
+   stronger (1.15-1.7x) - with as many heroes as my formation. The roll is fixed for the day (seeded by player + UTC day); the stats follow my current
+   heroes. Fought like any ladder opponent: the fight ticket records the sentinel and the server re-fights the win against it. */
+var SENTINEL_TIER = [null, [0.85, 0.3], [1.15, 0.55]];
+function sentinelRand(seed) { var h = 2166136261; for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } var a = h >>> 0;
+  return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function sentinelOpp(n, day) {
+  var keep = Math.random; Math.random = sentinelRand("sentinel|" + (PLAYER_ID || "me") + "|" + (day != null ? day : Math.floor(Date.now() / 86400000)) + "|" + n);
+  try { var b = SENTINEL_TIER[n], tier = b[0] + Math.random() * b[1], o = arenaOppAtTier(tier, Math.max(1, Math.min(5, arenaPlayerRosterAndHeroes().roster.length)));
+    o.name = "Sentinel" + n; o.id = "sentinel" + n; o.sentinel = n; o.tier = Math.round(tier * 100) / 100; return o; }
+  finally { Math.random = keep; }
+}
+function sentinelEntries() { return [1, 2].map(function (n) { var o = sentinelOpp(n);
+  return { isPlayer: false, id: o.id, sentinel: n, name: o.name, tag: "", server: 1, icon: "🛡️", points: o.points, power: arenaGovernorPower(o.townhallLevel, o.roster, o.heroes, o.fortressTech), opponent: o }; }); }
 function botsQuickPick() { /* a bot near my power (a few to pick from, so it isn't always the same one) */
   var p = arenaPlayerRosterAndHeroes(), me = arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap());
   var near = BOTS.list.slice().sort(function (a, b) { return Math.abs(Math.log(((a.p || 1) + 1) / (me + 1))) - Math.abs(Math.log(((b.p || 1) + 1) / (me + 1))); }).slice(0, 6);
@@ -42495,7 +42510,7 @@ function botWeapons(lvl, fortType) {
 function botWeaponsToSim(map, atkMult) { return { specs: simWeaponsFromCfg(map || null, atkMult), /* v1190: atkMult = that side's own ATK bonus (1 + atk%/100), like a player's weaponDmgFor */ shieldPct: simShieldPctFromCfg(map || null), salvo: salvoSpec(Object.keys(map || {}), function (wd) { return game.weaponStatsAtLevel(wd, map[wd.id]); }) }; }
 function botCore(p) {
   var tier = p.mult;
-  var count = 1 + Math.floor(Math.random() * Math.min(5, ARENA_COMBAT_HERO_KEYS.length)); /* v1672: never more than 5 heroes (bots had up to every hero - only 5 were drawn, the rest fought invisibly) */
+  var count = p.count ? Math.max(1, Math.min(5, p.count | 0)) : 1 + Math.floor(Math.random() * Math.min(5, ARENA_COMBAT_HERO_KEYS.length)); /* v1977: p.count = as many heroes as that (Sentinels: as many as mine). v1672: never more than 5 heroes (bots had up to every hero - only 5 were drawn, the rest fought invisibly) */
   var shuffled = ARENA_COMBAT_HERO_KEYS.slice().sort(function () { return Math.random() - 0.5; });
   var roster = shuffled.slice(0, count), heroes = {};
   roster.forEach(function (key) {
@@ -42528,6 +42543,14 @@ function generateArenaOpponent() {
   // (TH 11+, near-max heroes) almost always faced weaker AI. Now we roll a
   // "tier" multiplier around 1.0 so weaker, even, and stronger opponents are
   // all realistic outcomes — including a real chance of tougher fights.
+  var roll = Math.random();
+  var tier; // weaker / even / stronger, roughly a three-way split
+  if (roll < 0.35) tier = 0.55 + Math.random() * 0.3;       // weaker:   0.55x - 0.85x
+  else if (roll < 0.65) tier = 0.85 + Math.random() * 0.3;  // even:     0.85x - 1.15x
+  else tier = 1.15 + Math.random() * 0.55;                  // stronger: 1.15x - 1.70x
+  return arenaOppAtTier(tier);
+}
+function arenaOppAtTier(tier, heroCount) { /* v1977: an Arena opponent at `tier` x my strength (heroCount: how many heroes; default a random 1-5) */
   var p = arenaPlayerRosterAndHeroes();
   var playerTH = game.state.buildings.townhall.level;
   var playerLevels = p.roster.map(function (key) { var h = p.heroes[key]; return h ? h.level : 1; });
@@ -42535,14 +42558,9 @@ function generateArenaOpponent() {
   var playerAvgArms = playerArms.length ? playerArms.reduce(function (a, b) { return a + b; }, 0) / playerArms.length : 0;
   var playerAvgLevel = playerLevels.length ? playerLevels.reduce(function (a, b) { return a + b; }, 0) / playerLevels.length : 3;
 
-  var roll = Math.random();
-  var tier; // weaker / even / stronger, roughly a three-way split
-  if (roll < 0.35) tier = 0.55 + Math.random() * 0.3;       // weaker:   0.55x - 0.85x
-  else if (roll < 0.65) tier = 0.85 + Math.random() * 0.3;  // even:     0.85x - 1.15x
-  else tier = 1.15 + Math.random() * 0.55;                  // stronger: 1.15x - 1.70x
   var pw = (game.state.equippedWeapons || []).map(function (id) { return game.state.weaponLevels[id] || 0; }).filter(function (x) { return x > 0; });
   var playerWeaponLevel = Math.max(pw.length ? pw.reduce(function (a, b) { return a + b; }, 0) / pw.length : 0, playerAvgLevel * 0.6); /* v962: bots carry weapons even if the player has none yet */
-  var core = botCore({ avgLevel: playerAvgLevel, avgArms: playerAvgArms, th: playerTH, mult: tier, fortressTier: (tier - 0.5) / 1.2, bonusFactor: tier, weaponLevel: playerWeaponLevel });
+  var core = botCore({ avgLevel: playerAvgLevel, avgArms: playerAvgArms, th: playerTH, mult: tier, fortressTier: (tier - 0.5) / 1.2, bonusFactor: tier, weaponLevel: playerWeaponLevel, count: heroCount });
   var roster = core.roster, heroes = core.heroes, townhallLevel = core.townhallLevel;
   // Points: this opponent's RANKING stat (see the "arena" field on the
   // default state) — reuses the same weaker/even/stronger tier roll as
@@ -45572,7 +45590,7 @@ function renderArenaLeaderboard() {
     var avatarHtml = e.isPlayer
       ? (e.avatar ? '<img src="' + e.avatar + '">' : "👑")
       : e.icon;
-    var nameHtml = e.isPlayer ? (e.name === "You" ? "" : e.name) : ("[" + e.tag + "] " + e.name);
+    var nameHtml = e.isPlayer ? (e.name === "You" ? "" : e.name) : ((e.tag ? "[" + e.tag + "] " : "") + e.name); /* v1977: Sentinels have no tag */
     var pill = e.isPlayer
       ? '<span class="lb2-pill">' + e.record.wins + 'W-' + e.record.losses + 'L' + (e.record.draws ? '-' + e.record.draws + 'D' : '') + '</span>'
       : '<span class="lb2-pill"># ' + e.server + '</span>';
