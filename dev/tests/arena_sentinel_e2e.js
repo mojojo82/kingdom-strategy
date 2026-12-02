@@ -61,6 +61,14 @@ const calls = [];
   const d = Math.floor(Date.now() / 86400000), lb = store["envs/test/arenalb/d" + d + "/p/" + uid] || null, fdoc = store["envs/test/players/" + uid + "/wallet/fight"] || {};
   info.fight = { secs: Math.round((Date.now() - t0) / 1000), result: await P.evaluate(() => document.getElementById("arenaResult").textContent), log: await P.evaluate(() => document.getElementById("arenaLog").textContent), counted: lb ? lb.pts : 0,
     ticketOpps: [fdoc.opp && fdoc.opp.name].concat((fdoc.ps || []).map((x) => x.opp && x.opp.name)) };
+  /* rematches against the same Sentinel: the next ticket must be ready (it was fetched while the last fight played) */
+  info.rematch = [];
+  for (let r = 0; r < 3; r++) {
+    const pre = await P.evaluate(() => ({ ready: arenaTicketReady(), keySame: !!(arenaTicket && arenaTicket.key === arenaOppKey()), have: !!arenaTicket }));
+    const ms = await P.evaluate(() => new Promise((res) => { var t0 = performance.now(); document.getElementById("arenaAttackBtn").click(); (function w() { if (arenaBattleRunning) return res(Math.round(performance.now() - t0)); if (performance.now() - t0 > 15000) return res(-1); setTimeout(w, 15); })(); }));
+    for (let i = 0; i < 400; i++) { if (await P.evaluate(() => !arenaBattleRunning && !document.getElementById("arenaAttackBtn").disabled && !!document.getElementById("arenaResult").textContent)) break; await sleep(250); }
+    info.rematch.push(Object.assign(pre, { attackMs: ms })); await sleep(+(process.env.GAP || 600));
+  }
   info.calls = calls.map((c) => c.name + " " + c.res.slice(0, 70));
   console.log(JSON.stringify(info, null, 1)); console.log("ERRORS", errs.length, errs.slice(0, 8));
   await b.close();

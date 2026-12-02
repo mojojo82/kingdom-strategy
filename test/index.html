@@ -15174,7 +15174,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1977";
+var KS_BUILD = "v1978";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -43858,6 +43858,11 @@ function arenaTicketGap() { /* the server allows one ticket a second: wait for a
   return (arenaTicketBusy || Promise.resolve()).then(function () { var w = arenaTicketDoneAt + 1150 - Date.now(); return w > 0 ? new Promise(function (res) { setTimeout(res, w); }) : null; }); }
 function arenaFetchTicket() { arenaTicketKey = arenaOppKey();
   var p = arenaTicketP = arenaTicketGap().then(function () { arenaTicketKey = arenaOppKey(); return arenaGetTicket(false); }).then(function () { arenaTicketAt = Date.now(); if (arenaTicketP === p) arenaTicketP = null; }); return p; }
+/* v1978 (Harley, on the admin account after v1977: "The delay on battle start is still there" - its first fight in a while): after ~15 min unused the
+   server's fight-ticket function goes to sleep and its first answer takes ~2 s (measured: 2.1 s asleep, 0.23 s awake, from Harley's PC). Opening the
+   Arena now wakes it (a tiny call that changes nothing), so it is awake by the time an opponent is picked. At most once every 4 minutes. */
+var arenaWarmAt = 0;
+function arenaWarm() { if (!arenaRefOn() || Date.now() - arenaWarmAt < 4 * 60e3) return; arenaWarmAt = Date.now(); KS_BACKEND.call("fightTicket", { warm: 1 }).catch(function () {}); }
 function arenaPrefetch() {
   if (!arenaRefOn() || !arenaOpponent || arenaOpponent.kaiju || arenaView !== "battle") return;
   if (arenaTicketReady() || (arenaTicketP && arenaTicketKey === arenaOppKey())) return;
@@ -45520,6 +45525,7 @@ function stopArenaBattleIfRunning() {
 // asset-sync refresh, environment override) already calls, and just routes
 // to whichever screen is current.
 function renderArena() {
+  try { arenaWarm(); } catch (e) {} /* v1978 */
   if (arenaView === "leaderboard" && arenaOpponent && arenaOpponent.kaiju) arenaOpponent = null; /* v1599: the kaiju only lives in his own fight */
   if (arenaView === "leaderboard") renderArenaLeaderboard();
   else { renderArenaBattleScreen(); try { arenaFitSky(); requestAnimationFrame(function () { try { arenaFitSky(); } catch (e) {} }); } catch (e) {} } /* v1257 */
@@ -45735,7 +45741,7 @@ function renderArenaBattleScreen() {
   // (now-detached) canvas. Always restart it so it attaches to the fresh one.
   stopArenaAnimLoop();
   startArenaAnimLoop();
-  if (!KJ) setTimeout(arenaPrefetch, 300); /* v1974: the fight ticket is fetched while you look at the opponent, so Attack starts at once */
+  if (!KJ) setTimeout(arenaPrefetch, 30); /* v1974: the fight ticket is fetched while you look at the opponent, so Attack starts at once (v1978: 300 -> 30 ms) */
 
   document.getElementById("arenaNewOpponentBtn").onclick = function () {
     if (arenaBattleRunning) return;

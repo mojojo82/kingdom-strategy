@@ -427,6 +427,7 @@ function fightOpp(o) { /* the Arena opponent the game shows (a bot from its ladd
 }
 const fightSize = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.trunc(+v || 0)));
 exports.fightTicket = wrap(async (req, uid, R, d) => {
+  if (d && d.warm) return { warm: true }; /* v1978: the game wakes this function when the Arena opens (its first answer after a sleep takes ~2 s) - nothing read or written */
   if (!Ref.has(R)) throw new C.GameError("failed-precondition", "no_referee");
   const kind = d.kind === "boss" ? "boss" : "arena", now = Date.now(), k = C.arenaKeys(now);
   /* v1974 (Harley: "a delay before the fight begins"): the reads in parallel, no fight engine, only my Arena points from my save (not the whole save), the
