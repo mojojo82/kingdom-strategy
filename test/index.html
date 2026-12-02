@@ -2915,6 +2915,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #trWin .tr-pill { font-size:12.5px; font-weight:800; padding:3px 10px; border-radius:999px; background:linear-gradient(#fff4dc,#ecd0a2); border:2px solid #e3a43a; color:#6b3a12; }
   #trWin .tr-river { position:relative; flex:1 1 44%; min-height:190px; margin:0 8px; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; overflow:hidden; }
   #trWin .tr-river canvas { position:absolute; left:0; top:0; touch-action:manipulation; cursor:pointer; }
+  #trWin .tr-rbar { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px 0; font-size:12.5px; font-weight:700; color:#7a4a18; } #trWin .tr-rbar[hidden] { display:none; }
+  #trWin .tr-rbar b { color:#4a2a10; } #trWin .tr-rbar span { min-width:0; }
+  #trWin .tr-refb { flex:none; height:32px; padding:0 12px; font-size:15px; cursor:pointer; }
   #trWin .tr-panel { flex:1 1 42%; min-height:0; overflow-y:auto; padding:8px 8px 10px; scrollbar-width:none; }
   #trWin .tr-card { position:relative; background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 3px 0 rgba(90,50,15,.35); padding:10px; margin-bottom:10px; }
   #trWin .tr-rib { margin:2px auto 10px; width:74%; text-align:center; padding:5px 0; font-family:'KS Title','Lilita One',sans-serif; font-size:18px; letter-spacing:.02em; clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); background:#57cfdf; color:#0e3440; }
@@ -15171,7 +15174,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1974";
+var KS_BUILD = "v1975";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -26179,7 +26182,7 @@ setInterval(function () { try { rcptSync(); } catch (e) {} }, 45000); setTimeout
    a ship at most twice, 4 successful raids a day. Ships: <kingdom>trades/<id> (server-written); my state: wallet.trade (KSW.trade). */
 var TRADE_C = { SHIPS_DAY: 4, ON_ROAD: 2, RAIDS_DAY: 4, PER_SHIP: 2, REROLL_GEMS: 200 };
 var TRADE_RAR_NAME = { c: "Common", r: "Rare", e: "Epic", l: "Legendary" }, TRADE_RAR_COL = { c: "#5ca84a", r: "#4280d6", e: "#9c52ce", l: "#ee9e2a" };
-var TRD = { ships: {}, sub: null, subT: 0, tab: "others", sel: null, busy: false, note: "", noteT: 0, raf: 0, hits: [], rolling: false, claiming: {}, hist: false, res: null };
+var TRD = { ships: {}, sub: null, subT: 0, tab: "others", sel: null, busy: false, note: "", noteT: 0, raf: 0, hits: [], rolling: false, claiming: {}, hist: false, res: null, view: null, seed: 0, lay: null, refT: 0 };
 function tradeOn() { try { return typeof ksFb === "function" && ksFb() && !!cloudDb && !!PLAYER_ID && !!(game && game.state && game.state.homeTileId); } catch (e) { return false; } }
 function tradeSt() { /* my trade state with the server's daily reset applied */
   var t = Object.assign({ d: 0, sent: 0, raids: 0, roll: null, h: [], out: [] }, (typeof KSW !== "undefined" && KSW.trade) || {}), d = Math.floor(Date.now() / 86400000);
@@ -26191,6 +26194,32 @@ function tradeSubscribe() {
   try { TRD.sub = cloudDb.collection(serverPrefix() + "trades").where("t1", ">", now).onSnapshot(function (q) { var m = {}; q.forEach(function (d) { var x = d.data(); if (x) { x.id = d.id; m[d.id] = x; } }); TRD.ships = m; tradeChanged(); }, function () {}); } catch (e) { TRD.sub = null; }
 }
 function tradeLive(now) { var out = []; Object.keys(TRD.ships).forEach(function (k) { var x = TRD.ships[k]; if (x && x.t1 > now && x.t0 <= now + 60000) out.push(x); }); return out; }
+/* v1975 (Harley, 2 Dec 2026: "No refresh button to try to find other targets out sailing"): the river shows up to TRADE_VIEW_MAX of the other ships at sea
+   (ships you can raid first); 🔄 Refresh rolls a different set from the rest. The set stays put until you refresh; a ship that arrives is replaced. */
+var TRADE_VIEW_MAX = 5;
+function tradeOthersPool(now) { return tradeLive(now).filter(function (x) { return x.o !== PLAYER_ID; }); }
+function tradeCanRaid(x, now) { return !tradeIsAlly(x) && !(x.rd || []).some(function (y) { return y.u === PLAYER_ID; }) && (x.rn | 0) < TRADE_C.PER_SHIP && x.t1 - now > 60000; }
+function tradeHash(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return h; }
+function tradeRank(list, seed, seen) { var now = Date.now(); /* raidable first, then ships not on the river yet, then a shuffle */
+  return list.map(function (x) { return { x: x, k: (tradeCanRaid(x, now) ? 0 : 4) + (seen && seen[x.id] ? 2 : 0) + (tradeHash(x.id + "|" + seed) % 1000) / 1000 }; }).sort(function (a, b) { return a.k - b.k; }).map(function (e) { return e.x; }); }
+function tradeView(now) { /* the other ships on the river right now */
+  var pool = tradeOthersPool(now), by = {}; pool.forEach(function (x) { by[x.id] = x; });
+  var v = (TRD.view || []).filter(function (id) { return by[id]; });
+  if (TRD.sel && by[TRD.sel] && v.indexOf(TRD.sel) < 0) { if (v.length >= TRADE_VIEW_MAX) v.pop(); v.unshift(TRD.sel); } /* a ship tapped on the world map always shows */
+  if (v.length < TRADE_VIEW_MAX) { var inV = {}; v.forEach(function (id) { inV[id] = 1; }); tradeRank(pool.filter(function (x) { return !inV[x.id]; }), TRD.seed).slice(0, TRADE_VIEW_MAX - v.length).forEach(function (x) { v.push(x.id); }); }
+  if (!TRD.view || v.join() !== TRD.view.join()) TRD.view = v;
+  return v.map(function (id) { return by[id]; });
+}
+function tradeRefresh() {
+  var now = Date.now(); if (now - TRD.refT < 700) return; TRD.refT = now;
+  var pool = tradeOthersPool(now), cur = {}; (TRD.view || []).forEach(function (id) { cur[id] = 1; });
+  TRD.seed = (TRD.seed + 1 + Math.floor(Math.random() * 99991)) % 1000003;
+  var pick = tradeRank(pool, TRD.seed, cur).slice(0, TRADE_VIEW_MAX), fresh = pick.filter(function (x) { return !cur[x.id]; }).length;
+  TRD.view = pick.map(function (x) { return x.id; }); TRD.sel = null; TRD.res = null;
+  tradeNote(!pool.length ? "No other ships are at sea right now - try again later." : pool.length <= TRADE_VIEW_MAX ? (pool.length === 1 ? "That's the only other ship at sea right now." : "That's every other ship at sea right now (" + pool.length + ").")
+    : fresh ? "🔄 Found " + fresh + " other ship" + (fresh > 1 ? "s" : "") + "." : "🔄 Same ships - nothing else is at sea right now.");
+}
+function tradeShipLabel(x) { return (x.at ? "[" + x.at + "] " : "") + (x.on || "Merchant"); }
 function tradeIsAlly(x) { try { return !!(x.aid && ALLY && ALLY.my && ALLY.my.aid && x.aid === ALLY.my.aid); } catch (e) { return false; } }
 function tradeOnRoad(now) { return tradeSt().out.filter(function (o) { return o.t1 > now; }).length; }
 function tradeArrived(now) { return tradeSt().out.filter(function (o) { return o.t1 <= now; }); }
@@ -26220,7 +26249,7 @@ function tradeOpen(selId) {
   var w = document.getElementById("trWin"); if (w) w.remove(); w = document.createElement("div"); w.id = "trWin";
   w.innerHTML = '<div class="tr-tabs"><button type="button" class="tr-tab" data-tr="tab" data-t="others">Others\' Ships<i id="trTabO"></i></button><button type="button" class="tr-tab" data-tr="tab" data-t="mine">My Ships<i id="trTabM"></i></button><button type="button" class="tr-tab" data-tr="tab" data-t="hist">History</button></div>'
     + '<div class="tr-page"><div class="tr-bar"><span class="tr-pill" id="trRaids"></span><span class="tr-pill" id="trVouch"></span><span class="tr-pill" id="trToday"></span></div>'
-    + '<div class="tr-river"><canvas id="trCv"></canvas></div><div class="tr-panel" id="trPanel"></div></div>';
+    + '<div class="tr-river"><canvas id="trCv"></canvas></div><div class="tr-rbar" id="trRbar"></div><div class="tr-panel" id="trPanel"></div></div>';
   w.insertBefore(ksBarEl("Trade Route", "", tradeClose), w.firstChild);
   document.body.appendChild(w); w.style.display = "flex";
   w.addEventListener("click", tradeClick);
@@ -26236,7 +26265,7 @@ function tradeTick() { /* countdowns once a second; ships that arrive get claime
   var s = Math.floor(Date.now() / 1000); if (TRD._s === s) return; TRD._s = s;
   [].forEach.call(document.querySelectorAll("#trWin [data-cd]"), function (el) { var left = (+el.getAttribute("data-cd") - Date.now()) / 1000; el.textContent = left > 0 ? fmtTime(left) : "Arrived"; });
   if (TRD.note && Date.now() - TRD.noteT > 6000) { TRD.note = ""; tradeRender(); }
-  if (s % 5 === 0) tradeAutoClaim();
+  if (s % 5 === 0) { tradeAutoClaim(); tradeRender(); }
 }
 function tradeErr(e) { var m = String((e && e.message) || e || ""); var map = { no_ships_left: "No ships left today - 4 a day.", road_full: "2 ships are already on the road.", not_enough_gems: "Not enough gems.", no_voucher: "No Trade Vouchers.", own_ship: "That's your own ship.",
   ally_ship: "That ship belongs to your alliance.", arrived: "Too late - that ship has arrived.", tried: "You've already raided that ship.", raided_out: "That ship has been raided twice already.", no_raids_left: "No raids left today - 4 a day.", not_arrived: "Not arrived yet.", other_kingdom: "That's in another kingdom.", no_heroes: "Put heroes in your formation first.", owner_unreadable: "Couldn't read that ship's defenders - try again.", trade_test_only: "Trade ships are only on the TEST game for now." };
@@ -26262,6 +26291,7 @@ function tradeClick(e) {
       if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeEnsureRoll(); tradeChanged(); },
     function (er) { TRD.busy = false; tradeNote(tradeErr(er)); }); return; }
   if (a === "raid") { var x = TRD.ships[b.getAttribute("data-id")]; if (x) tradeRaid(x); return; }
+  if (a === "refresh") { tradeRefresh(); return; }
 }
 function tradeAttacker() { return tradeAttackerOf(game.state); }
 function tradeAttackerOf(st) { /* a raider's heroes: their active formation's; else the first formation with heroes; else their Conquest heroes */
@@ -26324,6 +26354,10 @@ function tradeRender() {
   document.getElementById("trToday").innerHTML = "🚢 Today: <b>" + t.sent + "/" + TRADE_C.SHIPS_DAY + "</b>";
   [].forEach.call(w.querySelectorAll(".tr-tab"), function (b) { b.classList.toggle("on", b.getAttribute("data-t") === TRD.tab); });
   document.getElementById("trTabO").textContent = live.length - mineN > 0 ? String(live.length - mineN) : ""; document.getElementById("trTabM").textContent = tradeArrived(now).length ? "!" : "";
+  var rb = document.getElementById("trRbar"); if (rb) { rb.hidden = TRD.tab !== "others"; /* v1975: how many ships are at sea + Refresh */
+    if (TRD.tab === "others") { var pool = tradeOthersPool(now).length, shown = tradeView(now).length;
+      var rbh = "<span>" + (!pool ? "No other ships at sea" : pool > shown ? "Showing <b>" + shown + "</b> of <b>" + pool + "</b> ships at sea" : pool === 1 ? "<b>1</b> other ship at sea" : "All <b>" + pool + "</b> other ships at sea") + '</span><button type="button" class="ks-btn tr-refb" data-tr="refresh">🔄 Refresh</button>';
+      if (rb.getAttribute("data-h") !== rbh) { rb.setAttribute("data-h", rbh); rb.innerHTML = rbh; } } }
   var P = document.getElementById("trPanel"), h = "";
   if (TRD.note) h += '<div class="tr-note">' + escapeHtml(TRD.note) + "</div>";
   if (TRD.tab === "hist") h += tradeHistHtml(t);
@@ -26375,16 +26409,42 @@ function tradeDrawRiver() {
   g.strokeStyle = "rgba(255,255,255,.10)"; g.lineWidth = 2; for (var i = 0; i < 14; i++) { var yy = ((i * 71 + ts * 18) % (H + 60)) - 30, xx = wx0 + ((i * 137) % Math.max(1, wx1 - wx0)); g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx + 16, yy - 3); g.stroke(); }
   [0, 1].forEach(function (side) { g.fillStyle = "#e9eef2"; g.beginPath(); var x0 = side ? W : 0; g.moveTo(x0, 0); for (var y = 0; y <= H + 20; y += 20) { var j = Math.sin(y * 0.031 + side * 2) * 6 + Math.sin(y * 0.11 + side) * 3, bx = side ? wx1 - j : wx0 + j; g.lineTo(bx, y); } g.lineTo(x0, H + 20); g.closePath(); g.fill();
     g.fillStyle = "#6a9a5a"; g.beginPath(); g.moveTo(x0, 0); for (var y2 = 0; y2 <= H + 20; y2 += 20) { var j2 = Math.sin(y2 * 0.031 + side * 2) * 6 + Math.sin(y2 * 0.11 + side) * 3, bx2 = side ? wx1 - j2 + 9 : wx0 + j2 - 9; g.lineTo(bx2, y2); } g.lineTo(x0, H + 20); g.closePath(); g.fill(); });
-  var list = tradeLive(now).filter(function (x) { return TRD.tab === "others" ? x.o !== PLAYER_ID : x.o === PLAYER_ID; }), lanes = Math.max(2, Math.min(5, Math.floor((wx1 - wx0) / 62))), laneW = (wx1 - wx0) / lanes;
-  list.sort(function (a, b) { return b.t1 - a.t1; }); TRD.hits = [];
-  var L = Math.min(96, H * 0.24), Wd = L * 0.3;
-  list.forEach(function (x) { var p = Math.max(0, Math.min(1, (now - x.t0) / (x.t1 - x.t0))), hsh = 0; for (var i2 = 0; i2 < x.id.length; i2++) hsh = (hsh * 31 + x.id.charCodeAt(i2)) % 9973;
-    var cx = wx0 + laneW * ((hsh % lanes) + 0.5), cy = H - L * 0.55 - p * (H - L * 1.1) + Math.sin(ts * 1.3 + hsh) * 1.2;
-    tradeDrawShip(g, cx, cy, L, Wd, x.r, x.id === TRD.sel, x.o === PLAYER_ID, tradeIsAlly(x));
-    g.font = "700 11px system-ui,sans-serif"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,.75)"; g.fillStyle = x.o === PLAYER_ID ? "#ffe28a" : tradeIsAlly(x) ? "#9fe0a0" : "#fff";
-    var lab = (x.at ? "[" + x.at + "] " : "") + (x.on || "Merchant"); g.strokeText(lab, cx, cy - L * 0.56); g.fillText(lab, cx, cy - L * 0.56);
-    TRD.hits.push({ id: x.id, x0: cx - Wd, x1: cx + Wd, y0: cy - L * 0.6, y1: cy + L * 0.55 }); });
+  var list = TRD.tab === "others" ? tradeView(now) : tradeLive(now).filter(function (x) { return x.o === PLAYER_ID; }); TRD.hits = [];
+  var L = Math.min(96, H * 0.24), Wd = L * 0.3, yTop = L * 0.56 + 16, yBot = H - L * 0.55, lay = tradeLayout(list, W, wx0, wx1, yTop, yBot, L, Wd, g, now);
+  var pos = list.map(function (x) { var p = Math.max(0, Math.min(1, (now - x.t0) / (x.t1 - x.t0))), o = lay.m[x.id] || { cx: (wx0 + wx1) / 2, dy: 0 };
+    return { x: x, cx: o.cx, cy: yBot - p * (yBot - yTop) + o.dy + Math.sin(ts * 1.3 + tradeHash(x.id)) * 1.2 }; });
+  pos.forEach(function (q) { tradeDrawShip(g, q.cx, q.cy, L, Wd, q.x.r, q.x.id === TRD.sel, q.x.o === PLAYER_ID, tradeIsAlly(q.x)); }); /* hulls first, then every label on top */
+  g.font = "700 11px system-ui,sans-serif"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,.75)";
+  pos.forEach(function (q) { var x = q.x, lab = tradeShipLabel(x), lw = g.measureText(lab).width, lx = Math.max(lw / 2 + 3, Math.min(W - lw / 2 - 3, q.cx)), ly = q.cy - L * 0.56;
+    g.fillStyle = x.o === PLAYER_ID ? "#ffe28a" : tradeIsAlly(x) ? "#9fe0a0" : "#fff"; g.strokeText(lab, lx, ly); g.fillText(lab, lx, ly);
+    TRD.hits.push({ id: x.id, x0: q.cx - Wd, x1: q.cx + Wd, y0: q.cy - L * 0.5, y1: q.cy + L * 0.55 }, { id: x.id, x0: lx - lw / 2 - 3, x1: lx + lw / 2 + 3, y0: ly - 13, y1: ly + 4 }); }); /* tap the ship or its name */
   if (!list.length) { g.font = "700 13px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.75)"; g.fillText(TRD.tab === "others" ? "The river is quiet" : "Your ships will sail here", W / 2, H / 2); }
+}
+/* v1975: where each ship sails on the river so no two ships or name labels overlap. Ships keep their order (higher up = arrives sooner) and sit at their real
+   point of the trip unless two are too close: then they are spaced half a ship-and-label apart and zig-zag at least two lanes apart, so a name never covers
+   the next ship. All ships sail at the same speed, so a layout worked out once stays clear until the set of ships changes. */
+function tradeLayout(list, W, wx0, wx1, yTop, yBot, L, Wd, g, now) {
+  var key = Math.round(W) + "x" + Math.round(yBot) + "|" + list.map(function (x) { return x.id + ":" + (x.on || "") + (x.at || ""); }).join(",");
+  if (TRD.lay && TRD.lay.key === key) return TRD.lay;
+  var lanes = Math.max(2, Math.min(5, Math.floor((wx1 - wx0) / 62))), laneW = (wx1 - wx0) / lanes, placed = [], m = {}, fb = 0;
+  var foot = L * 1.06 + 30, sMin = foot / 2; /* label top to hull bottom, plus a little air */
+  g.font = "700 11px system-ui,sans-serif";
+  var rects = function (cx, cy, lw) { var lx = Math.max(lw / 2 + 3, Math.min(W - lw / 2 - 3, cx)), ly = cy - L * 0.56; return [[cx - Wd / 2 - 5, cy - L / 2 - 4, cx + Wd / 2 + 5, cy + L / 2 + 13], [lx - lw / 2 - 4, ly - 14, lx + lw / 2 + 4, ly + 5]]; };
+  var hit = function (rs) { var t = 0; for (var a = 0; a < rs.length; a++) for (var b = 0; b < placed.length; b++) { var A = rs[a], B = placed[b], ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]), oy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]); if (ox > 0.5 && oy > 0.5) t += ox * oy; } return t; }; /* overlap area */
+  var it = list.map(function (x) { var p = Math.max(0, Math.min(1, (now - x.t0) / (x.t1 - x.t0))), y0 = yBot - p * (yBot - yTop); return { x: x, y0: y0, y: y0, lw: g.measureText(tradeShipLabel(x)).width + 2, pref: tradeHash(x.id) % lanes }; })
+    .sort(function (a, b) { return a.y0 - b.y0 || (a.x.id < b.x.id ? -1 : 1); }), n = it.length, k;
+  for (k = 1; k < n; k++) it[k].y = Math.max(it[k].y, it[k - 1].y + sMin); /* push bunched ships apart, keeping their order */
+  if (n && it[n - 1].y > yBot) { it[n - 1].y = yBot; for (k = n - 2; k >= 0; k--) it[k].y = Math.min(it[k].y, it[k + 1].y - sMin); }
+  if (n > 1 && it[0].y < yTop) for (k = 0; k < n; k++) it[k].y = yTop + k * (yBot - yTop) / (n - 1); /* more ships than room: spread evenly */
+  it.forEach(function (e, idx) {
+    var prev = idx ? it[idx - 1] : null, near = prev && e.y - prev.y < foot, order = [];
+    for (var q = 0; q < lanes; q++) order.push(q); order.sort(function (a, b) { return Math.abs(a - e.pref) - Math.abs(b - e.pref) || a - b; });
+    if (near) order = order.filter(function (q) { return Math.abs(q - prev.ln) >= 2; }).concat(order.filter(function (q) { return Math.abs(q - prev.ln) < 2; })); /* zig-zag */
+    var got = null, least = null;
+    for (var o = 0; o < order.length && !got; o++) { var cx = wx0 + laneW * (order[o] + 0.5), rs = rects(cx, e.y, e.lw), ov = hit(rs), c = { ln: order[o], cx: cx, rs: rs, ov: ov }; if (!ov) got = c; else if (!least || ov < least.ov) least = c; }
+    if (!got) { got = least; fb++; } /* the river is packed - the least crowded spot */
+    e.ln = got.ln; placed.push(got.rs[0], got.rs[1]); m[e.x.id] = { cx: got.cx, dy: e.y - e.y0 }; });
+  return (TRD.lay = { key: key, m: m, fb: fb });
 }
 function tradeDrawShip(g, cx, cy, L, Wd, r, sel, mine, ally) {
   var hw = Wd / 2, top = cy - L / 2, bot = cy + L / 2, col = TRADE_RAR_COL[r] || "#888";
