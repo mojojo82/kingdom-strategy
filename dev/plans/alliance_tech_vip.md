@@ -42,7 +42,7 @@ Harley (3 Dec): "Look at kingshot alliance tech and draft up a plan that uses te
 | Attack per troop type + all troops | Yes | Exists (troop attack bonus, world battles only - not Arena or Conquest). |
 | Defense / health | **Troop Losses -%** | No defense or health bonus exists for troops. The game does have an unused "fewer troops lost" bonus that world battles still read - see question 1. |
 | Lethality | No | Nothing like it in our game. |
-| Rally size | Alliance Siege rally members | We cap a rally at 15 members (admin setting). The tech adds up to +10. |
+| Rally size | Rally members (every rally, like Kingshot) | Today only Alliance Siege has rallies (15 members, admin setting). Player-vs-player rallies were designed on 19 Nov (claude/rally-design.md) but not built yet; the tech covers them too once they are. Up to +10. |
 | Member cap (Regimentation) | No | We already allow 100 members; starting lower would shrink existing alliances. |
 | Help (Cooperative Protocols, Treaties) | No - we may need to add something later | We have no Alliance Help. |
 | Territory (banners, alliance buildings, storehouse, durability, sanctuary teleport) | No - we may need to add something later | We have no alliance territory. |
@@ -84,14 +84,14 @@ Harley (3 Dec): "Look at kingshot alliance tech and draft up a plan that uses te
 | Economy | Gold Production | 5 | +2% Gold Production | +10% Gold Production | yes (resourceMult gold) | row 3: Wood Production at the same level | food | (Kingshot: gathering per resource) |
 | Economy | Gathering II | 5 | +1% Gathering Yield | +5% Gathering Yield | yes (gatherBonusMult) | row 4: Stone Production at the same level | stone | Food / Wood / Stone / Iron Gathering II |
 | Battle | Rapid Deployment | 5 | +1% March Speed | +5% March Speed | yes (marchSpeedMult) | row 1: open from the start | food | Rapid Deployment I |
-| Battle | Rally Expansion I | 3 | +1 Alliance Siege rally member | +3 Alliance Siege rally members | Alliance Siege rally cap (admin, 15) | row 1: open from the start | food | Rally Expansion I |
+| Battle | Rally Expansion I | 3 | +1 rally member | +3 rally members | rally cap (admin, 15) - Alliance Siege now, player rallies once built | row 1: open from the start | food | Rally Expansion I |
 | Battle | Infantry Attack | 5 | +1% Infantry Attack | +5% Infantry Attack | yes (troopAtkMult infantry) | row 2: Rally Expansion I at the same level | food | Infantry Attack I |
 | Battle | Caster Attack | 5 | +1% Caster Attack | +5% Caster Attack | yes (troopAtkMult archer) | row 2: Rally Expansion I at the same level | wood | Archer Attack I |
 | Battle | Ranged Attack | 5 | +1% Ranged Attack | +5% Ranged Attack | yes (troopAtkMult cavalry) | row 2: Rally Expansion I at the same level | wood | Cavalry Attack I |
-| Battle | Rally Expansion II | 3 | +1 Alliance Siege rally member | +3 Alliance Siege rally members | Alliance Siege rally cap (admin, 15) | row 3: Infantry Attack at the same level | stone | Rally Expansion II |
+| Battle | Rally Expansion II | 3 | +1 rally member | +3 rally members | rally cap (admin, 15) - Alliance Siege now, player rallies once built | row 3: Infantry Attack at the same level | stone | Rally Expansion II |
 | Battle | Squads' Attack | 5 | +1% All Troop Attack | +5% All Troop Attack | yes (troopAtkMult all) | row 3: Caster Attack at the same level | gold | Squads' Attack I |
 | Battle | Squads' Guard | 5 | -1% Troop Losses | -5% Troop Losses | exists, unused since v794 (lossReductionMult) | row 4: Squads' Attack at the same level | gold | Squads' Defense / Health I |
-| Battle | Rally Expansion III | 4 | +1 Alliance Siege rally member | +4 Alliance Siege rally members | Alliance Siege rally cap (admin, 15) | row 4: Rally Expansion II at the same level | gold | Rally Expansion III |
+| Battle | Rally Expansion III | 4 | +1 rally member | +4 rally members | rally cap (admin, 15) - Alliance Siege now, player rallies once built | row 4: Rally Expansion II at the same level | gold | Rally Expansion III |
 | Battle | Covenant | endless | - | - | no bonus: never finishes - donations keep paying coins once everything else is maxed | all of Battle row 4 at level 1 | food | Covenant-Making I |
 
 ### Bars and timers (donations to fill a level, then the research timer)
@@ -127,7 +127,7 @@ Donation cost: food or wood 500 x tech level, stone 200 x level, gold 100 x leve
 - **Speeds:** construction +10%, research +10%, training +10%, healing +20%.
 - **Resources:** food, wood, stone and gold production +10% each; gathering yield +10%.
 - **Troops and marches:** march speed +5%; attack +5% for each troop type plus +5% for all troops (= +10%); troop losses -5%.
-- **Alliance Siege:** +10 rally members (15 -> 25).
+- **Rallies:** +10 rally members (15 -> 25), for Alliance Siege now and player rallies once they're built.
 - **For comparison:** a player's own Research gives +25% construction, +30% production per resource and +15% attack per type. So alliance tech is a real but smaller layer, the same as in Kingshot.
 
 ### How the coins fit the store plan

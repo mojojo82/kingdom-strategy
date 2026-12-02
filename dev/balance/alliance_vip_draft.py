@@ -28,14 +28,14 @@ TECH = [
     ("Economy", "Gold Production", 5, "+2% Gold Production", "resourceMult gold", 3, "Wood Production", "food", "(Kingshot: gathering per resource)"),
     ("Economy", "Gathering II", 5, "+1% Gathering Yield", "gatherBonusMult", 4, "Stone Production", "stone", "Food / Wood / Stone / Iron Gathering II"),
     ("Battle", "Rapid Deployment", 5, "+1% March Speed", "marchSpeedMult", 1, None, "food", "Rapid Deployment I"),
-    ("Battle", "Rally Expansion I", 3, "+1 Alliance Siege rally member", "sg maxRally (+1)", 1, None, "food", "Rally Expansion I"),
+    ("Battle", "Rally Expansion I", 3, "+1 rally member", "sg maxRally (+1)", 1, None, "food", "Rally Expansion I"),
     ("Battle", "Infantry Attack", 5, "+1% Infantry Attack", "troopAtkMult infantry", 2, "Rally Expansion I", "food", "Infantry Attack I"),
     ("Battle", "Caster Attack", 5, "+1% Caster Attack", "troopAtkMult archer", 2, "Rally Expansion I", "wood", "Archer Attack I"),
     ("Battle", "Ranged Attack", 5, "+1% Ranged Attack", "troopAtkMult cavalry", 2, "Rally Expansion I", "wood", "Cavalry Attack I"),
-    ("Battle", "Rally Expansion II", 3, "+1 Alliance Siege rally member", "sg maxRally (+1)", 3, "Infantry Attack", "stone", "Rally Expansion II"),
+    ("Battle", "Rally Expansion II", 3, "+1 rally member", "sg maxRally (+1)", 3, "Infantry Attack", "stone", "Rally Expansion II"),
     ("Battle", "Squads' Attack", 5, "+1% All Troop Attack", "troopAtkMult all", 3, "Caster Attack", "gold", "Squads' Attack I"),
     ("Battle", "Squads' Guard", 5, "-1% Troop Losses", "lossReductionMult (unused today)", 4, "Squads' Attack", "gold", "Squads' Defense / Health I"),
-    ("Battle", "Rally Expansion III", 4, "+1 Alliance Siege rally member", "sg maxRally (+1)", 4, "Rally Expansion II", "gold", "Rally Expansion III"),
+    ("Battle", "Rally Expansion III", 4, "+1 rally member", "sg maxRally (+1)", 4, "Rally Expansion II", "gold", "Rally Expansion III"),
 ]
 COVENANT = ("Battle", "Covenant", "never finishes - donations keep paying coins once everything else is maxed", "Covenant-Making I")
 
@@ -63,7 +63,7 @@ def tech_tables():
         m = re.match(r"([+-])(\d+)(%?) (.*)", eff)
         full = f"{m.group(1)}{int(m.group(2)) * lv}{m.group(3)} {m.group(4)}" if m else eff
         if "member" in full and lv > 1: full = full.replace("member", "members")
-        have = "empty slot, never used (" + typ.split(" ")[0] + ")" if "hook" in typ else "exists, unused since v794 (" + typ.split(" ")[0] + ")" if "unused" in typ else "Alliance Siege rally cap (admin, 15)" if "maxRally" in typ else "yes (" + typ + ")"
+        have = "empty slot, never used (" + typ.split(" ")[0] + ")" if "hook" in typ else "exists, unused since v794 (" + typ.split(" ")[0] + ")" if "unused" in typ else "rally cap (admin, 15) - Alliance Siege now, player rallies once built" if "maxRally" in typ else "yes (" + typ + ")"
         out.append(f"| {br} | {name} | {lv} | {eff} | {full} | {have} | {('row ' + str(d) + ': ' + par + ' at the same level') if par else 'row 1: open from the start'} | {res} | {ks} |")
     out.append(f"| {COVENANT[0]} | {COVENANT[1]} | endless | - | - | no bonus: {COVENANT[2]} | all of Battle row 4 at level 1 | food | {COVENANT[3]} |")
     out += ["", "### Bars and timers (donations to fill a level, then the research timer)", "", "| Row | Lv 1 | Lv 2 | Lv 3 | Lv 4 | Lv 5 | Timers |", "|---|---|---|---|---|---|---|"]
