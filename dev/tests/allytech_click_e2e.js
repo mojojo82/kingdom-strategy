@@ -34,6 +34,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     try { await P.click('#atWin [data-at="don"]', { timeout: 2500 }); r.donate = "ok"; } catch (e) { r.donate = String(e.message).split("\n").slice(0, 6).join(" | ").slice(0, 400); }
     await P.waitForTimeout(1500); r.after = await P.evaluate(() => ({ coins: atCoins(), note: ATW.note })); await P.screenshot({ path: path.join(OUT, vp.n + "_1_after.png") });
+    if (vp.n === "phone") { await P.evaluate(() => { ATW.tab = "e"; atRender(); }); await P.waitForTimeout(300); await P.screenshot({ path: path.join(OUT, "phone_econ.png") });
+      await P.evaluate(() => { ATW.tab = "s"; atRender(); }); await P.waitForTimeout(300); await P.screenshot({ path: path.join(OUT, "phone_store.png") }); }
     r.errors = errs.slice(0, 5); out[vp.n] = r; await ctx.close();
   }
   console.log(JSON.stringify(out, null, 1)); await b.close();
