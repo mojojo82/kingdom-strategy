@@ -7913,3 +7913,8 @@ Harley: "its dashlane" (turning Dashlane off stops the freeze), v2002 didn't fix
   - While Alliance Tech, Rallies or the Events / siege window is open, the Alliance page under it is hidden for real (display none), so Dashlane sees no input boxes at all there. It shows again (with any change made meanwhile) when the window closes.
 - **Measured** (dev/tests/page_text_e2e.js - copies Dashlane's word-splitting on the page's text; NOT Dashlane, headless, NOT a phone): v2002 25.5 MB, 6,243,448 words, 2,306 ms here -> v2003 1.3 MB, 203,448 words, 86 ms (~27x less; on Harley's PC the real thing took 9.6 s, so roughly 0.35 s left on the Alliance page itself). Input boxes "on screen" under Alliance Tech: 3 -> 0. ally_open_e2e, allytech_e2e, ally_churn_e2e pass; the music is still there.
 - If a short hitch is still felt on the Alliance page itself (not Alliance Tech): next steps would be the 1 MB style block out of the page text, or the R4/R5 Joining settings folded behind a button (a look change - Harley's call).
+
+## v2004 (3 Dec 2026) - Freeze check removed
+Harley: "fixed. you can remove that red metrics box now" (v2003 in his normal Edge with Dashlane on: no more freeze).
+- Removed the TEST-only freeze finder from v1997-v1999: the ksLagBoot script in <head> (timed every timer / animation frame / event) and the freeze check at the end of the main script (timed every game function, the red line at the bottom). Nothing else changed.
+- Kept from this hunt: the game's own "are you sure?" box (v2001), the Alliance page redrawing only on change (v2002), the script text out of the page + the Alliance page hidden under full-screen windows (v2003). Lessons in HANDOVER "Browser extensions and the page (v2001-v2003)".

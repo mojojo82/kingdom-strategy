@@ -417,6 +417,12 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - Use ksAsk(msg, onYes, { yes, no, input, danger }) / ksTell(msg) (script ksAskBox in <head>): the game's own box, the Alliance Tech buy box's look; danger = a coral yes button for things that can't be undone.
 - A destructive button that can appear where the previous screen's button was (a double-click lands on it) needs a guard: ignore clicks with e.detail > 1 and clicks within ~0.8 s of the screen opening (see #alLeave). dev/tests/ally_open_e2e.js records every pop-up with what triggered it (Playwright dismisses native pop-ups silently, so older tests never noticed them).
 
+## Browser extensions and the page (v2001-v2003)
+- 3 Dec 2026: the Alliance / Alliance Tech page froze for ~9.6 s every ~10 s on Harley's PC Edge only. A private window didn't freeze; turning Dashlane off stopped it; his Edge Performance trace showed Dashlane's kwift.CHROME.js splitting the page's text into words for 9.6 s, set off by the Alliance page's input boxes and retried on a timer.
+- Password managers (Dashlane, 1Password, ...) look for boxes they could fill and then read the page. Rules: don't leave input boxes "on screen" under a full-screen window (hide what's underneath - Dashlane checks position, not what covers it; allyPanelHide); mark game boxes with ksNoAutofill (data-form-type="other" + the others' ignore tags); don't rebuild boxes on every update.
+- Keep big text out of the page: ksDropScriptText (end of the main script) takes the inline script tags out once the game runs (22 MB code + 2.2 MB music were page text). Anything new that reads its own <script> text later must read it before that (like MUSIC_DATA_B64). Measure with dev/tests/page_text_e2e.js.
+- Diagnosing: ask Harley to try a private window (extensions off) first, then turn extensions off one at a time, then a Performance trace (F12 > Performance > Record, after the page has loaded) - read it for long tasks and the script URL (chrome-extension://...).
+
 ## Repo layout
 
 ```
