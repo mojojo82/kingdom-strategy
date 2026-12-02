@@ -7708,3 +7708,9 @@ Harley: "Remember you observed earlier that lord rush updates cities icons live 
   - Bases up to ~4x beyond the screen are included, so zooming out shows them too (before, only the bases already drawn showed).
 - Measured (headless, dev/tests/pinch_live_lod.js, 150 bases, phone 430x932 @3x - NOT a phone): the canvas art lands within 0.5 px of the map's own base picture after release; pinch frame time ~19.5-20 ms before vs ~21-22.5 ms after (the icon canvas now redraws every pinch frame at full-art zoom too); no console errors. Before/after screenshots sent to Harley.
 
+
+## v1983 — Skins list: the Ghost Galleon march ship shows the dragon ship (2 Dec 2026)
+Harley (Skins > Marches screenshot, Ghost Galleon circled): "This is supposed to be replaced".
+- Since v1955 the Ghost Galleon march skin draws the Meshy dragon ship on the map, but the Skins list still showed the old Galleon picture. The list picture is now the dragon ship: rendered from its own model + texture (art/models/dragon_ship.json / .webp, cut-out sail holes) with dev/glb/render_ship.py, which now takes textured models (--tex). Side view, bow right, 18 deg up; 300 px webp in the page (~25 KB).
+- Full-size render: art/originals/march_ships/dragon_pirate_ship/skins_thumb_v1.png. Old Galleon picture kept: art/originals/march_ships/ghost_galleon_old_skins_thumb.png.
+- Name unchanged ("Ghost Galleon"). Headless check (NOT a phone): Skins > Marches shows the new picture, no console errors.
