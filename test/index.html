@@ -15174,7 +15174,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1975";
+var KS_BUILD = "v1976";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22385,7 +22385,7 @@ function evArenaReport(gain) {
   var body = { gain: gain, name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "", tag: (ALLY.my && ALLY.my.tag) || "" }, tk = arenaTicketBody("arena"); /* v1970: the server re-counts the fight */
   if (arenaRefOn() && !tk) { arenaServerNote("⚠️ This win isn't counted on the leaderboard - the server couldn't be reached before the fight."); return; }
   if (tk) Object.assign(body, tk);
-  KS_BACKEND.call("arenaScore", body).then(function (r) { if (r && r.lost) arenaServerNote("⚖️ Not counted: the server re-checked this fight from your saved game and it was a loss."); EVA.lb = {}; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("arenaScore", e && e.message); } catch (x) {} });
+  cloudSyncWait(6000).then(function () { return KS_BACKEND.call("arenaScore", body); }).then(function (r) { /* v1976: my save first - the server re-fights from it */ if (r && r.lost) arenaServerNote("⚖️ Not counted: the server re-checked this fight from your saved game and it was a loss."); EVA.lb = {}; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("arenaScore", e && e.message); } catch (x) {} });
 }
 function evLbKey(per) { return per === "w" ? game.evWeekNow() : game.dailyDayNow(); }
 function evLbLoad(per) {
@@ -29298,7 +29298,7 @@ function kaijuReport(dmg) {
   var body = { dmg: Math.floor(dmg), lv: kaijuLevel(kaijuBR(), dmg).lv, name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "", tag: (ALLY.my && ALLY.my.tag) || "" }, tk = arenaTicketBody("boss"); /* v1970: the server re-counts the damage */
   if (arenaRefOn() && !tk) { arenaServerNote("⚠️ This fight isn't counted on the leaderboard - the server couldn't be reached before it."); return; }
   if (tk) Object.assign(body, tk);
-  KS_BACKEND.call("bossScore", body).then(function () { EVB.lb = null; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("bossScore", e && e.message); } catch (x) {} });
+  cloudSyncWait(6000).then(function () { return KS_BACKEND.call("bossScore", body); }).then(function () { /* v1976: my save first */ EVB.lb = null; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("bossScore", e && e.message); } catch (x) {} });
 }
 function kaijuTestOk() { return /\/test\//.test(location.pathname) || !!(window.KS_BACKEND && KS_BACKEND.env === "test"); } /* v1602: Harley's any-day test fight - TEST game only */
 function kaijuOpponent(test) { kaijuLoad(); return { kaijuTest: !!test, kaiju: true, id: "kaiju", name: "Kaiju", roster: [], heroes: {}, weapons: {}, townhallLevel: 1, points: 0 }; }
@@ -43818,33 +43818,45 @@ function arenaFightCheck(save, gear, opp, seed, rw, rh, lo) {
 var arenaTicket = null, arenaTicketGo = false;
 function arenaRefOn() { return ksFb() && !!(window.KS_BACKEND && KS_BACKEND.env === "test"); }
 function arenaGetTicket(KJ) {
+  var key = KJ ? "kaiju" : arenaOppKey(), my = ++arenaTicketN; /* v1976: only the latest request's ticket counts, and it names the opponent it was for */
   arenaTicket = null; arenaNextSeed = null;
   var opp = KJ ? null : JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))), give = new Promise(function (res) { setTimeout(res, 9000); }), bot = !KJ && arenaOpponent && arenaOpponent.botId;
-  var ask = cloudSyncWait(4000).then(function () { return KS_BACKEND.call("fightTicket", bot ? { kind: "arena", bot: bot } : { kind: KJ ? "boss" : "arena", opp: opp }); }).then(function (r) {
-    if (r && r.id && r.seed) { arenaTicket = { id: r.id, kind: KJ ? "boss" : "arena" }; arenaNextSeed = "arena|" + r.seed; if (bot && r.opp) { var tg = arenaOpponent.tag; arenaOpponent = r.opp; if (tg) arenaOpponent.tag = tg; } } }, function (e) { try { console.warn("fightTicket", e && e.message); } catch (x) {} }); /* v1971: a bot opponent is built by the server from its saved game */
+  /* v1976: no save first - the report waits for the save instead (the server re-fights from the saved game then) */
+  var ask = KS_BACKEND.call("fightTicket", bot ? { kind: "arena", bot: bot } : { kind: KJ ? "boss" : "arena", opp: opp }).then(function (r) {
+    if (my !== arenaTicketN) return; if (r && r.id && r.seed) { arenaTicket = { id: r.id, kind: KJ ? "boss" : "arena", opp: bot && r.opp ? r.opp : null, key: key }; arenaNextSeed = "arena|" + r.seed; } }, function (e) { try { console.warn("fightTicket", e && e.message); } catch (x) {} }) /* v1971: a bot opponent is built by the server from its saved game */
+    .then(function () { arenaTicketDoneAt = Date.now(); if (arenaTicketBusy === ask) arenaTicketBusy = null; }); /* v1976: the server's 1 s counts from its answer */
+  arenaTicketBusy = ask;
   return Promise.race([ask, give]);
 }
-/* v1974 (Harley: "a delay before the fight begins"): the next Arena fight's ticket is fetched as soon as the opponent is on screen (and again after
-   each fight, for a rematch) - pressing Attack then starts at once. Boss Rush still asks on Attack (a ticket there uses up a try). */
-var arenaTicketKey = null, arenaTicketAt = 0, arenaTicketP = null;
-function arenaOppKey() { var o = arenaOpponent; return o ? String(o.botId || (o.name + "|" + o.points + "|" + (o.roster || []).join(","))) : ""; }
-function arenaTicketReady() { return !!(arenaTicket && arenaTicket.kind === "arena" && arenaNextSeed && arenaTicketKey === arenaOppKey() && Date.now() - arenaTicketAt < 15 * 60e3); }
-function arenaFetchTicket() { arenaTicketKey = arenaOppKey(); var p = arenaTicketP = arenaGetTicket(false).then(function () { arenaTicketAt = Date.now(); if (arenaTicketP === p) arenaTicketP = null; }); return p; }
+/* v1974 (Harley: "a delay before the fight begins"): the next Arena fight's ticket is fetched as soon as the opponent is on screen - pressing Attack then
+   starts at once. v1976 (Harley: "Tomhector account, fight start is delayed" - a strong account wins in one tick and presses Attack again before the
+   rematch's ticket was back): the next ticket is now fetched as soon as a fight STARTS (the server keeps the fight's own ticket until it is reported),
+   without saving first, and never sooner than 1 s after the last one (the server's limit). Boss Rush still asks on Attack (a ticket there uses up a try). */
+var arenaTicketKey = null, arenaTicketAt = 0, arenaTicketP = null, arenaTicketDoneAt = 0, arenaTicketBusy = null, arenaTicketN = 0;
+function arenaOppKey() { var o = arenaOpponent; if (!o) return ""; if (o.botId) return String(o.botId); /* a server bot: the server builds it from its saved game */
+  try { return JSON.stringify([o.name, o.points, o.roster, o.heroes, o.weapons, o.townhallLevel, o.bonus, o.esper, o.fortressTech]); } catch (e) { return String(o.name + "|" + o.points); } }
+function arenaTicketReady() { return !!(arenaTicket && arenaTicket.kind === "arena" && arenaNextSeed && arenaTicket.key === arenaOppKey() && Date.now() - arenaTicketAt < 15 * 60e3); }
+function arenaTicketGap() { /* the server allows one ticket a second: wait for a request still on its way, then 1 s after its answer */
+  return (arenaTicketBusy || Promise.resolve()).then(function () { var w = arenaTicketDoneAt + 1150 - Date.now(); return w > 0 ? new Promise(function (res) { setTimeout(res, w); }) : null; }); }
+function arenaFetchTicket() { arenaTicketKey = arenaOppKey();
+  var p = arenaTicketP = arenaTicketGap().then(function () { arenaTicketKey = arenaOppKey(); return arenaGetTicket(false); }).then(function () { arenaTicketAt = Date.now(); if (arenaTicketP === p) arenaTicketP = null; }); return p; }
 function arenaPrefetch() {
-  if (!arenaRefOn() || !arenaOpponent || arenaOpponent.kaiju || arenaBattleRunning || arenaView !== "battle") return;
+  if (!arenaRefOn() || !arenaOpponent || arenaOpponent.kaiju || arenaView !== "battle") return;
   if (arenaTicketReady() || (arenaTicketP && arenaTicketKey === arenaOppKey())) return;
   arenaFetchTicket();
 }
+function arenaUseTicketOpp() { /* Attack with a ticket for a server bot: fight the bot exactly as the server built it */
+  var o = arenaTicket && arenaTicket.opp; if (!o || !arenaOpponent || o.botId !== arenaOpponent.botId) return; var tg = arenaOpponent.tag; arenaOpponent = JSON.parse(JSON.stringify(o)); if (tg) arenaOpponent.tag = tg; }
 function arenaTicketBody(kind) { /* the ticket + arena size for a report - only if the fight just played was the ticket's */
-  var t = arenaTicket, f = arenaLastFight; arenaTicket = null;
-  return t && t.kind === kind && f && f.srv ? { tid: t.id, rw: f.rw, rh: f.rh } : null;
+  var f = arenaLastFight, t = f && f.tk; if (f) f.tk = null; /* v1976: the fight's own ticket (the next one may already be here) */
+  return t && t.kind === kind && f.srv ? { tid: t.id, rw: f.rw, rh: f.rh } : null;
 }
 function arenaServerNote(txt) { setTimeout(function () { try { var el = document.getElementById("arenaLog"); if (el) el.textContent = txt; } catch (e) {} }, 60); } /* after the result screen has cleared the log */
 var arenaNextSeed = null, arenaLastFight = null; /* v1970: the server's fight seed for the next fight; what the last fight was (for the server's re-count) */
 function runArenaBattle(onTick, onDone) {
   var rw = 0, rh = 0; try { var rcv = document.getElementById("arenaCanvas"), rdpr = canvasDPR(); rw = Math.round(rcv.width / rdpr); rh = Math.round(rcv.height / rdpr) - arenaSkyPx(); } catch (e) {} /* v1261 */
   var arSeed = arenaNextSeed || ("arena|" + Date.now() + "|" + Math.random()); /* v954: one seed per battle drives everything in it - same seed, same fight. v1970: the server's seed when it gave one */
-  arenaLastFight = { seed: arSeed, rw: rw, rh: rh, srv: !!arenaNextSeed }; arenaNextSeed = null;
+  arenaLastFight = { seed: arSeed, rw: rw, rh: rh, srv: !!arenaNextSeed, tk: arenaNextSeed ? arenaTicket : null }; if (arenaNextSeed) arenaTicket = null; arenaNextSeed = null; /* v1976: the ticket goes with this fight */
   var B = arenaBuildSim(rw, rh, arSeed), p = B.p, playerStats = B.playerStats, aiStats = B.aiStats, KJ = B.KJ, sim = B.sim;
   arenaBattleRunning = true;
   arenaAnim.battleShared = sim.shared;
@@ -45718,10 +45730,11 @@ function renderArenaBattleScreen() {
     if (arenaBattleRunning || p.roster.length === 0) return;
     if (!arenaTicketGo && arenaRefOn() && !(KJ && (arenaOpponent.kaijuTest || game.evBRKey() == null || game.evBRTriesLeft() <= 0)) && !(!KJ && arenaTicketReady())) { /* v1970: the server's fight ticket first (v1974: usually fetched already) */
       var atkB = this; atkB.disabled = true; document.getElementById("arenaLog").textContent = "Getting ready…";
-      var wait = !KJ && arenaTicketP && arenaTicketKey === arenaOppKey() ? arenaTicketP : (KJ ? arenaGetTicket(true) : arenaFetchTicket());
+      var wait = !KJ && arenaTicketP && arenaTicketKey === arenaOppKey() ? arenaTicketP : (KJ ? arenaTicketGap().then(function () { return arenaGetTicket(true); }) : arenaFetchTicket());
       wait.then(function () { atkB.disabled = false; arenaTicketGo = true; try { atkB.onclick(); } finally { arenaTicketGo = false; } });
       return;
     }
+    if (!KJ && arenaTicketReady()) arenaUseTicketOpp(); /* v1976 */
     if (KJ) kaijuState.lvShown = 1;
     if (KJ && !arenaOpponent.kaijuTest) { var brS = game.evBRStart(); if (!brS.ok) { document.getElementById("arenaLog").textContent = brS.reason === "tries" ? "No tries left today - come back tomorrow." : "Boss Rush isn't running right now."; return; } persist(); } if (KJ) { kaijuState.mode = "idle"; kaijuState.quake = null; }
     document.getElementById("arenaResult").textContent = "";
@@ -45745,6 +45758,7 @@ function renderArenaBattleScreen() {
     var dpr = canvasDPR();
     var w = Math.round(canvas.width / dpr), h = Math.round(canvas.height / dpr) - arenaSkyPx(); /* v1261 */
     var playerCenter = arenaSlotPos(w, h, 0, true), aiCenter = arenaSlotPos(w, h, 0, false);
+    if (!KJ) setTimeout(arenaPrefetch, 50); /* v1976: the rematch's ticket while this fight plays */
     runArenaBattle(function (state) {
       if (KJ) { if (state.bossAct) kaijuAct(state.bossAct); kaijuState.secLeft = state.secondsLeft; } /* v1599: the sim says he attacks - play it */
       var cDmgTick = arenaCannonTimings().bulletDmg;
@@ -45986,7 +46000,7 @@ function renderArenaBattleScreen() {
       // and a ladder challenge's stored opponent both set it — see
       // generateArenaOpponent/generateArenaLeaderboard).
       if (KJ) { kaijuFightDone(w, h); return; } /* v1599: Boss Rush scores damage, not a win */
-      var pointsDelta = recordArenaResult(result.winner, arenaOpponent.points); setTimeout(arenaPrefetch, 2200); /* v1974: the rematch's ticket */
+      var pointsDelta = recordArenaResult(result.winner, arenaOpponent.points); arenaPrefetch(); /* v1974: the rematch's ticket (v1976: usually here already) */
       var deltaStr = (pointsDelta >= 0 ? "+" : "") + pointsDelta + " pts";
       var resultEl = document.getElementById("arenaResult");
       document.getElementById("arenaAttackBtn").disabled = false;

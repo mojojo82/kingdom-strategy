@@ -410,6 +410,11 @@ const P = (s) => R + s;
     await fnErr(Dd.call("claimDaily", { kind: "task", id: "arena" }), /not_done/);
     await sleep(2100); await Dd.call("fightTicket", { kind: "arena", opp: bot(1) });
     const da = await Dd.call("claimDaily", { kind: "task", id: "arena" }); assert.strictEqual(da.added, 40);
+    /* v1976: the game fetches the next fight's ticket while a fight plays - the earlier ticket still counts, and only once */
+    await sleep(2100); const t3 = await Dd.call("fightTicket", { kind: "arena", opp: bot(1) }); await sleep(2100); const t4 = await Dd.call("fightTicket", { kind: "arena", opp: bot(1) });
+    const w3 = await Dd.call("arenaScore", { tid: t3.id, rw: 430, rh: 237, name: "C" }); assert.ok(w3.gain > 0, "an earlier ticket still counts: " + JSON.stringify(w3));
+    await fnErr(Dd.call("arenaScore", { tid: t3.id, rw: 430, rh: 237, name: "C" }), /bad_ticket/);
+    const w4 = await Dd.call("arenaScore", { tid: t4.id, rw: 430, rh: 237, name: "C" }); assert.ok(w4.gain > 0, "the newer ticket too: " + JSON.stringify(w4));
     const L = CORE.normalizeLiveops({}); L.br.days = [0, 1, 2, 3, 4, 5, 6]; L.br.sec = 20; L.br.tries = 2; await ADM.call("adminSaveLiveops", { liveops: L });
     await sleep(2100); const b1 = await Dd.call("fightTicket", { kind: "boss" }); assert.strictEqual(b1.triesLeft, 1);
     const bs = await Dd.call("bossScore", { tid: b1.id, rw: 430, rh: 237, dmg: 1e12, lv: 999, name: "C" }); assert.ok(bs.dmg > 0 && bs.dmg < 1e9, "the server's damage, not the game's: " + JSON.stringify(bs));
