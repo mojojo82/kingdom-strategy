@@ -3002,6 +3002,160 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #evWin .evw-wkbtn { display:block; width:100%; margin-top:10px; padding:9px; border:0; border-radius:9px; font-weight:800; font-size:14px; color:#2a1806; background:linear-gradient(#f0c95f,#c98f1e); cursor:pointer; }
   #evWin .evw-srv { padding:10px; }
   #evWin .evw-t .go:not(.done):not(.claim), #evWin .evw-si .buy:not(.off), #evWin .evw-how .go, #evWin .evw-tt .info { color:#fff; text-shadow:0 1px 1px rgba(0,40,60,.55); } /* v1595 (Harley): white text on the cyan buttons */
+  /* v1984 (Harley 2 Dec 2026, from his ChatGPT mockups after my pass with the real parts - "No other changes. Push your new designs in"): the Events window
+     and the Arena ladder in the City > Research look: the full-screen title bar, City-style tabs, the cream parchment page in a gold frame, cream cards with
+     gold frames and dark ink, cyan / coral ribbons, the standard blue button everywhere. Item icons stay small (never bigger than the Backpack's). */
+  /* ---------- Events window ---------- */
+  #evWin.rp { overflow-x:clip; background:#0e1a33; color:#4a2a10; padding-top:calc(env(safe-area-inset-top,0px) + 6px); box-sizing:border-box; }
+  #evWin.rp > .ksbar { flex:none; }
+  #evWin.rp .evw-top { display:none; }
+  #evWin.rp .evw-tabs { flex:none; display:flex; gap:4px; margin:0; padding:8px 10px 0; background:none; border:0; overflow-x:auto; scrollbar-width:none; }
+  #evWin.rp .evw-tab { flex:none; position:relative; display:flex; align-items:center; gap:5px; height:44px; padding:0 12px 0 6px; border:2px solid #e3a43a; border-bottom:0; border-radius:10px 10px 0 0;
+    background:linear-gradient(#8a5a2e,#5e3a1a); box-shadow:inset 0 1px 0 rgba(255,220,150,.4), 0 0 0 1px #3a1e08; font-family:'KS Title','Lilita One',sans-serif; font-size:16px; font-weight:400;
+    color:#fff; -webkit-text-stroke:.12em #3a1e08; paint-order:stroke fill; white-space:nowrap; }
+  #evWin.rp .evw-tab.on { background:linear-gradient(#fff4dc,#f3dbb0); border-color:#ffd977; color:#6b3a12; -webkit-text-stroke:0; }
+  #evWin.rp .evw-tab .ic { flex:none; width:32px; height:32px; margin:0; border:0; border-radius:0; background:none; box-shadow:none; }
+  #evWin.rp .evw-tab.on .ic { background:none; box-shadow:none; }
+  #evWin.rp .evw-tab .ic img { width:100%; height:100%; }
+  #evWin.rp .evw-tab .dot { right:-6px; top:-4px; }
+  #evWin.rp .evw-body { flex:1; margin:0 6px; background:#f4d5a7; border:3px solid #e3a43a; border-bottom:0; border-radius:12px 12px 0 0; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc;
+    padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 12px); color:#4a2a10; }
+
+  /* banners: the game's own art, framed like a card */
+  #evWin.rp .evw-ban, #evWin.rp .evw-hd2 { border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 2px #7a4a18; overflow:hidden; }
+  #evWin.rp .evw-ban { height:200px; background-position:center 40%; }
+  #evWin.rp .evw-hd2 { height:150px; }
+  #evWin.rp .evw-ban::after, #evWin.rp .evw-hd2::after { content:""; position:absolute; inset:0; height:auto; z-index:1; pointer-events:none;
+    background:linear-gradient(90deg,rgba(10,18,36,.86) 0,rgba(10,18,36,.62) 42%,rgba(10,18,36,0) 72%); }
+  #evWin.rp .evw-hero { right:-30px; bottom:-30px; height:236px; z-index:1; }
+  #evWin.rp .evw-tt { left:14px; top:12px; width:72%; }
+  #evWin.rp .evw-tt .k, #evWin.rp .evw-hd2 .k { display:block; padding:0; background:none; border-radius:0; font-size:12px; font-weight:900; letter-spacing:1px; color:#ffd77a; margin:0 0 2px; }
+  #evWin.rp .evw-tt h1 { font-size:27px; margin:2px 0 1px; } #evWin.rp .evw-tt .rar { margin-top:4px; }
+  #evWin.rp .evw-hd2 .tt { left:14px; top:14px; bottom:auto; }
+  #evWin.rp .evw-hd2 h1 { font-size:31px; }
+  #evWin.rp .evw-tt .tm, #evWin.rp .evw-hd2 .tm { margin-top:8px; color:#fff; }
+  #evWin.rp .evw-tt .info { display:inline-block; margin:8px 0 0 6px; vertical-align:top; }
+  #evWin.rp .evw-cur { z-index:2; }
+
+  /* section ribbons = City > Research (Economy / Warfare) */
+  #evWin.rp .evw-rib, #evWin.rp .evw-sec { display:block; box-sizing:border-box; margin:14px auto 8px; width:74%; text-align:center; padding:5px 0; font-family:'KS Title','Lilita One',sans-serif; font-weight:400;
+    font-size:18px; letter-spacing:.02em; clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); background:#57cfdf; color:#0e3440; -webkit-text-stroke:0; }
+  #evWin.rp .evw-rib.war, #evWin.rp .evw-sec.war { background:#d9774f; color:#fff; text-shadow:-1px -1px 0 #5a1f0c, 1px -1px 0 #5a1f0c, -1px 1px 0 #5a1f0c, 1px 1px 0 #5a1f0c, 0 2px 0 #5a1f0c; }
+  #evWin.rp .evw-sec small { display:none; }
+  #evWin.rp .evw-cap { margin:-3px 4px 8px; text-align:center; font-size:12px; font-weight:800; color:#8a6236; }
+
+  /* cream cards in gold frames */
+  #evWin.rp .evw-pts, #evWin.rp .evw-act, #evWin.rp .evw-wk, #evWin.rp .evw-si, #evWin.rp .evw-t {
+    background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; }
+  #evWin.rp .evw-pts, #evWin.rp .evw-act { margin:0 2px; padding:10px 12px 14px; }
+  #evWin.rp .row1 img { width:38px; height:38px; }
+  #evWin.rp .row1 b { font-size:31px; color:#4a2a10; -webkit-text-stroke:0; }
+  #evWin.rp .row1 span { font-family:'KS Title','Lilita One',sans-serif; font-size:17px; color:#4a2a10; }
+  #evWin.rp .evw-trk { height:10px; margin:34px 14px 26px 10px; border:0; border-radius:6px; background:#d6b27f; box-shadow:inset 0 1px 0 rgba(0,0,0,.12); }
+  #evWin.rp .evw-trk > i { background:#2bc8e2; border-radius:6px; }
+  #evWin.rp .evw-ms small, #evWin.rp .evw-ch small { color:#4a2a10; font-family:'KS Title','Lilita One',sans-serif; font-size:15px; font-weight:400; margin-top:3px; }
+  #evWin.rp .evw-ms { top:-22px; }
+  #evWin.rp .evw-ms .evw-tile { width:46px; height:46px; border:2.5px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; }
+  #evWin.rp .evw-tile.ready { border-color:#2bc8e2; box-shadow:0 0 0 1.5px #136a80, 0 0 12px #57cfdf; }
+  #evWin.rp .evw-tile.ready::before, #evWin.rp .evw-ch.ready::before { content:"READY"; position:absolute; left:50%; top:-17px; transform:translateX(-50%); z-index:3; padding:1px 6px; border-radius:6px;
+    background:#136a80; color:#fff; font-family:system-ui,sans-serif; font-size:10px; font-weight:900; letter-spacing:.5px; white-space:nowrap; }
+  #evWin.rp .evw-ch { top:-24px; }
+  #evWin.rp .evw-ch img { box-sizing:border-box; width:50px; height:50px; padding:4px; background:#fbefd8; border:2.5px solid #e3a43a; border-radius:10px; box-shadow:0 0 0 1px #7a4a18; filter:none; }
+  #evWin.rp .evw-ch.ready img { border-color:#2bc8e2; box-shadow:0 0 0 1.5px #136a80, 0 0 12px #57cfdf; filter:none; }
+  #evWin.rp .evw-ch.ready::before { top:-16px; }
+
+  /* Earn Medals / Weekly Checklist = City-style tabs */
+  #evWin.rp .evw-sub { margin:14px 2px 10px; gap:8px; }
+  #evWin.rp .evw-sub button { height:42px; padding:0 4px; border-radius:10px; border:2px solid #e3a43a; background:linear-gradient(#8a5a2e,#5e3a1a); box-shadow:inset 0 1px 0 rgba(255,220,150,.4), 0 0 0 1px #3a1e08;
+    font-family:'KS Title','Lilita One',sans-serif; font-size:17px; font-weight:400; color:#fff; -webkit-text-stroke:.12em #3a1e08; paint-order:stroke fill; }
+  #evWin.rp .evw-sub button.on { background:linear-gradient(#fff4dc,#f3dbb0); border-color:#ffd977; color:#6b3a12; -webkit-text-stroke:0; }
+
+  /* task rows */
+  #evWin.rp .evw-list { padding:0 2px 4px; gap:8px; }
+  #evWin.rp .evw-t { padding:8px 10px; gap:10px; }
+  #evWin.rp .evw-t.dim { opacity:1; }
+  #evWin.rp .evw-t .ti { width:48px; height:48px; background:none; }
+  #evWin.rp .evw-t .ti img { width:100%; height:100%; }
+  #evWin.rp .evw-t .tx { color:#7a5634; font-size:12.5px; font-weight:800; }
+  #evWin.rp .evw-t .tx b { color:#4a2a10; font-family:'KS Title','Lilita One',sans-serif; font-size:16.5px; font-weight:400; margin-bottom:1px; }
+  #evWin.rp .evw-t .tx em { color:#a3381f; }
+  #evWin.rp .evw-t .bar { height:8px; margin-top:5px; background:#d6b27f; } #evWin.rp .evw-t .bar i { background:#2bc8e2; }
+  #evWin.rp .evw-t .go { min-width:78px; height:40px; padding:0 10px; font-size:18px; line-height:36px; box-sizing:border-box; }
+  #evWin.rp .evw-t .go.done { opacity:.5; }
+
+  /* shop cells */
+  #evWin.rp .evw-grid { padding:0 2px; gap:8px; }
+  #evWin.rp .evw-si { padding:10px 8px 9px; }
+  #evWin.rp .evw-si .evw-tile { width:62%; }
+  #evWin.rp .evw-si .nm { margin-top:6px; color:#4a2a10; font-family:'KS Title','Lilita One',sans-serif; font-size:13px; font-weight:400; line-height:1.12; min-height:32px; }
+  #evWin.rp .evw-si .lim { color:#7a5634; font-weight:800; font-size:12px; margin:2px 0 6px; }
+  #evWin.rp .evw-si .buy { height:36px; padding:0 2px; font-size:18px; gap:5px; box-sizing:border-box; }
+  #evWin.rp .evw-si .buy img { width:21px; height:21px; }
+  #evWin.rp .evw-si .buy.off { opacity:.5; } #evWin.rp .evw-si .buy.poor { opacity:1; }
+
+  /* weekly chest */
+  #evWin.rp .evw-wk { margin:0 2px; padding:10px 12px 12px; }
+  #evWin.rp .evw-wk .t { font-family:'KS Title','Lilita One',sans-serif; font-size:16px; font-weight:400; color:#4a2a10; }
+  #evWin.rp .evw-wk .t .r { font-family:var(--bodyfont,system-ui); font-size:12px; font-weight:800; color:#7a5634; }
+  #evWin.rp .evw-wk .days i { height:10px; border:0; background:#d6b27f; } #evWin.rp .evw-wk .days i.on { background:#2bc8e2; }
+  #evWin.rp .evw-wk .pick .tile { width:46px; height:46px; border:2.5px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; }
+  #evWin.rp .evw-wk .pick span { color:#6b4a2a; font-size:12.5px; font-weight:800; }
+  #evWin.rp .evw-foot { color:#8a6236; font-weight:700; margin:12px 8px 6px; }
+  #evWin.rp .evw-note2 { color:#2f7a3a; }
+
+  /* the other Events tabs on the cream page: their leaderboards, reward rows and notes in dark ink (headless contrast check, dev/ui_mock/contrast_audit.js) */
+  #evWin.rp .evw-lb { margin:0 2px; background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; }
+  #evWin.rp .evw-lr { border-top:1px dotted rgba(122,74,24,.35); } #evWin.rp .evw-lr.me { background:rgba(43,200,226,.22); }
+  #evWin.rp .evw-lr .rk { color:#4a2a10; } #evWin.rp .evw-lr.t1 .rk { color:#b8860b; } #evWin.rp .evw-lr.t2 .rk { color:#3b6a9a; } #evWin.rp .evw-lr.t3 .rk { color:#a0522d; }
+  #evWin.rp .evw-lr .nm { color:#4a2a10; } #evWin.rp .evw-lr .pt { color:#a3381f; }
+  #evWin.rp .evw-how { color:#6b4a2a; font-weight:700; } #evWin.rp .evw-how b { color:#a3381f; }
+  #evWin.rp :is(.evw-act, .evw-pts) .evw-spnote { color:#7a5634; font-weight:700; } #evWin.rp :is(.evw-act, .evw-pts) .evw-spnote b { color:#a3381f; } /* (the ones in dark boxes stay light) */
+  #evWin.rp .evw-sphead { color:#7a5634; }
+  #evWin.rp .evw-rr { background:#eecea7; border:2px solid #e3a43a; color:#4a2a10; }
+  /* ---------- Arena ladder (More > Arena) ---------- */
+  html body.arena-lb[data-screen="more"][data-sub="arena"] #screenBar#screenBar:not(#z):not(#y) { display:none !important; } /* the ladder has its own title bar (below) */
+  .mka { overflow-x:clip; background:#0e1a33; padding:4px 0 0; color:#4a2a10; font-family:var(--bodyfont,system-ui); }
+
+  .mka-page { margin:8px 6px 0; background:#f4d5a7; border:3px solid #e3a43a; border-bottom:0; border-radius:12px 12px 0 0; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; padding:8px 8px 0; }
+  .mka-ban.lb2-banner { position:relative; display:block; aspect-ratio:auto; min-height:0; height:124px; padding:0; text-align:left; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 2px #7a4a18; overflow:hidden; background-size:cover; background-position:50% 40%; } /* the ladder banner picture (.lb2-banner) */
+  .mka-ban .tt { position:absolute; left:12px; right:12px; bottom:10px; z-index:2; display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+  .mka-ban h1 { margin:0; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:30px; line-height:1; color:#fff; -webkit-text-stroke:2.2px #2a1c08; paint-order:stroke fill; text-shadow:0 3px 0 rgba(0,0,0,.4); }
+  .mka-ban .rec { margin-top:4px; font-size:13px; font-weight:800; color:#ffd77a; }
+  .mka-ban .fort { flex:none; display:flex; align-items:center; gap:4px; font-size:12px; font-weight:800; color:#fff; }
+  .mka-pod { display:grid; grid-template-columns:1fr 1.08fr 1fr; gap:6px; align-items:end; margin:10px 0 8px; }
+  .mka-pc { position:relative; text-align:center; border-radius:12px; border:3px solid #e3a43a; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; padding:10px 5px 8px; min-width:0; }
+  .mka-pc.p1 { background:linear-gradient(#fff1c4,#f3d27e); padding-top:14px; }
+  .mka-pc.p2 { background:linear-gradient(#eef4fb,#c9dcf2); }
+  .mka-pc.p3 { background:linear-gradient(#fdeee2,#f1c9ad); }
+  .mka-pc .av { position:relative; width:52px; height:52px; margin:0 auto 16px; border-radius:12px; border:3px solid #e3a43a; box-shadow:0 0 0 1.5px #7a4a18; background:#241b12; display:flex; align-items:center; justify-content:center; font-size:32px; }
+  .mka-pc.p1 .av { width:60px; height:60px; font-size:34px; }
+  .mka-pc .av img { width:100%; height:100%; object-fit:cover; border-radius:9px; }
+  .mka-pc .bd { position:absolute; left:50%; bottom:-20px; transform:translateX(-50%); line-height:0; }
+  .mka-pc .bd svg { width:30px; height:35px; }
+  .mka-pc .tg { font-size:11px; font-weight:900; color:#8a6236; line-height:1.1; }
+  .mka-pc .nm { font-family:'KS Title','Lilita One',sans-serif; font-size:14px; color:#4a2a10; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mka-pc .pw { margin:2px 0 6px; font-size:11.5px; font-weight:800; color:#7a5634; white-space:nowrap; }
+  .mka-pts { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-width:0; padding:3px 10px; border-radius:9px; background:#fbefd8; border:2px solid #e3a43a; font-family:'KS Title','Lilita One',sans-serif; font-size:17px; color:#4a2a10; }
+  .mka-pts .star { color:#f2b51f; font-size:18px; -webkit-text-stroke:.06em #8a5d00; line-height:1; }
+  .mka-head { display:grid; grid-template-columns:96px 1fr auto; align-items:center; padding:7px 12px; margin:0 0 6px; border-radius:10px; background:#e6c18f; border:2px solid #c99a5a; font-family:'KS Title','Lilita One',sans-serif; font-size:14px; color:#6b3a12; }
+  .mka-head span:last-child { text-align:right; }
+  .mka-list { display:flex; flex-direction:column; gap:7px; padding-bottom:8px; }
+  .mka-row { display:flex; align-items:center; gap:10px; padding:7px 10px; background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; cursor:pointer; }
+  .mka-rk { flex:none; width:34px; height:34px; border-radius:9px; background:#fbefd8; border:2px solid #c99a5a; display:flex; align-items:center; justify-content:center; font-family:'KS Title','Lilita One',sans-serif; font-size:19px; color:#4a2a10; }
+  .mka-av { flex:none; width:50px; height:50px; border-radius:10px; border:3px solid #e3a43a; box-shadow:0 0 0 1.5px #7a4a18; background:#241b12; display:flex; align-items:center; justify-content:center; font-size:28px; overflow:hidden; }
+  .mka-av img { width:100%; height:100%; object-fit:cover; }
+  .mka-in { flex:1; min-width:0; }
+  .mka-in .nm { font-family:'KS Title','Lilita One',sans-serif; font-size:17px; color:#4a2a10; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mka-in .pw { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; color:#7a5634; }
+  .mka-in .pw .srv { font-size:11.5px; color:#8a6a48; background:rgba(122,74,24,.12); border-radius:6px; padding:0 6px; }
+  .mka-foot { position:sticky; bottom:0; z-index:5; margin:0 -8px; padding:8px 8px 8px; background:#f4d5a7; border-top:2px solid #e3a43a; box-shadow:0 -4px 8px rgba(74,42,16,.18); }
+  .mka-me { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:12px; border:3px solid #2bc8e2; box-shadow:0 0 0 1.5px #136a80, inset 0 0 0 1.5px #dff8fc; background:linear-gradient(#e7f7fa,#c6ebf2); }
+  .mka-me .mka-rk { background:#2bc8e2; border-color:#136a80; color:#fff; -webkit-text-stroke:.12em #0d4a5c; paint-order:stroke fill; }
+  .mka-me .mka-in .nm small { font-family:var(--bodyfont,system-ui); font-size:11.5px; font-weight:800; color:#136a80; margin-left:6px; }
+  .mka-bar { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  .mka-side { flex:0 0 70px; display:flex; flex-direction:column; align-items:center; gap:2px; background:none; border:0; padding:0; font-family:'KS Title','Lilita One',sans-serif; font-size:13px; color:#4a2a10; cursor:pointer; }
+  .mka-side .ic { width:44px; height:44px; display:flex; align-items:center; justify-content:center; font-size:24px; border-radius:10px; background:#fbefd8; border:2.5px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; }
+  .mka-bar .ks-btn { flex:1; height:50px; font-size:24px; }
 
   /* v1623: Alliance Siege */
   #evWin .evw-sghd { height:180px; background-position:50% 60%; }
@@ -15190,7 +15344,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1983";
+var KS_BUILD = "v1984";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -21909,6 +22063,7 @@ function evWinOpen(tab) {
   var ov = document.getElementById("evWin");
   if (!ov) { ov = document.createElement("div"); ov.id = "evWin"; document.body.appendChild(ov);
     ov.addEventListener("click", evWinClick); }
+  ov.classList.add("rp"); /* v1984: the City > Research look */
   if (tab) EVW.tab = tab; EVW.note = ""; EVW.sig = ""; ov.style.display = "flex"; evWinRender(true);
   clearInterval(EVW.timer); EVW.timer = setInterval(function () { evWinRender(false); }, 1000);
   try { dailyServerSync(); } catch (e) {} try { evPaySync(); } catch (e) {}
@@ -21924,11 +22079,21 @@ function evWinRender(force) {
   var rd = game.evReady(), body = "", T = tabs.filter(function (t) { return t.id === EVW.tab; })[0];
   if (EVW.tab === "hs") body = evHsHtml(); else if (EVW.tab === "cd") body = evCdHtml(); else if (EVW.tab === "fs") body = evFsHtml(); else if (EVW.tab === "hc") body = evHcHtml(); else if (EVW.tab === "cb") body = evCbHtml(); else if (EVW.tab === "np") body = evNpHtml(); else if (EVW.tab === "sg") body = evSgHtml(); else if (EVW.tab === "sp") body = evSpHtml(); else if (EVW.tab === "cs") body = evCsHtml(); else if (EVW.tab === "fhw") body = evFhwHtml(); else if (EVW.tab === "shop") body = evShopHtml(); else if (EVW.tab === "daily") body = evDailyHtml(); else if (EVW.tab === "arena") body = evArenaHtml(); else if (EVW.tab === "ff") body = evFFHtml(); else if (EVW.tab === "br") body = evBRHtml(); else if (EVW.tab === "brt") body = evBRTestHtml(); else body = evServerHtml(T.ev);
   var keep = ov.querySelector(".evw-body"), st = keep ? keep.scrollTop : 0;
-  ov.innerHTML = '<div class="evw-top"><div class="evw-ttl">EVENTS</div><span style="flex:1"></span><button type="button" class="evw-x" data-evx="1" aria-label="Close">✕</button></div>'
-    + '<div class="evw-tabs">' + tabs.map(function (t) { var dot = t.id === "np" ? rd.np : t.id === "cs" ? rd.cs : t.id === "sp" ? rd.sp : t.id === "sg" ? sgDot() : t.id === "fhw" ? rd.fhw : t.id === "daily" ? rd.daily : t.id === "ff" ? rd.ff : t.id === "br" ? rd.br + (EVB.prev && !EVB.prev.claimed ? 1 : 0) : t.id === "arena" ? rd.arena + (EVA.prev.d && !EVA.prev.d.claimed ? 1 : 0) + (EVA.prev.w && !EVA.prev.w.claimed ? 1 : 0) : t.ev ? (function () { try { return ksEvReady(t.ev, Date.now()); } catch (e) { return 0; } })() : 0;
+  ov.innerHTML = '<div class="evw-tabs">' + tabs.map(function (t) { var dot = t.id === "np" ? rd.np : t.id === "cs" ? rd.cs : t.id === "sp" ? rd.sp : t.id === "sg" ? sgDot() : t.id === "fhw" ? rd.fhw : t.id === "daily" ? rd.daily : t.id === "ff" ? rd.ff : t.id === "br" ? rd.br + (EVB.prev && !EVB.prev.claimed ? 1 : 0) : t.id === "arena" ? rd.arena + (EVA.prev.d && !EVA.prev.d.claimed ? 1 : 0) + (EVA.prev.w && !EVA.prev.w.claimed ? 1 : 0) : t.ev ? (function () { try { return ksEvReady(t.ev, Date.now()); } catch (e) { return 0; } })() : 0;
       return '<button type="button" class="evw-tab' + (t.id === EVW.tab ? " on" : "") + '" data-evt="' + escapeHtml(t.id) + '"><span class="ic"><img alt="" src="' + t.icon + '">' + (dot ? '<span class="dot"></span>' : "") + "</span>" + escapeHtml(t.name) + "</button>"; }).join("") + "</div>"
     + '<div class="evw-body">' + body + "</div>";
+  try { evWinDress(ov); } catch (e) {} /* v1984 */
   var nb = ov.querySelector(".evw-body"); if (nb && keep) nb.scrollTop = st;
+}
+function evWinDress(ov) { /* v1984 (Harley's approved mockups): the standard full-screen title bar with Back, the selected tab in view, section headings as cyan / coral
+   ribbons (alternating down the page, like Research's Economy / Warfare) with their small note underneath, every button the standard blue button */
+  ov.insertBefore(ksBarEl("EVENTS", "", function () { evWinClose(); }), ov.firstChild);
+  var tabs = ov.querySelector(".evw-tabs"), on = ov.querySelector(".evw-tab.on"); if (tabs && on) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
+  var body = ov.querySelector(".evw-body"); if (!body) return;
+  [].forEach.call(body.querySelectorAll(".evw-sec"), function (sx) { var sm = sx.querySelector("small"); if (!sm) return; var c = document.createElement("div"); c.className = "evw-cap"; c.textContent = sm.textContent; sm.remove(); sx.parentNode.insertBefore(c, sx.nextSibling); });
+  var n = 0; [].forEach.call(body.querySelectorAll(".evw-rib, .evw-sec"), function (r) { if (r.textContent.trim()) r.classList.toggle("war", n++ % 2 === 1); });
+  [].forEach.call(body.querySelectorAll(".go, .buy, .info, .evw-wkbtn"), function (b) { b.classList.add("ks-btn"); });
+  [].forEach.call(body.querySelectorAll(".go.done"), function (b) { if (/Done/.test(b.textContent)) b.textContent = "Done"; });
 }
 /* v1623: Alliance Siege (Bear Hunt style) - client. The server owns everything (functions/index.js siege*); this file shows it and calls it.
    <kingdom>siege/<aid> { hunts }  ·  .../h/<hid> (the hunt: totals, damage per member, busy marches, recent hits)  ·  .../r/<rid> (rallies) */
@@ -22206,7 +22371,7 @@ function evFhwHtml() {
   var por = EV_HERO_ART[hk] ? '<img class="evw-hero" alt="" src="' + evArt(EV_HERO_ART[hk]) + '">' : (evFace(hk) ? '<img class="evw-herocard" alt="" src="' + evFace(hk) + '">' : "");
   var h = '<div class="evw-ban" style="background-image:url(' + evArt("banner_fhw") + ')">' + por + '<div class="evw-tt"><span class="k">WEEKLY EVENT</span><h1>Featured<br>Hero Week</h1><div class="hn">' + escapeHtml(hd.name) + '</div><span class="rar">' + escapeHtml(String(hd.rarity || "").toUpperCase()) + '</span><br>'
     + '<span class="tm">⏳ Ends in <b data-evend="' + (Date.now() + game.evWeekMsLeft()) + '">' + evLeft(game.evWeekMsLeft()) + '</b></span><button type="button" class="info" data-evhero="' + hk + '">Hero details</button></div></div>';
-  h += '<div class="evw-pts"><div class="row1"><img alt="" src="' + evArt("icon_medal") + '"><b>' + Math.floor(pts).toLocaleString("en-US") + '</b><span>Hero Medals this week</span></div><div class="evw-trk"><i style="width:' + fill + '%"></i>'
+  h += '<div class="evw-rib">Medal Milestones</div><div class="evw-pts"><div class="row1"><img alt="" src="' + evArt("icon_medal") + '"><b>' + Math.floor(pts).toLocaleString("en-US") + '</b><span>Hero Medals this week</span></div><div class="evw-trk"><i style="width:' + fill + '%"></i>'
     + ms.map(function (m, i) { var got = E.ms.indexOf(i) >= 0, ready = pts >= m.at && !got, k0 = Object.keys(m.items)[0];
       return '<button type="button" class="evw-ms" data-evms="' + i + '" style="left:' + ((i + 1) / n * 100 - 4) + '%">' + evTileG(m.items, (ready ? " ready" : "") + (got ? " got" : "")) + "<small>" + m.at.toLocaleString("en-US") + "</small></button>"; }).join("") + "</div></div>";
   h += '<div class="evw-sub"><button type="button" data-evsub="earn"' + (EVW.sub !== "check" ? ' class="on"' : "") + '>Earn Medals</button><button type="button" data-evsub="check"' + (EVW.sub === "check" ? ' class="on"' : "") + ">Weekly Checklist</button></div>";
@@ -22223,28 +22388,28 @@ function evShopHtml() {
   var E = game.evSync(), it = LIVEOPS.shop.items || [], heroes = it.filter(function (x) { return /shards/.test(x.item); }), rest = it.filter(function (x) { return !/shards/.test(x.item); });
   var cell = function (x) { var I = evItemInfo(x.item), b = E.buys[x.id] || 0, off = b >= x.limit, poor = E.tok < x.price;
     return '<div class="evw-si">' + evTile(x.item, x.qty) + '<div class="nm">' + escapeHtml(I.name) + '</div><div class="lim">Limit ' + b + "/" + x.limit + '</div><button type="button" class="buy' + (off ? " off" : poor ? " poor" : "") + '" data-evbuy="' + x.id + '"' + (off ? " disabled" : "") + '><img alt="" src="' + evArt("icon_token") + '">' + x.price.toLocaleString("en-US") + "</button></div>"; };
-  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_shop") + ')"><div class="evw-cur"><img alt="" src="' + evArt("icon_token") + '">' + Math.floor(E.tok).toLocaleString("en-US") + '</div><div class="tt"><h1>Event Shop</h1><br><span class="tm">⏳ Limits reset in <b data-evend="' + (Date.now() + game.evWeekMsLeft()) + '">' + evLeft(game.evWeekMsLeft()) + "</b></span></div></div>";
+  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_shop") + ')"><div class="evw-cur"><img alt="" src="' + evArt("icon_token") + '">' + Math.floor(E.tok).toLocaleString("en-US") + '</div><div class="tt"><span class="k">EVENT TOKENS</span><h1>Event Shop</h1><br><span class="tm">⏳ Limits reset in <b data-evend="' + (Date.now() + game.evWeekMsLeft()) + '">' + evLeft(game.evWeekMsLeft()) + "</b></span></div></div>";
   if (EVW.note) h += '<div class="evw-note2">' + EVW.note + "</div>";
-  if (heroes.length) h += '<div class="evw-sec">Hero shards <small>' + heroes.length + " heroes this week</small></div><div class=\"evw-grid\">" + heroes.map(cell).join("") + "</div>";
+  if (heroes.length) h += '<div class="evw-sec">Hero Shards <small>' + heroes.length + " heroes this week</small></div><div class=\"evw-grid\">" + heroes.map(cell).join("") + "</div>";
   if (rest.length) h += '<div class="evw-sec">Items <small>limits reset weekly</small></div><div class="evw-grid">' + rest.map(cell).join("") + "</div>";
   return h + '<div class="evw-foot">Event Tokens come from Featured Hero Week and the Daily Missions chests.</div>';
 }
 function evDailyHtml() {
   var g = game, list = g.dailyList(), chests = g.dailyChests(), pts = g.dailyPoints(), E = g.evSync(), W = LIVEOPS.wk, days = g.evDayCount(), R = g.DAILY_TASK_REWARD;
-  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_daily") + ')"><div class="tt"><h1>Daily Missions</h1><br><span class="tm">⏳ Resets in <b data-evend="' + (Date.now() + g.dailyMsLeft()) + '">' + evLeft(g.dailyMsLeft()) + "</b></span></div></div>";
-  h += '<div class="evw-act"><div class="row1"><b>' + pts + '</b><span>Activity today</span></div><div class="evw-trk" style="margin-top:34px"><i style="width:' + Math.min(100, pts) + '%"></i>'
+  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_daily") + ')"><div class="tt"><span class="k">DAILY EVENT</span><h1>Daily Missions</h1><br><span class="tm">⏳ Resets in <b data-evend="' + (Date.now() + g.dailyMsLeft()) + '">' + evLeft(g.dailyMsLeft()) + "</b></span></div></div>";
+  h += '<div class="evw-rib">Daily Activity</div><div class="evw-act"><div class="row1"><b>' + pts + '</b><span>Activity today</span></div><div class="evw-trk" style="margin-top:34px"><i style="width:' + Math.min(100, pts) + '%"></i>'
     + chests.map(function (c) { var tier = c.idx < 2 ? 1 : c.idx < 4 ? 2 : 3; /* v1821 (Harley): claimed chests show open (chest_open_N), new closed purple chest_act_3b matches its open one */ return '<button type="button" class="evw-ch' + (c.claimed ? " got" : c.ready ? " ready" : "") + '" data-evch="' + c.idx + '" style="left:' + (c.at - 4) + '%"><img alt="" src="' + evArt(c.claimed ? "chest_open_" + tier : tier === 3 ? "chest_act_3b" : "chest_act_" + tier) + '"><small>' + c.at + "</small></button>"; }).join("") + "</div></div>";
   if (EVW.note) h += '<div class="evw-note2">' + EVW.note + "</div>";
-  h += '<div class="evw-wk"><div class="t"><span>Weekly Chest · ' + Math.min(days, W.days) + " / " + W.days + ' days</span><span class="r">' + (E.wkc ? "claimed" : "resets Monday") + '</span></div><div class="days">';
+  h += '<div class="evw-rib">Weekly Chest</div><div class="evw-cap">' + Math.min(days, W.days) + " / " + W.days + ' days</div><div class="evw-wk"><div class="t"><span>Weekly hero reward</span><span class="r">' + (E.wkc ? "claimed" : "resets Monday") + '</span></div><div class="days">';
   for (var i = 0; i < W.days; i++) h += "<i" + (i < days ? ' class="on"' : "") + "></i>";
   h += '</div><div class="pick">' + (W.heroes || []).map(function (k) { return '<button type="button" class="tile r4' + (EVW.pick === k ? " sel" : "") + '" data-evpick="' + k + '"><img alt="" src="' + evFace(k) + '"><b>' + W.shards + "</b></button>"; }).join("")
     + '<span>A day counts at ' + W.act + ' Activity. At ' + W.days + ' days: choose ' + W.shards + " shards of one of these heroes.</span></div>"
     + (!E.wkc && days >= W.days ? '<button type="button" class="evw-wkbtn" data-evwk="1">' + (EVW.pick ? "Claim " + W.shards + " " + escapeHtml((HERO_DEFS[EVW.pick] || {}).name || "") + " shards" : "Pick a hero above") + "</button>" : "") + "</div>";
   var gaOn = !(LIVEOPS.ga && LIVEOPS.ga.on === false), gaL = (LIVEOPS.ga && LIVEOPS.ga.login) || GA_DEF.login, gaGot = gemActToday("login") >= gaL.n; /* v1628 activity gems */
-  if (gaOn) { h += '<div class="evw-sec" style="margin-top:14px">Gems today <small>paid by the server, limits reset daily</small></div><div class="evw-list"><div class="evw-t' + (gaGot ? " dim" : "") + '"><div class="ti">' + ico("gems") + '</div><div class="tx"><b>Daily login gift</b>' + gaL.g + " gems, once a day</div>"
+  if (gaOn) { h += '<div class="evw-sec" style="margin-top:14px">Gems Today <small>paid by the server, limits reset daily</small></div><div class="evw-list"><div class="evw-t' + (gaGot ? " dim" : "") + '"><div class="ti">' + ico("gems") + '</div><div class="tx"><b>Daily login gift</b>' + gaL.g + " gems, once a day</div>"
       + (gaGot ? '<div class="go done">✓ Done</div>' : '<button type="button" class="go claim" data-galogin="1">Claim</button>') + "</div>"
       + '<div class="evw-t"><div class="ti">' + evKindArt("monster") + '</div><div class="tx"><b>Gems for playing</b>' + ["monster", "camp", "arena", "rally"].map(function (a) { var x = (LIVEOPS.ga && LIVEOPS.ga[a]) || GA_DEF[a]; return x.g > 0 && x.n > 0 ? '<span style="white-space:nowrap">' + { monster: "Monsters", camp: "Camps", arena: "Arena wins", rally: "Siege rallies" }[a] + " <em>" + Math.min(x.n, gemActToday(a)) + "/" + x.n + "</em> (" + x.g + " each)</span>" : ""; }).filter(Boolean).join(" · ") + "</div></div></div>"; }
-  h += '<div class="evw-sec" style="margin-top:14px">Today <small>each task: ' + (R.gems ? R.gems + " gems, " : "") + R.valor + " Valor, " + R.tickets + ' tickets</small></div><div class="evw-list">';
+  h += '<div class="evw-sec" style="margin-top:14px">Today\'s Tasks <small>each task: ' + (R.gems ? R.gems + " gems, " : "") + R.valor + " Valor, " + R.tickets + ' tickets</small></div><div class="evw-list">';
   var order = list.filter(function (t) { return t.done && !t.claimed; }).concat(list.filter(function (t) { return !t.done; }), list.filter(function (t) { return t.claimed; }));
   order.forEach(function (t) { var have = Math.min(t.have, t.need);
     h += '<div class="evw-t' + (t.claimed ? " dim" : "") + '"><div class="ti">' + evKindArt({ arena: "arena", monster: "monster", tickets: "ticket", build: "build", research: "build", train: "kill", gather: "camp", recon: "camp", chest: "boss", levelup: "newlevel", speedup: "build", login: "boss" }[t.id] || "ticket") + '</div><div class="tx"><b>' + escapeHtml(t.name) + "</b>" + have + " / " + t.need + ' · <em>+' + t.pts + ' Activity</em><div class="bar"><i style="width:' + Math.round(have / t.need * 100) + '%"></i></div></div>'
@@ -41137,23 +41302,23 @@ fsEnsure(FORTRESS_SKINS[0]); /* v1931: the starting skin is the fallback in many
   st2.textContent = "@media (max-width:900px){" +
     "html body #heroTitleBar, html body .ksbar{height:48px!important}" +
     "html body #heroTitleBar .htb-m, html body .ksbar .m{background:" + U2("tb2_middle") + " 0 0/100% 100% repeat-x!important}" +
-    "html body #heroTitleBar .htb-l, html body #screenBar .ksbar .l{width:130px!important;background:" + U2("tb2_cap_long_left") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #heroTitleBar .htb-r, html body #screenBar .ksbar .r{width:130px!important;background:" + U2("tb2_cap_long_right") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #heroTitleBar .htb-l, html body #screenBar .ksbar .l, html body #evWin > .ksbar .l, html body .mka > .ksbar .l{width:130px!important;background:" + U2("tb2_cap_long_left") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #heroTitleBar .htb-r, html body #screenBar .ksbar .r, html body #evWin > .ksbar .r, html body .mka > .ksbar .r{width:130px!important;background:" + U2("tb2_cap_long_right") + " 0 0/100% 100% no-repeat!important}" +
     "html body #techTabs .ksbar .l, html body #troopsModeContent > .ksbar .l, html body #trWin .ksbar .l{width:60px!important;background:" + U2("tb2_cap_short_left") + " 0 0/100% 100% no-repeat!important}" +
     "html body #techTabs .ksbar .r, html body #troopsModeContent > .ksbar .r, html body #trWin .ksbar .r{width:60px!important;background:" + U2("tb2_cap_short_right") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #screenBar .ksbar{display:flex!important;margin:0 -61px!important}" + /* fix: since v1796 the More-screen bar was hidden (its display rule lost specificity) */
+    "html body #screenBar .ksbar, html body #evWin > .ksbar, html body .mka > .ksbar{display:flex!important;margin:0 -61px!important}" + /* fix: since v1796 the More-screen bar was hidden (its display rule lost specificity) */
     /* back button = octagon + arrow */
     "html body #heroTitleBar .htb-back, html body .ksbar .bk{top:50%!important;width:46px!important;height:47px!important;transform:translateY(-50%);background:" + U2("tb2_octagon") + " 0 0/100% 100% no-repeat!important;border-radius:0!important}" +
     "html body #heroTitleBar .htb-back::after, html body .ksbar .bk::after{content:'';position:absolute;left:12px;top:11px;width:20px;height:25px;background:" + U2("tb_arrow") + " 0 0/100% 100% no-repeat}" +
     "html body #heroTitleBar .htb-back:active, html body .ksbar .bk:active{filter:brightness(1.25);background-color:transparent!important}" +
-    "html body #heroTitleBar .htb-back, html body #screenBar .ksbar .bk{left:100px!important}" + /* v1815: past the pointed end so its tip shows */
+    "html body #heroTitleBar .htb-back, html body #screenBar .ksbar .bk, html body #evWin > .ksbar .bk, html body .mka > .ksbar .bk{left:100px!important}" + /* v1815: past the pointed end so its tip shows */
     "html body #techTabs .ksbar .bk, html body #troopsModeContent > .ksbar .bk, html body #trWin .ksbar .bk{left:29px!important}" +
     "html body[data-screen=city] #researchModeContent:not(#z), html body[data-screen=city] #troopsModeContent:not(#z){overflow:visible!important}" +
     "html body #heroTitleBar .htb-gear{right:100px!important;top:50%!important;width:46px!important;height:47px!important;transform:translateY(-50%);background:" + U2("tb2_octagon") + " 0 0/100% 100% no-repeat!important}" +
     "html body #heroTitleBar .htb-gear::after{content:'';position:absolute;left:8px;top:8px;width:30px;height:31px;background:" + U2("tb2_gear") + " 0 0/100% 100% no-repeat}" +
-    "html body #heroTitleBar .htb-t, html body #screenBar .ksbar .t{left:158px!important}" +
+    "html body #heroTitleBar .htb-t, html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t{left:158px!important}" +
     "html body #techTabs .ksbar .t, html body #troopsModeContent > .ksbar .t, html body #trWin .ksbar .t{left:87px!important;right:20px!important}" +
-    "html body #screenBar .ksbar .t{right:110px!important}" +
+    "html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t{right:110px!important}" +
     "}";
   document.head.appendChild(st2);
   function fit() { var b = document.getElementById("heroTitleBar"); if (!b) return; var tt = b.querySelector(".htb-t"); if (tt) tt.textContent = t("Heroes"); if (!b.offsetParent) return; b.style.marginLeft = b.style.width = ""; var r = b.getBoundingClientRect(); b.style.marginLeft = (-r.left - 55) + "px"; b.style.width = (window.innerWidth + 110) + "px"; /* v1814: long caps run off both edges */ }
@@ -45661,6 +45826,7 @@ function stopArenaBattleIfRunning() {
 function renderArena() {
   try { arenaWarm(); } catch (e) {} /* v1978 */
   if (arenaView === "leaderboard" && arenaOpponent && arenaOpponent.kaiju) arenaOpponent = null; /* v1599: the kaiju only lives in his own fight */
+  try { document.body.classList.toggle("arena-lb", arenaView === "leaderboard"); } catch (e) {} /* v1984: the ladder shows its own title bar */
   if (arenaView === "leaderboard") renderArenaLeaderboard();
   else { renderArenaBattleScreen(); try { arenaFitSky(); requestAnimationFrame(function () { try { arenaFitSky(); } catch (e) {} }); } catch (e) {} } /* v1257 */
 }
@@ -45692,33 +45858,6 @@ function renderArenaLeaderboard() {
   var el = document.getElementById("arenaCard");
   if (!el) return;
   var entries = ensureArenaLeaderboard();
-  // Placeholder avatar frames (vector). Swap FRAME_SVG entries for real art later:
-  // each value is markup laid over the avatar box (viewBox 0 0 104 104, inner picture area ~14..90).
-  // Real gilded frame art for the player (window cut out; 360x375 webp). Hole = 66.4% x 63.7% of the image, offset 16.3% / 22.3%.
-  var SHOW_LB_FRAMES = false; // flip to true to bring the placeholder frames back
-  var FRAME_SVG = {
-    crown: '<rect x="14" y="16" width="76" height="76" rx="10" fill="none" stroke="#d5b25a" stroke-width="5"/><rect x="19" y="21" width="66" height="66" rx="7" fill="none" stroke="#7a5f24" stroke-width="1.5"/><path d="M30 18 L36 6 L44 14 L52 2 L60 14 L68 6 L74 18 Z" fill="#f2d13a" stroke="#8a5d00" stroke-width="2"/><circle cx="52" cy="10" r="3.2" fill="#d2493a"/><circle cx="16" cy="18" r="4" fill="#3b8be0" stroke="#8a5d00"/><circle cx="88" cy="18" r="4" fill="#3b8be0" stroke="#8a5d00"/><circle cx="16" cy="90" r="4" fill="#3b8be0" stroke="#8a5d00"/><circle cx="88" cy="90" r="4" fill="#3b8be0" stroke="#8a5d00"/>',
-    galaxy: '<rect x="14" y="14" width="76" height="76" rx="12" fill="none" stroke="#7b5cf0" stroke-width="5"/><rect x="19" y="19" width="66" height="66" rx="8" fill="none" stroke="#b9a6ff" stroke-width="1.5"/><path d="M52 4 L58 12 L52 20 L46 12 Z" fill="#e6dcff" stroke="#7b5cf0" stroke-width="1.5"/><ellipse cx="24" cy="86" rx="12" ry="5" fill="none" stroke="#b9a6ff" stroke-width="2" transform="rotate(-25 24 86)"/><circle cx="24" cy="86" r="4.5" fill="#7b5cf0"/>',
-    ember: '<path d="M22 14 H82 L92 24 V80 L82 90 H22 L12 80 V24 Z" fill="none" stroke="#c9463a" stroke-width="5"/><path d="M26 20 H78 L86 28 V76 L78 84 H26 L18 76 V28 Z" fill="none" stroke="#f29b8f" stroke-width="1.4"/><path d="M52 3 L60 13 L52 23 L44 13 Z" fill="#f2b51f" stroke="#8a2418" stroke-width="2"/><path d="M52 101 L60 91 L52 81 L44 91 Z" fill="#f2b51f" stroke="#8a2418" stroke-width="2"/>',
-    silver: '<rect x="14" y="14" width="76" height="76" rx="16" fill="none" stroke="#b8c4d6" stroke-width="5"/><rect x="19" y="19" width="66" height="66" rx="12" fill="none" stroke="#e8eef7" stroke-width="1.5"/><path d="M32 16 Q52 2 72 16" fill="none" stroke="#e8eef7" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="9" r="5" fill="#3b8be0" stroke="#5f6f86" stroke-width="1.5"/><path d="M12 44 L4 54 L12 64" fill="none" stroke="#b8c4d6" stroke-width="3" stroke-linecap="round"/><path d="M92 44 L100 54 L92 64" fill="none" stroke="#b8c4d6" stroke-width="3" stroke-linecap="round"/>',
-    bronze: '<rect x="14" y="14" width="76" height="76" rx="6" fill="none" stroke="#a8683a" stroke-width="5"/><rect x="20" y="20" width="64" height="64" rx="3" fill="none" stroke="#e0895a" stroke-width="1.5" stroke-dasharray="4 3"/><rect x="8" y="8" width="14" height="14" rx="3" fill="#d4895a" stroke="#6b3a1c" stroke-width="1.5"/><rect x="82" y="8" width="14" height="14" rx="3" fill="#d4895a" stroke="#6b3a1c" stroke-width="1.5"/><rect x="8" y="82" width="14" height="14" rx="3" fill="#d4895a" stroke="#6b3a1c" stroke-width="1.5"/><rect x="82" y="82" width="14" height="14" rx="3" fill="#d4895a" stroke="#6b3a1c" stroke-width="1.5"/>',
-    jade: '<rect x="14" y="14" width="76" height="76" rx="14" fill="none" stroke="#2fae72" stroke-width="5"/><rect x="19" y="19" width="66" height="66" rx="10" fill="none" stroke="#8fe0b8" stroke-width="1.5"/><path d="M14 30 Q4 20 14 10 Q24 4 30 14" fill="none" stroke="#2fae72" stroke-width="4" stroke-linecap="round"/><path d="M90 30 Q100 20 90 10 Q80 4 74 14" fill="none" stroke="#2fae72" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="94" r="5" fill="#f2d13a" stroke="#8a5d00" stroke-width="1.5"/>'
-  };
-  function lbFrameFor(e) {
-    if (e.isPlayer || e.rank === 1) return "crown";
-    if (e.rank === 2) return "silver";
-    if (e.rank === 3) return "bronze";
-    var pool = ["galaxy", "ember", "jade", "silver"], h = 0, str = String(e.name || e.rank);
-    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    return pool[h % pool.length];
-  }
-  function lbAvatar(e, inner) {
-    if (e.isPlayer && AVATAR_FRAME_ART[game.state.avatarFrame]) {
-      return '<div class="lb2-avatar framed"><div class="lb2-av-in">' + inner + '</div>' + avatarFrameImgHtml(game.state.avatarFrame) + '</div>';
-    }
-    return '<div class="lb2-avatar"><div class="lb2-av-in">' + inner + '</div>' +
-      '<svg class="lb2-frame" viewBox="0 0 104 104" aria-hidden="true">' + FRAME_SVG[lbFrameFor(e)] + '</svg></div>';
-  }
   function lbBadge(rank) {
     if (rank <= 3) {
       var c = rank === 1 ? ["#f2d13a", "#b8860b"] : rank === 2 ? ["#3b8be0", "#1c4f8f"] : ["#d2493a", "#8a2418"];
@@ -45726,47 +45865,26 @@ function renderArenaLeaderboard() {
     }
     return '<span class="lb2-diamond"><i>' + rank + '</i></span>';
   }
-  var rowsHtml = entries.map(function (e) {
-    var avatarHtml = e.isPlayer
-      ? (e.avatar ? '<img src="' + e.avatar + '">' : "👑")
-      : e.icon;
-    var nameHtml = e.isPlayer ? (e.name === "You" ? "" : e.name) : ((e.tag ? "[" + e.tag + "] " : "") + e.name); /* v1977: Sentinels have no tag */
-    var pill = e.isPlayer
-      ? '<span class="lb2-pill">' + e.record.wins + 'W-' + e.record.losses + 'L' + (e.record.draws ? '-' + e.record.draws + 'D' : '') + '</span>'
-      : '<span class="lb2-pill"># ' + e.server + '</span>';
-    var rowClass = "lb2-row" + (e.rank <= 3 ? " r" + e.rank : "") + (e.isPlayer ? " you" : "");
-    return '<div class="' + rowClass + '" data-lb-rank="' + e.rank + '">' +
-      '<div class="lb2-rank">' + lbBadge(e.rank) + '</div>' +
-      lbAvatar(e, avatarHtml) +
-      '<div class="lb2-info"><div class="lb2-name">' + nameHtml + '</div><div class="lb2-power">' + POWER_ICON_HTML + ' ' + fmtShort(e.power) + '</div>' + pill + '</div>' +
-      '<div class="lb2-pts"><span class="star">★</span>' + fmt(e.points) + '</div>' +
-    '</div>';
-  }).join("");
+  /* v1984 (Harley's approved mockup, City > Research look): the standard full-screen title bar, the ladder banner with your record and the fortress picker,
+     the top three on a podium, cream rows, your standing pinned with the real New Ladder / Challenge / points buttons. */
+  var av = function (e) { return e.isPlayer ? (e.avatar ? '<img alt="" src="' + e.avatar + '">' : "👑") : e.icon; };
+  var nm = function (e) { return e.isPlayer ? escapeHtml(e.name === "You" ? "" : e.name) : escapeHtml((e.tag ? "[" + e.tag + "] " : "") + e.name); }; /* v1977: Sentinels have no tag */
+  var pts = function (n) { return '<span class="mka-pts"><span class="star">★</span>' + fmt(n) + "</span>"; };
+  var top = function (r) { return entries.filter(function (e) { return e.rank === r && !e.isPlayer; })[0]; };
+  var pod = function (e) { if (!e) return "<div></div>"; return '<div class="mka-pc p' + e.rank + '" data-lb-rank="' + e.rank + '"><div class="av">' + av(e) + '<span class="bd">' + lbBadge(e.rank) + '</span></div><div class="tg">' + (e.tag ? "[" + escapeHtml(e.tag) + "]" : "&nbsp;") + '</div><div class="nm">' + escapeHtml(e.name) + '</div><div class="pw">' + POWER_ICON_HTML + " " + fmtShort(e.power) + "</div>" + pts(e.points) + "</div>"; };
+  var rowsHtml = entries.filter(function (e) { return e.rank > 3 && !e.isPlayer; }).map(function (e) {
+    return '<div class="mka-row" data-lb-rank="' + e.rank + '"><span class="mka-rk">' + e.rank + '</span><span class="mka-av">' + av(e) + '</span><div class="mka-in"><div class="nm">' + nm(e) + '</div><div class="pw">' + POWER_ICON_HTML + " " + fmtShort(e.power) + (e.server != null ? '<span class="srv"># ' + e.server + "</span>" : "") + "</div></div>" + pts(e.points) + "</div>"; }).join("");
   var record = game.state.arena.record;
   var me = entries.filter(function (e) { return e.isPlayer; })[0];
-  var meHtml = me ? (
-    '<div class="lb2-row you pinned">' +
-      '<div class="lb2-rank"><span class="lb2-diamond dark"><i>' + me.rank + '</i></span></div>' +
-      lbAvatar(me, me.avatar ? '<img src="' + me.avatar + '">' : "👑") +
-      '<div class="lb2-info"><div class="lb2-name">' + (me.name === "You" ? "" : me.name) + '</div><div class="lb2-power">' + POWER_ICON_HTML + ' ' + fmtShort(me.power) + '</div></div>' +
-      '<div class="lb2-pts"><span class="star">★</span>' + fmt(me.points) + '</div>' +
-    '</div>') : "";
-  el.innerHTML =
-    '<div class="lb2' + (SHOW_LB_FRAMES ? "" : " noframe") + '">' +
-      '<div class="lb2-banner">' +
-        '<div class="lb2-banner-s">Your record ' + record.wins + 'W – ' + record.losses + 'L' + (record.draws ? ' – ' + record.draws + 'D' : '') + '</div><div class="lb2-fort">🏰 Fortress ' + fortPickHtml("arena") + '</div></div>' +
-      '<div class="lb2-list">' +
-        '<div class="lb2-head"><span>Ranking</span><span>Lord</span><span>Arena Points</span></div>' +
-        rowsHtml +
-        '<div class="lb2-hint">Tap a lord to challenge them. Ranked by Points; power is for reference only. This ladder is saved with your game, not a shared ranking.</div>' +
-      '</div>' +
-      meHtml +
-      '<div class="lb2-bar">' +
-        '<button class="lb2-side" id="arenaNewLadderBtn"><span class="ic">🎲</span>New Ladder</button>' +
-        '<button class="lb2-go" id="arenaQuickMatchBtn">Challenge</button>' +
-        '<div class="lb2-side"><span class="ic">🏅</span>' + fmt(game.state.arena.points) + '</div>' +
-      '</div>' +
-    '</div>';
+  var meHtml = me ? '<div class="mka-me"><span class="mka-rk">' + me.rank + '</span><span class="mka-av">' + av(me) + '</span><div class="mka-in"><div class="nm">' + nm(me) + "<small>Your standing</small></div><div class=\"pw\">" + POWER_ICON_HTML + " " + fmtShort(me.power) + "</div></div>" + pts(me.points) + "</div>" : "";
+  el.innerHTML = '<div class="mka"><div class="mka-page">'
+    + '<div class="mka-ban lb2-banner"><div class="tt"><div><h1>Arena Standings</h1><div class="rec">Your record ' + record.wins + "W – " + record.losses + "L" + (record.draws ? " – " + record.draws + "D" : "") + '</div></div><div class="fort">🏰 ' + fortPickHtml("arena") + "</div></div></div>"
+    + '<div class="mka-pod">' + pod(top(2)) + pod(top(1)) + pod(top(3)) + "</div>"
+    + '<div class="mka-head"><span>Ranking</span><span>Lord</span><span>Arena Points</span></div>'
+    + '<div class="mka-list">' + rowsHtml + "</div>"
+    + '<div class="mka-foot">' + meHtml + '<div class="mka-bar"><button type="button" class="mka-side" id="arenaNewLadderBtn"><span class="ic">🎲</span>New Ladder</button><button type="button" class="ks-btn" id="arenaQuickMatchBtn">Challenge</button><div class="mka-side"><span class="ic">🏅</span>' + fmt(game.state.arena.points) + "</div></div></div>"
+    + "</div></div>";
+  el.querySelector(".mka").insertBefore(ksBarEl("ARENA LADDER", "", function () { setScreen("more", "menu"); }), el.querySelector(".mka-page"));
   document.getElementById("arenaQuickMatchBtn").onclick = function () {
     if (botsOn()) { arenaOpenBot(botsQuickPick()); return; } /* v1971: the kingdom's bots */
     arenaOpponent = generateArenaOpponent();
