@@ -1,8 +1,8 @@
-# Alliance tech + VIP levels - plan draft v1 (3 Dec 2026)
+# Alliance tech + VIP levels - plan v1 (3 Dec 2026) - built in TEST v1991 (VIP) and v1992 (alliance tech + store)
 
 Harley (3 Dec): "Look at kingshot alliance tech and draft up a plan that uses tech and numbers that work with our game. For vip levels look at kingshots vip levels and what each gives then make a plan of how to translate that into something workable."
 
-- Nothing here is in the game yet. It is a draft to react to.
+- Built in TEST: VIP v1991, alliance tech + Alliance Store v1992 (see "Decisions" near the end for what changed from this draft).
 - Every number comes from `dev/balance/alliance_vip_draft.py`. Change a number there and re-run it; it prints all the tables.
 - Goes with the store plans: claude/stores-draft.md (what the VIP store and alliance store sell) and claude/vip-shop-design.md.
 - Found online: all of Kingshot's alliance tech list (60 techs, every level), its donation rules, and the full VIP table. Not found: the exact daily VIP login amounts (guides say "up to ~200 a day") and alliance shop prices. Nothing below depends on those, so no screenshots needed for now.
@@ -218,14 +218,16 @@ Paid: ~300 VIP XP per $ in packs (Kingshot 200-500), or 2 gems per VIP XP. VIP 1
 
 ---
 
-## Questions for Harley
-1. **Defense / health -> "troop losses"?** Kingshot's defense and health bonuses have no twin in our game. The closest is a "fewer troops lost in world battles" bonus that already exists but nothing uses. Use it (alliance tech -5%, VIP up to -8%), or leave defense / health out?
-2. **VIP combat perks halved** (troop attack +6-8% at VIP 10-12 instead of +12-16%), because ours never switch off. OK, or match Kingshot?
-3. **4th march at VIP 6, forever** (Kingshot: only while VIP time is on). OK?
-4. **Donation cost:** fixed by the tech's level (Kingshot's way: 500-2,500 food or wood), or by the donor's Town Hall so early players pay less?
-5. **Lucky donations:** Kingshot pays 120-600 coins a donation (the amount varies). Ours is a flat 30 (36 on the flagged tech). Keep it flat, or add random x2 / x5 donations?
-6. **Alliance Help** (members tap to cut each other's timers - Kingshot pays 20 coins a tap): add it later as its own system?
-7. **How long the tree takes:** ~1.5 months for a 30-active alliance, ~3.5 months for a small one. Longer or shorter?
+## Decisions (Harley, 3 Dec 2026) - and what got built
+- **Built:** VIP levels + VIP Store in TEST **v1991**; alliance tech + Alliance Store in TEST **v1992** (Harley: "Both, VIP first").
+1. **Defense / health:** "Last i recall our troops had those stats alrdy" - so they are bonuses on the troops' own DEF and HP (world battles), not the unused troop-losses bonus. VIP: troop DEF +5 / 6 / 7 / 8% (VIP 9-12), troop HP +7 / 8% (VIP 11-12). Alliance tech: Squads' Guard = +1% troop DEF **and** HP a level.
+2. **VIP battle perks halved:** yes ("As planned") - troop ATK +6 / 7 / 8% at VIP 10-12.
+3. **4th march at VIP 6:** **no** ("As planned, but no 4th march").
+4. **Donation cost:** "Kingshots way. Use the rss that is the easiest to obtain currently" - fixed by the tech's level, and all donations are **food**: 500 x the level being researched (Covenant 2,500), or 10 gems. Food comes in as fast as wood, but early buildings cost mostly wood (all buildings to Town Hall 10: 5.6M wood vs 0.9M food), so food piles up first.
+5. **Lucky donations:** not asked - kept flat (30 coins, 36 on the flagged tech, +500 for filling a bar).
+6. **Alliance Help:** not built (later, as its own system).
+7. **Tree length:** not asked - as drafted.
+- Also built: VIP XP x100 in the alliance store's Weekly tab (5 a week, 600 coins); Rally Expansion raises player rallies' max players (Alliance Siege's rally cap not yet); research speed (Mechanisms I / II) is wired into the game's research timers.
 
 ## Sources
 - [Alliance Tech - kingshotdata.com](https://kingshotdata.com/alliance-tech/) (every tech, level, cost, bar and timer)
