@@ -1055,6 +1055,7 @@ function tradeState(t, now) {
   const s = Object.assign({ d: 0, sent: 0, raids: 0, roll: null, h: [], out: [] }, t || {}), d = tradeDay(now);
   if (s.d !== d) { s.d = d; s.sent = 0; s.raids = 0; }
   s.h = Array.isArray(s.h) ? s.h.slice(0, TRADE.HIST) : [];
+  s.w = Array.isArray(s.w) ? s.w.slice(0, TRADE.HIST) : []; /* v1990: Warfare - my raids and raids on my ships (battle reports), the last 15 */
   s.out = Array.isArray(s.out) ? s.out.filter((x) => x && typeof x.id === "string").slice(0, 12) : []; /* my ships not claimed yet: { id, t1 } */
   return s;
 }
@@ -1115,10 +1116,28 @@ function tradeFightRec(f) {
   if (!f || typeof f !== "object") return null;
   const n = (v) => Math.max(0, Math.round(+v || 0)), ar = (v) => Math.round(Math.max(0, Math.min(0.95, +v || 0)) * 100) / 100;
   const hs = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((x) => (Array.isArray(x) ? [String(x[0] || ""), Math.max(0, Math.min(999, Math.round(+x[1] || 0)))] : [String(x || ""), 0])).filter((x) => /^[a-z0-9_]{1,40}$/.test(x[0]));
-  return { ap: n(f.ap), dp: n(f.dp), al: n(f.aLeft), dl: n(f.dLeft), ah: hs(f.ah || f.heroes), dh: hs(f.dh || f.defHeroes), ar: ar(f.ar), dr: ar(f.dr) };
+  const o = { ap: n(f.ap), dp: n(f.dp), al: n(f.aLeft), dl: n(f.dLeft), ah: hs(f.ah || f.heroes), dh: hs(f.dh || f.defHeroes), ar: ar(f.ar), dr: ar(f.dr) };
+  const ai = tradeInfoRec(f.ai), di = tradeInfoRec(f.di); if (ai) o.ai = ai; if (di) o.di = di; /* v1990: each side's power snapshot, like a World PvP report */
+  return o;
+}
+/* v1990 (Harley: "the actual battle report data (like world pvp reports)"): the fight's power snapshot of one side (the engine's repSideSnap - power and its
+   breakdown, bonuses, fortress, weapons, equipment, Overlord Gear, esper, cards, heroes with stars) - only the known fields, numbers clamped, short strings */
+function tradeInfoRec(x) {
+  if (!x || typeof x !== "object") return null;
+  const n = (v) => Math.max(0, Math.round(+v || 0)), d1 = (v) => Math.round((+v || 0) * 10) / 10, id = (v) => (/^[A-Za-z0-9_-]{1,40}$/.test(String(v || "")) ? String(v) : null);
+  const o = { pw: n(x.pw), th: Math.min(99, n(x.th)), wall: Math.min(99, n(x.wall)), fortType: Math.min(3, n(x.fortType)), fortLv: n(x.fortLv) };
+  if (x.pb && typeof x.pb === "object") { o.pb = {}; ["buildings", "research", "fortress", "heroes", "troops", "weapons", "equipment", "sword", "gear"].forEach((k) => { o.pb[k] = n(x.pb[k]); }); }
+  const b = x.bonus || {}; o.bonus = { atk: d1(b.atk), hp: d1(b.hp), def: d1(b.def), skill: d1(b.skill) };
+  o.heroes = (Array.isArray(x.heroes) ? x.heroes : []).slice(0, 5).filter((h) => Array.isArray(h) && /^[a-z0-9_]{1,40}$/.test(String(h[0] || ""))).map((h) => [String(h[0]), Math.min(999, n(h[1])), Math.min(999, n(h[2]))]);
+  o.weapons = (Array.isArray(x.weapons) ? x.weapons : []).slice(0, 8).filter((w) => Array.isArray(w) && id(w[0])).map((w) => [id(w[0]), Math.min(999, n(w[1]))]);
+  o.cards = (Array.isArray(x.cards) ? x.cards : []).slice(0, 10).map((c) => String(c || "").replace(/[<>]/g, "").slice(0, 40)).filter(Boolean);
+  o.equip = (Array.isArray(x.equip) ? x.equip : []).slice(0, 8).map((e) => (Array.isArray(e) ? e.slice(0, 6).map(d1) : null));
+  if (x.gear && typeof x.gear === "object") { o.gear = {}; Object.keys(x.gear).slice(0, 12).forEach((k) => { if (/^[A-Za-z]{1,20}$/.test(k)) o.gear[k] = Math.min(999, n(x.gear[k])); }); }
+  o.esper = id(x.esper);
+  return o;
 }
 /* a raid on someone else's ship; win = the raider's game fought the ship's owner (World PvP rules, heroes only); fight = the server's fight (v1986: kept for the reports) */
-function decideTradeRaid(ship, t, raider, win, ally, now, rng, fight) {
+function decideTradeRaid(ship, t, raider, win, ally, now, rng, fight, ownerT) { /* v1990: ownerT = the ship owner's trade state - they get a Defense report right away */
   const s = tradeState(t, now);
   if (!ship) throw new GameError("not-found", "no_ship");
   if (ship.o === raider.uid) throw new GameError("failed-precondition", "own_ship");
@@ -1130,8 +1149,7 @@ function decideTradeRaid(ship, t, raider, win, ally, now, rng, fight) {
   if (win && s.raids >= TRADE.RAIDS_DAY) throw new GameError("failed-precondition", "no_raids_left");
   const f = tradeFightRec(fight), c0 = (ship.c || []).filter((x) => x && x.n > 0).map((x) => ({ i: x.i, n: x.n }));
   const e = { u: raider.uid, n: String(raider.name || "").slice(0, 16), at: String(raider.tag || "").slice(0, 6), t: now, w: !!win }, patch = { rd };
-  if (f) e.f = f; /* v1986: the ship's owner gets the full report when it arrives */
-  let took = [];
+  let took = []; /* v1990: the fight goes to both players' Warfare lists (no longer on the ship - every player loads the ships) */
   if (win) {
     const p = TRADE.STEAL_MIN + rng() * (TRADE.STEAL_MAX - TRADE.STEAL_MIN);
     const c = (ship.c || []).map((x) => { const n = Math.floor(x.n * p); if (n > 0) took.push({ i: x.i, n }); return { i: x.i, n: x.n - n }; });
@@ -1139,8 +1157,10 @@ function decideTradeRaid(ship, t, raider, win, ally, now, rng, fight) {
   }
   rd.push(e);
   const he = { t: now, k: "raid", w: !!win, on: ship.on || "", o: String(ship.o || "").slice(0, 64), ot: String(ship.at || "").slice(0, 6), r: ship.r, took, p: e.p || 0, c0 };
-  if (f) he.f = f; s.h.unshift(he); s.h = s.h.slice(0, TRADE.HIST); /* v1986: + owner, tag, % taken, the cargo before, the fight */
-  return { trade: s, shipPatch: patch, took, entry: e };
+  if (f) he.f = f; s.w.unshift(he); s.w = s.w.slice(0, TRADE.HIST); /* v1986: + owner, tag, % taken, the cargo before, the fight; v1990: in Warfare, not the trade Reports */
+  const os = tradeState(ownerT, now), de = { t: now, k: "def", w: !win, on: e.n, o: e.u, ot: e.at, r: ship.r, took, p: e.p || 0, c0 };
+  if (f) de.f = f; os.w.unshift(de); os.w = os.w.slice(0, TRADE.HIST); /* v1990: the owner's Defense Victory / Defeat (w = the owner held the ship) */
+  return { trade: s, ownerTrade: os, shipPatch: patch, took, entry: e };
 }
 function decideTradeClaim(ship, t, uid, id, now) {
   const s = tradeState(t, now); s.out = s.out.filter((x) => x.id !== String(id));

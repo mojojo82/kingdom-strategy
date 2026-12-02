@@ -77,8 +77,10 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   await B.waitForTimeout(500); await B.screenshot({ path: path.join(OUT, "5_bob_raid.png") });
   /* v1986: History -> tap the raid -> its full battle report */
   await B.evaluate(() => { TRD.res = null; TRD.pop = "hist"; tradeRender(); }); await B.waitForTimeout(500); await B.screenshot({ path: path.join(OUT, "5b_bob_history.png") });
-  await B.click('#trWin [data-tr="rep"][data-i="0"]'); await B.waitForTimeout(800); await B.screenshot({ path: path.join(OUT, "5c_bob_report.png") });
-  info.bobReport = await B.evaluate(() => { const el = document.getElementById("repFull"); return { open: document.body.classList.contains("repfull-open"), title: (el.querySelector(".ksbar .t") || {}).textContent, cols: el.querySelectorAll(".rf-cols").length, heroes: el.querySelectorAll(".rf-wp").length, tiles: el.querySelectorAll(".rf-tiles .evw-tile").length, fight: KSW.trade.h[0].f || null, z: getComputedStyle(el).zIndex }; });
+  await B.click('#trWin [data-tr="bat"][data-i="0"]'); await B.waitForTimeout(800); await B.screenshot({ path: path.join(OUT, "5c_bob_report.png") }); /* v1990: Warfare -> Battle Report */
+  await B.evaluate(() => { document.querySelector("#repFull .rf-body").scrollTop = 99999; }); await B.waitForTimeout(300); await B.screenshot({ path: path.join(OUT, "5d_bob_report_end.png") });
+  info.bobWar = await B.evaluate(() => ({ lines: Array.from(document.querySelectorAll("#trWin .tr-wr")).map((x) => x.textContent.replace(/\s+/g, " ").trim()), w: (KSW.trade.w || []).length, h: (KSW.trade.h || []).length, powerSecs: document.querySelectorAll("#repFull .rf-side .rf-sec").length, hasBonus: !!document.querySelector("#repFull .rf-bon") }));
+  info.bobReport = await B.evaluate(() => { const el = document.getElementById("repFull"); return { open: document.body.classList.contains("repfull-open"), title: (el.querySelector(".ksbar .t") || {}).textContent, cols: el.querySelectorAll(".rf-cols").length, heroes: el.querySelectorAll(".rf-wp").length, tiles: el.querySelectorAll(".rf-tiles .evw-tile").length, fight: ((KSW.trade.w || [])[0] || {}).f ? "kept" : null, z: getComputedStyle(el).zIndex }; });
   await B.evaluate(() => tradeRepClose());
   info.shipAfterRaid = store["envs/test/trades/" + shipId] ? { rn: store["envs/test/trades/" + shipId].rn, rd: (store["envs/test/trades/" + shipId].rd || []).length } : null;
   info.bobEssenceBefore = info.raid && info.raid.took ? info.raid.took.essence || 0 : 0;
@@ -104,8 +106,16 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   info.aliceEssence = [ess0, await A.evaluate(() => game.state.training.essence || 0)];
   info.aliceWallet = { arcsteel: store[aw].arcsteel || 0, tradeVoucher: store[aw].tradeVoucher || 0, gems: store[aw].gems || 0 };
   await A.waitForTimeout(600); await A.screenshot({ path: path.join(OUT, "6_alice_claimed.png") });
-  await A.click('#trWin [data-tr="hist"]'); await A.waitForTimeout(400); await A.screenshot({ path: path.join(OUT, "7_alice_history.png") });
+  info.aliceDotBefore = await A.evaluate(() => document.querySelector("#trWin .tr-histb").classList.contains("dot"));
+  await A.click('#trWin [data-tr="hist"]'); await A.waitForTimeout(400); await A.screenshot({ path: path.join(OUT, "7_alice_history.png") }); /* v1990: opens on Warfare - Bob's raid as a Defense line */
+  info.aliceWar = await A.evaluate(() => ({ lines: Array.from(document.querySelectorAll("#trWin .tr-wr")).map((x) => x.textContent.replace(/\s+/g, " ").trim()), w: (KSW.trade.w || []).map((e) => e.k + (e.w ? "+" : "-") + (e.f && e.f.di ? " info" : "")) }));
+  await A.click('#trWin [data-tr="bat"][data-i="0"]'); await A.waitForTimeout(800); await A.screenshot({ path: path.join(OUT, "7b_alice_battle.png") });
+  info.aliceBattle = await A.evaluate(() => { const el = document.getElementById("repFull"); return { title: (el.querySelector(".ksbar .t") || {}).textContent, banners: Array.from(el.querySelectorAll(".rf-ban b")).map((x) => x.textContent), cols: el.querySelectorAll(".rf-cols").length, secs: Array.from(el.querySelectorAll(".rf-side.me .rf-sec")).map((x) => x.textContent) }; });
+  await A.evaluate(() => tradeRepClose()); await A.click('#trWin [data-tr="htab"][data-t="rep"]'); await A.waitForTimeout(400); await A.screenshot({ path: path.join(OUT, "7c_alice_reports.png") });
+  info.aliceCards = await A.evaluate(() => document.querySelectorAll("#trWin .tr-vc").length);
   await A.click('#trWin [data-tr="rep"][data-i="0"]'); await A.waitForTimeout(800); await A.screenshot({ path: path.join(OUT, "8_alice_report.png") });
+  info.aliceRaidRow = await A.evaluate(() => { const r = document.querySelector("#repFull [data-trbat]"); if (!r) return null; r.click(); return true; }); await A.waitForTimeout(600); await A.screenshot({ path: path.join(OUT, "8b_alice_raid_battle.png") });
+  info.aliceFromReport = await A.evaluate(() => { const t1 = (document.querySelector("#repFull .ksbar .t") || {}).textContent; tradeRepClose(); const t2 = (document.querySelector("#repFull .ksbar .t") || {}).textContent; return [t1, t2, document.body.classList.contains("repfull-open")]; });
   info.aliceReport = await A.evaluate(() => { const el = document.getElementById("repFull"); return { title: (el.querySelector(".ksbar .t") || {}).textContent, banners: Array.from(el.querySelectorAll(".rf-ban b")).map((x) => x.textContent), cols: el.querySelectorAll(".rf-cols").length, tiles: el.querySelectorAll(".rf-tiles .evw-tile").length }; });
   await A.evaluate(() => { const b = document.querySelector("#repFull .ksbar .bk"); if (b) b.click(); }); info.aliceReportClosed = await A.evaluate(() => !document.body.classList.contains("repfull-open"));
   info.errors = errs.slice(0, 8); console.log(JSON.stringify(info, null, 1)); await b.close();

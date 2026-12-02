@@ -498,9 +498,16 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
   assert.strictEqual(cl.trade.h[0].k, "claim"); assert.strictEqual(cl.trade.h[0].raids.length, 2);
   /* v1986: History keeps 15 reports, each raid with the server's fight (cleaned) for the full battle report */
   const fr = C.decideTradeRaid(ship, null, { uid: "z", name: "Zed", tag: "ZZ" }, true, false, now + 5, rng, { ap: 9000, dp: 4000, aLeft: 5000.6, dLeft: 0, ah: [["gareth", 40], ["<b>", 9]], dh: [["lyra", 7]], ar: 2, dr: 0.12 });
-  assert.deepStrictEqual(fr.trade.h[0].f, { ap: 9000, dp: 4000, al: 5001, dl: 0, ah: [["gareth", 40]], dh: [["lyra", 7]], ar: 0.95, dr: 0.12 });
-  assert.strictEqual(fr.entry.f.ap, 9000); assert.strictEqual(fr.trade.h[0].o, ship.o); assert.ok(fr.trade.h[0].c0.length > 0);
-  let ht = null; for (let i = 0; i < 20; i++) ht = C.decideTradeRaid(Object.assign({}, ship, { rd: [], rn: 0 }), ht, { uid: "q" + i }, false, false, now + 5, rng).trade; assert.strictEqual(ht.h.length, 15);
+  assert.deepStrictEqual(fr.trade.w[0].f, { ap: 9000, dp: 4000, al: 5001, dl: 0, ah: [["gareth", 40]], dh: [["lyra", 7]], ar: 0.95, dr: 0.12 });
+  assert.strictEqual(fr.trade.w[0].o, ship.o); assert.ok(fr.trade.w[0].c0.length > 0);
+  let ht = null; for (let i = 0; i < 20; i++) ht = C.decideTradeRaid(Object.assign({}, ship, { rd: [], rn: 0 }), ht, { uid: "q" + i }, false, false, now + 5, rng).trade; assert.strictEqual(ht.w.length, 15);
+  /* v1990: two report types - raids go to Warfare (w), not the trade Reports (h); the ship's owner gets a Defense entry at once; each side's power snapshot is kept, cleaned */
+  assert.strictEqual(fr.trade.h.length, 0, "a raid is not a trade report"); assert.strictEqual(fr.entry.f, undefined, "the fight is no longer stored on the ship");
+  const od = fr.ownerTrade.w[0]; assert.strictEqual(od.k, "def"); assert.strictEqual(od.w, false, "the raider won -> Defense Defeat"); assert.strictEqual(od.o, "z"); assert.strictEqual(od.on, "Zed"); assert.strictEqual(od.ot, "ZZ"); assert.strictEqual(od.f.ap, 9000); assert.deepStrictEqual(od.took, fr.took);
+  const lo = C.decideTradeRaid(ship, null, { uid: "y" }, false, false, now + 5, rng, null, { d: 0, h: [{ t: 1, k: "claim" }] }); assert.strictEqual(lo.ownerTrade.w[0].w, true, "raider lost -> Defense Victory"); assert.strictEqual(lo.ownerTrade.h.length, 1, "the owner's reports are kept");
+  const inf = C.decideTradeRaid(ship, null, { uid: "x" }, true, false, now + 5, rng, { ap: 1, dp: 1, ai: { pw: 123456.7, pb: { heroes: 50, evil: 9 }, heroes: [["kessa", 70, 12], ["<i>", 1, 1]], weapons: [["railgun", 30]], cards: ["<b>Keen Edge</b>"], equip: [[1, 2, 3.33, 4, 5, 6, 7]], gear: { troop: 5, "x y": 2 }, esper: "volt", bonus: { atk: 12.345 }, junk: "x".repeat(9999) } }).trade.w[0].f;
+  assert.strictEqual(inf.ai.pw, 123457); assert.strictEqual(inf.ai.pb.evil, undefined); assert.deepStrictEqual(inf.ai.heroes, [["kessa", 70, 12]]); assert.strictEqual(inf.ai.cards[0], "bKeen Edge/b"); assert.strictEqual(inf.ai.equip[0].length, 6);
+  assert.deepStrictEqual(inf.ai.gear, { troop: 5 }); assert.strictEqual(inf.ai.bonus.atk, 12.3); assert.strictEqual(inf.ai.junk, undefined); assert.strictEqual(inf.di, undefined);
   assert.deepStrictEqual(C.TRADE_WALLET_ITEMS.filter((k) => C.ITEMS[k].kind === "wallet"), C.TRADE_WALLET_ITEMS);
 });
 

@@ -1133,12 +1133,13 @@ exports.tradeRaid = wrap(async (req, uid, R, d) => {
   const fight = Ref.raidFight(R, rs.exists ? rs.data() : {}, ((rw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, ship0.o, id + "|" + uid);
   if (fight.noHeroes) throw new C.GameError("failed-precondition", "no_heroes");
   return db.runTransaction(async (tx) => {
-    const [ss, ws, ai] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid))]);
+    const [ss, ws, ai, ow] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid)), tx.get(walletRef(R, ship0.o))]); /* v1990: + the owner's wallet (their Defense report) */
     const ship = ss.exists ? ss.data() : null, ax = ai.exists ? ai.data() || {} : {};
     const ally = !!(ship && ship.o !== uid && await sameAlliance(tx, R, uid, ship.o, d.srv));
-    const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, fight.win === true, ally, Date.now(), Math.random, fight); /* v1986: fight kept for the reports */
+    const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, fight.win === true, ally, Date.now(), Math.random, fight, ((ow.data() || {}).trade) || null); /* v1986: fight kept for the reports */
     const pay = tradePay(tx, R, uid, wd, C.tradeTotals(r.took), "trade_raid", id);
     tx.update(sref, r.shipPatch); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
+    if (ship.o === ship0.o && !String(ship0.o).startsWith("bot_")) tx.set(walletRef(R, ship0.o), { trade: r.ownerTrade }, { merge: true }); /* v1990: the owner's Warfare gets the Defense Victory / Defeat now */
     return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "trade_raid"), entry: r.entry, fight: { win: fight.win, ap: fight.ap, dp: fight.dp, aLeft: fight.aLeft, dLeft: fight.dLeft } }; });
 }, { memory: "512MiB", timeoutSeconds: 60 });
 exports.tradeClaim = wrap(async (req, uid, R, d) => {
