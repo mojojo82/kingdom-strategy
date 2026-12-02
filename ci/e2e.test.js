@@ -59,12 +59,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await t("no friendly fire; allies put fires out for free", async () => {
     const home = await A.evaluate(() => game.state.homeTileId);
-    const h = await B.evaluate((x) => hitBase(x), home); check(h.before === h.after, "ally hit landed: " + JSON.stringify(h));
+    /* v1969: a real march - the server re-fights it from B's save (A's City Guard is off, so it's a win), then refuses the hit: same alliance */
+    await A.evaluate(() => { game.state.guardOn = false; persist(); cloudSyncNow(true, true); }); await sleep(1500);
+    const h = await B.evaluate((x) => { game.state.troops.infantry = (game.state.troops.infantry || 0) + 20; var r = game.sendMarch({ infantry: 20 }, x, "attack", []); return r.ok ? hitBase(x, { mid: r.march.id }) : { send: r.reason }; }, home);
+    check(h.before === h.after && h.err === "ally_city", "ally hit landed: " + JSON.stringify(h));
   });
   const C = await player("C", "carl@e2e.dev", "Carl");
   await t("enemy hit burns the base; owner pays 100 gems to put it out", async () => {
     const home = await A.evaluate(() => game.state.homeTileId);
-    const h = await C.evaluate((x) => hitBase(x), home); check(h.before === 10000 && h.after === 9000, JSON.stringify(h));
+    const fake = await C.evaluate((x) => hitBase(x, { mid: 777 }), home); check(fake.before === fake.after && fake.err === "no_march", "a made-up march hit the base: " + JSON.stringify(fake)); /* v1969 */
+    const h = await C.evaluate((x) => { game.state.troops.infantry = (game.state.troops.infantry || 0) + 20; var r = game.sendMarch({ infantry: 20 }, x, "attack", []); return r.ok ? hitBase(x, { mid: r.march.id }) : { send: r.reason }; }, home);
+    check(h.before === 10000 && h.after === 9000 && h.fight && h.fight.win, JSON.stringify(h));
     await sleep(2500);
     check(await A.evaluate(() => isBaseBurning(game.state.homeTileId)), "A doesn't see the fire");
     await A.evaluate(() => extinguishMyBase()); await sleep(2500);

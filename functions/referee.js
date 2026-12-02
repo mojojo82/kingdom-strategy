@@ -1,6 +1,6 @@
 // v1966: the server's fight referee. Runs the TEST game's own script (functions/engine/test.js, built by tools/build-server-engine.js from test/index.html)
 // in a sandbox once per server instance, then fights from players' saves - the server decides who won, never the player's game (Harley, 2 Dec 2026).
-// Used by trade raids (tradeRaidFight); Arena and World PvP are next.
+// Used by trade raids (tradeRaidFight) and, since v1969, World PvP base hits (pvpCityFight); Arena is next.
 "use strict";
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const ENGINES = { "envs/test/": "engine/test.js" }; /* LIVE gets its own engine (built from the root index.html) when a refereed feature goes live */
@@ -14,7 +14,7 @@ function engine(R) {
     TextEncoder, TextDecoder, URL, atob: (s) => Buffer.from(String(s), "base64").toString("binary"), btoa: (s) => Buffer.from(String(s), "binary").toString("base64") };
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: file, timeout: 60000 });
-  if (typeof ctx.tradeRaidFight !== "function" || typeof ctx.worldPvpBattle !== "function") throw new Error("fight engine incomplete (" + file + ")");
+  if (typeof ctx.tradeRaidFight !== "function" || typeof ctx.pvpCityFight !== "function" || typeof ctx.worldPvpBattle !== "function") throw new Error("fight engine incomplete (" + file + ")");
   ctx.__loadMs = Date.now() - t0;
   return (cache[R] = ctx);
 }
@@ -25,4 +25,10 @@ function raidFight(R, raiderSave, raiderGear, ownerSave, ownerGear, ownerId, see
   const r = E.tradeRaidFight(plain(raiderSave) || {}, plain(raiderGear), plain(ownerSave) || {}, plain(ownerGear), String(ownerId), String(seed));
   return plain(r);
 }
-module.exports = { engine, raidFight };
+/* v1969: a World PvP attack on a city: the attacker's save (the march mid to tileId in it) + their gear, the defender's save + gear. Returns { win, at, ... } */
+function pvpFight(R, atkSave, atkGear, defSave, defGear, ownerId, mid, tileId) {
+  const E = engine(R);
+  return plain(E.pvpCityFight(plain(atkSave) || {}, plain(atkGear), plain(defSave) || {}, plain(defGear), String(ownerId), String(mid), String(tileId), Date.now()));
+}
+const has = (R) => !!ENGINES[R]; /* does this environment have a fight referee? (TEST yes; LIVE when a refereed feature goes live) */
+module.exports = { engine, raidFight, pvpFight, has };

@@ -12,5 +12,23 @@ assert.strictEqual(Ref.raidFight("envs/test/", strong, null, b, null, "owner1", 
 assert.strictEqual(Ref.raidFight("envs/test/", b, null, strong, null, "owner1", "s|r").win, false, "much weaker heroes lose");
 const none = JSON.parse(JSON.stringify(a)); Object.keys(none.heroes).forEach((k) => { none.heroes[k].owned = false; }); none.formations = []; none.conquestRoster = [];
 assert.strictEqual(Ref.raidFight("envs/test/", none, null, b, null, "owner1", "s|r").noHeroes, true, "no heroes = no fight");
+/* v1969: World PvP base hits - the server re-fights the march from the attacker's save against the defender's City Guard */
+const att = JSON.parse(JSON.stringify(strong)); att.troops = { infantry: 0 };
+att.marches = [{ id: 7, tileId: "10,10", action: "attack", army: { infantry: 200 }, heroKeys: ["gareth", "lyra"], arriveAt: 1234, status: "outbound" }];
+const P = (A, D, mid, tile) => Ref.pvpFight("envs/test/", A, null, D, null, "def1", mid == null ? 7 : mid, tile || "10,10");
+assert.strictEqual(P(att, b, 8).noMarch, true, "no such march in the save -> no fight"); assert.strictEqual(P(att, b, 7, "11,11").noMarch, true, "march to another tile -> no fight");
+const und = P(att, b); assert.ok(und.win && und.undefended && und.at === 1234, "City Guard off -> straight win: " + JSON.stringify(und));
+const sh = JSON.parse(JSON.stringify(b)); sh.shieldUntil = Date.now() + 3600e3; assert.strictEqual(P(att, sh).shield, true, "Peace Shield -> no fight");
+const guard = (S) => { const g = JSON.parse(JSON.stringify(S)); g.guardOn = true; g.troops = { infantry: 300 }; const f = g.formations.filter((x) => x.guard)[0]; f.troops = { infantry: 300 }; f.held = { infantry: 300 }; f.heroKeys = ["gareth", "lyra"]; return g; };
+const weakAtt = JSON.parse(JSON.stringify(att)); Object.keys(weakAtt.heroes).forEach((k) => { if (weakAtt.heroes[k].owned) weakAtt.heroes[k].level = 1; }); weakAtt.marches[0].army = { infantry: 5 };
+const w1 = P(att, guard(b)), w2 = P(att, guard(b)); assert.deepStrictEqual(w1, w2, "same saves -> same fight"); assert.strictEqual(w1.win, true, "strong attacker beats a weak guard: " + JSON.stringify(w1));
+assert.strictEqual(P(weakAtt, guard(strong)).win, false, "weak attacker loses to a strong guard");
+const huge = JSON.parse(JSON.stringify(weakAtt)); huge.marches[0].army = { infantry: 1e9, bogus_troop: 5 }; const hf = P(huge, guard(strong));
+const capped = E.createGame({ mapSize: 3, seed: 1 }); capped.loadState(JSON.parse(JSON.stringify(huge))); assert.ok(hf.ap < 1e7 && capped.marchCapacity(["gareth", "lyra"]) < 1e5, "an edited march is cut to the march cap: " + JSON.stringify(hf));
+/* the same fight the game runs (worldPvpBattle, seed = march id | tile | owner) */
+const gs = E.createGame({ mapSize: 3, seed: 1 }); gs.loadState(JSON.parse(JSON.stringify(att))); const gm = gs.state.marches[0];
+const gd = E.defenderFromSave(JSON.parse(JSON.stringify(guard(b))), { cityGuard: true }), gr = E.worldPvpBattle({ id: gm.id, army: gm.army, tileId: gm.tileId, heroKeys: gm.heroKeys }, gd, "def1", { atkSim: gs, atkBaseHp: E.arenaBaseHpPlayer }); /* the game's own base HP setting (OWNER_DEFAULTS) */
+assert.strictEqual(Math.round(gr.atkPower), w1.ap, "server fight = game fight (attacker power)"); assert.strictEqual(Math.round(gr.defHpLeft), w1.dLeft, "server fight = game fight (defender HP left)");
+assert.ok(Ref.has("envs/test/") && !Ref.has("live-root/"));
 assert.throws(() => Ref.engine("live-root/"), /no fight engine/);
-console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; fight", JSON.stringify(r1));
+console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; raid", JSON.stringify(r1), "pvp", JSON.stringify(w1));

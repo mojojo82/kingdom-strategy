@@ -6,7 +6,7 @@ const { initializeApp, deleteApp } = require("firebase/app");
 const { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, signInWithCustomToken, signInAnonymously } = require("firebase/auth");
 const { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, updateDoc, deleteDoc } = require("firebase/firestore");
 const { getFunctions, connectFunctionsEmulator, httpsCallable } = require("firebase/functions");
-const adminApp = require("firebase-admin/app"), adminAuth = require("firebase-admin/auth");
+const adminApp = require("firebase-admin/app"), adminAuth = require("firebase-admin/auth"), { getFirestore: adminDb } = require("firebase-admin/firestore");
 
 const PROJECT = process.env.GCLOUD_PROJECT || "demo-kingdom";
 let passed = 0, failed = 0;
@@ -32,7 +32,7 @@ let ENV = "test", R = "envs/test/";
 const P = (s) => R + s;
 
 (async () => {
-  process.env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099";
+  process.env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099"; process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
   adminApp.initializeApp({ projectId: PROJECT });
   const A = await player(), B = await player(), Cc = await player(), ADM = await player("custom", "ciadmin0001"), ANON = await player("anon");
 
@@ -76,12 +76,30 @@ const P = (s) => R + s;
     await denied(deleteDoc(doc(B.db, P("cities/10_10"))));
     await setDoc(doc(B.db, P("cities/40_40")), { owner: B.uid, claimedAt: Date.now() });
   });
+  /* v1969: on TEST the server re-fights every attack from the saves before a base takes a hit - so the players need saves with their marches in them.
+     A and Cc: City Guard off (undefended - a straight win). B: a strong City Guard. Cc's march on B is far too weak and must lose. */
+  const E4 = { troops: {}, heroKeys: [] }, OFF = { formations: [E4, E4, E4, { guard: true, troops: {}, heroKeys: [] }], guardOn: false };
+  const MARCH = (id, tileId, n) => ({ id, tileId, action: "attack", army: { infantry: n }, heroKeys: [], arriveAt: 1000 + id, status: "outbound" });
+  await updateDoc(doc(A.db, P("players/" + A.uid + "/save/main")), OFF);
+  await setDoc(doc(B.db, P("players/" + B.uid + "/save/main")), { marches: [MARCH(1, "10,10", 10), MARCH(3, "70,70", 10)], guardOn: true, troops: { infantry: 5000 },
+    formations: [E4, E4, E4, { guard: true, troops: { infantry: 5000 }, held: { infantry: 5000 }, heroKeys: ["gareth", "lyra"] }], heroes: { gareth: { owned: true, level: 60 }, lyra: { owned: true, level: 60 } } });
+  await setDoc(doc(Cc.db, P("players/" + Cc.uid + "/save/main")), Object.assign({ marches: [MARCH(1, "40,40", 1), MARCH(2, "10,10", 10)] }, OFF));
   await t("hits: server only, no hitting yourself, 30s cooldown per target", async () => {
-    const h = await B.call("hitBase", { tileId: "10,10" }); assert.strictEqual(h.before, 10000); assert.strictEqual(h.after, 9000);
-    await fnErr(B.call("hitBase", { tileId: "10,10" }), /hit_cooldown/);
-    await fnErr(A.call("hitBase", { tileId: "10,10" }), /own_city/);
+    const h = await B.call("hitBase", { tileId: "10,10", mid: 1 }); assert.strictEqual(h.before, 10000); assert.strictEqual(h.after, 9000); assert.strictEqual(h.fight.win, true);
+    await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1 }), /hit_cooldown/);
+    await fnErr(A.call("hitBase", { tileId: "10,10", mid: 1 }), /own_city/);
     await denied(updateDoc(doc(A.db, P("cities/10_10")), { burnLeft: 0 }));
     await denied(updateDoc(doc(A.db, P("cities/10_10")), { hp: 10000 }));
+  });
+  await t("v1969: World PvP is refereed by the server - no march, no hit; a lost fight hits nothing; each march hits once (Dot's review)", async () => {
+    await fnErr(Cc.call("hitBase", { tileId: "10,10" }), /bad_march/);                 /* "I won" with no march: refused */
+    await fnErr(Cc.call("hitBase", { tileId: "10,10", mid: 9 }), /no_march/);           /* a march that isn't in my saved game */
+    const lost = await Cc.call("hitBase", { tileId: "40,40", mid: 1 });                  /* 1 soldier against B's strong guard */
+    assert.strictEqual(lost.lost, true); assert.strictEqual(lost.fight.win, false); assert.ok(lost.fight.dp > lost.fight.ap, JSON.stringify(lost.fight));
+    assert.ok(!(await getDoc(doc(B.db, P("cities/40_40")))).data().hp, "a lost fight leaves the base alone");
+    await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1, att: Cc.uid }), /no_march/); /* resolving someone else's march: THEIR save is fought */
+    await adminDb(adminApp.getApp()).doc(P("players/" + B.uid + "/wallet/hits_10_10")).update({ at: 0 }); /* skip the 30 s wait */
+    await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1 }), /march_used/);
   });
   await t("putting out my fire costs 100 gems (server-side)", async () => {
     const r = await A.call("extinguishBase", { tileId: "10,10" }); assert.strictEqual(r.gems, 0); assert.strictEqual(r.city.burnLeft, 0);
@@ -99,8 +117,8 @@ const P = (s) => R + s;
     const mk = await A.call("allyCreate", { name: "Wolves", tag: "WLF", pname: "A" }); assert.ok(mk.aid);
     await A.call("allySettings", { joinMode: "open" }); const jn = await B.call("allyJoin", { aid: mk.aid, name: "B" }); assert.strictEqual(jn.joined, true);
     await sleep(31000);
-    await fnErr(B.call("hitBase", { tileId: "10,10" }), /ally_city/);
-    await Cc.call("hitBase", { tileId: "10,10" });
+    await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1 }), /ally_city/);
+    await Cc.call("hitBase", { tileId: "10,10", mid: 2 });
     const r = await B.call("extinguishAllyBase", { tileId: "10,10" }); assert.strictEqual(r.city.burnLeft, 0);
     const w = await getDoc(doc(A.db, P("players/" + A.uid + "/wallet/main"))); assert.strictEqual(w.data().gems, 775, "ally extinguish must not charge the owner");
     await fnErr(Cc.call("extinguishAllyBase", { tileId: "10,10" }), /not_allies/);
@@ -162,10 +180,10 @@ const P = (s) => R + s;
     await denied(setDoc(doc(A.db, K("terrain/0_0")), { s: "0", t: 1 }));
     await denied(setDoc(doc(A.db, K("patches/0_0")), { b: {} }));
     await getDoc(doc(B.db, K("patches/0_0")));
-    const r = await B.call("hitBase", { srv: "server1", home: "30,30", tileId: "10,10" }); assert.ok(r.after < r.before);
+    const r = await B.call("hitBase", { srv: "server1", home: "30,30", tileId: "10,10", mid: 1 }); assert.ok(r.after < r.before);
     const hit = (await getDoc(doc(A.db, K("cities/10_10")))).data(); assert.strictEqual(hit.hp, r.after);
-    await fnErr(Cc.call("hitBase", { srv: "server1", home: "20,20", tileId: "10,10" }), /other_kingdom/);
-    await fnErr(B.call("hitBase", { srv: "server1/../x", home: "30,30", tileId: "10,10" }), /bad_kingdom/);
+    await fnErr(Cc.call("hitBase", { srv: "server1", home: "20,20", tileId: "10,10", mid: 2 }), /other_kingdom/);
+    await fnErr(B.call("hitBase", { srv: "server1/../x", home: "30,30", tileId: "10,10", mid: 1 }), /bad_kingdom/);
     await A.call("relocateCity", { srv: "server1", from: "10,10", to: "12,12" });
     const moved = (await getDoc(doc(A.db, K("cities/12_12")))).data(); assert.strictEqual(moved.owner, A.uid); assert.strictEqual(moved.hp, hit.hp); assert.strictEqual(moved.sk, "castle");
     assert.ok(!(await getDoc(doc(A.db, P("cities/12_12")))).exists(), "nothing written into Atlantis");
@@ -175,7 +193,7 @@ const P = (s) => R + s;
     await Cc.call("claimCity", { srv: "server1", tileId: "70,70", sk: "tower" });
     assert.deepStrictEqual(await pb("1_1"), { "70_70": { o: Cc.uid, sk: "tower" } });
     await fnErr(B.call("claimCity", { srv: "server1", tileId: "70,70" }), /taken/);
-    const h = await B.call("hitBase", { srv: "server1", home: "30,30", tileId: "70,70" });
+    const h = await B.call("hitBase", { srv: "server1", home: "30,30", tileId: "70,70", mid: 3 });
     assert.strictEqual((await pb("1_1"))["70_70"].hp, h.after);
     await Cc.call("relocateCity", { srv: "server1", from: "70,70", to: "120,10" });
     assert.strictEqual(await pb("1_1"), null, "empty patch removed"); assert.strictEqual((await pb("2_0"))["120_10"].hp, h.after);

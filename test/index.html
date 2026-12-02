@@ -15157,7 +15157,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1968";
+var KS_BUILD = "v1969";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -21303,16 +21303,28 @@ function writeCityHp(tileId, rec) {
   if (cloudDb && isBaseTile(tileId)) return cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(tileId)).update(rec).catch(function (e) { console.error("base HP write failed", e && e.message); });
   return Promise.resolve();
 }
-function hitBase(tileId) { /* -> promise of { before, after, zeroed } */
-  if (patchMode() && !patchKnown(tileId)) return ensurePatchFor(tileId).then(function () { return hitBase(tileId); }); /* v1086: in patch mode the target may be far from what I'm looking at - read its patch first */
+/* v1969: the march that won ({ mid, att }) - the server re-fights it from the saves before the base takes the hit (Dot's code review). att = the march's
+   owner when this game resolves an offline player's march. Without mk (the dev "hit my base" button) the server refuses on TEST. */
+function cloudSyncWait(ms) { /* push my save now and wait (up to ms) until the cloud has it - the server fights from my SAVED game */
+  if (!cloudDb || !cloudSyncReady) return Promise.resolve(false);
+  var t0 = Date.now(); try { cloudSyncNow(true, true); } catch (e) { return Promise.resolve(false); }
+  return new Promise(function (res) { (function poll() { if (cloudOkAt >= t0) return res(true); if (Date.now() - t0 > (ms || 6000)) return res(false); setTimeout(poll, 120); })(); });
+}
+var HIT_ERR = { lost: "the server re-checked this fight from the saved games and it was a loss", no_march: "the server couldn't find this march in your saved game", shielded: "that city has a Peace Shield", march_used: "this march already hit that base", hit_cooldown: "you hit that base less than 30 seconds ago", ally_city: "that city is in your alliance", server: "the server didn't answer" };
+function hitBase(tileId, mk) { /* -> promise of { before, after, zeroed, lost?, err? } */
+  if (patchMode() && !patchKnown(tileId)) return ensurePatchFor(tileId).then(function () { return hitBase(tileId, mk); }); /* v1086: in patch mode the target may be far from what I'm looking at - read its patch first */
   if (ksFb() && isBaseTile(tileId)) { var hb = Math.round(baseHpNow(tileId).hp);
     /* v1204 (Harley bug: the fire showed only once the server answered - a sleeping Cloud Function can take seconds): show the hit at once
        (same maths as the server), then take the server's answer, or put the base back as it was if the server refuses. */
     var prevRec = cityHp[tileId] ? Object.assign({}, cityHp[tileId]) : null, nowL = Date.now(), curL = baseHpAt(prevRec, nowL), afterL = Math.max(0, curL.hp - BASE_HIT_HP);
     var optRec = { hp: afterL, hpT: nowL, burnLeft: afterL > 0 ? (curL.burning ? curL.burnLeft : BASE_BURN_MAX) : 0 }; if (afterL <= 0 && curL.hp > 0) optRec.raidedAt = nowL;
     cityHp[tileId] = Object.assign({}, prevRec || {}, optRec); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
-    return KS_BACKEND.call("hitBase", { tileId: tileId }).then(function (r) { if (r.city) cityHp[tileId] = Object.assign({}, cityHp[tileId] || {}, r.city); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {} return { before: r.before, after: r.after, zeroed: r.zeroed }; },
-      function (e) { console.warn("hitBase:", e && e.message); if (prevRec) cityHp[tileId] = prevRec; else delete cityHp[tileId]; try { renderVisibleTiles(); renderTileInfo(); } catch (e2) {} return { before: hb, after: hb, zeroed: false }; }); } /* v905: the server applies hits */
+    var undo = function () { if (prevRec) cityHp[tileId] = prevRec; else delete cityHp[tileId]; try { renderVisibleTiles(); renderTileInfo(); } catch (e2) {} };
+    var body = { tileId: tileId }; if (mk && mk.mid != null) { body.mid = mk.mid; if (mk.att) body.att = mk.att; }
+    return (mk && !mk.att ? cloudSyncWait(6000) : Promise.resolve()).then(function () { return KS_BACKEND.call("hitBase", body); }).then(function (r) {
+        if (r.lost) { undo(); return { before: hb, after: hb, zeroed: false, lost: true, fight: r.fight }; } /* v1969: the server's re-fight was a loss - no hit */
+        if (r.city) cityHp[tileId] = Object.assign({}, cityHp[tileId] || {}, r.city); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {} return { before: r.before, after: r.after, zeroed: r.zeroed, fight: r.fight }; },
+      function (e) { console.warn("hitBase:", e && e.message); undo(); var em = String((e && e.message) || ""), k = Object.keys(HIT_ERR).filter(function (x) { return em.indexOf(x) >= 0; })[0]; return { before: hb, after: hb, zeroed: false, err: k || "server" }; }); } /* v905: the server applies hits */
   var read = cloudDb && isBaseTile(tileId) ? cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(tileId)).get().then(function (snap) { var d = snap.exists ? snap.data() : null; return d && typeof d.hp === "number" ? d : null; }).catch(function () { return cityHp[tileId] || null; }) : Promise.resolve(cityHp[tileId] || null);
   return read.then(function (doc) {
     var now = Date.now(), cur = baseHpAt(doc, now), after = Math.max(0, cur.hp - BASE_HIT_HP), zeroed = after <= 0 && cur.hp > 0;
@@ -22527,6 +22539,7 @@ function ksRepDetail(m) {
   var notes = [];
   if (r.undefended) notes.push("🚪 Their City Guard was off - no fight, straight to the walls.");
   if (r.paperLosses) notes.push("🧪 Test mode - these losses are report-only.");
+  if (r.hitNote) notes.push(escapeHtml(r.hitNote)); /* v1969: the server's referee */
   if (notes.length) h += '<div class="rp2-note">' + notes.join("<br>") + "</div>";
   h += '<div class="rp2-sec">Battle</div><div class="rp2-grid">'
     + '<div class="rp2-kv"><span>Damage dealt</span><b>' + fmt(Math.max(0, Math.round(dMax - dLeft))) + "</b></div>"
@@ -22610,6 +22623,7 @@ function repFullHtml(r) {
   var aMax = r.atkHpMax != null ? r.atkHpMax : r.atkPower, dMax = r.defHpMax != null ? r.defHpMax : r.defPower;
   var aLeft = r.atkHpLeft != null ? r.atkHpLeft : (r.win ? Math.max(0, r.atkPower - r.defPower) : 0), dLeft = r.defHpLeft != null ? r.defHpLeft : (r.win ? 0 : Math.max(0, r.defPower - r.atkPower));
   h += '<div class="rf-ban ' + (r.win ? "w" : "l") + '"><b>' + (r.win ? "Victory" : mut ? "Draw" : "Defeat") + "</b><span>" + (r.tileType === "city" ? "Attack on " + escapeHtml(foe) + "'s city" : escapeHtml(ksRepPlace(r))) + " · " + escapeHtml(when) + "</span></div>";
+  if (r.hitNote) h += '<div class="rf-card"><div class="rf-note">' + escapeHtml(r.hitNote) + "</div></div>"; /* v1969: the server's referee - right under the banner */
   var foeFb = r.tileType === "city" ? "👑" : r.tileType === "monster" ? "👹" : r.tileType === "resource" ? "⛏️" : "💀";
   h += '<div class="rf-cols">'
     + repFullSide({ cls: "me", name: getPlayerName(), av: getAvatar(), avFb: "👑", frame: game.state.avatarFrame, tile: r.homeTileId, power: r.atkPower, left: aLeft, max: aMax, armor: r.atkArmor, dealt: dMax - dLeft, heroes: r.heroKeys, army: r.attackerArmy, losses: r.attackerLosses, wounded: r.woundedSent, info: r.atkInfo })
@@ -22746,7 +22760,10 @@ function cityAttackOutcome(G, m, def, ownerId, battleFn) {
   if (rep && ownerId) { var opf = fetchOwnerProfile(ownerId); if (opf && opf.name) rep.defName = opf.name; } /* v1838: their name in the report */
   if (!pr || !pr.win) return Promise.resolve();
   if (G === game && m.actionEnd) holdBaseFire(m.tileId, (m.actionEnd - vnow()) / (devSpeedMult || 1) + BASE_FIRE_AFTER_SHOTS_MS); /* v1205: the fire waits for the ship's volleys to finish */
-  return hitBase(m.tileId).then(function (h) { if (rep) { rep.baseHit = h.before - h.after; rep.baseHpLeft = h.after; rep.baseZeroed = h.zeroed; } try { render(); } catch (e) {} });
+  return hitBase(m.tileId, { mid: m.id, att: m.ownerId || null }).then(function (h) { if (rep) { rep.baseHit = h.before - h.after; rep.baseHpLeft = h.after; rep.baseZeroed = h.zeroed;
+      if (h.lost) { var f = h.fight || {}; rep.win = false; rep.serverLost = true; rep.atkPower = f.ap || rep.atkPower; rep.defPower = f.dp || rep.defPower; rep.atkHpLeft = f.aLeft || 0; rep.defHpLeft = f.dLeft || 0; rep.atkHpMax = null; rep.defHpMax = null;
+        rep.hitNote = "⚖️ No damage: " + HIT_ERR.lost + "."; } /* v1969: the report shows the server's fight */
+      else if (h.err) rep.hitNote = "⚠️ The hit didn't count: " + (HIT_ERR[h.err] || h.err) + "."; } try { persist(); } catch (e) {} try { render(); } catch (e) {} });
 }
 function baseFirePlace(box, tileId) {
   var xy = tileXY(tileId), c = tileCenterPx({ x: xy[0], y: xy[1] }), Wb = tilePxZ() * (mapIso ? isoCfg.base : 2.2), k = Wb / 340;
@@ -26053,6 +26070,27 @@ function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, s
   var r = worldPvpBattle(march, d, ownerId, { atkSim: asim, atkBaseHp: arenaBaseHpPlayer, seed: String(seed) });
   return { win: !!r.win, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0), aLeft: Math.round(r.atkHpLeft || 0), dLeft: Math.round(r.defHpLeft || 0), ticks: r.ticks | 0, heroes: me.heroKeys.slice(), defHeroes: (d.heroKeys || []).slice() };
 }
+/* v1969 (Dot's code review): World PvP is refereed by the server too. Before a base takes a hit, the server re-fights the attack here, from the attacker's
+   SAVED march (its troops, heroes, fortress) against the defender's saved City Guard, with the same seed as the game - so a faked win on a phone no longer
+   burns anybody's base. Run by functions/referee.js (pvpFight). Returns { win, at (the march's arrival time), ... } or { noMarch } / { shield }. */
+function pvpCityFight(atkSave, atkGear, defSave, defGear, ownerId, mid, tileId, nowMs) {
+  var a = Object.assign({}, atkSave || {}), o = Object.assign({}, defSave || {});
+  if (atkGear) a.govGear = atkGear; else delete a.govGear;
+  if (defGear) o.govGear = defGear; else if (!o.isBot) delete o.govGear; /* bots keep their own gear (fetchDefenderFormation does the same) */
+  var asim = createGame({ mapSize: 3, seed: 1 }); asim.loadState(a);
+  var sm = (asim.state.marches || []).filter(function (x) { return x && String(x.id) === String(mid) && x.tileId === tileId && x.action === "attack" && !x.monster; })[0];
+  if (!sm) return { win: false, noMarch: true };
+  var hk = (Array.isArray(sm.heroKeys) ? sm.heroKeys : sm.heroKey ? [sm.heroKey] : []).slice(0, MAX_FORMATION_HEROES).filter(function (k) { var h = asim.state.heroes[k]; return HERO_DEFS[k] && h && h.owned; });
+  var army = {}; for (var t in (sm.army || {})) { var n = Math.floor(+sm.army[t] || 0); if (TROOP_DEFS[t] && n > 0) army[t] = n; }
+  army = asim.fitArmyToCap(army, asim.marchCapacity(hk)); /* never more than the march cap (sendMarch caps it the same way) */
+  var at = +sm.arriveAt || 0;
+  if ((+o.shieldUntil || 0) > nowMs) return { win: false, shield: true, at: at };
+  var d = defenderFromSave(o, { cityGuard: true });
+  if (d.undefended) return { win: true, undefended: true, at: at, ap: 0, dp: 0, aLeft: 0, dLeft: 0, heroes: hk, defHeroes: [] };
+  var m = { id: sm.id, army: army, tileId: tileId, action: "attack", heroKeys: hk, heroKey: hk[0] || null }; if (fortTypeOk(sm.fort)) m.fort = sm.fort;
+  var r = worldPvpBattle(m, d, ownerId, { atkSim: asim, atkBaseHp: arenaBaseHpPlayer });
+  return { win: !!r.win, at: at, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0), aLeft: Math.round(r.atkHpLeft || 0), dLeft: Math.round(r.defHpLeft || 0), ticks: r.ticks | 0, heroes: hk, defHeroes: (d.heroKeys || []).slice() };
+}
 function tradeTiles(slots, cls) { return '<div class="tr-cargo' + (cls || "") + '">' + (slots || []).map(function (y) { return evTile(y.i, y.n, y.n > 0 ? "" : " got"); }).join("") + "</div>"; }
 function tradeRarBadge(r) { return '<span class="tr-rar" style="background:' + (TRADE_RAR_COL[r] || "#777") + '">' + (TRADE_RAR_NAME[r] || r) + "</span>"; }
 function tradeRender() {
@@ -26260,7 +26298,8 @@ function foreignResolveSweep() {
         if (!saved) return;
         var sim = createGame({ mapSize: 3, seed: 1 }); sim.loadState(saved); sim.isBotSave = !!saved.isBot; sim.state.map = game.state.map;
         var hk = plainClone(r.heroKeys || []);
-        var m = { id: r.mid, army: plainClone(r.army), tileId: r.tileId, action: r.action, status: "resolving", heroKeys: hk, heroKey: hk[0] || null, travelSec: r.travelSec, arriveAt: r.arriveAt, actionEnd: null, returnAt: null, result: null };
+        var m = { id: r.mid, army: plainClone(r.army), tileId: r.tileId, action: r.action, status: "resolving", heroKeys: hk, heroKey: hk[0] || null, travelSec: r.travelSec, arriveAt: r.arriveAt, actionEnd: null, returnAt: null, result: null, ownerId: r.ownerId };
+        var sm = (sim.state.marches || []).filter(function (x) { return x && x.id === r.mid; })[0]; if (sm && fortTypeOk(sm.fort)) m.fort = sm.fort; /* v1969: the owner's saved march has its fortress type - same fight as the server's */
         var tl2 = mapTileById(game.state.map, r.tileId);
         var pvpOwner = (tl2 && tl2.type === "empty" && r.action === "attack") ? occupiedTileIds[r.tileId] : null;
         var sameAlly = pvpOwner && ALLY.index[pvpOwner] && ALLY.index[r.ownerId] && ALLY.index[pvpOwner].aid === ALLY.index[r.ownerId].aid; /* v895: no friendly fire */

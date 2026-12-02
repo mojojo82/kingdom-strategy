@@ -139,18 +139,45 @@ exports.extinguishAllyBase = wrap(async (req, uid, R, d) => db.runTransaction(as
 }));
 
 // A won attack on someone's city. No friendly fire, one hit per attacker per target every 30s.
-exports.hitBase = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
-  const cs = await tx.get(cityRef(R, d.tileId, d.srv)); const city = cs.exists ? cs.data() : null;
-  if (!city) throw new C.GameError("not-found", "no_city");
-  if (city.owner === uid) throw new C.GameError("failed-precondition", "own_city");
-  await homeInKingdom(tx, R, uid, d);
-  if (city.owner && !String(city.owner).startsWith("bot_") && await sameAlliance(tx, R, uid, city.owner, d.srv)) throw new C.GameError("failed-precondition", "ally_city");
-  const limRef = db.doc(R + "players/" + uid + "/wallet/hits_" + (d.srv && d.srv !== "server0" ? d.srv + "_" : "") + C.cityDocId(d.tileId));
-  const lim = await tx.get(limRef); C.checkHitCooldown(lim.exists ? lim.data().at : 0, Date.now());
-  const now = Date.now(), r = C.decideHit(city, now), P = await patchesRead(tx, R, d.srv, [d.tileId]);
-  tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); tx.set(limRef, { at: now }); patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
-  return { before: r.before, after: r.after, zeroed: r.zeroed, city: r.cityPatch };
-}));
+// v1969 (Dot's code review: "World PvP trusts the phone's win"): where the server has a fight referee (TEST), the SERVER re-fights the attack from the
+// attacker's saved march and the defender's saved City Guard (functions/referee.js -> pvpCityFight, same rules and seed as the game). Only a win hits the
+// base, and each march hits once. d = { tileId, mid, att? }: mid = the march's number; att = the march's owner when another player's game resolves the
+// march of someone who is offline (default: the caller). A lost re-fight answers { lost, fight } and changes nothing. LIVE keeps the old rule until it gets an engine.
+exports.hitBase = wrap(async (req, uid, R, d) => {
+  const refd = Ref.has(R); let att = uid, fight = null, mkey = "";
+  if (refd) {
+    att = d.att == null || d.att === "" ? uid : String(d.att); if (!PID_RE.test(att)) throw new C.GameError("invalid-argument", "bad_attacker");
+    const mid = Math.trunc(+d.mid); if (!(mid >= 0) || d.mid == null) throw new C.GameError("invalid-argument", "bad_march");
+    const cs0 = await cityRef(R, d.tileId, d.srv).get(), city0 = cs0.exists ? cs0.data() : null;
+    if (!city0) throw new C.GameError("not-found", "no_city");
+    if (city0.owner === att) throw new C.GameError("failed-precondition", "own_city"); /* (the defender's own game may resolve an offline attacker's march - the server fights it) */
+    const owner = String(city0.owner || ""), base = (u) => R + "players/" + u + "/";
+    if (!owner) throw new C.GameError("failed-precondition", "owner_unreadable");
+    const [as, aw, os, og] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get()]);
+    if (!as.exists) throw new C.GameError("failed-precondition", "attacker_unreadable");
+    if (!os.exists) throw new C.GameError("failed-precondition", "owner_unreadable");
+    fight = Ref.pvpFight(R, as.data(), ((aw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId));
+    if (fight.noMarch) throw new C.GameError("failed-precondition", "no_march");
+    if (fight.shield) throw new C.GameError("failed-precondition", "shielded");
+    fight.owner = owner; mkey = mid + ":" + (fight.at || 0);
+    if (!fight.win) return { lost: true, fight: slimFight(fight) };
+  }
+  return db.runTransaction(async (tx) => {
+    const cs = await tx.get(cityRef(R, d.tileId, d.srv)); const city = cs.exists ? cs.data() : null;
+    if (!city) throw new C.GameError("not-found", "no_city");
+    if (city.owner === att) throw new C.GameError("failed-precondition", "own_city");
+    if (fight && city.owner !== fight.owner) throw new C.GameError("aborted", "city_changed");
+    await homeInKingdom(tx, R, uid, d);
+    if (city.owner && !String(city.owner).startsWith("bot_") && await sameAlliance(tx, R, att, city.owner, d.srv)) throw new C.GameError("failed-precondition", "ally_city");
+    const limRef = db.doc(R + "players/" + att + "/wallet/hits_" + (d.srv && d.srv !== "server0" ? d.srv + "_" : "") + C.cityDocId(d.tileId));
+    const lim = await tx.get(limRef), ld = lim.exists ? lim.data() || {} : {}; C.checkHitCooldown(ld.at || 0, Date.now());
+    const used = Array.isArray(ld.m) ? ld.m : []; if (mkey && used.indexOf(mkey) >= 0) throw new C.GameError("failed-precondition", "march_used");
+    const now = Date.now(), r = C.decideHit(city, now), P = await patchesRead(tx, R, d.srv, [d.tileId]);
+    tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); tx.set(limRef, mkey ? { at: now, m: used.concat([mkey]).slice(-30) } : { at: now }); patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
+    const out = { before: r.before, after: r.after, zeroed: r.zeroed, city: r.cityPatch }; if (fight) out.fight = slimFight(fight); return out;
+  });
+}, { memory: "512MiB", timeoutSeconds: 60 });
+const slimFight = (f) => ({ win: !!f.win, ap: f.ap | 0, dp: f.dp | 0, aLeft: f.aLeft | 0, dLeft: f.dLeft | 0, undefended: !!f.undefended });
 
 // Admin only: add or remove gems (testing now, pack purchases later).
 exports.adminGrantGems = wrap(async (req, uid, R, d) => {
