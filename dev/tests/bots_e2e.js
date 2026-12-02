@@ -51,6 +51,13 @@ function seedOldBots() { /* some old bots that must disappear */
     await P.evaluate((home) => { setScreen("world"); try { setMapZoom(1.0); } catch (e) {} try { centerMapOnTile(home); } catch (e) {} try { renderVisibleTiles(); } catch (e) {} }, A.home);
     await sleep(3500); await P.screenshot({ path: path.join(OUT, "map_" + i + "_" + A.tag + ".png") });
   }
+  // my own base label + name on the base (v1972)
+  for (let i = 0; i < 30; i++) { await P.evaluate(() => { try { baseNameSync(); window.__fbNotify && window.__fbNotify(); } catch (e) {} }); if (await P.evaluate(() => cityNameByOwner[PLAYER_ID] === getPlayerName())) break; await sleep(1000); }
+  info.myBaseName = await P.evaluate(() => ({ pn: cityNameByOwner[PLAYER_ID], doc: null, home: game.state.homeTileId }));
+  info.myBaseName.doc = (store["envs/test/cities/" + info.myBaseName.home.replace(",", "_")] || {}).pn || null;
+  await P.evaluate((home) => { setScreen("world"); try { setMapZoom(1.0); } catch (e) {} try { centerMapOnTile(home); } catch (e) {} try { renderVisibleTiles(); } catch (e) {} }, info.myBaseName.home); await sleep(3000);
+  await P.screenshot({ path: path.join(OUT, "my_base.png") });
+  info.labels = await P.evaluate(() => [].slice.call(document.querySelectorAll(".city-tag")).slice(0, 8).map((e) => e.textContent));
   // 2. Arena: ladder = bots, quick match = a bot, the fight is checked by the server
   info.botsOn = await P.evaluate(() => botsOn());
   await P.evaluate(() => { setScreen("more", "arena"); arenaView = "leaderboard"; arenaLeaderboardCache = null; renderArena(); }); await sleep(1500);
@@ -83,7 +90,7 @@ function seedOldBots() { /* some old bots that must disappear */
     info.tick = { first: r1.data || r1.error, second: r2.data || r2.error, tiers, applied: store[cfgK].applied, ships: ships.length, shipSample: ships[0] && { on: store[ships[0]].on, at: store[ships[0]].at, r: store[ships[0]].r, slots: store[ships[0]].c.length },
       hardSample: sv && { th: sv.buildings.townhall.level, lv: sv.conquestRoster.map((k) => sv.heroes[k].level), name: sv.botName, sameName: sv.botName === sample.n } };
   }
-  info.pass = !!(info.loadBotKept && info.tick.first && info.tick.first.raised > 0 && info.tick.second && info.tick.second.skipped && info.tick.tiers[1] > 0 && info.tick.tiers[2] > 0 && info.tick.tiers[3] === 0 && info.tick.applied === 2 && info.tick.hardSample && info.tick.hardSample.sameName && info.oldGone && info.allyDocs.length === 3 && info.grids.every((g) => g.onGrid3 && g.touching === g.n) && info.grids.filter((g) => g.sea === g.n).length === 2 && info.grids.filter((g) => g.sea === 0).length === 1
+  info.pass = !!(info.myBaseName.pn === "Harley" && info.myBaseName.doc === "Harley" && info.loadBotKept && info.tick.first && info.tick.first.raised > 0 && info.tick.second && info.tick.second.skipped && info.tick.tiers[1] > 0 && info.tick.tiers[2] > 0 && info.tick.tiers[3] === 0 && info.tick.applied === 2 && info.tick.hardSample && info.tick.hardSample.sameName && info.oldGone && info.allyDocs.length === 3 && info.grids.every((g) => g.onGrid3 && g.touching === g.n) && info.grids.filter((g) => g.sea === g.n).length === 2 && info.grids.filter((g) => g.sea === 0).length === 1
     && info.furnace === info.grids.reduce((a, g) => a + g.n, 0) && info.cfg && info.cfg.on && info.indexN === info.botCities && info.opp && info.opp.botId && info.arenaFight.srv && info.raid && info.raid.h && info.raid.h.loot && info.raid.food1 > info.raid.food0);
   info.errors = errs.slice(0, 10); console.log(JSON.stringify(info, null, 1)); await b.close();
 })();

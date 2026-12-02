@@ -396,6 +396,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #alliancePanel .al-msg { background:rgba(240,201,95,.12); border:1px solid rgba(240,201,95,.5); color:#ffe2a0; border-radius:10px; padding:8px 10px; font-size:13px; margin:6px 0; }
   .city-tag { position:absolute; left:50%; top:calc(50% + var(--tile-px) * 0.7); transform:translateX(-50%); background:rgba(8,14,26,.72); border-radius:6px; padding:1px 6px; z-index:5; font-size:11px; font-weight:800; white-space:nowrap; color:#fff; text-shadow:0 1px 2px #000,0 0 3px #000; pointer-events:none; }
   .city-tag.ally { color:#7fd6ff; }
+  #cityTagLayer { position:absolute; left:0; top:0; z-index:2; pointer-events:none; } #mapworld.iso #cityTagLayer { z-index:99990; } /* v1972: above the bases, below the marches */
+  .ctag-box { position:absolute; width:var(--tile-px); height:var(--tile-px); pointer-events:none; }
   .city-tag.mine { color:#ffd36b; }
   #skinsPanel { display:none; padding:0 !important; background:#e8e0cf; border:none; border-radius:0; max-height:none !important; overflow:visible; }
   .sk2 .lb2-banner { aspect-ratio:auto; min-height:0; padding:22px 14px 18px; justify-content:center; background:linear-gradient(180deg,#3c3a4a,#1f2430 70%,#171b25); }
@@ -15168,7 +15170,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1971";
+var KS_BUILD = "v1972";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -19068,6 +19070,18 @@ function tileCenterPx(tile) {
   if (mapIso) return isoCenterG(isoGeom(), tile.x, tile.y);
   return { x: padPxZ() + tile.x * (tilePxZ() + gapPxZ()) + tilePxZ() / 2, y: padPxZ() + tile.y * (tilePxZ() + gapPxZ()) + tilePxZ() / 2 };
 }
+/* v1972: base labels ([TAG] Name) live in their own layer above all the bases - inside each base's tile they were hidden behind the bases in front
+   (packed bot alliances), now that a name follows the tag. Each label sits in a tile-sized box at its base's spot, so the .city-tag CSS is unchanged. */
+var cityTagWant = {}, cityTagEls = {};
+function cityTagSync(world) {
+  var lay = document.getElementById("cityTagLayer");
+  if (!lay) { lay = document.createElement("div"); lay.id = "cityTagLayer"; world.appendChild(lay); }
+  Object.keys(cityTagEls).forEach(function (id) { if (!cityTagWant[id]) { cityTagEls[id].remove(); delete cityTagEls[id]; } });
+  Object.keys(cityTagWant).forEach(function (id) { var w = cityTagWant[id], el = cityTagEls[id];
+    if (!el) { el = cityTagEls[id] = document.createElement("div"); el.className = "ctag-box"; lay.appendChild(el); }
+    if (el._h !== w.h) { el.innerHTML = w.h; el._h = w.h; }
+    var p = tileTopLeftPx(w.t), L = p.x + "px", T = p.y + "px"; if (el.style.left !== L) el.style.left = L; if (el.style.top !== T) el.style.top = T; });
+}
 function tileTopLeftPx(tile) {
   if (mapIso) { var c = tileCenterPx(tile), h = tilePxZ() / 2; return { x: c.x - h, y: c.y - h }; }
   return {
@@ -19696,7 +19710,7 @@ function renderVisibleTiles() {
   if (lod > 0) world.style.setProperty("--lodk", String(Math.max(1, 7 / tilePxZ())));
   world.classList.toggle("far", rhNow); /* v1951 (Harley: "Shadows, glows, outlines etc" must not be drawn at this zoom): see #mapworld.far CSS */
   world.classList.toggle("notags", lod > 0 && tilePxZ() < 13); /* v1009: bases drawn small at LOD 1 - their alliance tags would pile up, so they go below 13 px tiles */
-  var wanted = {};
+  var wanted = {}; cityTagWant = {};
   // v824: footprint of the current selection (a base, or an empty tile you could teleport onto) -> {tileId: "fp" | "fp bad"}
   var fpMark = {};
   if (selectedTile) {
@@ -19808,10 +19822,12 @@ function renderVisibleTiles() {
         var waterHtml = baseWaterOn && lod <= 1 && baseWaterAllSea(tile) ? (baseWaterStyle === "classic" ? baseWaterHtmlClassic(citySrc, cwMul, cBot, cMl) : baseWaterHtml(citySrc, cwMul, cBot, cMl, tile.id)) : ""; /* v951; v1060: new look */
         var cityImgStyle = cityImgStyleParts.length ? (' style="' + cityImgStyleParts.join(";") + '"') : "";
         var ctag = isMyCity ? (ALLY.my ? ALLY.my.tag : "") : allyTagOf(occupiedTileIds[tile.id]); /* v895: alliance tag over the base */
+        var cname = cityLabelName(occupiedTileIds[tile.id], isMyCity); /* v1972 (Harley): the name after the tag */
         var cAlly = !isMyCity && isAlly(occupiedTileIds[tile.id]);
         if (!allyIndexLoaded) { /* v1078: until the alliance list arrives, use the tags remembered on this device */ var rt = isMyCity ? nearBasesMe : nearBasesTags[occupiedTileIds[tile.id]]; if (rt) { ctag = rt[0] || ""; cAlly = !isMyCity && !!(rt[1] && nearBasesMe && rt[1] === nearBasesMe[1]); } }
         var flagsHtml = CITY_FLAGS[cSkinId] && lod === 0 && !isFreshDropTarget && cityFlagReady(cSkinId) ? cityFlagsHtml(cSkinId, cwMul, cBot, cMl, tile.id) : ""; /* v1933: waving flags (the base picture without them underneath) */
-        setTileHtml(div, waterHtml + cityShdHtml + '<img class="' + cityImgCls + '"' + cityImgStyle + ' src="' + (flagsHtml ? CITY_FLAGS[cSkinId].base : citySrc) + '" alt="city">' + flagsHtml + (isFreshDropTarget ? '<img class="city-icon-img city-drop-glow"' + cityImgStyle + ' src="' + citySrc + '" alt="">' : "") + (ctag ? '<span class="city-tag' + (isMyCity ? " mine" : cAlly ? " ally" : "") + '">[' + escapeHtml(ctag) + ']</span>' : ''));
+        setTileHtml(div, waterHtml + cityShdHtml + '<img class="' + cityImgCls + '"' + cityImgStyle + ' src="' + (flagsHtml ? CITY_FLAGS[cSkinId].base : citySrc) + '" alt="city">' + flagsHtml + (isFreshDropTarget ? '<img class="city-icon-img city-drop-glow"' + cityImgStyle + ' src="' + citySrc + '" alt="">' : "") + '');
+        if (ctag || cname) cityTagWant[tile.id] = { t: tile, h: '<span class="city-tag' + (isMyCity ? " mine" : cAlly ? " ally" : "") + '">' + (ctag ? "[" + escapeHtml(ctag) + "]" + (cname ? " " : "") : "") + escapeHtml(cname) + '</span>' }; /* v1972: drawn in the label layer, above every base */
       }
     } else if (hiddenAsEmpty) {
       setTileHtml(div, "");
@@ -19833,7 +19849,7 @@ function renderVisibleTiles() {
   Object.keys(mapTileEls).forEach(function (id) {
     if (!wanted[id]) { var od = mapTileEls[id]; delete mapTileEls[id];
       if (tilePool.length < 400 && !/mycity|othercity|lod/.test(od.className)) { od.style.display = "none"; od.classList.remove("selected"); tilePool.push(od); } else od.remove(); } /* v866: park plain tiles for reuse */
-  });  paintMyPin(world, lod);
+  });  try { cityTagSync(world); } catch (eT) {} paintMyPin(world, lod);
   bIconList.sort(function (a, b) { return a.z - b.z || a.y - b.y; }); baseIcons.list = bIconList; baseIconsDraw(); /* v1944: nearer bases over farther ones */
 }
 /* v1005 (Harley): zoomed out (cities shown as dots), a gold pin with a crown bobs over your base and a ring pulses under it, so you can find yourself */
@@ -24764,12 +24780,28 @@ function startCitySync() {
   }, function (e) { console.error("City sync error:", e && e.code, e && e.message); });
 }
 /* one base's shared record -> the local lookups (owner, skin, bot name, HP / fire, raid on my base). Returns true if something visible changed. */
+/* v1972 (Harley 2 Dec: "after a player or bot's guild tag you can see their name"): base labels on the map = [TAG] Name. A player's name lives on their
+   base (city doc / patch "pn", written by the server - setBaseName), a bot's in "bn". The stress-test crowd (bot_load_) has no name, so no label. */
+var cityNameByOwner = {}, baseNameSent = "";
+function cityLabelName(owner, mine) {
+  if (mine) return (typeof getPlayerName === "function" ? getPlayerName() : "") || "";
+  if (!owner) return "";
+  if (owner.indexOf(BOT_OWNER_PREFIX) === 0) return botNameByOwner[owner] || "";
+  return cityNameByOwner[owner] || (ownerProfileCache[owner] && ownerProfileCache[owner].name) || "";
+}
+function baseNameSync() { /* put my name on my base (once a session, and again after a rename) */
+  if (!ksFb() || !PLAYER_ID || !game.state.homeTileId || !window.KS_BACKEND || KS_BACKEND.status !== "ready") return;
+  var nm = (typeof getPlayerName === "function" ? getPlayerName() : "") || ""; if (!nm || nm === baseNameSent || cityNameByOwner[PLAYER_ID] === nm) return;
+  baseNameSent = nm; KS_BACKEND.call("setBaseName", { tileId: game.state.homeTileId, name: nm }).then(function (r) { if (r && r.pn) { cityNameByOwner[PLAYER_ID] = r.pn; try { renderVisibleTiles(); } catch (e) {} } }, function () { baseNameSent = ""; });
+}
+setTimeout(baseNameSync, 12000); setInterval(baseNameSync, 30000);
 function applyCityRecord(tileId, data) {
   var changed = false;
   if (tpCount > 0 && data && data.owner === PLAYER_ID && tileId !== game.state.homeTileId) return false; /* v1206/v1213: the server copy is a moment behind my teleport(s) */
   var dsk = data ? citySkinFix(data.sk) : null; /* v1934: a retired skin on a city doc -> its replacement */
   if (data && data.owner && (occupiedTileIds[tileId] !== data.owner || (citySkinByTile[tileId] || "") !== (CITY_SKINS[dsk] ? dsk : ""))) changed = true; /* v1076 */
-  if (data && data.owner) { occupiedTileIds[tileId] = data.owner; if (CITY_SKINS[dsk]) citySkinByTile[tileId] = dsk; else delete citySkinByTile[tileId]; if (data.bn && data.owner.indexOf(BOT_OWNER_PREFIX) === 0) botNameByOwner[data.owner] = String(data.bn); } /* v999: bot alliance members carry their own name */
+  if (data && data.owner) { occupiedTileIds[tileId] = data.owner; if (CITY_SKINS[dsk]) citySkinByTile[tileId] = dsk; else delete citySkinByTile[tileId]; if (data.bn && data.owner.indexOf(BOT_OWNER_PREFIX) === 0) botNameByOwner[data.owner] = String(data.bn);
+    if (data.pn && cityNameByOwner[data.owner] !== String(data.pn)) { cityNameByOwner[data.owner] = String(data.pn); changed = true; } } /* v1972: the player's name on the map */ /* v999: bot alliance members carry their own name */
   if (data && typeof data.hp === "number") { var ch = cityHp[tileId]; if (!ch || ch.hp !== data.hp || ch.hpT !== (data.hpT || 0) || ch.burnLeft !== (data.burnLeft || 0)) changed = true; cityHp[tileId] = { hp: data.hp, hpT: data.hpT || 0, burnLeft: data.burnLeft || 0, raidedAt: data.raidedAt || 0 }; } else delete cityHp[tileId]; /* v894: base HP */
   if (tileId === game.state.homeTileId && data && data.raidedAt) applyRaidIfNew(data.raidedAt);
   return changed;
@@ -24818,7 +24850,7 @@ function applyPatchData(pid, b) {
   var p = pid.split("_"), x0 = +p[0] * PATCH_TILES, y0 = +p[1] * PATCH_TILES, seen = {}, changed = false;
   Object.keys(b || {}).forEach(function (cid) {
     var e = b[cid], tileId = docIdToTileId(cid); if (!e || !e.o) return; seen[tileId] = 1;
-    if (applyCityRecord(tileId, { owner: e.o, sk: e.sk, bn: e.bn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft, raidedAt: e.raidedAt })) changed = true;
+    if (applyCityRecord(tileId, { owner: e.o, sk: e.sk, bn: e.bn, pn: e.pn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft, raidedAt: e.raidedAt })) changed = true;
   });
   Object.keys(occupiedTileIds).forEach(function (id) { /* bases in this patch that are gone (incl. remembered ones from v1076) */
     if (seen[id] || occupiedTileIds[id] === "?") return; var xy = tileXY(id);
@@ -24902,7 +24934,7 @@ function nbrApplyPatch(b, pid, entries) {
   var p = pid.split("_"), x0 = +p[0] * PATCH_TILES + b.ox, y0 = +p[1] * PATCH_TILES + b.oy, seen = {}, changed = false;
   Object.keys(entries || {}).forEach(function (cid) {
     var e = entries[cid], m = /^(\d+)_(\d+)$/.exec(cid); if (!e || !e.o || !m) return; var gid = (+m[1] + b.ox) + "," + (+m[2] + b.oy); seen[gid] = 1;
-    if (applyCityRecord(gid, { owner: e.o, sk: e.sk, bn: e.bn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft })) changed = true;
+    if (applyCityRecord(gid, { owner: e.o, sk: e.sk, bn: e.bn, pn: e.pn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft })) changed = true;
   });
   Object.keys(occupiedTileIds).forEach(function (id) { if (seen[id]) return; var xy = tileXY(id); if (xy[0] < x0 || xy[0] >= x0 + PATCH_TILES || xy[1] < y0 || xy[1] >= y0 + PATCH_TILES) return; delete occupiedTileIds[id]; delete citySkinByTile[id]; delete cityHp[id]; changed = true; });
   if (changed) { try { renderVisibleTiles(); } catch (e) {} }
@@ -24957,7 +24989,7 @@ function pickRandomUnclaimedEmptyTile() { /* v864: sample random spots instead o
 function claimCityTile(tileId) {
   if (!cloudDb) return Promise.resolve({ ok: false, reason: "no_db" });
   if (isTileTooCloseToCity(tileId)) return Promise.resolve({ ok: false, reason: "too_close" });
-  if (patchWriteMode()) return KS_BACKEND.call("claimCity", { tileId: tileId, sk: myCitySkinId() }).then(function () { occupiedTileIds[tileId] = PLAYER_ID; citySkinByTile[tileId] = myCitySkinId(); return { ok: true }; }, function (e) { return { ok: false, reason: (e && e.message) === "taken" ? "taken" : "busy" }; }); /* v1081 */
+  if (patchWriteMode()) return KS_BACKEND.call("claimCity", { tileId: tileId, sk: myCitySkinId(), name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "" }).then(function () { occupiedTileIds[tileId] = PLAYER_ID; citySkinByTile[tileId] = myCitySkinId(); return { ok: true }; }, function (e) { return { ok: false, reason: (e && e.message) === "taken" ? "taken" : "busy" }; }); /* v1081 */
   var ref = cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(tileId));
   var holder = PLAYER_ID || worldLeaseHolderFallback;
   return ref.acquire({ holder: holder, ttlMs: 6000 }).then(function (res) {

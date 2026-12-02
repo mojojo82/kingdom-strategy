@@ -386,6 +386,7 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - Arena: with bots on, the ladder = the kingdom's bots nearest my Arena points (New Ladder = the next slice), Quick match = a bot near my power; the fight ticket builds the opponent from the bot's saved game on the server (`fightTicket { bot }`).
 - Merchant ships + clock: `botsTick` (any online game nudges it every 4 min; works at most every 5 min per kingdom): each bot sends at most 1 ship a day, with a 50% chance, leaving at a random moment of the day (core `botShipPlan`, cargo like a player's first roll); bot ships that reached port are cleared (nobody collects them); level unlocks applied. No Cloud Scheduler needed.
 - Data: <K>bots/config { on, startAt, days, applied, tickAt }, <K>bots/index { list: [{ o owner, n name, t tag, aid, tile, tier, p power, a Arena points, f home fort }], clear }, <K>bots/ships { d day, sent }. Bot owners "bot_<stamp>_..."; saves at players/<owner>/save/main (isBot, botTier, botName, arenaPts, stash, stashCap, stashT). Players can read bots/*, only the server writes.
+- Map labels (v1972): "[TAG] Name" for players and bots, drawn in #cityTagLayer above the bases. Player names on bases = city doc / patch "pn" (server `setBaseName`, `claimCity { name }`, kept on teleport); bots = "bn".
 - Not yet: the automatic "when does a server get bots" rule; bots never attack, join rallies or chat; real players' cities can't be raided for resources.
 
 ## Server fight referee (v1966)

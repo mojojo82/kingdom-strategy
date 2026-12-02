@@ -267,12 +267,21 @@ exports.relocateCity = wrap(async (req, uid, R, d) => db.runTransaction(async (t
   const from = fs.exists ? fs.data() : null; ownCityCheck(from, uid);
   if (ts.exists && ts.data() && ts.data().owner) throw new C.GameError("failed-precondition", "taken");
   const moved = { owner: uid, claimedAt: Date.now() };
-  ["hp", "hpT", "burnLeft", "raidedAt", "sk"].forEach((k) => { if (from[k] !== undefined) moved[k] = from[k]; });
+  ["hp", "hpT", "burnLeft", "raidedAt", "sk", "pn"].forEach((k) => { if (from[k] !== undefined) moved[k] = from[k]; });
   const P = await patchesRead(tx, R, d.srv, [d.from, d.to]);
   tx.set(toRef, moved); tx.delete(fromRef); patchPut(P, d.from, null); patchPut(P, d.to, moved); patchesWrite(tx, P);
   return { ok: true };
 }));
 
+// v1972: my name on my base (shown on the map after my alliance tag). The game sends it after signing in and whenever the name changes.
+exports.setBaseName = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+  const ref = cityRef(R, d.tileId, d.srv), cs = await tx.get(ref), city = cs.exists ? cs.data() : null, pn = C.baseName(d.name);
+  if (!city || city.owner !== uid) throw new C.GameError("failed-precondition", "not_your_city");
+  if (!pn) throw new C.GameError("invalid-argument", "bad_name");
+  if (city.pn === pn) return { pn, same: true };
+  const P = await patchesRead(tx, R, d.srv, [d.tileId]); tx.update(ref, { pn }); patchPut(P, d.tileId, Object.assign({}, city, { pn })); patchesWrite(tx, P);
+  return { pn };
+}));
 /* v1081: in patch mode the game claims, gives up and re-skins its base through the server, so the patch lists stay right (patches are server-written only). */
 const SKIN_RE = /^[a-z0-9_-]{1,24}$/;
 exports.claimCity = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
@@ -281,6 +290,7 @@ exports.claimCity = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) 
   if (cur && cur.owner === uid) return { ok: true, already: true };
   const P = await patchesRead(tx, R, d.srv, [d.tileId]), city = { owner: uid, claimedAt: Date.now() };
   if (d.sk && SKIN_RE.test(String(d.sk))) city.sk = String(d.sk);
+  if (C.baseName(d.name)) city.pn = C.baseName(d.name); /* v1972: my name on the map */
   tx.set(ref, city); patchPut(P, d.tileId, city); patchesWrite(tx, P);
   return { ok: true };
 }));

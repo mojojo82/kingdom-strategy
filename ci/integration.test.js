@@ -433,6 +433,10 @@ const P = (s) => R + s;
     assert.ok(h.loot && h.loot.wood > 0 && h.rcpt, "10% of the bot's resources: " + JSON.stringify(h.loot));
     const rc = (await getDoc(doc(Ee.db, P("players/" + Ee.uid + "/receipts/" + h.rcpt)))).data(); assert.deepStrictEqual(rc.items, h.loot);
     const tick = await Ee.call("botsTick", {}); assert.ok(tick.ships != null || tick.skipped, JSON.stringify(tick));
+    /* v1972: player names on bases ([TAG] Name on the map) */
+    await Ee.call("claimCity", { tileId: "540,540", name: "Eve" }); assert.strictEqual((await getDoc(doc(Ee.db, P("cities/540_540")))).data().pn, "Eve");
+    const sb = await Ee.call("setBaseName", { tileId: "540,540", name: "  Eve <the> Bold  " }); assert.strictEqual(sb.pn, "Eve the Bold");
+    await fnErr(ADM.call("setBaseName", { tileId: "540,540", name: "x" }), /not_your_city/);
   });
   await t("live env is separate from test env", async () => {
     ENV = "live"; R = "";

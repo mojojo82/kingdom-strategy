@@ -510,6 +510,10 @@ t("v1971 bots: resources refill and a raid takes 10%; levels only go up; ships a
   assert.ok(go > 850 && go < 1150, "about half the days: " + go);
   assert.strictEqual(C.botUnlocked({ startAt: now }, now + 19.9 * 86400000), 0); assert.strictEqual(C.botUnlocked({ startAt: now }, now + 20 * 86400000), 1); assert.strictEqual(C.botUnlocked({ startAt: now }, now + 61 * 86400000), 3);
 });
+t("v1972 base names: trimmed, no tags / control characters, max 20", () => {
+  assert.strictEqual(C.baseName("  Nessa   Frost "), "Nessa Frost"); assert.strictEqual(C.baseName("<b>Bob</b>"), "bBob/b"); assert.strictEqual(C.baseName("x".repeat(40)).length, 20); assert.strictEqual(C.baseName(null), "");
+  assert.deepStrictEqual(C.patchEntry({ owner: "u1", pn: "Bob", sk: "castle" }), { o: "u1", sk: "castle", pn: "Bob" });
+});
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });
