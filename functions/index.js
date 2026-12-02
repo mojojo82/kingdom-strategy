@@ -93,6 +93,9 @@ async function homeInKingdom(tx, R, uid, d) {
 const RQ_RE = /^[A-Za-z0-9_-]{6,40}$/;
 function rqSeen(wd, rq) { if (!rq || !RQ_RE.test(String(rq))) return null; const L = Array.isArray(wd && wd.rqs) ? wd.rqs : []; const x = L.find((e) => e && e.k === rq); return x ? Object.assign({ dup: true }, x.r) : null; }
 function rqPut(wd, rq, res) { if (!rq || !RQ_RE.test(String(rq))) return {}; const L = (Array.isArray(wd && wd.rqs) ? wd.rqs : []).filter((e) => e && e.k !== rq).slice(-11); L.push({ k: String(rq), r: JSON.parse(JSON.stringify(res)) }); return { rqs: L }; }
+/* v1995: "gems on their way" - a claim that pays gems carries a key (d.gk); the wallet keeps the last 16 keys it paid, written with the gems, so the game
+   knows the moment the wallet's gem count includes that claim and stops showing it as on its way (no gems counted twice, none dropped) */
+function gkPut(wd, key) { if (!key || !RQ_RE.test(String(key))) return {}; const L = (Array.isArray(wd && wd.gk) ? wd.gk : []).filter((k) => k !== key).slice(-15); L.push(String(key)); return { gk: L }; }
 function ledger(tx, R, uid, item, delta, balance, reason, ref, by) { tx.set(db.collection(R + "players/" + uid + "/ledger").doc(), C.ledgerEntry(item, delta, balance, reason, ref, by, Date.now())); }
 
 // Pay 50 gems for the next Conquest level. Order + speed checked against the game's own pacing.
@@ -386,22 +389,36 @@ exports.claimTopup = wrap(async (req, uid, R, d) => {
     const patch = { topup: r.topup }, gems = Math.trunc(r.items.gems || 0), others = {}; Object.keys(r.items).forEach((k) => { if (k !== "gems") others[k] = r.items[k]; });
     let g = wd.gems || 0; if (gems > 0) { g += gems; patch.gems = g; ledger(tx, R, uid, "gems", gems, g, "topup_reward", ladder.id + "#" + idx); }
     if (Object.keys(others).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🏆 " + ladder.name + " reward", "You reached " + ladder.tiers[idx].points.toLocaleString() + " top-up points!", others, "topup", Date.now(), "system"));
-    tx.set(walletRef(R, uid), patch, { merge: true });
+    tx.set(walletRef(R, uid), Object.assign(patch, gkPut(wd, d.gk)), { merge: true });
     return { dup: false, topup: r.topup, gems: g, items: r.items };
   });
 });
 // v1231: Daily Tasks gems (see core decideDailyClaim). d = { kind: "task" | "chest", id }
+// v1995: or d.list = [{ kind, id }] (up to 20, tasks before the chest) - everything the game has waiting goes in ONE call; each gets its own result
+// ({ kind, id, ok, dup?, added?, err? }) so a task that isn't done in the saved game yet doesn't block the others.
 exports.claimDaily = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
-  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, kind = String(d.kind || ""), id = String(d.id || "");
-  if (Ref.has(R) && kind === "task") { /* v1970: the task must be done in the saved game today (Arena: and 3 server fight tickets) */
+  const one = !Array.isArray(d.list), now = Date.now(), day = Math.floor(now / 86400000);
+  const list = (one ? [{ kind: d.kind, id: d.id }] : d.list.slice(0, 20)).map((x) => ({ kind: String((x && x.kind) || ""), id: String((x && x.id) || "") }))
+    .sort((a, b) => (a.kind === "chest" ? 1 : 0) - (b.kind === "chest" ? 1 : 0));
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
+  let save = null, fan = 0;
+  if (Ref.has(R) && list.some((x) => x.kind === "task")) { /* v1970: the task must be done in the saved game today (Arena: and 3 server fight tickets) */
     const [sv, fs] = await Promise.all([tx.get(db.doc(R + "players/" + uid + "/save/main")), tx.get(fightRef(R, uid))]), f = fs.data() || {};
-    if (!C.dailyTaskDone(sv.data(), id, Date.now(), f.ad === C.arenaKeys(Date.now()).d ? f.an || 0 : 0)) { const cur = wd.daily && wd.daily.t; if (!(cur && wd.daily.d === Math.floor(Date.now() / 86400000) && cur.indexOf(id) >= 0)) throw new C.GameError("failed-precondition", "not_done"); }
+    save = sv.data() || {}; fan = f.ad === C.arenaKeys(now).d ? f.an || 0 : 0;
   }
-  const r = C.decideDailyClaim(wd.daily, kind, id, Date.now());
-  if (r.dup) return { dup: true, gems: wd.gems || 0, daily: r.daily };
-  const g = (wd.gems || 0) + r.gems; ledger(tx, R, uid, "gems", r.gems, g, "daily_" + kind, id || "chest");
-  tx.set(walletRef(R, uid), { gems: g, daily: r.daily }, { merge: true });
-  return { dup: false, gems: g, added: r.gems, daily: r.daily };
+  let daily = wd.daily, g = wd.gems || 0, added = 0, wrote = false; const results = [];
+  for (const x of list) {
+    try {
+      if (save && x.kind === "task" && !C.dailyTaskDone(save, x.id, now, fan)) { const cur = daily && daily.t; if (!(cur && daily.d === day && cur.indexOf(x.id) >= 0)) throw new C.GameError("failed-precondition", "not_done"); }
+      const r = C.decideDailyClaim(daily, x.kind, x.id, now); daily = r.daily;
+      if (r.dup) { results.push({ kind: x.kind, id: x.id, ok: true, dup: true }); continue; }
+      g += r.gems; added += r.gems; wrote = true; ledger(tx, R, uid, "gems", r.gems, g, "daily_" + x.kind, x.id || "chest");
+      results.push({ kind: x.kind, id: x.id, ok: true, added: r.gems });
+    } catch (e) { if (one || !(e instanceof C.GameError)) throw e; results.push({ kind: x.kind, id: x.id, ok: false, err: e.message }); }
+  }
+  if (wrote) tx.set(walletRef(R, uid), { gems: g, daily }, { merge: true });
+  if (one) return results[0].dup ? { dup: true, gems: g, daily } : { dup: false, gems: g, added, daily };
+  return { gems: g, added, daily: daily || null, results };
 }));
 // Mark a purchase refunded / charged back. Records it (and who did it); what to do about the gems is your call, so nothing is taken back automatically.
 exports.adminMarkPurchase = wrap(async (req, uid, R, d) => {
@@ -1031,7 +1048,7 @@ exports.claimMailBatch = wrap(async (req, uid, R, d) => {
         else ledger(tx, R, uid, x.id, x.qty, null, "mail", refs[i].id); });
       tx.update(refs[i], r.patch); results.push({ id: ids[i], ok: true, dup: false, items: r.list, claimedAt: r.patch.claimedAt });
     });
-    if (walletPatch) tx.set(walletRef(R, uid), walletPatch, { merge: true });
+    if (walletPatch) tx.set(walletRef(R, uid), Object.assign(walletPatch, gkPut(w0, d.gk)), { merge: true });
     if (walletPatch && walletPatch.vipXp != null) tx.set(vipPubRef(R, uid), { v: C.vipLevel(walletPatch.vipXp), t: Date.now() });
     return { results, gems };
   });
@@ -1050,7 +1067,7 @@ exports.claimMail = wrap(async (req, uid, R, d) => {
       else if (x.kind === "wallet") { const nv = Math.max(0, Math.floor((walletPatch && walletPatch[x.id] != null ? walletPatch[x.id] : w0[x.id]) || 0)) + x.qty; walletPatch = Object.assign(walletPatch || {}, { [x.id]: nv }); ledger(tx, R, uid, x.id, x.qty, nv, "mail", ref.id); } /* v1842: Arcsteel, Gear Reset */
       else ledger(tx, R, uid, x.id, x.qty, null, "mail", ref.id);
     });
-    if (walletPatch) tx.set(walletRef(R, uid), walletPatch, { merge: true });
+    if (walletPatch) tx.set(walletRef(R, uid), Object.assign(walletPatch, gkPut(w0, d.gk)), { merge: true });
     if (walletPatch && walletPatch.vipXp != null) tx.set(vipPubRef(R, uid), { v: C.vipLevel(walletPatch.vipXp), t: Date.now() }); /* v1991: VIP XP by mail */
     tx.update(ref, r.patch);
     return { dup: false, id: ref.id, items: r.list, gems, claimedAt: r.patch.claimedAt };
@@ -1329,7 +1346,7 @@ exports.claimEvent = wrap(async (req, uid, R, d) => {
     const patch = { events: patchEvents }, gems = Math.trunc(r.items.gems || 0), others = {}; Object.keys(r.items).forEach((k) => { if (k !== "gems") others[k] = r.items[k]; });
     let g = wd.gems || 0; if (gems > 0) { g += gems; patch.gems = g; ledger(tx, R, uid, "gems", gems, g, "event_reward", ev.id + "#" + idx); }
     if (Object.keys(others).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🎉 " + ev.name + " reward", ev.goal === "signin" ? "Day " + (idx + 1) + " reward!" : "Milestone reached: " + ev.milestones[idx].target.toLocaleString() + "!", others, "events", Date.now(), "system"));
-    tx.set(walletRef(R, uid), patch, { merge: true });
+    tx.set(walletRef(R, uid), Object.assign(patch, gkPut(wd, d.gk)), { merge: true });
     return { dup: false, events: patchEvents, gems: g, items: r.items, progress };
   });
 });
@@ -1441,15 +1458,15 @@ exports.testGrant = wrap(async (req, uid, R, d) => {
 });
 /* v1628: activity gems (C.decideGemAct). payGemAct runs inside a transaction after its reads; claimGemAct is the game's report of a monster / camp /
    Arena win / the daily login. Over the day's cap it just pays nothing. */
-function payGemAct(tx, R, uid, ws, act, GA, ref, now) {
-  const wd = (ws && ws.data && ws.data()) || {}, r = C.decideGemAct(wd.ga, act, GA, now), patch = { ga: r.ga };
+function payGemAct(tx, R, uid, ws, act, GA, ref, now, gk) {
+  const wd = (ws && ws.data && ws.data()) || {}, r = C.decideGemAct(wd.ga, act, GA, now), patch = Object.assign({ ga: r.ga }, r.gems > 0 ? gkPut(wd, gk) : {});
   let g = wd.gems || 0; if (r.gems > 0) { g += r.gems; patch.gems = g; ledger(tx, R, uid, "gems", r.gems, g, "act_" + act, ref || ""); }
   tx.set(walletRef(R, uid), patch, { merge: true }); return { gems: g, added: r.gems, left: r.left };
 }
 exports.claimGemAct = wrap(async (req, uid, R, d) => {
   const act = String(d.act || ""); if (act === "rally") throw new C.GameError("invalid-argument", "rallies pay by themselves");
   const lo = (await liveopsConfig(R)) || C.normalizeLiveops({}), now = Date.now();
-  return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)); return payGemAct(tx, R, uid, ws, act, lo.ga, "", now); });
+  return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)); return payGemAct(tx, R, uid, ws, act, lo.ga, "", now, d.gk); }); /* v1995: d.gk */
 });
 /* v1625: an event-reward claim from the game (Featured Hero Week, Arena milestones, Forge Frenzy, Boss Rush, Weekly Chest, New Player Path, Conquest
    Sprint, Season Pass). The game shows the reward at once and queues this call; the server works out the reward from the live config (the game
@@ -1482,7 +1499,7 @@ exports.claimEv = wrap(async (req, uid, R, d) => {
       Object.keys(r.save).forEach((id) => { if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, r.save[id], null, why, tag); });
       out.push({ dup: false, added: r.gems, capped: r.capped, save: r.save }); });
     Object.keys(dirty).forEach((key) => tx.set(refs[key], recs[key]));
-    if (Object.keys(dirty).length) tx.set(walletRef(R, uid), g !== (wd.gems || 0) ? { evg: gd, gems: g } : { evg: gd }, { merge: true });
+    if (Object.keys(dirty).length) tx.set(walletRef(R, uid), Object.assign(g !== (wd.gems || 0) ? { evg: gd, gems: g } : { evg: gd }, gkPut(wd, d.gk)), { merge: true });
     return one ? Object.assign({ gems: g }, out[0]) : { gems: g, results: out };
   });
 });

@@ -404,6 +404,13 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - Next: LIVE needs its own engine built from the root index.html before a refereed feature goes live (ENGINES in referee.js). Arena opponents are still the game's own bots (the ladder in the save / a quick match): the referee checks you really beat the bot you picked, not which bots you may pick - real-player Arena opponents chosen by the server would be the next step if Arena rewards get big.
 - Limits: the fight uses each player's SAVED game, which players write themselves (the anti-cheat save checks still matter); the game saves just before a raid so the server sees the latest heroes.
 
+## Masking server delays (v1994-v1995)
+- Harley (3 Dec 2026): "I am trying to mask the delay sometimes caused by server controlled actions". The rule: answer the tap at once (Claimed / Bought / the gems on the top bar, sound, note), never invent the outcome, and take it back with a reason if the server says no.
+- Lost answers: `ksCallSafe(fn, data)` resends ONCE when `data.rq` (from `ksRq()`) is set; the server keeps the last 12 answers per player in `wallet.rqs` (`rqSeen` / `rqPut`), so a resend never charges twice. Every function answers `{ warm: true }` to `ksWarm([...])` - windows wake the functions they use when they open.
+- Gems on their way (v1995): the top bar shows `gemsShown()` = the wallet + gems the server hasn't counted yet: Daily Tasks (`dailyPendGems`: claimed here, not in `wallet.daily`), the login gift (`gaLoginPend`: `state.gaP` until `wallet.ga` counts it), in-game event claims still queued (`evPendGems`, `E.pq`), the Conquest level just cleared (`lvlPendGems` vs `wallet.lvl`), and any claim given a key with `gpAdd(gems)` (`d.gk`; the server's `gkPut` writes the last 16 keys to `wallet.gk` WITH the gems, so the moment the wallet has them they stop counting as on their way - never counted twice, see dev/tests/claims_feedback_e2e.js RACE=1). **A new claim that pays gems: `var gk = gpAdd(g)`, send `gk`, `gpEnd(gk)` on the answer, and `gkPut(wd, d.gk)` in the server's wallet write.**
+- Daily Tasks: `claimDaily { list }` = everything waiting in ONE call (each its own result); a claim made while one is on its way is sent right after (v1994 dropped it); "not done in the saved game" -> save, try twice more, then a note.
+- Tests: dev/tests/fast_feedback_e2e.js, claims_feedback_e2e.js, daily_gems_e2e.js (all with DELAY, GAME= for before) and their *_fail_e2e.js failure paths.
+
 ## Repo layout
 
 ```

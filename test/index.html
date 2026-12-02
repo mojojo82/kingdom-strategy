@@ -15897,7 +15897,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1994";
+var KS_BUILD = "v1995";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -16516,7 +16516,7 @@ function renderResources() {
   ["food","wood","stone","gold"].forEach(function (res) { put(res, fmt(game.state.resources[res])); });
   /* v1830 (Harley: the numbers jiggled left/right; "shorten the numbers eg 1.2k"): short form (18.6K), and a fixed-width number box (CSS) so a new value
      never changes the pill's width - the Blue top bar no longer re-fits (and rewrites its layout) every time a number ticks */
-  put("gems", fmtCompact(game.state.gems || 0));
+  put("gems", fmtCompact(gemsShown())); /* v1995: + daily gems the server hasn't counted yet */
   put("valor", fmtCompact(game.state.idle.valor || 0));
   put("books", fmtCompact(game.state.idle.conquestBooks || 0));
   renderResOverlay();
@@ -22145,7 +22145,7 @@ function ksStartWallet() {
   try { ksStartMail(); } catch (e) { console.error(e); }
   var touch = function () { KS_BACKEND.call("touch", {}).then(function (r) { try { if (r && r.cb !== undefined) KSE.cb = r.cb; } catch (e) {} }, function () {}); }; touch(); setInterval(touch, 3600000); /* v910: account 'last seen' date (server-side, nothing else recorded) */
   KSW.unsub = cloudDb.doc("players/" + PLAYER_ID + "/wallet/main").onSnapshot(function (s) {
-    var d = (s.exists && s.data()) || {}; KSW.arcsteel = Math.max(0, Math.floor(d.arcsteel || 0)); KSW.gearReset = Math.max(0, Math.floor(d.gearReset || 0)); KSW.govGear = d.govGear || {}; game.state.govGear = Object.assign({}, KSW.govGear); KSW.vipXp = Math.max(0, Math.floor(d.vipXp || 0)); KSW.vip = d.vip || null; KSW.vs = d.vs || null; game.state.vipLv = vipLevelOf(KSW.vipXp); try { vipChanged(); } catch (e) {} /* v1991 */ KSW.allyCoins = Math.max(0, Math.floor(d.allyCoins || 0)); KSW.ad = d.ad || null; KSW.as = d.as || null; /* v1992 */ /* v1842: Overlord Gear lives on the server */ KSW.topup = d.topup || null; KSW.events = d.events || null; KSW.cards = d.cards || null; KSW.spPrem = d.spPrem; KSW.hs = d.hs || null; KSW.sgLife = d.sgLife || 0; KSW.sgMs = d.sgMs || []; /* v1725: lifetime siege damage + milestones claimed (by amount) */ /* v1635 / v1636 */ try { if (d.ga && d.ga.d === Math.floor(Date.now() / 86400000)) { game.state.gaC = { d: d.ga.d, c: Object.assign({}, d.ga.c || {}) }; evPayRedraw(); } } catch (e) {} /* v1714: the server's "claimed today" counts, not the save's (the save could be older - Claim showed after the server had already paid) */ try { ksEvRender(); } catch (e) {} try { ksShopRender(); } catch (e) {} KSW.trade = d.trade || null; KSW.tradeVoucher = Math.max(0, Math.floor(d.tradeVoucher || 0)); /* v1965 */ KSW.gems = d.gems || 0; KSW.lvl = Math.max(KSW.lvl, d.lvl || 0); KSW.loaded = true; try { tradeChanged(); } catch (e) {}
+    var d = (s.exists && s.data()) || {}; KSW.arcsteel = Math.max(0, Math.floor(d.arcsteel || 0)); KSW.gearReset = Math.max(0, Math.floor(d.gearReset || 0)); KSW.govGear = d.govGear || {}; game.state.govGear = Object.assign({}, KSW.govGear); KSW.vipXp = Math.max(0, Math.floor(d.vipXp || 0)); KSW.vip = d.vip || null; KSW.vs = d.vs || null; game.state.vipLv = vipLevelOf(KSW.vipXp); try { vipChanged(); } catch (e) {} /* v1991 */ KSW.allyCoins = Math.max(0, Math.floor(d.allyCoins || 0)); KSW.ad = d.ad || null; KSW.as = d.as || null; /* v1992 */ /* v1842: Overlord Gear lives on the server */ KSW.topup = d.topup || null; KSW.daily = d.daily || null; KSW.gk = Array.isArray(d.gk) ? d.gk : []; /* v1995 */ KSW.events = d.events || null; KSW.cards = d.cards || null; KSW.spPrem = d.spPrem; KSW.hs = d.hs || null; KSW.sgLife = d.sgLife || 0; KSW.sgMs = d.sgMs || []; /* v1725: lifetime siege damage + milestones claimed (by amount) */ /* v1635 / v1636 */ try { if (d.ga && d.ga.d === Math.floor(Date.now() / 86400000)) { game.state.gaC = { d: d.ga.d, c: Object.assign({}, d.ga.c || {}) }; evPayRedraw(); } } catch (e) {} /* v1714: the server's "claimed today" counts, not the save's (the save could be older - Claim showed after the server had already paid) */ try { ksEvRender(); } catch (e) {} try { ksShopRender(); } catch (e) {} KSW.trade = d.trade || null; KSW.tradeVoucher = Math.max(0, Math.floor(d.tradeVoucher || 0)); /* v1965 */ KSW.gems = d.gems || 0; KSW.lvl = Math.max(KSW.lvl, d.lvl || 0); KSW.loaded = true; if (!KSW.resumed) { KSW.resumed = true; setTimeout(function () { try { dailyResume(); } catch (e) {} }, 2500); } /* v1995 */ try { tradeChanged(); } catch (e) {}
     game.state.gems = KSW.gems; try { render(); } catch (e) {} ksClaimLoop();
   }, function (e) { console.error("wallet sync", e && e.message); });
   setInterval(function () { if (KSW.loaded && game.state.gems !== KSW.gems) { game.state.gems = KSW.gems; try { render(); } catch (e) {} } ksClaimLoop(); }, 5000); /* the wallet is the only truth: undo any local edit of gems */
@@ -22234,12 +22234,13 @@ function ksMailClaim(id, quiet) {
   if (KSM.busy[id]) return Promise.resolve(false); KSM.busy[id] = true;
   var m0 = KSM.list.filter(function (m) { return m.id === id; })[0], fresh = m0 && !m0.claimedAt;
   if (fresh && !quiet) { ksMailPend([id], true); try { sfxReward(); } catch (e) {} } /* v1994: Claimed on screen at once; the items arrive with the server's answer */
+  var gk = gpAdd(fresh ? Math.max(0, Math.floor(+((m0.items || {}).gems) || 0)) : 0); /* v1995: and its gems */
   ksMailRender();
-  return KS_BACKEND.call("claimMail", { id: id }).then(function (r) { /* v915: returns a promise (true = claimed) so 'Claim all' can go one after another */
-    if (typeof r.gems === "number" && !r.dup) { KSW.gems = r.gems; game.state.gems = r.gems; }
+  return KS_BACKEND.call("claimMail", { id: id, gk: gk }).then(function (r) { /* v915: returns a promise (true = claimed) so 'Claim all' can go one after another */
+    if (typeof r.gems === "number" && !r.dup) { KSW.gems = r.gems; game.state.gems = r.gems; } gpEnd(gk);
     if (ksMailApply(id, r.items) && !quiet) game.log("✉️ Claimed: " + r.items.map(function (x) { return x.qty.toLocaleString() + " " + x.name; }).join(", "));
     delete KSM.pend[id]; return true;
-  }, function (e) { ksMailPend([id], false); if (!quiet) game.log(ksErrText(e)); return false; }).then(function (ok) { delete KSM.busy[id]; ksMailRender(); return ok; });
+  }, function (e) { gpEnd(gk); ksMailPend([id], false); if (!quiet) game.log(ksErrText(e)); return false; }).then(function (ok) { delete KSM.busy[id]; ksMailRender(); return ok; });
 }
 function ksMailShown() { var sv = game.state.mailSaved || {}; return ksMailAll().filter(function (m) { return KSM.tab === "saved" ? !!sv[m.id] : ksMailCat(m) === KSM.tab; }); }
 function ksMailRow(m, sv) {
@@ -22362,11 +22363,14 @@ function ksTopRender(el) {
           + '<button type="button" class="sbuy" data-topc="' + escapeHtml(l.id) + '" data-topi="' + i + '" style="width:auto;padding:6px 12px;font-size:13px' + (can ? "" : ";background:#26324d;color:#93a2ba") + '"' + (can && !b ? "" : " disabled") + ">" + (got ? "✓ Claimed" : b ? "…" : can ? "Claim" : "Locked") + "</button></div>"; }).join("") + "</div>";
   }).join("") || '<div class="sempty">No top-up rewards running right now.</div>';
 }
-function ksTopClaim(id, i) {
-  if (!window.KS_BACKEND || !KS_BACKEND.call) return; KSS.topBusy = KSS.topBusy || {}; var key = id + "#" + i; if (KSS.topBusy[key]) return; KSS.topBusy[key] = 1; ksShopRender();
-  KS_BACKEND.call("claimTopup", { ladder: id, idx: i }).then(function (r) { if (r && r.topup) KSW.topup = r.topup; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } try { render(); } catch (e) {}
-    var nt = document.getElementById("ksShopNote"); if (nt && !r.dup) { nt.textContent = "🏆 Claimed! " + (Object.keys(r.items || {}).some(function (k) { return k !== "gems"; }) ? "Items are in your mail" : ""); clearTimeout(KSS.nt); KSS.nt = setTimeout(function () { nt.textContent = "💳 Payments coming soon"; }, 3000); } },
-    function (e) { try { game.log(ksErrText(e)); } catch (er) {} }).then(function () { delete KSS.topBusy[key]; ksShopRender(); });
+function ksTopClaim(id, i) { /* v1995: Claimed + gems on the tap; the server's answer confirms (a refusal puts it back and says why) */
+  if (!window.KS_BACKEND || !KS_BACKEND.call) return; KSS.topBusy = KSS.topBusy || {}; var key = id + "#" + i; if (KSS.topBusy[key]) return; KSS.topBusy[key] = 1;
+  var lad = ksTopLadders().filter(function (l) { return l.id === id; })[0], tier = lad && lad.tiers[i], items = (tier && tier.items) || {}, nt = document.getElementById("ksShopNote");
+  var note = function (t) { if (!nt) return; nt.textContent = t; clearTimeout(KSS.nt); KSS.nt = setTimeout(function () { nt.textContent = "💳 Payments coming soon"; }, 3000); };
+  var T = KSW.topup = JSON.parse(JSON.stringify(KSW.topup || {})), k = lad ? ksTopKey(lad, Date.now()) : null; T.l = T.l || {}; var c = T.l[id] && T.l[id].k === k ? T.l[id] : (T.l[id] = { k: k, n: 0, c: [] }); c.c = (c.c || []).concat([i]);
+  var gk = gpAdd(Math.max(0, Math.floor(+items.gems || 0))); try { sfxReward(); } catch (e) {} note("🏆 Claimed! " + (Object.keys(items).some(function (x) { return x !== "gems"; }) ? "Items are on their way to your mail" : "")); ksShopRender();
+  KS_BACKEND.call("claimTopup", { ladder: id, idx: i, gk: gk }).then(function (r) { if (r && r.topup) KSW.topup = r.topup; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } gpEnd(gk); try { render(); } catch (e) {} },
+    function (e) { gpEnd(gk); var T2 = KSW.topup || {}, c2 = T2.l && T2.l[id]; if (c2 && c2.c) c2.c = c2.c.filter(function (x) { return x !== i; }); note("Not claimed - " + ksErrText(e)); try { game.log(ksErrText(e)); } catch (er) {} }).then(function () { delete KSS.topBusy[key]; ksShopRender(); });
 }
 function ksShopTabs() { var now = Date.now(), P = KSS.packs; return ((KSS.shop && KSS.shop.tabs) || []).map(function (t) { return { id: t.id, name: t.name, icon: t.icon, items: (t.items || []).filter(function (e) { var p = P[e.pack]; return p && p.active !== false && (!e.start || now >= e.start) && (!e.end || now < e.end); }) }; }).concat(ksTopLadders().length ? [{ id: "__topup", name: "Top-up", icon: "🏆", items: [], top: true }] : []); } /* 🏆 Top-up is the last tab */
 function ksShopSubscribe() {
@@ -22483,10 +22487,12 @@ function ksEvClaim(id, i, pick) {
   var okTxt = "🎉 Claimed!" + (m0 && m0.items && Object.keys(m0.items).some(function (k) { return k !== "gems"; }) ? " Items are on their way to your mail." : "");
   try { sfxReward(); } catch (e) {} ksEvNote(okTxt); EVW.note = escapeHtml(okTxt); ksEvRender(); try { evWinRender(true); } catch (e) {}
   var t0 = Date.now(), needSave = !(ev0 && ev0.goal === "signin"); if (needSave) { try { cloudSyncNow(true, true); } catch (e) {} } /* the server checks the saved progress */
+  var gk = gpAdd(m0 && m0.items ? Math.max(0, Math.floor(+m0.items.gems || 0)) : 0); /* v1995: the gems show on the tap */
   (needSave ? cloudSavedSince(t0, 4000) : Promise.resolve(true)).then(function () {
-    return KS_BACKEND.call("claimEvent", pick ? { event: id, idx: i, pick: pick } : { event: id, idx: i }).then(function (r) {
-      if (r && r.events) KSW.events = r.events; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } try { render(); } catch (e) {}
-    }, function (e) { var bad = /come back tomorrow/.test(String(e && e.message)) ? "Already claimed today - come back tomorrow!" : /not reached/.test(String(e && e.message)) ? "Not quite yet - your saved progress hasn't reached it. Try again in a moment." : ksErrText(e);
+    var q = { event: id, idx: i, gk: gk }; if (pick) q.pick = pick;
+    return KS_BACKEND.call("claimEvent", q).then(function (r) {
+      if (r && r.events) KSW.events = r.events; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } gpEnd(gk); try { render(); } catch (e) {}
+    }, function (e) { gpEnd(gk); var bad = /come back tomorrow/.test(String(e && e.message)) ? "Already claimed today - come back tomorrow!" : /not reached/.test(String(e && e.message)) ? "Not quite yet - your saved progress hasn't reached it. Try again in a moment." : ksErrText(e);
       ksEvNote(bad); EVW.note = '<span class="bad">' + escapeHtml(bad) + "</span>"; });
   }).then(function () { delete KSE.busy[key]; ksEvRender(); try { evWinRender(true); } catch (e) {} });
 }
@@ -22713,6 +22719,17 @@ function sgDot() { var a = sgActive(); return (a && !(a.busy || {})[PLAYER_ID] ?
 function sgHitFx(prev, cur) { if (!prev || !cur || !cur.last || !cur.last.length) return; var pt = prev.last && prev.last.length ? prev.last[prev.last.length - 1].t : 0;
   cur.last.forEach(function (x) { if (x.t > pt) SG.fx.push({ t: Date.now(), hit: x.hit, by: x.by }); }); sgMapFx(); }
 function sgRefresh() { try { if (document.getElementById("evWin") && document.getElementById("evWin").style.display !== "none" && EVW.tab === "sg" && !(document.activeElement && document.activeElement.hasAttribute && (document.activeElement.hasAttribute("data-sgwhen") || document.activeElement.hasAttribute("data-sgpn")))) evWinRender(true); } catch (e) {} try { sgMapRender(); } catch (e) {} }
+/* v1995: siege milestone / hunt reward claims show Claimed on the tap (sound + note); the server mails the reward; a refusal puts it back and says why */
+function sgClaimNow(kind, v) {
+  if (SG.cbusy) return; SG.cbusy = true; var nm = (typeof getPlayerName === "function" ? getPlayerName() : "") || "", undo;
+  if (kind === "ms") { var m = ((sgCfg() || {}).ms || [])[v], old = (KSW.sgMs || []).slice(); if (m && old.indexOf(m.at) < 0) KSW.sgMs = old.concat([m.at]); undo = function () { KSW.sgMs = old; }; }
+  else { var h = SG.hunt, oc = h ? h.claimed : null; if (h && SG.hid === v) { h.claimed = Object.assign({}, oc || {}); h.claimed[PLAYER_ID] = true; } undo = function () { if (h) h.claimed = oc; }; }
+  evDone(kind === "ms" ? "Milestone claimed - the reward is on its way to your mail" : "Claimed - your siege rewards are on their way to your mail"); try { evWinRender(true); } catch (e) {}
+  KS_BACKEND.call(kind === "ms" ? "siegeMs" : "siegeClaim", kind === "ms" ? { name: nm, idx: v } : { name: nm, hid: v }).then(function (r) { r = r || {};
+    if (kind === "ms") { if (r.sgMs) { KSW.sgMs = r.sgMs; KSW.sgLife = r.sgLife; } }
+    else if (!r.dup) EVW.note = "🎉 " + (Object.keys(r.items || {}).length ? (r.place ? "#" + r.place + " in your alliance - rewards" : "Rewards") + " sent to your mail" : "No reward this time");
+  }, function (e) { undo(); EVW.note = '<span class="bad">Not claimed - ' + escapeHtml((e && e.message) || "Couldn't reach the server") + "</span>"; }).then(function () { SG.cbusy = false; try { sgRefresh(); } catch (e) {} try { evWinRender(true); } catch (e) {} });
+}
 function sgCall(name, data, ok) {
   if (SG.busy) return; SG.busy = true; EVW.note = "";
   KS_BACKEND.call(name, Object.assign({ name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "" }, data)).then(function (r) { SG.busy = false; gemActShow(r, r && r.added != null ? "rally" : null); if (ok) ok(r || {}); sgRefresh(); try { evWinRender(true); } catch (e) {} },
@@ -22992,7 +23009,7 @@ function evDailyHtml() {
   h += '</div><div class="pick">' + (W.heroes || []).map(function (k) { return '<button type="button" class="tile r4' + (EVW.pick === k ? " sel" : "") + '" data-evpick="' + k + '"><img alt="" src="' + evFace(k) + '"><b>' + W.shards + "</b></button>"; }).join("")
     + '<span>A day counts at ' + W.act + ' Activity. At ' + W.days + ' days: choose ' + W.shards + " shards of one of these heroes.</span></div>"
     + (!E.wkc && days >= W.days ? '<button type="button" class="evw-wkbtn" data-evwk="1">' + (EVW.pick ? "Claim " + W.shards + " " + escapeHtml((HERO_DEFS[EVW.pick] || {}).name || "") + " shards" : "Pick a hero above") + "</button>" : "") + "</div>";
-  var gaOn = !(LIVEOPS.ga && LIVEOPS.ga.on === false), gaL = (LIVEOPS.ga && LIVEOPS.ga.login) || GA_DEF.login, gaGot = gemActToday("login") >= gaL.n; /* v1628 activity gems */
+  var gaOn = !(LIVEOPS.ga && LIVEOPS.ga.on === false), gaL = (LIVEOPS.ga && LIVEOPS.ga.login) || GA_DEF.login, gaGot = gemActToday("login") >= gaL.n || gaLoginPend() > 0; /* v1628 activity gems; v1995: + tapped, on its way */
   if (gaOn) { h += '<div class="evw-sec" style="margin-top:14px">Gems Today <small>paid by the server, limits reset daily</small></div><div class="evw-list"><div class="evw-t' + (gaGot ? " dim" : "") + '"><div class="ti">' + ico("gems") + '</div><div class="tx"><b>Daily login gift</b>' + gaL.g + " gems, once a day</div>"
       + (gaGot ? '<div class="go done">✓ Done</div>' : '<button type="button" class="go claim" data-galogin="1">Claim</button>') + "</div>"
       + '<div class="evw-t"><div class="ti">' + evKindArt("monster") + '</div><div class="tx"><b>Gems for playing</b>' + ["monster", "camp", "arena", "rally"].map(function (a) { var x = (LIVEOPS.ga && LIVEOPS.ga[a]) || GA_DEF[a]; return x.g > 0 && x.n > 0 ? '<span style="white-space:nowrap">' + { monster: "Monsters", camp: "Camps", arena: "Arena wins", rally: "Siege rallies" }[a] + " <em>" + Math.min(x.n, gemActToday(a)) + "/" + x.n + "</em> (" + x.g + " each)</span>" : ""; }).filter(Boolean).join(" · ") + "</div></div></div>"; }
@@ -23019,14 +23036,8 @@ function evWinClick(e) {
   if ((b = t.closest && t.closest("[data-evfs]"))) { var fsr = game.fsClaim(+b.getAttribute("data-evfs")); if (fsr.ok) evDone("Got " + evGotText(fsr.got)); evWinRender(true); return; } /* v1633 */
   if ((b = t.closest && t.closest("[data-evhc]"))) { var hcr = game.hcClaim(b.getAttribute("data-evhc")); if (hcr.ok) evDone("Got " + evGotText(hcr.got)); evWinRender(true); return; } /* v1632 */
   if ((b = t.closest && t.closest("[data-evcb]"))) { var cbr = game.cbClaim(+b.getAttribute("data-evcb")); if (cbr.ok) evDone("Day " + b.getAttribute("data-evcb") + ": " + evGotText(cbr.got)); evWinRender(true); return; } /* v1631 */
-  if ((b = t.closest && t.closest("[data-galogin]"))) { if (EVW.gaBusy) return; if (!ksFb()) { gemAct("login"); persist(); evWinRender(true); return; } /* v1628 */
-    EVW.gaBusy = true; b.disabled = true; b.textContent = "…"; /* v1714 (Harley: "the claimed part doesnt change ... gems hasnt increased"): show it's working, then say what the server did */
-    KS_BACKEND.call("claimGemAct", { act: "login" }).then(function (r) { EVW.gaBusy = false; gemActShow(r, "login"); persist();
-      var hrs = Math.max(1, Math.ceil((86400000 - Date.now() % 86400000) / 3600000));
-      EVW.note = r && r.added > 0 ? "🎉 +" + r.added + " gems - daily login gift collected" : "✓ Already collected today - the next one is in about " + hrs + (hrs === 1 ? " hour" : " hours") + " (midnight UTC)";
-      evWinRender(true); },
-    function (e) { EVW.gaBusy = false; EVW.note = '<span class="bad">Couldn\'t reach the server - try again in a moment.</span>'; evWinRender(true); });
-    return; }
+  if ((b = t.closest && t.closest("[data-galogin]"))) { if (!ksFb()) { gemAct("login"); persist(); evWinRender(true); return; } /* v1628 */
+    gaLoginClaim(); return; } /* v1995: Done + gems on the tap (v1714 waited for the server, and a redraw while it waited put Claim back) */
   if (t.closest && evArenaClick(t)) return; /* v1594 */
   if ((b = t.closest && t.closest("[data-sgrally]"))) { if (sgActive()) sgPickOpen("start"); return; } /* v1623 Alliance Siege; v1705: pick troops first */
   if ((b = t.closest && t.closest("[data-sgjoin]"))) { var jr = b.getAttribute("data-sgjoin"), jro = SG.rallies.filter(function (x) { return x.id === jr; })[0]; if (jro && !jro.armies) sgCall("siegeJoin", { rid: jr }); else sgPickOpen("join", jr); return; }
@@ -23034,8 +23045,8 @@ function evWinClick(e) {
   if ((b = t.closest && t.closest("[data-sgpmax]"))) { sgPickFill(); return; }
   if ((b = t.closest && t.closest("[data-sgpx]"))) { SG.pick = null; EVW.note = ""; try { evWinRender(true); } catch (e) {} return; }
   if ((b = t.closest && t.closest("[data-sgpgo]"))) { sgPickSend(); return; }
-  if ((b = t.closest && t.closest("[data-sgms]"))) { sgCall("siegeMs", { idx: +b.getAttribute("data-sgms") }, function (r) { if (r && r.sgMs) { KSW.sgMs = r.sgMs; KSW.sgLife = r.sgLife; } evDone(r.dup ? "Already claimed" : "Milestone reward sent to your mail"); }); return; }
-  if ((b = t.closest && t.closest("[data-sgclaim]"))) { sgCall("siegeClaim", { hid: b.getAttribute("data-sgclaim") }, function (r) { evDone(r.dup ? "Already claimed" : Object.keys(r.items || {}).length ? (r.place ? "#" + r.place + " in your alliance - rewards" : "Rewards") + " sent to your mail" : "No reward this time"); }); return; }
+  if ((b = t.closest && t.closest("[data-sgms]"))) { sgClaimNow("ms", +b.getAttribute("data-sgms")); return; } /* v1995: claimed on the tap */
+  if ((b = t.closest && t.closest("[data-sgclaim]"))) { sgClaimNow("hunt", b.getAttribute("data-sgclaim")); return; }
   if ((b = t.closest && t.closest("[data-sgcancel]"))) { sgCall("siegeCancel", { hid: b.getAttribute("data-sgcancel") }); return; }
   if ((b = t.closest && t.closest("[data-sgnow]"))) { var spn = sgSpot(); sgCall("siegeSchedule", { now: true, x: spn.x, y: spn.y }, function () { evDone("The siege boss is on the World map!"); }); return; }
   if ((b = t.closest && t.closest("[data-sgsched]"))) { var whn = document.querySelector("[data-sgwhen]"), ts = whn && whn.value ? new Date(whn.value).getTime() : NaN; if (!(ts > 0)) { EVW.note = '<span class="bad">Pick a date and time first.</span>'; evWinRender(true); return; }
@@ -23051,9 +23062,10 @@ function evWinClick(e) {
   if ((b = t.closest && t.closest("[data-evnpc]"))) { if (b.disabled) return; var npc = game.npClaimDay(+b.getAttribute("data-evnpc")); if (npc.ok) evDone("Day " + b.getAttribute("data-evnpc") + " chest: " + evGotText(npc.got)); evWinRender(true); return; }
   if ((b = t.closest && t.closest("[data-ebrms]"))) { var bi = +b.getAttribute("data-ebrms"), bm = LIVEOPS.br.ms[bi], br = game.evBRClaim(bi); if (br.ok) evDone("Got " + evGotText(br.got)); else EVW.note = br.reason === "claimed" ? "Already claimed." : "Reach Lv " + bm.at + ": " + evGotText(bm.items); evWinRender(true); return; }
   if ((b = t.closest && t.closest("[data-ebrsub]"))) { EVB.sub = b.getAttribute("data-ebrsub"); EVW.note = ""; evWinRender(true); return; }
-  if ((b = t.closest && t.closest("[data-ebrrank]"))) { if (EVB.busy) return; EVB.busy = true; b.textContent = "…";
-    KS_BACKEND.call("claimBossRank", { key: +b.getAttribute("data-ebrrank") }).then(function (r) { EVB.prev = Object.assign({}, EVB.prev, { claimed: true, rank: r.rank }); evDone("Rank #" + r.rank + " - your reward is in the mail" + (r.items && Object.keys(r.items).length ? " (" + evGotText(r.items) + ")" : "")); },
-      function (e) { EVW.note = '<span class="bad">' + escapeHtml(ksErrText(e)) + "</span>"; }).then(function () { EVB.busy = false; evWinRender(true); }); return; }
+  if ((b = t.closest && t.closest("[data-ebrrank]"))) { if (EVB.busy) return; EVB.busy = true; var bwas = EVB.prev; /* v1995: Claimed on the tap, as Arena */
+    EVB.prev = Object.assign({}, bwas, { claimed: true }); evDone("Claimed - your rank reward is on its way to your mail"); evWinRender(true);
+    KS_BACKEND.call("claimBossRank", { key: +b.getAttribute("data-ebrrank") }).then(function (r) { EVB.prev = Object.assign({}, EVB.prev, { claimed: true, rank: r.rank }); EVW.note = "🎉 Rank #" + r.rank + " - your reward is in the mail" + (r.items && Object.keys(r.items).length ? " (" + evGotText(r.items) + ")" : ""); },
+      function (e) { EVB.prev = bwas; EVW.note = '<span class="bad">Not claimed - ' + escapeHtml(ksErrText(e)) + "</span>"; }).then(function () { EVB.busy = false; evWinRender(true); }); return; }
   if ((b = t.closest && t.closest("[data-ebrtest]"))) { kaijuFightOpen(true); return; } /* v1602 */
   if ((b = t.closest && t.closest("[data-ebrgo]"))) { if (b.disabled) return; kaijuFightOpen(); return; } /* v1599 */
   if ((b = t.closest && t.closest("[data-effms]"))) { var fi = +b.getAttribute("data-effms"), fm = LIVEOPS.ff.ms[fi], fr = game.evFFClaim(fi); if (fr.ok) evDone("Got " + evGotText(fr.got)); else EVW.note = fr.reason === "claimed" ? "Already claimed." : "At " + fm.at.toLocaleString("en-US") + " points: " + evGotText(fm.items); evWinRender(true); return; }
@@ -23142,7 +23154,8 @@ function evPaySync() { /* v1634: up to 20 queued claims go in ONE server call (c
     if (code === "aborted") { job.n = (job.n || 0) + 1; if (job.n < 10) return false; } /* "not in your saved game yet" - retry later, give up after 10 tries */
     else if (["failed-precondition", "not-found", "permission-denied", "invalid-argument"].indexOf(code) < 0) return false; /* network / busy / maintenance: keep it */
     drop(job); game.evPayUndo(job); EVW.note = '<span class="bad">A reward couldn\'t be confirmed by the server and was taken back' + (msg ? " (" + String(msg).replace(/[<>]/g, "") + ")" : "") + ".</span>"; return true; };
-  KS_BACKEND.call("claimEv", { list: jobs.map(function (j) { return { src: j.s, k: j.k, ref: j.r }; }) }).then(function (r) {
+  var gk = ksRq(); jobs.forEach(function (j) { j.gk = gk; }); /* v1995: the wallet lists this key once it has paid these gems (the top bar shows them until then) */
+  KS_BACKEND.call("claimEv", { list: jobs.map(function (j) { return { src: j.s, k: j.k, ref: j.r }; }), gk: gk }).then(function (r) {
     var res = (r && r.results) || [], capped = 0, more = false;
     jobs.forEach(function (job, n) { var x = res[n] || {}; if (x.error) { if (refused(job, x.error.code, x.error.message)) more = true; } else { drop(job); more = true; capped += x.capped || 0; } });
     if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
@@ -23158,19 +23171,24 @@ function evPaySync() { /* v1634: up to 20 queued claims go in ONE server call (c
    Local (no-Firebase) game: same amounts and caps, into the save. */
 var GA_DEF = { monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 } };
 var GA_NAME = { monster: "monster", camp: "camp win", arena: "Arena win", rally: "rally", login: "daily login" };
+var GA_INF = {}; /* v1995: activity gem claims on their way, per activity */
 function gemActCount(act, left) { var S = game.state, d = Math.floor(Date.now() / 86400000), GA = (LIVEOPS.ga && LIVEOPS.ga[act]) || GA_DEF[act]; if (!S.gaC || S.gaC.d !== d) S.gaC = { d: d, c: {} }; if (left != null && GA) S.gaC.c[act] = Math.max(0, GA.n - left); }
 function gemActToday(act) { var S = game.state, d = Math.floor(Date.now() / 86400000), C = ksFb() ? S.gaC : S.gaL; return C && C.d === d ? (C.c[act] || 0) : 0; }
 function gemActShow(r, act) { if (r && act && r.left != null) gemActCount(act, r.left); if (!r || !(r.added > 0)) return; if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } try { miniToast("+" + r.added + " 💎" + (act ? " (" + GA_NAME[act] + ")" : "")); } catch (e) {} try { render(); } catch (e) {} }
-function gemAct(act) {
+function gemAct(act, retry) {
   var S = game.state;
   if (!ksFb()) { var GA = (LIVEOPS.ga && LIVEOPS.ga[act]) || GA_DEF[act], d = Math.floor(Date.now() / 86400000); if (!GA || (LIVEOPS.ga && LIVEOPS.ga.on === false)) return;
     if (!S.gaL || S.gaL.d !== d) S.gaL = { d: d, c: {} }; if ((S.gaL.c[act] || 0) >= GA.n || !(GA.g > 0)) return; S.gaL.c[act] = (S.gaL.c[act] || 0) + 1; S.gems = (S.gems || 0) + GA.g; try { miniToast("+" + GA.g + " 💎 (" + GA_NAME[act] + ")"); } catch (e) {} return; }
-  KS_BACKEND.call("claimGemAct", { act: act }).then(function (r) { gemActShow(r, act); persist(); try { evPayRedraw(); } catch (e) {} },
-    function (e) { var code = String((e && e.code) || "").replace(/^functions\//, ""); if (["invalid-argument", "permission-denied"].indexOf(code) >= 0) return; if (act === "login") return; if (!Array.isArray(S.gq)) S.gq = []; if (S.gq.length < 60) S.gq.push(act); });
+  /* v1995: under today's cap -> "+20 💎" and the gems on the tap (the server's answer confirms; over the cap after all = they go back quietly) */
+  var GA2 = (LIVEOPS.ga && LIVEOPS.ga[act]) || GA_DEF[act], inf = GA_INF[act] || 0, early = act !== "login" && GA2 && GA2.g > 0 && !(LIVEOPS.ga && LIVEOPS.ga.on === false) && gemActToday(act) + inf < GA2.n;
+  var gk = early ? gpAdd(GA2.g) : ksRq(); if (early) { GA_INF[act] = inf + 1; if (!retry) { try { miniToast("+" + GA2.g + " 💎 (" + GA_NAME[act] + ")"); } catch (e) {} } }
+  var fin = function () { if (early) GA_INF[act] = Math.max(0, (GA_INF[act] || 1) - 1); gpEnd(gk); };
+  KS_BACKEND.call("claimGemAct", { act: act, gk: gk }).then(function (r) { fin(); if (early && r && r.added > 0) { if (r.left != null) gemActCount(act, r.left); if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } try { render(); } catch (e) {} } else gemActShow(r, act); persist(); try { evPayRedraw(); } catch (e) {} },
+    function (e) { fin(); var code = String((e && e.code) || "").replace(/^functions\//, ""); if (["invalid-argument", "permission-denied"].indexOf(code) >= 0) return; if (act === "login") return; if (!Array.isArray(S.gq)) S.gq = []; if (S.gq.length < 60) S.gq.push(act); });
 }
 function gemActSync() { /* retry the ones that didn't reach the server */
   if (!ksFb()) return; var S = game.state, d = Math.floor(Date.now() / 86400000);
-  if (Array.isArray(S.gq) && S.gq.length) { var q = S.gq.splice(0, S.gq.length); q.forEach(function (a) { gemAct(a); }); }
+  if (Array.isArray(S.gq) && S.gq.length) { var q = S.gq.splice(0, S.gq.length); q.forEach(function (a) { gemAct(a, true); }); }
 }
 setTimeout(function () { try { gemActSync(); } catch (e) {} }, 9000);
 setInterval(function () { try { gemActSync(); } catch (e) {} }, 60000);
@@ -23242,9 +23260,11 @@ function evArenaClick(t) { var b;
   if ((b = t.closest("[data-easub]"))) { EVA.sub = b.getAttribute("data-easub"); EVW.note = ""; evWinRender(true); return true; }
   if ((b = t.closest("[data-eams]"))) { var i = +b.getAttribute("data-eams"), m = LIVEOPS.arena.ms[i], r = game.evArenaClaimMs(i); if (r.ok) evDone("Got " + evGotText(r.got)); else EVW.note = r.reason === "claimed" ? "Already claimed." : "At " + m.at + " points today: " + evGotText(m.items); evWinRender(true); return true; }
   if ((b = t.closest("[data-eabuy]"))) { if (b.disabled) return true; var r2 = game.evArenaBuy(b.getAttribute("data-eabuy")); if (r2.ok) evDone("Bought " + evGotText(r2.got)); else EVW.note = '<span class="bad">' + (r2.reason === "medals" ? "Not enough Arena Medals." : r2.reason === "limit" ? "Weekly limit reached." : "Can't buy that.") + "</span>"; evWinRender(true); return true; }
-  if ((b = t.closest("[data-earank]"))) { if (EVA.busy) return true; EVA.busy = true; var per = b.getAttribute("data-earank"), key = +b.getAttribute("data-eakey"); b.textContent = "…";
-    KS_BACKEND.call("claimArenaRank", { per: per, key: key }).then(function (r) { EVA.prev[per] = Object.assign({}, EVA.prev[per], { claimed: true, rank: r.rank }); evDone("Rank #" + r.rank + " - your reward is in the mail" + (r.items && Object.keys(r.items).length ? " (" + evGotText(r.items) + ")" : "")); },
-      function (e) { EVW.note = '<span class="bad">' + escapeHtml(ksErrText(e)) + "</span>"; }).then(function () { EVA.busy = false; evWinRender(true); });
+  if ((b = t.closest("[data-earank]"))) { if (EVA.busy) return true; EVA.busy = true; var per = b.getAttribute("data-earank"), key = +b.getAttribute("data-eakey"), was = EVA.prev[per];
+    /* v1995: Claimed on the tap (the server works out the final rank - a count over the whole leaderboard - and mails the reward); a refusal puts it back */
+    EVA.prev[per] = Object.assign({}, was, { claimed: true }); evDone("Claimed - your rank reward is on its way to your mail"); evWinRender(true);
+    KS_BACKEND.call("claimArenaRank", { per: per, key: key }).then(function (r) { EVA.prev[per] = Object.assign({}, EVA.prev[per], { claimed: true, rank: r.rank }); EVW.note = "🎉 Rank #" + r.rank + " - your reward is in the mail" + (r.items && Object.keys(r.items).length ? " (" + evGotText(r.items) + ")" : ""); },
+      function (e) { EVA.prev[per] = was; EVW.note = '<span class="bad">Not claimed - ' + escapeHtml(ksErrText(e)) + "</span>"; }).then(function () { EVA.busy = false; evWinRender(true); });
     return true; }
   return false;
 }
@@ -23308,11 +23328,12 @@ function ksMailClaimAll() {
   var ids = ksMailShown().filter(function (m) { return !m.claimedAt && !m.rep; }).map(function (m) { return m.id; }); if (!ids.length || KSM.allBusy) return;
   /* v1994: every row shows Claimed at once and ONE request claims them all (was one request per mail, one after another) */
   ids = ids.slice(0, 30); KSM.allBusy = true; ksMailPend(ids, true); try { sfxReward(); } catch (e) {} ksMailRender();
-  KS_BACKEND.call("claimMailBatch", { ids: ids }).then(function (r) { var done = 0;
-    if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
+  var gk = gpAdd(KSM.list.reduce(function (a, m) { return a + (ids.indexOf(m.id) >= 0 ? Math.max(0, Math.floor(+((m.items || {}).gems) || 0)) : 0); }, 0)); /* v1995: their gems show at once */
+  KS_BACKEND.call("claimMailBatch", { ids: ids, gk: gk }).then(function (r) { var done = 0;
+    if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } gpEnd(gk);
     ((r && r.results) || []).forEach(function (x) { if (x.ok) { if (ksMailApply(x.id, x.items)) done++; delete KSM.pend[x.id]; } else ksMailPend([x.id], false); });
     if (done) game.log("✉️ Claimed " + done + " mail" + (done > 1 ? "s" : ""));
-  }, function (e) { ksMailPend(ids, false); game.log(ksErrText(e)); }).then(function () { KSM.allBusy = false; ksMailRender(); });
+  }, function (e) { gpEnd(gk); ksMailPend(ids, false); game.log(ksErrText(e)); }).then(function () { KSM.allBusy = false; ksMailRender(); });
 }
 /* v1838 (Harley): battle reports live in Mail - World PvP battles in Wars, everything else (enemy camps, monsters, guarded nodes, gathering) in Reports.
    The list row shows the result at a glance; tapping it opens the full report (both sides, heroes, every troop type, damage, base hit, rewards). Read state: state.reportsRead. */
@@ -23927,25 +23948,98 @@ function dailyRewardHtml(r, pts) {
   return h;
 }
 function dailyRewardText(r) { var a = []; if (r.gems) a.push("+" + r.gems + " gems"); if (r.ufrag) Object.keys(r.ufrag).forEach(function (k) { a.push("+" + r.ufrag[k] + " " + ((GI_DEFS[k] || {}).name || k) + (r.ufrag[k] > 1 ? "s" : "")); }); if (r.valor) a.push("+" + r.valor + " Valor"); if (r.tickets) a.push("+" + r.tickets + " tickets"); if (r.speedups) a.push("+" + r.speedups.general_5m + " × 5-min speedups"); if (r.shards) a.push("+" + r.shards + " hero fragments"); if (r.books) a.push("+" + r.books + " book"); if (r.res) Object.keys(r.res).forEach(function (k) { a.push("+" + fmt(r.res[k]) + " " + k); }); return a.join(" · "); }
-function dailyServerSync() { /* pay any gems the server hasn't paid yet (claimed while offline / a failed call). Server ignores repeats. */
-  if (!ksFb()) return; var D = game.dailySync();
-  if (dailyServerSync.busy) return; dailyServerSync.busy = true;
-  var jobs = D.c.filter(function (id) { return D.sv.indexOf(id) < 0; }).map(function (id) { return { kind: "task", id: id }; });
-  if (D.ch.indexOf(4) >= 0 && !D.gc) jobs.push({ kind: "chest", id: "" });
-  var synced = !jobs.length || !arenaRefOn(); /* v1970: on TEST the server checks the task in my SAVED game - save first */
-  (function next() {
-    var j = jobs.shift(); if (!j) { dailyServerSync.busy = false; return; }
-    (synced ? Promise.resolve() : cloudSyncWait(5000)).then(function () { synced = true; return KS_BACKEND.call("claimDaily", j); }).then(function (r) {
-      if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
-      var D2 = game.dailySync(); if (r && r.daily && r.daily.d === D2.day) { if (j.kind === "task" && D2.sv.indexOf(j.id) < 0) D2.sv.push(j.id); if (j.kind === "chest") D2.gc = true; }
-      persist(); try { render(); } catch (e) {} next();
-    }, function (e) { dailyServerSync.busy = false; try { console.warn("claimDaily", e && e.message); } catch (x) {} });
-  })();
+/* v1995 (Harley: "the daily gem claim ... sometimes it seems bugged in the way it behaves"): Daily Tasks gems.
+   Before: one request per task, one after another, and a claim made while a request was on its way was DROPPED (its gems only came the next time the
+   Events window opened); a "not done yet" answer (the cloud save was behind) was silent; the gems only showed when the server answered.
+   Now: the gems show on the tap (gemsShown = the wallet + what the server hasn't counted yet); everything waiting goes in ONE request; a claim made
+   while it's on its way is sent right after; "not done in the saved game yet" -> save now and try again (twice); a lost answer -> again in 15 s. */
+var DGS = { busy: false, again: false, t: null, nd: {}, net: 0 };
+function dailyJobs() { /* claimed here, not counted by the server yet (my record of what it paid + the wallet's own daily record) */
+  var D = game.dailySync(), S = typeof KSW !== "undefined" && KSW.daily && KSW.daily.d === D.day ? KSW.daily : null, sx = D.sx || [];
+  var jobs = D.c.filter(function (id) { return D.sv.indexOf(id) < 0 && !(S && (S.t || []).indexOf(id) >= 0) && sx.indexOf(id) < 0; }).map(function (id) { return { kind: "task", id: id }; });
+  if (D.ch.indexOf(4) >= 0 && !D.gc && !(S && S.c) && sx.indexOf("chest") < 0) jobs.push({ kind: "chest", id: "" });
+  return jobs;
+}
+function dailyPendGems() {
+  if (!ksFb() || typeof KSW === "undefined" || !KSW.loaded) return 0; var g = 0;
+  dailyJobs().forEach(function (j) { g += j.kind === "chest" ? (((game.dailyChests()[4] || {}).reward || {}).gems || 0) : (game.DAILY_TASK_REWARD.gems || 0); });
+  return g;
+}
+function gemsShown() { return (game.state.gems || 0) + dailyPendGems() + gaLoginPend() + gpPend() + evPendGems() + lvlPendGems(); } /* the top bar: gems the server hasn't counted yet show at once */
+/* v1995: gems on their way. A claim that pays gems gets a key (gpAdd) that goes to the server with it (d.gk); the wallet lists the last 16 keys it
+   paid (wallet.gk, written with the gems). The top bar shows wallet + everything on its way; a key leaves the list the moment the wallet has it or the
+   answer comes (gpEnd) - so the number moves on the tap and never counts a claim twice. Left over after 90 s = dropped. */
+var GP = { l: [] };
+function gpAdd(g) { var k = ksRq(); if (g > 0 && ksFb()) { GP.l.push({ k: k, g: g, t: Date.now() }); try { render(); } catch (e) {} } return k; }
+function gpEnd(k) { var n = GP.l.length; GP.l = GP.l.filter(function (e) { return e.k !== k; }); if (GP.l.length !== n) { try { render(); } catch (e) {} } }
+function gpSeen(k) { return !!(k && typeof KSW !== "undefined" && Array.isArray(KSW.gk) && KSW.gk.indexOf(k) >= 0); }
+function gpPend() { if (!ksFb() || typeof KSW === "undefined" || !KSW.loaded) return 0; var now = Date.now(); GP.l = GP.l.filter(function (e) { return !gpSeen(e.k) && now - e.t < 90000; }); return GP.l.reduce(function (a, e) { return a + e.g; }, 0); }
+function evPendGems() { /* in-game event claims still queued for the server (claimEv) */
+  if (!ksFb() || typeof KSW === "undefined" || !KSW.loaded) return 0; var E = game.evSync(); if (!Array.isArray(E.pq)) return 0;
+  return E.pq.reduce(function (a, j) { return a + (j.g > 0 && !gpSeen(j.gk) ? j.g : 0); }, 0);
+}
+function lvlPendGems() { /* the Conquest level just cleared (the server pays 50 gems per level, in order) */
+  if (!ksFb() || typeof KSW === "undefined" || !KSW.loaded) return 0; var st = game.state.idle, cleared = (st.chapter - 1) * 20 + st.levelNum - 1;
+  return cleared > KSW.lvl ? (game.LEVEL_CLEAR_GEMS || 50) : 0;
+}
+function dailyServerSync(delay) { /* pay any gems the server hasn't paid yet (just claimed / claimed offline / a failed call). The server ignores repeats. */
+  if (!ksFb()) return; if (DGS.busy) { DGS.again = true; return; }
+  clearTimeout(DGS.t); DGS.t = setTimeout(dailySend, delay || 0);
+}
+function dailyTook(r) { /* the server's answer: its gems + daily record */
+  if (!r) return; if (r.daily) KSW.daily = r.daily; if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
+  var D = game.dailySync(); if (r.daily && r.daily.d === D.day) { (r.daily.t || []).forEach(function (id) { if (D.sv.indexOf(id) < 0) D.sv.push(id); }); if (r.daily.c) D.gc = true; }
+}
+function dailyDrop(jobs, why) { /* the server won't pay these today: stop counting them as on their way */
+  var D = game.dailySync(); D.sx = D.sx || []; jobs.forEach(function (j) { var k = j.kind === "chest" ? "chest" : j.id; if (D.sx.indexOf(k) < 0) D.sx.push(k); });
+  var names = jobs.map(function (j) { return j.kind === "chest" ? "the 100-Activity chest" : ((game.dailyList().filter(function (t) { return t.id === j.id; })[0] || {}).name || j.id); });
+  EVW.note = '<span class="bad">The server didn\'t pay the gems for ' + escapeHtml(names.join(", ")) + (why ? " (" + escapeHtml(why) + ")" : "") + ".</span>";
+}
+function dailySend() {
+  var jobs = dailyJobs(); if (!jobs.length || DGS.busy) return; DGS.busy = true; DGS.again = false;
+  var done = function () { DGS.busy = false; persist(); try { render(); } catch (e) {} try { evWinRender(true); } catch (e) {} if (DGS.again) dailyServerSync(); };
+  KS_BACKEND.call("claimDaily", { list: jobs }).then(function (r) {
+    DGS.net = 0; dailyTook(r); var bad = ((r && r.results) || []).filter(function (x) { return !x.ok; });
+    var wait = bad.filter(function (x) { return /not_done|not reached/.test(x.err || ""); }), hard = bad.filter(function (x) { return !/not_done|not reached/.test(x.err || ""); });
+    if (hard.length) dailyDrop(hard, hard[0].err);
+    var again = wait.filter(function (x) { var k = x.kind + ":" + x.id; DGS.nd[k] = (DGS.nd[k] || 0) + 1; return DGS.nd[k] <= 2; });
+    if (wait.length > again.length) dailyDrop(wait.filter(function (x) { return again.indexOf(x) < 0; }), "not done in your saved game");
+    if (again.length) { cloudSyncWait(6000).then(function () { DGS.again = true; done(); }); return; } /* the cloud save was behind: save, then once more */
+    done();
+  }, function (e) {
+    var code = String((e && e.code) || "").replace(/^functions\//, ""), msg = String((e && e.message) || "");
+    if (code === "invalid-argument" && /bad kind/.test(msg)) { /* an older server (the deploy is still on its way): one claim per request */
+      var q = jobs.slice(); (function one() { var j = q.shift(); if (!j) { done(); return; } KS_BACKEND.call("claimDaily", j).then(function (r) { dailyTook(r); one(); }, function () { done(); }); })(); return; }
+    try { console.warn("claimDaily", msg); } catch (x) {}
+    DGS.busy = false; if (["permission-denied", "unauthenticated"].indexOf(code) < 0 && ++DGS.net <= 4) dailyServerSync(15000); /* a lost answer: try again in 15 s */
+  });
 }
 function dailyClaim(kind, key) {
   var r = kind === "task" ? game.dailyClaimTask(key) : game.dailyClaimChest(key); if (!r.ok) return;
   if (r.reward.gems && !ksFb()) game.state.gems = (game.state.gems || 0) + r.reward.gems;
-  try { sfxReward(); } catch (e) {} dailyNote = "🎉 " + dailyRewardText(r.reward); persist(); renderDailyTasks(); updateDailyBadge(); dailyServerSync(); try { render(); } catch (e) {}
+  try { sfxReward(); } catch (e) {} dailyNote = "🎉 " + dailyRewardText(r.reward); persist(); renderDailyTasks(); updateDailyBadge(); dailyServerSync(120); try { render(); } catch (e) {} /* v1995: quick taps go together */
+}
+/* v1995: the daily login gift shows on the tap (Done, +300, sound); the server's answer confirms it. state.gaP = the UTC day it was tapped (until the
+   server's count says it's paid). A lost answer is sent once more (the gift is once a day, a resend can't pay twice). */
+function gaLoginDef() { return (LIVEOPS.ga && LIVEOPS.ga.login) || GA_DEF.login; }
+function gaLoginPend() { var S = game.state, d = Math.floor(Date.now() / 86400000); if (!ksFb() || S.gaP !== d) return 0; var C = S.gaC; return C && C.d === d && (C.c.login || 0) >= gaLoginDef().n ? 0 : gaLoginDef().g; }
+function gaLoginSend(resend) {
+  KS_BACKEND.call("claimGemAct", { act: "login" }).then(function (r) {
+    var S = game.state; if (r && r.left != null) gemActCount("login", r.left); if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
+    if (!(r && r.added > 0) && !resend) { var hrs = Math.max(1, Math.ceil((86400000 - Date.now() % 86400000) / 3600000)); EVW.note = "✓ Already collected today - the next one is in about " + hrs + (hrs === 1 ? " hour" : " hours") + " (midnight UTC)"; }
+    S.gaP = null; persist(); try { render(); } catch (e) {} try { evWinRender(true); } catch (e) {}
+  }, function (e) {
+    var code = String((e && e.code) || "").replace(/^functions\//, "");
+    if (!resend && ["permission-denied", "invalid-argument", "unauthenticated"].indexOf(code) < 0) { setTimeout(function () { gaLoginSend(true); }, 1500); return; }
+    game.state.gaP = null; persist(); EVW.note = '<span class="bad">Couldn\'t reach the server - the login gift wasn\'t collected. Try again in a moment.</span>'; try { render(); } catch (x) {} try { evWinRender(true); } catch (x) {}
+  });
+}
+function gaLoginClaim() {
+  var S = game.state, d = Math.floor(Date.now() / 86400000); if (S.gaP === d) return; S.gaP = d; persist();
+  try { sfxReward(); } catch (e) {} EVW.note = "🎉 +" + gaLoginDef().g + " gems - daily login gift collected"; try { render(); } catch (e) {} evWinRender(true); gaLoginSend(false);
+}
+function dailyResume() { /* after sign-in: anything claimed but not paid (the page closed before the answer) goes now */
+  if (!ksFb()) return; try { dailyServerSync(); } catch (e) {} var S = game.state, d = Math.floor(Date.now() / 86400000); if (S.gaP === d && gaLoginPend() > 0) gaLoginSend(true); else if (S.gaP && S.gaP !== d) S.gaP = null;
 }
 function openDailyTasks() { evWinOpen("daily"); } /* v1593: Daily Missions tab of the Events window (old sheet: openDailyTasksOld) */
 function openDailyTasksOld() {
