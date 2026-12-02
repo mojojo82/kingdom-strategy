@@ -50,8 +50,8 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   const roll0 = await A.evaluate(() => JSON.stringify(KSW.trade.roll));
   await A.click('#trWin [data-tr="reroll"]'); info.rerolled = await until(A, (r0) => KSW.trade && KSW.trade.roll && JSON.stringify(KSW.trade.roll) !== r0 && KSW.trade.roll.k === 1, roll0);
   info.rerollLabel = await A.evaluate(() => (document.querySelector('#trWin [data-tr="reroll"]') || {}).textContent);
-  await A.click('#trWin [data-tr="send"]'); info.sent = await until(A, () => KSW.trade && KSW.trade.sent === 1 && Object.keys(TRD.ships).length === 1);
-  const shipId = await A.evaluate(() => Object.keys(TRD.ships)[0]); info.shipId = shipId; info.shipDoc = store["envs/test/trades/" + shipId] ? { r: store["envs/test/trades/" + shipId].r, slots: store["envs/test/trades/" + shipId].c.length, f: store["envs/test/trades/" + shipId].f, to: store["envs/test/trades/" + shipId].to, on: store["envs/test/trades/" + shipId].on } : null;
+  await A.click('#trWin [data-tr="send"]'); info.sent = await until(A, () => KSW.trade && KSW.trade.sent === 1 && Object.keys(TRD.ships).filter((k) => !TRD.ships[k].pend).length === 1); /* v1995: the ship sails on the tap - wait for the real one */
+  const shipId = await A.evaluate(() => Object.keys(TRD.ships).filter((k) => !TRD.ships[k].pend)[0]); info.shipId = shipId; info.shipDoc = store["envs/test/trades/" + shipId] ? { r: store["envs/test/trades/" + shipId].r, slots: store["envs/test/trades/" + shipId].c.length, f: store["envs/test/trades/" + shipId].f, to: store["envs/test/trades/" + shipId].to, on: store["envs/test/trades/" + shipId].on } : null;
   await A.waitForTimeout(800); await A.screenshot({ path: path.join(OUT, "2_alice_sent.png") });
   /* v1986: the sent ship stays in its slot in the middle of the river (not at the bottom) */
   await A.evaluate(() => { TRD.pop = null; tradeRender(); }); await A.waitForTimeout(1200); await A.screenshot({ path: path.join(OUT, "2b_alice_slot.png") });

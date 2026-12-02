@@ -2933,6 +2933,10 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #trWin .tr-owner span.pw { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:17px; color:#b8600e; }
   #trWin .tr-ship { position:relative; flex:none; width:46%; max-width:200px; }
   #trWin .tr-ship img { display:block; width:100%; height:auto; }
+  #trWin .tr-pop.raiding .tr-ship img { animation:trRock .5s ease-in-out infinite; } /* v1995: the raid is being fought - the ship rocks and the swords clash */
+  #trWin .tr-pop.raiding .tr-ship::after { content:"⚔️"; position:absolute; left:50%; top:42%; font-size:32px; line-height:1; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); animation:trClash .42s ease-in-out infinite; pointer-events:none; }
+  @keyframes trRock { 0%,100% { transform:translateX(0) rotate(0); } 25% { transform:translateX(-3px) rotate(-1.6deg); } 75% { transform:translateX(3px) rotate(1.6deg); } }
+  @keyframes trClash { 0%,100% { transform:translate(-50%,-50%) scale(1); } 50% { transform:translate(-50%,-50%) scale(1.28); } }
   #trWin .tr-big { position:absolute; right:0; bottom:-4px; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-style:normal; font-size:26px; letter-spacing:.02em; -webkit-text-stroke:.12em #1b2436; paint-order:stroke fill; text-shadow:0 2px 0 rgba(0,0,0,.35); }
   #trWin .tr-big.r-c { color:#7ddc62; } #trWin .tr-big.r-r { color:#6fb3ff; } #trWin .tr-big.r-e { color:#d98cff; } #trWin .tr-big.r-l { color:#ffc04a; }
   #trWin .tr-sailtop { position:relative; display:flex; flex-direction:column; align-items:center; }
@@ -15897,7 +15901,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1995";
+var KS_BUILD = "v1996";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22145,7 +22149,7 @@ function ksStartWallet() {
   try { ksStartMail(); } catch (e) { console.error(e); }
   var touch = function () { KS_BACKEND.call("touch", {}).then(function (r) { try { if (r && r.cb !== undefined) KSE.cb = r.cb; } catch (e) {} }, function () {}); }; touch(); setInterval(touch, 3600000); /* v910: account 'last seen' date (server-side, nothing else recorded) */
   KSW.unsub = cloudDb.doc("players/" + PLAYER_ID + "/wallet/main").onSnapshot(function (s) {
-    var d = (s.exists && s.data()) || {}; KSW.arcsteel = Math.max(0, Math.floor(d.arcsteel || 0)); KSW.gearReset = Math.max(0, Math.floor(d.gearReset || 0)); KSW.govGear = d.govGear || {}; game.state.govGear = Object.assign({}, KSW.govGear); KSW.vipXp = Math.max(0, Math.floor(d.vipXp || 0)); KSW.vip = d.vip || null; KSW.vs = d.vs || null; game.state.vipLv = vipLevelOf(KSW.vipXp); try { vipChanged(); } catch (e) {} /* v1991 */ KSW.allyCoins = Math.max(0, Math.floor(d.allyCoins || 0)); KSW.ad = d.ad || null; KSW.as = d.as || null; /* v1992 */ /* v1842: Overlord Gear lives on the server */ KSW.topup = d.topup || null; KSW.daily = d.daily || null; KSW.gk = Array.isArray(d.gk) ? d.gk : []; /* v1995 */ KSW.events = d.events || null; KSW.cards = d.cards || null; KSW.spPrem = d.spPrem; KSW.hs = d.hs || null; KSW.sgLife = d.sgLife || 0; KSW.sgMs = d.sgMs || []; /* v1725: lifetime siege damage + milestones claimed (by amount) */ /* v1635 / v1636 */ try { if (d.ga && d.ga.d === Math.floor(Date.now() / 86400000)) { game.state.gaC = { d: d.ga.d, c: Object.assign({}, d.ga.c || {}) }; evPayRedraw(); } } catch (e) {} /* v1714: the server's "claimed today" counts, not the save's (the save could be older - Claim showed after the server had already paid) */ try { ksEvRender(); } catch (e) {} try { ksShopRender(); } catch (e) {} KSW.trade = d.trade || null; KSW.tradeVoucher = Math.max(0, Math.floor(d.tradeVoucher || 0)); /* v1965 */ KSW.gems = d.gems || 0; KSW.lvl = Math.max(KSW.lvl, d.lvl || 0); KSW.loaded = true; if (!KSW.resumed) { KSW.resumed = true; setTimeout(function () { try { dailyResume(); } catch (e) {} }, 2500); } /* v1995 */ try { tradeChanged(); } catch (e) {}
+    var d = (s.exists && s.data()) || {}; KSW.arcsteel = Math.max(0, Math.floor(d.arcsteel || 0)); KSW.gearReset = Math.max(0, Math.floor(d.gearReset || 0)); KSW.govGear = d.govGear || {}; try { ggApply(); } catch (e) { game.state.govGear = Object.assign({}, KSW.govGear); } /* v1995: + upgrades on their way */ setTimeout(function () { try { if (GG.open) renderGovGear(); } catch (e) {} }, 0); /* the open gear panel follows the wallet (Arcsteel arriving) */ KSW.vipXp = Math.max(0, Math.floor(d.vipXp || 0)); KSW.vip = d.vip || null; KSW.vs = d.vs || null; game.state.vipLv = vipLevelOf(KSW.vipXp); try { vipChanged(); } catch (e) {} /* v1991 */ KSW.allyCoins = Math.max(0, Math.floor(d.allyCoins || 0)); KSW.ad = d.ad || null; KSW.as = d.as || null; /* v1992 */ /* v1842: Overlord Gear lives on the server */ KSW.topup = d.topup || null; KSW.daily = d.daily || null; KSW.gk = Array.isArray(d.gk) ? d.gk : []; /* v1995 */ KSW.events = d.events || null; KSW.cards = d.cards || null; KSW.spPrem = d.spPrem; KSW.hs = d.hs || null; KSW.sgLife = d.sgLife || 0; KSW.sgMs = d.sgMs || []; /* v1725: lifetime siege damage + milestones claimed (by amount) */ /* v1635 / v1636 */ try { if (d.ga && d.ga.d === Math.floor(Date.now() / 86400000)) { game.state.gaC = { d: d.ga.d, c: Object.assign({}, d.ga.c || {}) }; evPayRedraw(); } } catch (e) {} /* v1714: the server's "claimed today" counts, not the save's (the save could be older - Claim showed after the server had already paid) */ try { ksEvRender(); } catch (e) {} try { ksShopRender(); } catch (e) {} KSW.trade = d.trade || null; KSW.tradeVoucher = Math.max(0, Math.floor(d.tradeVoucher || 0)); /* v1965 */ KSW.gems = d.gems || 0; KSW.lvl = Math.max(KSW.lvl, d.lvl || 0); KSW.loaded = true; if (!KSW.resumed) { KSW.resumed = true; setTimeout(function () { try { dailyResume(); } catch (e) {} }, 2500); } /* v1995 */ try { tradeChanged(); } catch (e) {}
     game.state.gems = KSW.gems; try { render(); } catch (e) {} ksClaimLoop();
   }, function (e) { console.error("wallet sync", e && e.message); });
   setInterval(function () { if (KSW.loaded && game.state.gems !== KSW.gems) { game.state.gems = KSW.gems; try { render(); } catch (e) {} } ksClaimLoop(); }, 5000); /* the wallet is the only truth: undo any local edit of gems */
@@ -22667,7 +22671,7 @@ function evWinRender(force) {
   var ov = document.getElementById("evWin"); if (!ov || ov.style.display === "none") return;
   var sig = evWinSig();
   if (!force && sig === EVW.sig) { [].forEach.call(ov.querySelectorAll("[data-evend]"), function (e) { e.textContent = evLeft(+e.getAttribute("data-evend") - Date.now()); }); return; }
-  EVW.sig = sig;
+  EVW.sig = sig; if (EVW.tab === "br" || EVW.tab === "arena") { try { arenaWarm(); } catch (e) {} } /* v1996: wake the fight-ticket function before Fight / Attack */
   var tabs = evTabs(); if (!tabs.some(function (t) { return t.id === EVW.tab; })) EVW.tab = tabs[0].id;
   var rd = game.evReady(), body = "", T = tabs.filter(function (t) { return t.id === EVW.tab; })[0];
   if (EVW.tab === "hs") body = evHsHtml(); else if (EVW.tab === "cd") body = evCdHtml(); else if (EVW.tab === "fs") body = evFsHtml(); else if (EVW.tab === "hc") body = evHcHtml(); else if (EVW.tab === "cb") body = evCbHtml(); else if (EVW.tab === "np") body = evNpHtml(); else if (EVW.tab === "sg") body = evSgHtml(); else if (EVW.tab === "sp") body = evSpHtml(); else if (EVW.tab === "cs") body = evCsHtml(); else if (EVW.tab === "fhw") body = evFhwHtml(); else if (EVW.tab === "shop") body = evShopHtml(); else if (EVW.tab === "daily") body = evDailyHtml(); else if (EVW.tab === "arena") body = evArenaHtml(); else if (EVW.tab === "ff") body = evFFHtml(); else if (EVW.tab === "br") body = evBRHtml(); else if (EVW.tab === "brt") body = evBRTestHtml(); else body = evServerHtml(T.ev);
@@ -22730,10 +22734,10 @@ function sgClaimNow(kind, v) {
     else if (!r.dup) EVW.note = "🎉 " + (Object.keys(r.items || {}).length ? (r.place ? "#" + r.place + " in your alliance - rewards" : "Rewards") + " sent to your mail" : "No reward this time");
   }, function (e) { undo(); EVW.note = '<span class="bad">Not claimed - ' + escapeHtml((e && e.message) || "Couldn't reach the server") + "</span>"; }).then(function () { SG.cbusy = false; try { sgRefresh(); } catch (e) {} try { evWinRender(true); } catch (e) {} });
 }
-function sgCall(name, data, ok) {
-  if (SG.busy) return; SG.busy = true; EVW.note = "";
+function sgCall(name, data, ok, keep) { /* keep = leave the "on its way" note up (v1995) */
+  if (SG.busy) return; SG.busy = true; if (!keep) EVW.note = "";
   KS_BACKEND.call(name, Object.assign({ name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "" }, data)).then(function (r) { SG.busy = false; gemActShow(r, r && r.added != null ? "rally" : null); if (ok) ok(r || {}); sgRefresh(); try { evWinRender(true); } catch (e) {} },
-    function (e) { SG.busy = false; EVW.note = '<span class="bad">' + escapeHtml((e && e.message) || "Couldn't reach the server") + "</span>"; try { evWinRender(true); } catch (e2) {} });
+    function (e) { SG.busy = false; EVW.note = '<span class="bad">' + (keep ? "Not sent - " : "") + escapeHtml((e && e.message) || "Couldn't reach the server") + "</span>"; try { evWinRender(true); } catch (e2) {} });
 }
 /* v1705 (Harley): a rally = ONE World PvP-style battle ("Arena + troops, one giant hit"). Every member's troops join as one army, led by the
    LEADER's heroes, fortress, weapons, Esper, cards and troop bonuses, against the siege boss - the Boss Rush kaiju rules (he can't die, hits back,
@@ -22812,14 +22816,16 @@ function sgPickSend() {
   if (Object.keys(army).reduce(function (s, k) { return s + army[k]; }, 0) > room) { EVW.note = '<span class="bad">That\'s more than fits (' + room.toLocaleString("en-US") + ").</span>"; try { evWinRender(true); } catch (e) {} return; }
   var fi = P.fi, hk = sgPickHeroes(), f = fi >= 0 ? game.state.formations[fi] : null;
   var data = P.mode === "start" ? { hid: SG.hid, army: army, heroes: hk, fort: f ? formationFortType(f, game.state.fortressTech) : 0 } : { rid: P.rid, army: army };
-  SG.busy = true; try { evWinRender(true); } catch (e) {}
+  /* v1995 (the audit: rallies waited with the box open): the box closes on the tap and says what's happening; the save goes first (the server counts the
+     troops in it), then the rally. A refusal says why (the troops never left). */
+  SG.busy = true; SG.pick = null; EVW.note = P.mode === "start" ? "📣 Starting your rally…" : "🪖 Sending your troops to the rally…"; try { sfxTone && sfxTone(440, 0.06); } catch (e) {} try { evWinRender(true); } catch (e) {}
   sgSaveFirst().then(function () { SG.busy = false; sgCall(P.mode === "start" ? "siegeRally" : "siegeJoin", data, function (res) {
     var sent = res.army || army, S = game.state;
     Object.keys(sent).forEach(function (k) { S.troops[k] = Math.max(0, (S.troops[k] || 0) - sent[k]); if (f && f.held) f.held[k] = Math.max(0, (f.held[k] || 0) - sent[k]); });
     S.sgOut.push({ rid: res.rid || P.rid, hid: SG.hid, aid: SG.aid, army: sent, fi: fi, at: Date.now() });
     SG.pick = null; try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {}
     evDone(P.mode === "start" ? "Rally started - your alliance has " + sgCfg().wait + "s to join" : "Troops sent to the rally");
-  }); });
+  }, true); });
 }
 /* troops come home when their rally has hit (or, failing that, once the hunt is long over - they're never lost) */
 function sgTroopsBack(o) { var S = game.state, i = S.sgOut.indexOf(o); if (i < 0) return; S.sgOut.splice(i, 1);
@@ -23596,15 +23602,23 @@ function ksServerCityAction(fn, tileId, extra) { /* -> promise; merges the serve
     return r;
   }, function (e) { game.log(ksErrText(e)); try { render(); } catch (x) {} throw e; });
 }
+/* v1995: putting out the fire / repairing shows on the tap (the HP bar, the fire, the gems); the server's answer confirms and a refusal puts it back */
+function ksCityNow(fn, tileId, hp, cost) {
+  var keep = cityHp[tileId] ? Object.assign({}, cityHp[tileId]) : null, gk = gpAdd(-cost);
+  cityHp[tileId] = Object.assign({}, cityHp[tileId] || {}, hp); try { sfxReward(); } catch (e) {} try { renderVisibleTiles(); renderTileInfo(); render(); } catch (e) {}
+  ksServerCityAction(fn, tileId, { gk: gk }).then(function () { gpEnd(gk); }, function () { gpEnd(gk); if (keep) cityHp[tileId] = keep; else delete cityHp[tileId]; try { renderVisibleTiles(); renderTileInfo(); render(); } catch (e) {} });
+}
 function extinguishMyBase() {
-  if (ksFb()) { var fid = game.state.homeTileId; if (!baseHpNow(fid).burning) return; if ((game.state.gems || 0) < BASE_EXTINGUISH_GEMS) { game.log("Not enough gems to put out the fire."); return; } ksServerCityAction("extinguishBase", fid).catch(function () {}); return; }
+  if (ksFb()) { var fid = game.state.homeTileId, fc = baseHpNow(fid); if (!fc.burning) return; if (gemsShown() < BASE_EXTINGUISH_GEMS) { game.log("Not enough gems to put out the fire."); return; }
+    ksCityNow("extinguishBase", fid, { hp: fc.hp, hpT: Date.now(), burnLeft: 0 }, BASE_EXTINGUISH_GEMS); return; } /* v1995: out on the tap */
   var id = game.state.homeTileId, cur = baseHpNow(id); if (!cur.burning) return;
   if ((game.state.gems || 0) < BASE_EXTINGUISH_GEMS) { game.log("Not enough gems to put out the fire."); return; }
   game.state.gems -= BASE_EXTINGUISH_GEMS; persist();
   writeCityHp(id, { hp: cur.hp, hpT: Date.now(), burnLeft: 0 }); render();
 }
 function repairMyBase() {
-  if (ksFb()) { var rid = game.state.homeTileId; if (baseHpNow(rid).hp >= BASE_HP_MAX - 0.5) return; if ((game.state.gems || 0) < BASE_REPAIR_GEMS) { game.log("Not enough gems to repair."); return; } ksServerCityAction("repairBase", rid).catch(function () {}); return; }
+  if (ksFb()) { var rid = game.state.homeTileId, rc = baseHpNow(rid); if (rc.hp >= BASE_HP_MAX - 0.5) return; if (gemsShown() < BASE_REPAIR_GEMS) { game.log("Not enough gems to repair."); return; }
+    ksCityNow("repairBase", rid, { hp: Math.min(BASE_HP_MAX, rc.hp + BASE_REPAIR_HP), hpT: Date.now(), burnLeft: rc.burnLeft }, BASE_REPAIR_GEMS); return; } /* v1995: repaired on the tap */
   var id = game.state.homeTileId, cur = baseHpNow(id); if (cur.hp >= BASE_HP_MAX - 0.5) return;
   if ((game.state.gems || 0) < BASE_REPAIR_GEMS) { game.log("Not enough gems to repair."); return; }
   game.state.gems -= BASE_REPAIR_GEMS; persist();
@@ -23970,7 +23984,7 @@ function gemsShown() { return (game.state.gems || 0) + dailyPendGems() + gaLogin
    paid (wallet.gk, written with the gems). The top bar shows wallet + everything on its way; a key leaves the list the moment the wallet has it or the
    answer comes (gpEnd) - so the number moves on the tap and never counts a claim twice. Left over after 90 s = dropped. */
 var GP = { l: [] };
-function gpAdd(g) { var k = ksRq(); if (g > 0 && ksFb()) { GP.l.push({ k: k, g: g, t: Date.now() }); try { render(); } catch (e) {} } return k; }
+function gpAdd(g) { var k = ksRq(); if (g && ksFb()) { /* g < 0 = gems being spent (fire / repair) */ GP.l.push({ k: k, g: g, t: Date.now() }); try { render(); } catch (e) {} } return k; }
 function gpEnd(k) { var n = GP.l.length; GP.l = GP.l.filter(function (e) { return e.k !== k; }); if (GP.l.length !== n) { try { render(); } catch (e) {} } }
 function gpSeen(k) { return !!(k && typeof KSW !== "undefined" && Array.isArray(KSW.gk) && KSW.gk.indexOf(k) >= 0); }
 function gpPend() { if (!ksFb() || typeof KSW === "undefined" || !KSW.loaded) return 0; var now = Date.now(); GP.l = GP.l.filter(function (e) { return !gpSeen(e.k) && now - e.t < 90000; }); return GP.l.reduce(function (a, e) { return a + e.g; }, 0); }
@@ -27123,7 +27137,8 @@ function tradeSubscribe() {
   if (TRD.sub) { try { TRD.sub(); } catch (e) {} } TRD.subT = now;
   try { TRD.sub = cloudDb.collection(serverPrefix() + "trades").where("t1", ">", now).onSnapshot(function (q) { var m = {}; q.forEach(function (d) { var x = d.data(); if (x) { x.id = d.id; m[d.id] = x; } }); TRD.ships = m; tradeChanged(); }, function () {}); } catch (e) { TRD.sub = null; }
 }
-function tradeLive(now) { var out = []; Object.keys(TRD.ships).forEach(function (k) { var x = TRD.ships[k]; if (x && x.t1 > now && x.t0 <= now + 60000) out.push(x); }); return out; }
+function tradeLive(now) { var out = []; Object.keys(TRD.ships).forEach(function (k) { var x = TRD.ships[k]; if (x && x.t1 > now && x.t0 <= now + 60000) out.push(x); });
+  return out.filter(function (x) { return !x.pend || !out.some(function (y) { return !y.pend && y.o === PLAYER_ID && Math.abs(y.t0 - x.t0) < 120000; }); }); } /* v1995: a ship sent on the tap hides once the real one is in */
 /* v1975 (Harley, 2 Dec 2026: "No refresh button to try to find other targets out sailing"): the river shows up to TRADE_VIEW_MAX of the other ships at sea
    (ships you can raid first); 🔄 Refresh rolls a different set from the rest. The set stays put until you refresh; a ship that arrives is replaced. */
 var TRADE_VIEW_MAX = 12; /* v1979: 5 -> 12 (High Seas Hero shows about a dozen) */
@@ -27234,9 +27249,13 @@ function tradeClick(e) {
     if (pay === "gems" && (KSW.gems || 0) < TRADE_C.REROLL_GEMS) { tradeNote("Not enough gems (200)."); return; }
     TRD.busy = true; TRD.rerolling = true; tradeRender(); tradeRollFx(true); KS_BACKEND.call("tradeReroll", { pay: pay }).then(function (r) { TRD.busy = false; TRD.rerolling = false; tradeRollFx(false); if (r) { KSW.trade = r.trade; if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (typeof r.tradeVoucher === "number") KSW.tradeVoucher = r.tradeVoucher; } tradeRender(); },
       function (er) { TRD.busy = false; TRD.rerolling = false; tradeRollFx(false); tradeNote(tradeErr(er)); }); return; }
-  if (a === "send") { TRD.busy = true; tradeRender(); KS_BACKEND.call("tradeSend", { from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (r) { TRD.busy = false;
-      if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeEnsureRoll(); tradeChanged(); },
-    function (er) { TRD.busy = false; tradeNote(tradeErr(er)); }); return; }
+  if (a === "send") { /* v1995: the ship sails on the tap (into its slot, sound, note); the server's answer swaps in the real ship, a refusal takes it back */
+    var t0s = tradeSt(), roll = t0s.roll; if (!roll) return; var keepT = KSW.trade ? JSON.parse(JSON.stringify(KSW.trade)) : null, nowS = Date.now(), pid = "_pend" + nowS;
+    TRD.ships[pid] = { id: pid, o: PLAYER_ID, on: (KS_BACKEND.name || "").slice(0, 16), r: roll.r, c: (roll.c || []).slice(), c0: (roll.c || []).slice(), t0: nowS, t1: nowS + 3 * 3600e3, rd: [], rn: 0, pend: true };
+    KSW.trade = Object.assign({}, t0s, { roll: null, sent: (t0s.sent | 0) + 1 }); TRD.busy = true; TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeChanged();
+    KS_BACKEND.call("tradeSend", { from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (r) { TRD.busy = false; delete TRD.ships[pid];
+      if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } tradeEnsureRoll(); tradeChanged(); },
+    function (er) { TRD.busy = false; delete TRD.ships[pid]; if (keepT) KSW.trade = keepT; tradeNote("Not sent - " + tradeErr(er)); tradeChanged(); }); return; }
   if (a === "raid") { var x = TRD.ships[b.getAttribute("data-id")]; if (x) tradeRaid(x); return; }
   if (a === "refresh") { tradeRefresh(); return; }
 }
@@ -27254,14 +27273,16 @@ function tradeAttackerOf(st) { /* a raider's heroes: their active formation's; e
 function tradeRaid(x) { /* v1966: the server fights the raid (tradeRaidFight on the server, from both saves) and decides; this only asks and shows the result */
   var t = tradeSt(); if (t.raids >= TRADE_C.RAIDS_DAY) { tradeNote(tradeErr("no_raids_left")); return; }
   if (!tradeAttacker().heroKeys.length) { tradeNote("Put heroes in your formation first - raids are hero fights (no troops)."); return; }
-  TRD.busy = true; TRD.res = null; tradeRender();
+  TRD.busy = true; TRD.res = null; TRD.raidFx = { id: x.id, t0: performance.now(), end: null }; try { sfxTone && sfxTone(330, 0.08); } catch (e) {} tradeRender(); /* v1995: the raider sails out on the tap */
   try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} /* the server fights from my saved game - save my latest heroes first */
-  KS_BACKEND.call("tradeRaid", { id: x.id, name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (s) {
+  KS_BACKEND.call("tradeRaid", { id: x.id, name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (s) { var fx0 = TRD.raidFx && TRD.raidFx.id === x.id ? TRD.raidFx.t0 : 0; setTimeout(function () { /* v1995: the result lands when the raider reaches the ship (0.7 s at the least) */
     TRD.busy = false; if (s && s.trade) KSW.trade = s.trade; if (s && s.wallet) Object.keys(s.wallet).forEach(function (k) { KSW[k] = s.wallet[k]; if (k === "gems") game.state.gems = s.wallet[k]; });
     rcptGrant(s && s.rcpt, s && s.items); var took = {}; ((s && s.took) || []).forEach(function (y) { took[y.i] = (took[y.i] || 0) + y.n; }); var f = (s && s.fight) || {};
     TRD.res = { id: x.id, win: !!f.win, took: took, p: s && s.entry ? s.entry.p : 0, ap: f.ap || 0, dp: f.dp || 0 }; if (f.win) { try { sfxReward(); } catch (e) {} }
+    if (TRD.raidFx && TRD.raidFx.id === x.id) TRD.raidFx.end = { win: !!f.win, at: performance.now() };
     if (s && s.entry) { var sh = TRD.ships[x.id]; if (sh) { sh.rd = (sh.rd || []).concat([s.entry]); if (s.entry.w) sh.rn = (sh.rn | 0) + 1; } } tradeChanged();
-  }, function (e) { TRD.busy = false; console.error("Trade raid failed:", e); tradeNote(tradeErr(e)); });
+    }, fx0 ? Math.max(0, 700 - (performance.now() - fx0)) : 0);
+  }, function (e) { TRD.busy = false; TRD.raidFx = null; console.error("Trade raid failed:", e); tradeNote(tradeErr(e)); });
 }
 /* v1966 (Harley 2 Dec 2026, after a code review: "the server checks whether a raid is allowed, but trusts the player's browser to say who won"): the raid fight
    worked out from the two SAVES - the server runs exactly this (functions/referee.js, inside the server engine built from this file) and decides the raid;
@@ -27505,18 +27526,20 @@ function warPickSend() {
   var fi = P.fi, hk = warPickHeroes(), f = fi >= 0 ? game.state.formations[fi] : null, fort = f ? formationFortType(f, game.state.fortressTech) : 0;
   var fn = P.mode === "start" ? "rallyStart" : P.mode === "join" ? "rallyJoin" : "garrisonSend", data = { army: army, heroes: hk, fort: fort };
   if (P.mode === "join") data.rid = P.rid; else { data.tileId = P.tile; data.oname = P.oname || ""; } if (P.mode === "start") { data.wait = P.wait; data.skin = f ? formationMarchSkin(f) : "voidspire"; } /* v1989: the rally's ship on the map */
-  WAR.busy = true; WAR.note = ""; warPickRender();
+  /* v1995 (the audit: the box waited for the save + the server): the box closes on the tap with a note; the save goes first (the server counts the troops in
+     it), then the rally. A refusal opens the box again with the same troops and says why (the troops never left). */
+  WAR.busy = true; WAR.note = ""; var keepP = JSON.parse(JSON.stringify(P)), rJoin = P.mode === "join" ? warPickRally() : null; warPickClose(); try { miniToast(P.mode === "start" ? "📣 Starting your rally…" : P.mode === "join" ? "⚔️ Sending troops to the rally…" : "🛡️ Sending reinforcements…"); } catch (e) {}
   sgSaveFirst().then(function () { return warCall(fn, data); }).then(function (res) {
     var sent = (res && res.army) || army, S = game.state; WAR.busy = false;
     Object.keys(sent).forEach(function (k) { S.troops[k] = Math.max(0, (S.troops[k] || 0) - sent[k]); if (f && f.held) f.held[k] = Math.max(0, (f.held[k] || 0) - sent[k]); });
     hk.forEach(function (k) { if (S.heroes[k]) S.heroes[k].busy = true; });
-    var r = P.mode === "join" ? warPickRally() : null;
+    var r = rJoin; /* v1995: looked up before the box closed */
     S.warOut.push({ k: P.mode === "gar" ? "gar" : "rally", rid: res.rid || P.rid || null, aid: WAR.aid, tile: P.mode === "join" && r ? r.tile : P.tile, owner: P.mode === "gar" ? res.owner : (r ? r.owner : P.owner || null), oname: P.mode === "join" && r ? r.oname : P.oname || "",
       army: sent, fi: fi, heroes: hk, at: Date.now() });
     warPickClose(); try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); renderTileInfo(); } catch (e) {}
     miniToast(P.mode === "start" ? "📣 Rally started - your alliance has " + Math.round(P.wait / 60) + " min to join" : P.mode === "join" ? "⚔️ Troops sent to the rally" : "🛡️ Reinforcements on their way");
     if (P.mode !== "gar") warOpen();
-  }, function (e) { WAR.busy = false; WAR.note = warErr(e); warPickRender(); });
+  }, function (e) { WAR.busy = false; WAR.pick = keepP; WAR.note = "Not sent - " + warErr(e); var el = document.getElementById("warPick"); if (el) el.style.display = "flex"; warPickRender(); });
 }
 /* troops (and their heroes) come home; losses = what the rally lost of mine */
 function warBack(o, losses) { var S = game.state, i = S.warOut.indexOf(o); if (i < 0) return; S.warOut.splice(i, 1);
@@ -27927,6 +27950,7 @@ function tradeRender() {
   else if (TRD.pop === "ship" && x && x.t1 > now) h = x.o === PLAYER_ID ? tradePopMine(x, now) : tradePopShip(x, now, t);
   else if (TRD.pop === "ship") { TRD.pop = null; TRD.sel = null; }
   var P = document.getElementById("trPop"); if (P.getAttribute("data-h") !== h) { P.setAttribute("data-h", h); P.innerHTML = h; }
+  P.classList.toggle("raiding", !!(TRD.busy && TRD.raidFx && !TRD.raidFx.end && TRD.pop === "ship")); /* v1995 */
 }
 function tradePopHead(txt) { return '<div class="tr-ph"><span>' + txt + '</span><button type="button" class="tr-xs" data-tr="unsel" aria-label="Close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.2 2.2L9.8 9.8M9.8 2.2L2.2 9.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'; } /* v1980: a drawn cross (the ✕ letter sat off-centre) */
 function tradeShipPic(r) { return '<div class="tr-ship"><img src="' + tradeCardSrc(r) + '" alt=""><em class="tr-big r-' + (TRADE_RAR_NAME[r] ? r : "c") + '">' + (TRADE_RAR_NAME[r] || "Common").toUpperCase() + "</em></div>"; }
@@ -28074,7 +28098,31 @@ function tradeDrawRiver() {
     g.fillStyle = x.o === PLAYER_ID ? "#ffe28a" : tradeIsAlly(x) ? "#9fe0a0" : x.r === "l" ? "#ffd27a" : "#fff"; g.fillText(lab, lx, ly + 0.5);
     TRD.hits.push({ id: x.id, x0: lx - lw / 2 - 7, x1: lx + lw / 2 + 7, y0: ly - 10, y1: ly + 10 }); });
   g.textBaseline = "alphabetic";
+  try { tradeRaidFxDraw(g, pos, W, H, L, Wd, ts); } catch (e) {} /* v1995 */
   if (!list.length && !slots.length) { g.font = "700 14px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillText(OT ? "The river is quiet" : t.sent >= TRADE_C.SHIPS_DAY ? "All 4 ships sent today" : "Your ships will sail here", W / 2, H / 2); }
+}
+/* v1995 (the audit: "Raid approach animation"): the server fights the raid (~0.5-1.5 s) - meanwhile your raider sails up the river to the ship and the
+   two clash; the result lands with a burst (gold = won, a grey splash = lost). TRD.raidFx = { id, t0, end: { win, at } }. Code-drawn, no new art. */
+function tradeRaider(g, cx, cy, L) { var hw = L * 0.16, top = cy - L / 2, bot = cy + L / 2;
+  g.save(); g.fillStyle = "rgba(10,30,50,.3)"; g.beginPath(); g.ellipse(cx + 3, cy + 4, hw * 1.1, L * 0.48, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(cx, top); g.quadraticCurveTo(cx + hw * 1.2, top + L * 0.3, cx + hw, bot - 4); g.lineTo(cx - hw, bot - 4); g.quadraticCurveTo(cx - hw * 1.2, top + L * 0.3, cx, top); g.closePath();
+  g.fillStyle = "#4a3426"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#f0c95f"; g.stroke();
+  g.fillStyle = "#2a1d15"; g.fillRect(cx - hw * 0.55, cy - L * 0.05, hw * 1.1, L * 0.3);
+  g.strokeStyle = "#d8c8a8"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy + L * 0.05); g.lineTo(cx, cy - L * 0.3); g.stroke();
+  g.fillStyle = "#d9474a"; g.beginPath(); g.moveTo(cx, cy - L * 0.3); g.lineTo(cx + L * 0.2, cy - L * 0.24); g.lineTo(cx, cy - L * 0.17); g.closePath(); g.fill(); g.restore(); }
+function tradeRaidFxDraw(g, pos, W, H, L, Wd, ts) {
+  var F = TRD.raidFx; if (!F) return; var q = pos.filter(function (p) { return p.x.id === F.id; })[0]; if (!q) { if (F.end) TRD.raidFx = null; return; }
+  var now = performance.now(), el = (now - F.t0) / 1000, ee = F.end ? (now - F.end.at) / 1000 : 0; if (F.end && ee > 1.5) { TRD.raidFx = null; return; }
+  var tx = q.cx, ty = q.cy + L * 0.95, sx = W / 2, sy = H + L * 0.6, k = Math.min(1, el / 0.7), e = 1 - Math.pow(1 - k, 3), x = sx + (tx - sx) * e, y = sy + (ty - sy) * e;
+  if (k >= 1 && !F.end) y += Math.sin(el * 9) * 2.5; /* clashing: bumps against the stern */
+  g.save(); g.globalAlpha = F.end ? Math.max(0, 1 - ee / 1.2) : 1;
+  tradeWake(g, x, y, L * 0.55, Wd * 0.5, ts, 41); tradeRaider(g, x, y, L * 0.6);
+  if (k >= 1 && !F.end) { var pz = 1 + 0.15 * Math.sin(el * 11); g.font = Math.round(20 * pz) + "px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("⚔️", (x + q.cx) / 2, q.cy + L * 0.62); g.textBaseline = "alphabetic"; }
+  g.restore();
+  if (F.end) { var a = Math.max(0, 1 - ee / 1.3), r0 = L * (0.3 + ee * 0.9); g.save(); g.globalAlpha = a;
+    if (F.end.win) { g.strokeStyle = "#ffd76a"; g.lineWidth = 3; for (var i = 0; i < 10; i++) { var an = i / 10 * Math.PI * 2 + 0.3; g.beginPath(); g.moveTo(q.cx + Math.cos(an) * r0 * 0.45, q.cy + Math.sin(an) * r0 * 0.45); g.lineTo(q.cx + Math.cos(an) * r0, q.cy + Math.sin(an) * r0); g.stroke(); } }
+    else { g.strokeStyle = "rgba(235,245,255,.9)"; g.lineWidth = 2.5; [0.55, 0.85].forEach(function (m) { g.beginPath(); g.ellipse(tx, ty, r0 * m, r0 * m * 0.45, 0, 0, Math.PI * 2); g.stroke(); }); }
+    g.restore(); }
 }
 function tradeRRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
 /* v1981 (Harley: "Revise the wakes please. Theres little animation there. It should be like the old water wake animation for world map at least"): the
@@ -40423,12 +40471,38 @@ var GG_STAR = '<svg viewBox="-12 -12 24 24"><path d="M0.0,-9.3 L2.7,-3.8 L8.8,-2
 var GOV_GEAR_COLOR_NAME = { grey: "Grey", blue: "Blue", purple: "Purple", yellow: "Gold", red: "Red" };
 var GOV_GEAR_DESC = { cannon: "More damage from your fortress cannon.", fortHp: "More fortress HP.", heroAtk: "Your heroes' basic attacks hit enemy fortresses harder.",
   heroSkill: "Your heroes' skills hit enemy fortresses harder.", troop: "Your troops deal more damage in World PvP and rallies.", boss: "More damage to bosses (Kaiju, Boss Rush, Conquest bosses)." };
-var GG = { open: null, busy: false, confirmReset: false, msg: "" };
+var GG = { open: null, busy: false, confirmReset: false, msg: "", q: [] };
 function govGearIconSrc(piece) { return (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/ui/gear/" + GOV_GEAR_ICON[piece] + ".webp"; }
 function govGearStepName(step) { var st = GOV_GEAR_STEPS[step]; if (!st) return "Not upgraded"; return GOV_GEAR_COLOR_NAME[st.c] + (st.t ? " T" + st.t : "") + (st.s ? " " + new Array(st.s + 1).join("★") : ""); }
 function govGearUnlocked() { return ((game.state.buildings.townhall || {}).level || 0) >= GOV_GEAR_UNLOCK_TH; }
 function govGearStepOf(piece, map) { var g = map || game.state.govGear || {}, v = g[piece]; return (typeof v === "number" && v >= 0) ? Math.min(GOV_GEAR_STEPS.length - 1, v) : -1; }
-function govGearHave(id) { return Math.max(0, Math.floor((KSW && KSW[id]) || 0)); }
+function govGearHave(id) { /* v1995: the wallet + what's shown but not in the wallet yet */
+  var v = Math.max(0, Math.floor((KSW && KSW[id]) || 0));
+  (GG.q || []).forEach(function (j) { if (ggDone(j)) return; if (id === "arcsteel") v += j.fn === "gearUpgrade" ? -j.cost : j.refund; else if (id === "gearReset" && j.fn === "gearReset") v -= 1; });
+  return Math.max(0, v);
+}
+/* v1995 (the audit: Arcsteel upgrades / resets waited for the server, and taps while it worked did nothing): each upgrade / reset shows on the tap
+   (step, stars, bonus, Arcsteel, power, sound); taps go in a queue sent one after another, each naming the step it showed (d.to - a resend can't charge
+   twice). game.state.govGear = the wallet's levels + the queue; a job stops counting the moment the wallet shows it or its answer comes. A refusal
+   drops it and everything queued after it and says why. */
+function ggDone(j) { var w = govGearStepOf(j.piece, (KSW && KSW.govGear) || {}); return j.fn === "gearUpgrade" ? w >= j.to : w < 0; }
+function ggApply() {
+  var g = Object.assign({}, (KSW && KSW.govGear) || {});
+  (GG.q || []).forEach(function (j) { if (ggDone(j)) return; if (j.fn === "gearUpgrade") g[j.piece] = Math.max(govGearStepOf(j.piece, g), j.to); else g[j.piece] = -1; });
+  game.state.govGear = g;
+}
+function ggPump() {
+  if (GG.busy) return; var j = (GG.q || []).filter(function (x) { return !x.sent; })[0]; if (!j) return; GG.busy = true; j.sent = true;
+  var fin = function () { GG.q = GG.q.filter(function (x) { return x !== j; }); GG.busy = false; ggApply(); try { persist(); } catch (e) {} renderGovGear(); try { renderGovGearSlots(); render(); } catch (e) {} ggPump(); };
+  ksCallSafe(j.fn, j.fn === "gearUpgrade" ? { piece: j.piece, to: j.to, rq: ksRq() } : { piece: j.piece, from: j.from, rq: ksRq() }).then(function (r) {
+    if (r && r.govGear) KSW.govGear = r.govGear; if (r && typeof r.arcsteel === "number") KSW.arcsteel = r.arcsteel; if (r && typeof r.gearReset === "number") KSW.gearReset = r.gearReset; fin();
+  }, function (e) { var m = (e && e.message) || "error";
+    /* the server reads Town Hall from the cloud save: if this phone is already at TH22+ but the save hasn't reached the cloud yet, push it now and try once more */
+    if (/locked/.test(m) && !j.retried && ((game.state.buildings.townhall || {}).level || 0) >= GOV_GEAR_UNLOCK_TH) { j.retried = true; j.sent = false; GG.busy = false; try { cloudSyncNow(true, true); } catch (x) {} setTimeout(ggPump, 2500); return; }
+    var later = GG.q.filter(function (x) { return x !== j && !x.sent; }); GG.q = GG.q.filter(function (x) { return x === j || x.sent; }); /* the steps after it can't happen now */
+    GG.msg = (/not_enough/.test(m) ? "Not enough Arcsteel." : /locked/.test(m) ? "Unlocks at Town Hall " + GOV_GEAR_UNLOCK_TH + "." : /no_reset_item/.test(m) ? "You have no Gear Reset items." : /maxed/.test(m) ? "Already maxed." : "Couldn't do that (" + m + ").") + (j.fn === "gearUpgrade" ? " - not upgraded" + (later.length ? " (" + (later.length + 1) + " steps)" : "") : " - not reset") + ".";
+    fin(); });
+}
 function govGearCanUp(piece) { var s = govGearStepOf(piece); return govGearUnlocked() && s + 1 < GOV_GEAR_COST.length && govGearHave("arcsteel") >= GOV_GEAR_COST[s + 1]; }
 function govGearTileHtml(piece, step, opts) {
   opts = opts || {}; var st = GOV_GEAR_STEPS[step], c = st ? st.c : "grey", sl = GOV_GEAR_SLAB[c];
@@ -40451,7 +40525,7 @@ function renderGovGearSlots() {
 function openGovGear(piece) {
   var ov = document.getElementById("govGearOverlay");
   if (!ov) { ov = document.createElement("div"); ov.className = "hd-overlay"; ov.id = "govGearOverlay"; ov.style.zIndex = 120; ov.addEventListener("pointerdown", function (e) { if (e.target === ov) { e.preventDefault(); closeGovGear(); } }); /* v1855: close on press (a busy PC page could lose the click) */ document.body.appendChild(ov); }
-  GG.open = piece; GG.confirmReset = false; GG.msg = ""; renderGovGear(); ov.style.display = "flex";
+  GG.open = piece; GG.confirmReset = false; GG.msg = ""; renderGovGear(); ov.style.display = "flex"; ksWarm(["gearUpgrade", "gearReset"]); /* v1995 */
 }
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && GG.open) closeGovGear(); }); /* v1855: Esc closes it on PC */
 var ggSwallowUntil = 0; document.addEventListener("click", function (e) { if (Date.now() < ggSwallowUntil) { e.stopPropagation(); e.preventDefault(); } }, true); /* v1855: the tap that closed the panel must not land on what is under it */
@@ -40469,26 +40543,31 @@ function renderGovGear() {
   if (!un) h += '<div class="gg-note">🔒 Overlord Gear unlocks at Town Hall ' + GOV_GEAR_UNLOCK_TH + ".</div>";
   else if (!maxed) h += '<div class="gg-cost">' + arc + '<span>Arcsteel</span><b class="' + (have >= cost ? "ok" : "no") + '">' + fmt(have) + " / " + fmt(cost) + "</b></div>";
   if (GG.msg) h += '<div class="gg-note">' + escapeHtml(GG.msg) + "</div>";
-  h += '<div class="gg-btns"><button type="button" class="ks-btn" id="ggUp"' + (!un || maxed || have < cost || GG.busy ? " disabled" : "") + ">" + (GG.busy ? "…" : maxed ? "Maxed" : "Upgrade") + "</button>"
-    + '<button type="button" class="gg-reset' + (GG.confirmReset ? " on" : "") + '" id="ggReset"' + (s < 0 || rs < 1 || GG.busy ? " disabled" : "") + ">" + (GG.confirmReset ? "Tap again: reset, refund " + fmtCompact(refund) + " Arcsteel" : "Reset (" + rs + " left)") + "</button></div>";
+  var ggPend = (GG.q || []).some(function (x) { return x.piece === piece; }); /* v1995: Upgrade stays open while the queue is sent; Reset waits for this piece's queue */
+  h += '<div class="gg-btns"><button type="button" class="ks-btn" id="ggUp"' + (!un || maxed || have < cost ? " disabled" : "") + ">" + (maxed ? "Maxed" : "Upgrade") + "</button>"
+    + '<button type="button" class="gg-reset' + (GG.confirmReset ? " on" : "") + '" id="ggReset"' + (s < 0 || rs < 1 || ggPend ? " disabled" : "") + ">" + (GG.confirmReset ? "Tap again: reset, refund " + fmtCompact(refund) + " Arcsteel" : "Reset (" + rs + " left)") + "</button></div>";
   h += '<div class="gg-small">Reset takes this piece back to the start and gives back every Arcsteel spent on it. Uses one Gear Reset item.</div></div></div>';
+  if (ov._gh === h) return; ov._gh = h; /* v1995: nothing changed - keep the buttons (a redraw between press and release lost quick taps) */
   ov.innerHTML = h;
   document.getElementById("ggClose").addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); closeGovGear(); }); /* v1855: on press, not release */
   document.getElementById("ggUp").onclick = function () { govGearCall("gearUpgrade", piece); };
   document.getElementById("ggReset").onclick = function () { if (!GG.confirmReset) { GG.confirmReset = true; renderGovGear(); return; } GG.confirmReset = false; govGearCall("gearReset", piece); };
 }
-function govGearCall(fn, piece, retried) {
-  if (GG.busy && !retried) return; GG.busy = true; GG.msg = ""; renderGovGear();
-  var done = function () { GG.busy = false; renderGovGear(); try { renderGovGearSlots(); render(); } catch (e) {} };
-  if (!ksFb()) { GG.msg = "Needs the server (sign in)."; done(); return; }
-  KS_BACKEND.call(fn, { piece: piece }).then(function (r) {
-    if (r && r.govGear) { KSW.govGear = r.govGear; game.state.govGear = Object.assign({}, r.govGear); }
-    if (r && typeof r.arcsteel === "number") KSW.arcsteel = r.arcsteel; if (r && typeof r.gearReset === "number") KSW.gearReset = r.gearReset;
-    GG.msg = fn === "gearReset" ? "Reset - " + fmt(r.refund || 0) + " Arcsteel back." : "Upgraded to " + govGearStepName(r.step) + "!"; try { persist(); } catch (e) {} done();
-  }, function (e) { var m = (e && e.message) || "error";
-    /* the server reads Town Hall from the cloud save: if this phone is already at TH22+ but the save hasn't reached the cloud yet, push it now and try once more */
-    if (/locked/.test(m) && !retried && ((game.state.buildings.townhall || {}).level || 0) >= GOV_GEAR_UNLOCK_TH) { try { cloudSyncNow(true, true); } catch (x) {} setTimeout(function () { govGearCall(fn, piece, true); }, 2500); return; }
-    GG.msg = /not_enough/.test(m) ? "Not enough Arcsteel." : /locked/.test(m) ? "Unlocks at Town Hall " + GOV_GEAR_UNLOCK_TH + "." : /no_reset_item/.test(m) ? "You have no Gear Reset items." : /maxed/.test(m) ? "Already maxed." : "Couldn't do that (" + m + ")."; done(); });
+function govGearCall(fn, piece) {
+  if (!ksFb()) { GG.msg = "Needs the server (sign in)."; renderGovGear(); return; }
+  var s = govGearStepOf(piece), job;
+  if (fn === "gearUpgrade") {
+    if (!govGearUnlocked()) { GG.msg = "Unlocks at Town Hall " + GOV_GEAR_UNLOCK_TH + "."; renderGovGear(); return; }
+    var nx = s + 1; if (nx >= GOV_GEAR_COST.length) { GG.msg = "Already maxed."; renderGovGear(); return; }
+    if (GG.q.some(function (x) { return x.piece === piece && x.fn === "gearReset"; })) return;
+    if (govGearHave("arcsteel") < GOV_GEAR_COST[nx]) { GG.msg = "Not enough Arcsteel."; renderGovGear(); return; }
+    job = { fn: fn, piece: piece, to: nx, cost: GOV_GEAR_COST[nx], refund: 0 }; GG.msg = "Upgraded to " + govGearStepName(nx) + "!";
+  } else {
+    if (s < 0 || govGearHave("gearReset") < 1 || GG.q.some(function (x) { return x.piece === piece; })) return;
+    var refund = 0; for (var i = 0; i <= s; i++) refund += GOV_GEAR_COST[i];
+    job = { fn: fn, piece: piece, from: s, cost: 0, refund: refund }; GG.msg = "Reset - " + fmt(refund) + " Arcsteel back.";
+  }
+  GG.q.push(job); ggApply(); try { sfxReward(); } catch (e) {} renderGovGear(); try { renderGovGearSlots(); render(); } catch (e) {} ggPump();
 }
 function renderGovProfile() {
   var st = game.state;
@@ -40597,8 +40676,8 @@ var ALLY_ERR = { in_alliance: "Leave your alliance first.", name_short: "Name ne
   leader_only: "Only the leader can do that.", leader_must_transfer: "Hand leadership to another member before leaving (or remove everyone to disband)." };
 function allyCall(fn, data) {
   if (!cloudDb || !PLAYER_ID || !window.KS_BACKEND || !KS_BACKEND.call) return allyFail("Alliances need the online server.");
-  ALLY.msg = ""; allyNotify();
-  return KS_BACKEND.call(fn, data || {}).then(function (r) { return r || {}; }, function (e) { var m = String((e && e.message) || e || ""); var k = Object.keys(ALLY_ERR).filter(function (x) { return m.indexOf(x) >= 0; })[0];
+  var wait = "⏳ One moment…"; ALLY.msg = wait; allyNotify(); /* v1995: something shows while the server works (it was blank) */
+  return KS_BACKEND.call(fn, data || {}).then(function (r) { if (ALLY.msg === wait) { ALLY.msg = ""; allyNotify(); } return r || {}; }, function (e) { var m = String((e && e.message) || e || ""); var k = Object.keys(ALLY_ERR).filter(function (x) { return m.indexOf(x) >= 0; })[0];
     ALLY.msg = k ? ALLY_ERR[k] : "Couldn't reach the server - try again."; allyNotify(); return null; });
 }
 function allyFail(msg) { ALLY.msg = msg; allyNotify(); return Promise.resolve(false); }
@@ -45540,6 +45619,15 @@ function arenaFightCheck(save, gear, opp, seed, rw, rh, lo) {
    then names the ticket and the server fights it again before anything counts. No ticket (offline) = the fight is played but not counted. */
 var arenaTicket = null, arenaTicketGo = false;
 function arenaRefOn() { return ksFb() && !!(window.KS_BACKEND && KS_BACKEND.env === "test"); }
+/* v1996 (the audit: "instant intro, the ticket in the background"): Attack pressed before the fight's server ticket is back (a quick tap after the opponent
+   appears, or Boss Rush, where the ticket uses a try so it's only asked for on the tap) - the screen goes into the fight at once (the action bar goes, the
+   timer is full, "To battle!") and the fight itself starts the moment the ticket arrives (~0.2 s awake, ~2 s for a function that was asleep). */
+function arenaIntro(KJ) {
+  var actEl = document.getElementById("arenaActions"); if (actEl) actEl.classList.add("hide");
+  var timerEl = document.getElementById("arenaTimerSub"); if (timerEl) { timerEl.textContent = "" + Math.round(ARENA_MAX_DURATION_MS / 1000) + "s"; timerEl.classList.remove("low"); }
+  var rs = document.getElementById("arenaResult"); if (rs) { rs.textContent = ""; rs.className = "arena-result"; }
+  var lg = document.getElementById("arenaLog"); if (lg) lg.textContent = KJ ? "🐉 The Kaiju rises… to battle!" : "⚔️ To battle!";
+}
 function arenaGetTicket(KJ) {
   var key = KJ ? "kaiju" : arenaOppKey(), my = ++arenaTicketN; /* v1976: only the latest request's ticket counts, and it names the opponent it was for */
   arenaTicket = null; arenaNextSeed = null;
@@ -47411,14 +47499,15 @@ function renderArenaBattleScreen() {
   document.getElementById("arenaAttackBtn").onclick = function () {
     if (arenaBattleRunning || p.roster.length === 0) return;
     if (!arenaTicketGo && arenaRefOn() && !(KJ && (arenaOpponent.kaijuTest || game.evBRKey() == null || game.evBRTriesLeft() <= 0)) && !(!KJ && arenaTicketReady())) { /* v1970: the server's fight ticket first (v1974: usually fetched already) */
-      var atkB = this; atkB.disabled = true; document.getElementById("arenaLog").textContent = "Getting ready…";
+      var atkB = this, key0 = arenaOppKey(); atkB.disabled = true; arenaIntro(KJ); /* v1996: the fight's opening shows on the tap ("Getting ready…" before), the ticket arrives meanwhile */
       var wait = !KJ && arenaTicketP && arenaTicketKey === arenaOppKey() ? arenaTicketP : (KJ ? arenaTicketGap().then(function () { return arenaGetTicket(true); }) : arenaFetchTicket());
-      wait.then(function () { atkB.disabled = false; arenaTicketGo = true; try { atkB.onclick(); } finally { arenaTicketGo = false; } });
+      wait.then(function () { if (document.getElementById("arenaAttackBtn") !== atkB || arenaOppKey() !== key0) return; /* left the fight screen / another opponent meanwhile */
+        atkB.disabled = false; arenaTicketGo = true; try { atkB.onclick(); } finally { arenaTicketGo = false; } });
       return;
     }
     if (!KJ && arenaTicketReady()) arenaUseTicketOpp(); /* v1976 */
     if (KJ) kaijuState.lvShown = 1;
-    if (KJ && !arenaOpponent.kaijuTest) { var brS = game.evBRStart(); if (!brS.ok) { document.getElementById("arenaLog").textContent = brS.reason === "tries" ? "No tries left today - come back tomorrow." : "Boss Rush isn't running right now."; return; } persist(); } if (KJ) { kaijuState.mode = "idle"; kaijuState.quake = null; }
+    if (KJ && !arenaOpponent.kaijuTest) { var brS = game.evBRStart(); if (!brS.ok) { document.getElementById("arenaLog").textContent = brS.reason === "tries" ? "No tries left today - come back tomorrow." : "Boss Rush isn't running right now."; var ae = document.getElementById("arenaActions"); if (ae) ae.classList.remove("hide"); return; } /* v1996: the opening hid the buttons */ persist(); } if (KJ) { kaijuState.mode = "idle"; kaijuState.quake = null; }
     document.getElementById("arenaResult").textContent = "";
     document.getElementById("arenaResult").className = "arena-result";
     document.getElementById("arenaLog").textContent = "Fighting…";

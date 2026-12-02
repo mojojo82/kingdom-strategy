@@ -115,7 +115,7 @@ exports.extinguishBase = wrap(async (req, uid, R, d) => db.runTransaction(async 
   const cs = await tx.get(cityRef(R, d.tileId, d.srv)), ws = await tx.get(walletRef(R, uid));
   const city = cs.exists ? cs.data() : null; ownCityCheck(city, uid);
   const r = C.decideExtinguish(city, Date.now()), left = C.needGems(ws.data(), r.cost), P = await patchesRead(tx, R, d.srv, [d.tileId]);
-  tx.set(walletRef(R, uid), { gems: left }, { merge: true }); tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); ledger(tx, R, uid, "gems", -r.cost, left, "extinguish", d.tileId);
+  tx.set(walletRef(R, uid), Object.assign({ gems: left }, gkPut(ws.data(), d.gk)), { merge: true }); tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); ledger(tx, R, uid, "gems", -r.cost, left, "extinguish", d.tileId);
   patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
   return { gems: left, city: r.cityPatch };
 }));
@@ -124,7 +124,7 @@ exports.repairBase = wrap(async (req, uid, R, d) => db.runTransaction(async (tx)
   const cs = await tx.get(cityRef(R, d.tileId, d.srv)), ws = await tx.get(walletRef(R, uid));
   const city = cs.exists ? cs.data() : null; ownCityCheck(city, uid);
   const r = C.decideRepair(city, Date.now()), left = C.needGems(ws.data(), r.cost), P = await patchesRead(tx, R, d.srv, [d.tileId]);
-  tx.set(walletRef(R, uid), { gems: left }, { merge: true }); tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); ledger(tx, R, uid, "gems", -r.cost, left, "repair", d.tileId);
+  tx.set(walletRef(R, uid), Object.assign({ gems: left }, gkPut(ws.data(), d.gk)), { merge: true }); tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); ledger(tx, R, uid, "gems", -r.cost, left, "repair", d.tileId);
   patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
   return { gems: left, city: r.cityPatch };
 }));
@@ -1080,8 +1080,13 @@ const gearPubRef = (R, uid) => db.doc(R + "players/" + uid + "/pub/gear");
 exports.gearUpgrade = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
   const piece = String(d.piece || "");
   const [ws, ss] = await Promise.all([tx.get(walletRef(R, uid)), tx.get(db.doc(R + "players/" + uid + "/save/main"))]);
-  const sv = ss.exists ? ss.data() || {} : {}, th = (sv.buildings && sv.buildings.townhall && +sv.buildings.townhall.level) || 0;
-  const r = C.decideGearUpgrade(ws.data() || {}, piece, th);
+  const sv = ss.exists ? ss.data() || {} : {}, th = (sv.buildings && sv.buildings.townhall && +sv.buildings.townhall.level) || 0, w0 = ws.data() || {};
+  if (d.to != null) { /* v1995: the game shows each upgrade on the tap and sends the step it showed (d.to) - a resend / a step already reached = nothing charged, a step out of order = refused */
+    const cur = C.gearStep(w0, piece), to = Math.trunc(+d.to);
+    if (cur >= to) return { dup: true, piece, step: cur, arcsteel: Math.max(0, Math.floor(w0.arcsteel || 0)), govGear: w0.govGear || {} };
+    if (cur + 1 !== to) throw new C.GameError("failed-precondition", "out_of_step", { step: cur });
+  }
+  const r = C.decideGearUpgrade(w0, piece, th);
   tx.set(walletRef(R, uid), { arcsteel: r.arcsteel, govGear: r.govGear }, { merge: true });
   tx.set(gearPubRef(R, uid), { g: r.govGear, t: Date.now() });
   ledger(tx, R, uid, "arcsteel", -r.cost, r.arcsteel, "gear_" + piece, String(r.step));
@@ -1089,8 +1094,9 @@ exports.gearUpgrade = wrap(async (req, uid, R, d) => db.runTransaction(async (tx
 }));
 exports.gearReset = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
   const piece = String(d.piece || "");
-  const ws = await tx.get(walletRef(R, uid));
-  const r = C.decideGearReset(ws.data() || {}, piece);
+  const ws = await tx.get(walletRef(R, uid)), w0 = ws.data() || {};
+  if (d.from != null && C.gearStep(w0, piece) < 0) return { dup: true, piece, refund: 0, arcsteel: Math.max(0, Math.floor(w0.arcsteel || 0)), gearReset: Math.max(0, Math.floor(w0.gearReset || 0)), govGear: w0.govGear || {} }; /* v1995: a resend after the reset went through */
+  const r = C.decideGearReset(w0, piece);
   tx.set(walletRef(R, uid), { arcsteel: r.arcsteel, gearReset: r.gearReset, govGear: r.govGear }, { merge: true });
   tx.set(gearPubRef(R, uid), { g: r.govGear, t: Date.now() });
   ledger(tx, R, uid, "arcsteel", r.refund, r.arcsteel, "gear_reset_" + piece, null);
