@@ -899,8 +899,8 @@ exports.ackReceipts = wrap(async (req, uid, R, d) => {
 // wallet here; everything else is returned for the game to add to the save (and recorded in the ledger).
 const tradeRef = (R, srv, id) => db.doc(kingdomRoot(R, srv) + "trades/" + id);
 const TRADE_ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
-async function tradeMe(R, uid) {
-  const sv = await db.doc(R + "players/" + uid + "/save/main").get(), s = sv.exists ? sv.data() || {} : {};
+async function tradeMe(R, uid) { /* v1980: only the two numbers it needs from the saved game (the whole save is ~100 KB) */
+  const sv = (await db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["buildings.townhall.level", "power"] }))[0], s = sv.exists ? sv.data() || {} : {};
   return { th: (s.buildings && s.buildings.townhall && +s.buildings.townhall.level) || 0, power: +s.power || 0 };
 }
 function tradePay(tx, R, uid, wd, items, reason, ref) {
@@ -915,6 +915,7 @@ const tradeName = (d) => String((d && d.name) || "").replace(/[<>]/g, "").trim()
    (the LIVE game has no Trade screen, but these functions could be called with env "live" directly) until the server fights the raid itself. */
 function tradeTestOnly(R) { if (R !== "envs/test/") throw new C.GameError("permission-denied", "trade_test_only"); }
 exports.tradeRoll = wrap(async (req, uid, R, d) => {
+  if (d && d.warm) return { warm: true }; /* v1980: the Trade screen wakes this function when it opens (its first answer after a sleep takes ~2 s) */
   tradeTestOnly(R);
   const me = await tradeMe(R, uid);
   return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
@@ -923,6 +924,7 @@ exports.tradeRoll = wrap(async (req, uid, R, d) => {
     return { trade: r.trade, tradeVoucher: wd.tradeVoucher || 0, gems: wd.gems || 0 }; });
 });
 exports.tradeReroll = wrap(async (req, uid, R, d) => {
+  if (d && d.warm) return { warm: true }; /* v1980: the Trade screen wakes this function when it opens (its first answer after a sleep takes ~2 s) */
   tradeTestOnly(R);
   const me = await tradeMe(R, uid);
   return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
@@ -933,6 +935,7 @@ exports.tradeReroll = wrap(async (req, uid, R, d) => {
     return { trade: r.trade, gems: r.gems, tradeVoucher: r.tradeVoucher, cost: r.cost }; });
 });
 exports.tradeSend = wrap(async (req, uid, R, d) => {
+  if (d && d.warm) return { warm: true }; /* v1980: the Trade screen wakes this function when it opens (its first answer after a sleep takes ~2 s) */
   tradeTestOnly(R);
   const me = await tradeMe(R, uid), K = kingdomRoot(R, d.srv), ai = await db.doc(K + "allyindex/" + uid).get(), ax = ai.exists ? ai.data() || {} : {};
   return db.runTransaction(async (tx) => {
@@ -943,6 +946,7 @@ exports.tradeSend = wrap(async (req, uid, R, d) => {
     return { id: ref.id, ship: r.ship, trade: r.trade }; });
 });
 exports.tradeRaid = wrap(async (req, uid, R, d) => {
+  if (d && d.warm) return { warm: true }; /* v1980: the Trade screen wakes this function when it opens (its first answer after a sleep takes ~2 s) */
   tradeTestOnly(R);
   const id = String(d.id || ""); if (!TRADE_ID_RE.test(id)) throw new C.GameError("invalid-argument", "bad_ship");
   const K = kingdomRoot(R, d.srv), sref = tradeRef(R, d.srv, id);

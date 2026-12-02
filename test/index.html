@@ -2943,7 +2943,11 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #trWin .tr-btn { flex:1; height:44px; font-size:18px; cursor:pointer; }
   #trWin .tr-sub { margin-top:6px; font-size:11.5px; color:#7a4a18; line-height:1.35; text-align:center; }
   #trWin .tr-why { margin-top:4px; padding:8px; border-radius:8px; border:2px dashed #c9883a; background:#fff6e4; font-size:13px; font-weight:800; text-align:center; color:#6b3a12; }
-  #trWin .tr-xs { flex:none; width:30px; height:30px; border-radius:50%; border:2px solid #e3a43a; background:#fff4dc; color:#6b3a12; font-weight:900; cursor:pointer; }
+  #trWin .tr-xs { flex:none; width:32px; height:32px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; border:2px solid #e3a43a; background:#fff4dc; color:#6b3a12; cursor:pointer; box-shadow:0 0 0 1px #7a4a18; }
+  #trWin .tr-xs svg { display:block; }
+  #trWin .tr-pop.rolling .tr-sailtop img { animation:trShake .32s ease-in-out infinite; } #trWin .tr-dice { display:inline-block; } #trWin .tr-pop.rolling .tr-dice { animation:trSpin .5s linear infinite; }
+  @keyframes trShake { 0%,100% { transform:translate(0,0) rotate(0); } 25% { transform:translate(-3px,1px) rotate(-1.5deg); } 75% { transform:translate(3px,-1px) rotate(1.5deg); } }
+  @keyframes trSpin { to { transform:rotate(360deg); } }
   #trWin .tr-rar { flex:none; font-size:11px; font-weight:800; color:#fff; border:1.5px solid rgba(255,255,255,.75); border-radius:6px; padding:2px 7px; text-shadow:0 1px 1px rgba(0,0,0,.6); box-shadow:0 0 0 1px rgba(74,42,16,.5); }
   #trWin .tr-res { margin-top:8px; padding:8px; border-radius:10px; border:2px solid; background:#fff6e4; text-align:center; } #trWin .tr-res.win { border-color:#4fa35a; } #trWin .tr-res.lose { border-color:#c4553f; }
   #trWin .tr-res b { font-size:14px; color:#4a2a10; }
@@ -15185,7 +15189,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1979";
+var KS_BUILD = "v1980";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -26296,7 +26300,7 @@ function tradeOpen(selId) {
     tradeRender(); });
   ["pointerdown", "touchstart", "wheel"].forEach(function (t) { w.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
   if (selId && TRD.ships[selId] && TRD.ships[selId].o === PLAYER_ID) TRD.tab = "mine";
-  tradeAutoClaim(); tradeEnsureRoll(); tradeRender(); tradeLoop();
+  tradeAutoClaim(); tradeEnsureRoll(); tradeWarm(); tradeRender(); tradeLoop();
 }
 function tradeClose() { var w = document.getElementById("trWin"); if (w) w.remove(); cancelAnimationFrame(TRD.raf); TRD.raf = 0; }
 function tradeLoop() { cancelAnimationFrame(TRD.raf); var last = 0; (function fr(ts) { if (!document.getElementById("trWin")) return; if (ts - last > 66) { last = ts; tradeDrawRiver(); tradeTick(); } TRD.raf = requestAnimationFrame(fr); })(0); }
@@ -26325,14 +26329,19 @@ function tradeClick(e) {
   if (TRD.busy) return;
   if (a === "reroll") { var t = tradeSt(), k = t.roll ? t.roll.k | 0 : 0, pay = k === 0 ? "free" : ((KSW.tradeVoucher || 0) > 0 ? "voucher" : "gems");
     if (pay === "gems" && (KSW.gems || 0) < TRADE_C.REROLL_GEMS) { tradeNote("Not enough gems (200)."); return; }
-    TRD.busy = true; tradeRender(); KS_BACKEND.call("tradeReroll", { pay: pay }).then(function (r) { TRD.busy = false; if (r) { KSW.trade = r.trade; if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (typeof r.tradeVoucher === "number") KSW.tradeVoucher = r.tradeVoucher; } tradeRender(); },
-      function (er) { TRD.busy = false; tradeNote(tradeErr(er)); }); return; }
+    TRD.busy = true; TRD.rerolling = true; tradeRender(); tradeRollFx(true); KS_BACKEND.call("tradeReroll", { pay: pay }).then(function (r) { TRD.busy = false; TRD.rerolling = false; tradeRollFx(false); if (r) { KSW.trade = r.trade; if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (typeof r.tradeVoucher === "number") KSW.tradeVoucher = r.tradeVoucher; } tradeRender(); },
+      function (er) { TRD.busy = false; TRD.rerolling = false; tradeRollFx(false); tradeNote(tradeErr(er)); }); return; }
   if (a === "send") { TRD.busy = true; tradeRender(); KS_BACKEND.call("tradeSend", { from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (r) { TRD.busy = false;
       if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeEnsureRoll(); tradeChanged(); },
     function (er) { TRD.busy = false; tradeNote(tradeErr(er)); }); return; }
   if (a === "raid") { var x = TRD.ships[b.getAttribute("data-id")]; if (x) tradeRaid(x); return; }
   if (a === "refresh") { tradeRefresh(); return; }
 }
+function tradeRollFx(on) { var P = document.getElementById("trPop"); if (P) P.classList.toggle("rolling", !!on); try { if (on) sfxTone && sfxTone(520, 0.06); } catch (e) {} }
+/* v1980 (Harley: "Reroll button has a delay in it"): the server functions sleep after ~15 min unused and their first answer then takes ~2 s - opening the
+   Trade screen wakes the ones its buttons use (tiny calls that change nothing; at most every 4 min). The reroll also reads less from the save now. */
+var tradeWarmAt = 0;
+function tradeWarm() { if (Date.now() - tradeWarmAt < 4 * 60e3) return; tradeWarmAt = Date.now(); ["tradeReroll", "tradeSend", "tradeRaid"].forEach(function (f) { try { KS_BACKEND.call(f, { warm: 1 }).catch(function () {}); } catch (e) {} }); }
 function tradeAttacker() { return tradeAttackerOf(game.state); }
 function tradeAttackerOf(st) { /* a raider's heroes: their active formation's; else the first formation with heroes; else their Conquest heroes */
   var ok = function (k) { return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills && st.heroes && st.heroes[k] && st.heroes[k].owned; }, fs = st.formations || [];
@@ -26404,7 +26413,7 @@ function tradeRender() {
   else if (TRD.pop === "ship") { TRD.pop = null; TRD.sel = null; }
   var P = document.getElementById("trPop"); if (P.getAttribute("data-h") !== h) { P.setAttribute("data-h", h); P.innerHTML = h; }
 }
-function tradePopHead(txt) { return '<div class="tr-ph"><span>' + txt + '</span><button type="button" class="tr-xs" data-tr="unsel" aria-label="Close">✕</button></div>'; }
+function tradePopHead(txt) { return '<div class="tr-ph"><span>' + txt + '</span><button type="button" class="tr-xs" data-tr="unsel" aria-label="Close"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.2 2.2L9.8 9.8M9.8 2.2L2.2 9.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'; } /* v1980: a drawn cross (the ✕ letter sat off-centre) */
 function tradeShipPic(r) { return '<div class="tr-ship"><img src="' + tradeCardSrc(r) + '" alt=""><em class="tr-big r-' + (TRADE_RAR_NAME[r] ? r : "c") + '">' + (TRADE_RAR_NAME[r] || "Common").toUpperCase() + "</em></div>"; }
 function tradePopShip(x, now, t) { /* someone else's ship: owner, rarity, cargo, Raid */
   var ally = tradeIsAlly(x), mineTried = (x.rd || []).some(function (y) { return y.u === PLAYER_ID; }), out = (x.rn | 0) >= TRADE_C.PER_SHIP, noR = t.raids >= TRADE_C.RAIDS_DAY;
@@ -26427,7 +26436,7 @@ function tradePopSail(t, now) { /* the next ship: rarity, cargo, dice reroll, Se
   var k = t.roll.k | 0, pay = k === 0 ? "Free" : (KSW.tradeVoucher || 0) > 0 ? "🎟️ 1" : "💎 " + TRADE_C.REROLL_GEMS, onR = tradeOnRoad(now), r = TRADE_RAR_NAME[t.roll.r] ? t.roll.r : "c";
   return tradePopHead("Merchant Ship · " + t.sent + "/" + TRADE_C.SHIPS_DAY + " today")
     + '<div class="tr-sailtop"><img src="' + tradeCardSrc(r) + '" alt=""><em class="tr-big r-' + r + '">' + TRADE_RAR_NAME[r].toUpperCase() + '</em><div class="tr-eta">⏱️ Arrives 3:00:00 after it sets sail</div></div>' + tradeTiles(t.roll.c)
-    + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="reroll"' + (TRD.busy ? " disabled" : "") + ">🎲 Reroll · " + pay + '</button><button type="button" class="tr-btn ks-btn" data-tr="send"' + (TRD.busy || onR >= TRADE_C.ON_ROAD ? " disabled" : "") + ">" + (onR >= TRADE_C.ON_ROAD ? "Road full (2/2)" : "⛵ Set Sail") + "</button></div>"
+    + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="reroll"' + (TRD.busy ? " disabled" : "") + '><span class="tr-dice">🎲</span> ' + (TRD.rerolling ? "Rolling…" : "Reroll · " + pay) + '</button><button type="button" class="tr-btn ks-btn" data-tr="send"' + (TRD.busy || onR >= TRADE_C.ON_ROAD ? " disabled" : "") + ">" + (onR >= TRADE_C.ON_ROAD ? "Road full (2/2)" : "⛵ Set Sail") + "</button></div>"
     + '<div class="tr-sub">' + (k ? "Rerolled " + k + "x. " : "") + "Rerolling changes the rarity and cargo; each reroll improves the odds a little. Your City Guard heroes defend the ship against raiders.</div>";
 }
 function tradePopHist(t) {
@@ -26475,12 +26484,32 @@ function tradeDrawRiver() {
   if (!list.length && !slots.length) { g.font = "700 14px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillText(OT ? "The river is quiet" : t.sent >= TRADE_C.SHIPS_DAY ? "All 4 ships sent today" : "Your ships will sail here", W / 2, H / 2); }
 }
 function tradeRRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
-function tradeWake(g, cx, cy, L, Wd, ts) { /* white wash behind the stern */
-  var sy = cy + L * 0.44; g.save(); g.lineCap = "round";
-  for (var s2 = -1; s2 <= 1; s2 += 2) { var gr = g.createLinearGradient(0, sy, 0, sy + L * 0.75); gr.addColorStop(0, "rgba(255,255,255,.7)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.strokeStyle = gr; g.lineWidth = 2.2;
-    g.beginPath(); g.moveTo(cx + s2 * Wd * 0.34, sy - 2); g.quadraticCurveTo(cx + s2 * Wd * 0.5, sy + L * 0.35, cx + s2 * Wd * 0.85, sy + L * 0.75); g.stroke(); }
-  for (var j = 0; j < 5; j++) { var ph = (ts * 0.7 + j / 5) % 1; g.fillStyle = "rgba(255,255,255," + (0.42 * (1 - ph)).toFixed(3) + ")"; g.beginPath(); g.ellipse(cx, sy + ph * L * 0.6, Wd * (0.22 + 0.22 * ph), 2.5 + 2 * ph, 0, 0, Math.PI * 2); g.fill(); }
-  g.restore(); }
+/* v1980 (Harley: "Can we pretty up the wakes alot"): a soft wake picture made once per ship size (white wash behind the stern, two feathered V lines from
+   the bow, foam along the hull, a bow splash - blurred a little), plus live foam bubbles drifting back from the stern. */
+var TRD_WAKE = null;
+function tradeWakeImg(L, Wd) {
+  if (TRD_WAKE && TRD_WAKE.L === L) return TRD_WAKE;
+  var hw = Wd * 0.36, w = Math.ceil(Wd * 3.4), h = Math.ceil(L * 2.0), k = 2, cv = document.createElement("canvas"); cv.width = w * k; cv.height = h * k;
+  var g = cv.getContext("2d"); g.scale(k, k); var cx = w / 2, bow = L * 0.04, st = L * 0.9, rs = 1234567, rnd = function () { rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
+  var gr = g.createLinearGradient(0, st, 0, st + L * 0.95); gr.addColorStop(0, "rgba(225,248,255,.32)"); gr.addColorStop(1, "rgba(225,248,255,0)"); /* a faint pale wash behind the stern */
+  g.fillStyle = gr; g.beginPath(); g.moveTo(cx - hw, st - 2); g.quadraticCurveTo(cx - hw * 1.5, st + L * 0.5, cx - hw * 1.9, st + L * 0.95); g.lineTo(cx + hw * 1.9, st + L * 0.95); g.quadraticCurveTo(cx + hw * 1.5, st + L * 0.5, cx + hw, st - 2); g.closePath(); g.fill();
+  try { g.filter = "blur(0.7px)"; } catch (e) {}
+  for (var n = 0; n < 260; n++) { var t = Math.pow(rnd(), 1.5), y = st - 1 + t * L * 0.95, half = hw * (0.85 + t * 1.0), x = cx + (rnd() * 2 - 1) * half * (0.55 + 0.45 * rnd()), r = 0.7 + rnd() * 2.0 * (1 - t * 0.45); /* churned foam: dense at the stern, thinning out */
+    g.fillStyle = "rgba(255,255,255," + ((0.75 - t * 0.7) * (0.45 + 0.55 * rnd())).toFixed(3) + ")"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  [[3, 0.12], [1.3, 0.42]].forEach(function (ln) { /* the two V lines from the bow: thin, feathered, fading out */
+    for (var sd = -1; sd <= 1; sd += 2) { var g2 = g.createLinearGradient(0, bow, 0, L * 1.85); g2.addColorStop(0, "rgba(255,255,255," + ln[1] + ")"); g2.addColorStop(0.6, "rgba(255,255,255," + (ln[1] * 0.6) + ")"); g2.addColorStop(1, "rgba(255,255,255,0)");
+      g.strokeStyle = g2; g.lineWidth = ln[0]; g.lineCap = "round"; g.beginPath(); g.moveTo(cx + sd * hw * 0.45, bow + L * 0.1); g.quadraticCurveTo(cx + sd * hw * 1.2, L * 0.5, cx + sd * Wd * 0.85, L * 1.05); g.quadraticCurveTo(cx + sd * Wd * 1.1, L * 1.4, cx + sd * Wd * 1.35, L * 1.85); g.stroke(); } });
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.8; for (var s2 = -1; s2 <= 1; s2 += 2) { g.beginPath(); g.moveTo(cx + s2 * hw * 0.3, bow + L * 0.06); g.quadraticCurveTo(cx + s2 * hw * 1.12, L * 0.3, cx + s2 * hw * 1.1, st); g.stroke(); } /* foam along the hull */
+  for (var b = 0; b < 26; b++) { var a = rnd() * Math.PI, rr = hw * (0.5 + rnd() * 0.45); g.fillStyle = "rgba(255,255,255," + (0.35 + rnd() * 0.4).toFixed(2) + ")"; g.beginPath(); g.arc(cx + Math.cos(a) * rr, bow + L * 0.07 - Math.sin(a) * rr * 0.35, 0.6 + rnd() * 1.3, 0, Math.PI * 2); g.fill(); } /* bow spray */
+  try { g.filter = "none"; } catch (e) {}
+  return (TRD_WAKE = { L: L, cv: cv, w: w, h: h });
+}
+function tradeWake(g, cx, cy, L, Wd, ts) {
+  var W2 = tradeWakeImg(L, Wd), top = cy - L / 2; g.drawImage(W2.cv, cx - W2.w / 2, top, W2.w, W2.h);
+  var sy = top + L * 0.9, seed = ts % 7;
+  for (var j = 0; j < 12; j++) { var ph = (ts * 0.5 + j / 12) % 1, side = ((j * 7919) % 100) / 50 - 1, x = cx + side * Wd * 0.36 * (0.7 + ph * 1.1) + Math.sin(ph * 9 + j) * 1.2, y = sy + ph * L * 0.9, r = 0.9 + ph * 1.6 + (j % 3) * 0.3; /* live foam drifting back */
+    g.fillStyle = "rgba(255,255,255," + (0.55 * (1 - ph) * (1 - ph)).toFixed(3) + ")"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+}
 function tradeFire(g, cx, cy, L, ts, n, seed) { /* a raided ship burns: flames on the containers, smoke trailing behind (n = times raided) */
   for (var k = 0; k < n; k++) { var fx = cx + (k ? 0.1 : -0.08) * L, fy = cy - L * (k ? 0.02 : 0.2);
     for (var j = 0; j < 7; j++) { var ph = (ts * 0.45 + j / 7 + seed * 0.13 + k * 0.5) % 1, sx = fx - ph * L * 0.22 + Math.sin(ph * 7 + j) * 2.5, sy = fy + ph * L * 0.7, r = 2.5 + ph * L * 0.15;
