@@ -261,6 +261,13 @@ t("v1596 popup deals in the shop config", () => {
   const sh = C.normalizeShop({ popups: [{ pack: "starter", hero: "caelum", value: "800%", end: 2e12 }] }, ["starter"]); assert.strictEqual(sh.popups[0].hero, "caelum"); assert.strictEqual(sh.popups[0].pop, true);
   assert.throws(() => C.normalizeShop({ popups: [{ pack: "nope" }] }, ["starter"]), /unknown pack/); assert.deepStrictEqual(C.normalizeShop({}, []).popups, []);
 });
+t("v1987 kaiju: hpGrow keeps decimals, level 100 at ~1 billion total damage", () => {
+  const L = C.normalizeLiveops({}); assert.strictEqual(L.br.hpGrow, 12.6); assert.strictEqual(L.br.hp1, 1000); assert.strictEqual(L.br.dmgGrow, 8);
+  assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: "12.6" } }).br.hpGrow, 12.6); assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: 12.345 } }).br.hpGrow, 12.35);
+  assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: 140 } }).br.hpGrow, 12.6, "out of range -> default"); assert.strictEqual(C.normalizeLiveops({ br: { dmgGrow: 7.5 } }).br.dmgGrow, 7.5);
+  let tot = 0; for (let l = 1; l < L.br.maxLv; l++) tot += L.br.hp1 * Math.pow(1 + L.br.hpGrow / 100, l - 1); /* the damage to empty bars 1..99 = reach level 100 */
+  assert.ok(tot > 0.95e9 && tot < 1.05e9, "level 100 at ~1B, got " + tot);
+});
 t("v1599 Boss Rush config", () => {
   const L = C.normalizeLiveops({}); assert.deepStrictEqual(L.br.days, [2, 3, 4]); assert.strictEqual(L.br.tries, 3);
   const b = C.normalizeLiveops({ br: { days: [4, 2, 9, 2], tries: 99, hpGrow: 12, ms: [{ at: 50, items: { featured_shards: 5 } }], rank: [{ to: 0, items: { event_tokens: 3 } }, { to: 1, items: { featured_shards: 2 } }] } }).br;

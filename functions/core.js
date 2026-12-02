@@ -320,8 +320,9 @@ function normalizeFF(f) {
 }
 /* v1599/v1600: Boss Rush - the kaiju, Tue-Thu (days = UTC weekdays, 0 = Sunday). He can't die: a damage ranker - your best single fight's damage ranks you in
    your kingdom (bosslb, rank rewards after the run). v1604: levels - level L has hp1 x (1 + hpGrow%)^(L-1) health and hits for the flat beam / stomp /
-   stompHero numbers x (1 + dmgGrow%)^(L-1); at maxLv his bar never empties. Milestones (at) = highest level reached this run. */
-const LIVE_BR_DEFAULT = { on: true, days: [2, 3, 4], tries: 3, sec: 60, hp1: 1000, hpGrow: 8, dmgGrow: 8, maxLv: 100, beam: 300, stomp: 250, stompHero: 300, blastEvery: 6, stompEvery: 10, blastFirst: 4, stompFirst: 9,
+   stompHero numbers x (1 + dmgGrow%)^(L-1); at maxLv his bar never empties. Milestones (at) = highest level reached this run.
+   v1987 (Harley, 3 Dec 2026, option B): hp1 1000, hpGrow 12.6 -> reaching level 100 takes ~1.004 billion total damage (was 8% = ~25M). */
+const LIVE_BR_DEFAULT = { on: true, days: [2, 3, 4], tries: 3, sec: 60, hp1: 1000, hpGrow: 12.6, dmgGrow: 8, maxLv: 100, beam: 300, stomp: 250, stompHero: 300, blastEvery: 6, stompEvery: 10, blastFirst: 4, stompFirst: 9,
   ms: [{ at: 5, items: { conquest_books: 20 } }, { at: 10, items: { event_tokens: 15 } }, { at: 20, items: { research: 300 } }, { at: 35, items: { event_tokens: 25 } }, { at: 50, items: { featured_shards: 10 } }],
   rank: [{ to: 1, items: { featured_shards: 10 } }, { to: 3, items: { featured_shards: 5 } }, { to: 10, items: { event_tokens: 60 } }, { to: 50, items: { event_tokens: 40 } }, { to: 100, items: { event_tokens: 25 } }, { to: 0, items: { event_tokens: 10 } }] };
 function normalizeBR(b) {
@@ -329,7 +330,9 @@ function normalizeBR(b) {
   const ms = !Array.isArray(b.ms) ? JSON.parse(JSON.stringify(LIVE_BR_DEFAULT.ms)) : b.ms.slice(0, 12).map((m, i) => ({ at: num(m && m.at, 1, 1e9, 0) || (() => { throw new GameError("invalid-argument", "Boss Rush milestone " + (i + 1) + " needs a level"); })(), items: liveItems(m && m.items, "Boss Rush milestone " + (i + 1)) })).sort((x, y) => x.at - y.at); /* no list sent = the default track */
   const days = []; (Array.isArray(b.days) ? b.days : []).forEach((d) => { const v = num(d, 0, 6, -1); if (v >= 0 && days.indexOf(v) < 0) days.push(v); }); days.sort();
   const D = LIVE_BR_DEFAULT, g = (k, lo, hi) => num(b[k], lo, hi, D[k]);
-  return { on: b.on !== false, days: days.length ? days : D.days.slice(), tries: g("tries", 1, 20), sec: g("sec", 20, 180), hp1: g("hp1", 1, 1e12), hpGrow: g("hpGrow", 0, 100), dmgGrow: g("dmgGrow", 0, 100), maxLv: g("maxLv", 1, 1000),
+  /* v1987: growth %s keep 2 decimals (hpGrow 12.6 = level 100 at ~1 billion total damage; num() would cut it to 12) */
+  const gd = (k, lo, hi) => { const v = Math.round(+b[k] * 100) / 100; return isFinite(v) && v >= lo && v <= hi ? v : D[k]; };
+  return { on: b.on !== false, days: days.length ? days : D.days.slice(), tries: g("tries", 1, 20), sec: g("sec", 20, 180), hp1: g("hp1", 1, 1e12), hpGrow: gd("hpGrow", 0, 100), dmgGrow: gd("dmgGrow", 0, 100), maxLv: g("maxLv", 1, 1000),
     beam: g("beam", 0, 1e12), stomp: g("stomp", 0, 1e12), stompHero: g("stompHero", 0, 1e12), blastEvery: g("blastEvery", 2, 60), stompEvery: g("stompEvery", 3, 60), blastFirst: g("blastFirst", 1, 60), stompFirst: g("stompFirst", 1, 60), ms,
     rank: b.rank ? liveRankRows(b.rank, "Boss Rush rank") : JSON.parse(JSON.stringify(D.rank)) };
 }

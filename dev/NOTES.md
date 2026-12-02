@@ -7751,3 +7751,13 @@ Harley: "Your own ship that youve sent should be in the same position not moved 
   - Reports from before v1986 show the cargo but say the fight details are kept from v1986 on.
 - Server (functions/core.js): TRADE.HIST 20 -> 15; a raid's History entry now keeps the owner, their tag, % taken, the cargo before and the server's fight (tradeFightRec: hero power / HP left, heroes + levels, armor, cleaned and capped at 5 heroes); the ship's raid entry keeps the fight too, and the owner's arrival entry carries each raid's fight + what it took. The engine's tradeRaidFight now also returns hero levels and armor.
 - Tests (headless, NOT a phone): trade_e2e (sent ship's centre 426 vs the slot row 427, Bob's Raid Report with both columns / 4 hero tiles / 6 cargo tiles over the Trade screen, Alice's Trade Report with the raid inside, Back closes it, no console errors), trade_screen_e2e, functions npm test (36 passed, new: 15 kept, fight cleaned).
+
+## v1987 — Kaiju: level 100 now takes ~1 billion total damage (3 Dec 2026)
+Harley: "We discussed making level 100, 1 billion dmg required to get there. That means the levels leading up to that point need to be scaled evenly 1-100" -> option B.
+- Boss Rush default: level 1 still 1,000 health, each level +12.6% health (was +8%); damage growth stays +8%, top level 100. Reaching level 100 = 1,004,446,210 total damage (was ~25.4M).
+- Levels by damage: 100K = Lv22, 1M = Lv41, 10M = Lv61, 100M = Lv80, 193M (best whale, no Overlord gear) = Lv86, ~1B (best whale with gear +420%) = Lv100.
+- Milestones get harder: Lv35 needs 441K (was 159K), Lv50 needs 2.65M (was 530K). Lv5 / 10 / 20 barely change.
+- Server (functions/core.js): LIVE_BR_DEFAULT.hpGrow 12.6; normalizeBR keeps 2 decimals for hpGrow / dmgGrow (whole numbers before - 12.6 would have saved as 12). Admin number boxes take decimals (step any).
+- The Alliance Siege boss borrows the kaiju's rules unless its own boss settings say otherwise, so it uses +12.6% too.
+- The TEST server's saved Boss Rush settings (config/liveops) still say +8% until they are saved again from the admin console with 12.6.
+- Tests (headless, NOT a phone): functions npm test (new v1987 test: decimals kept, ~1B to level 100), dev/tests/kaiju_curve.js (the game's kaijuLevel with the defaults + a Boss Test fight, no page errors).
