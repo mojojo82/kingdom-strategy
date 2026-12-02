@@ -30,6 +30,41 @@
   location.replace("phone.html" + location.hash);
 })();
 </script>
+<script id="ksAskBox">
+/* v2001 (Harley 3 Dec: "mojojo82.github.io says: Disband the alliance?" - "thats not even a game popup. its like a browser popup"): the game's own
+   "are you sure?" box. The browser's confirm() / alert() / prompt() stop the WHOLE page until they're answered (the game, its timers, the server's
+   updates - the 9 s "full on freeze" on Harley's PC), and Edge shows them at the top of the window, outside the phone frame, where they're easy to miss.
+   ksAsk(msg, onYes, { yes, no, input, danger }) - onYes(value) runs on the yes button (value = the typed text when `input` is set, the field starts with it).
+   ksTell(msg) - a message with an OK button. Same look as the Alliance Tech buy box (cream card, gold frame, Cancel = tan, yes = the blue ks-btn).
+   A tap that arrives within 350 ms of the box opening is ignored, so a stray click can't answer it. */
+(function () {
+  var Q = [], cur = null;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function el() {
+    var o = document.getElementById("ksAsk"); if (o) return o;
+    o = document.createElement("div"); o.id = "ksAsk"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+    o.addEventListener("click", function (e) { e.stopPropagation(); if (!cur || performance.now() - cur.t0 < 350) return;
+      var b = e.target.closest && e.target.closest("[data-ask]"); if (!b) { if (e.target === o && !cur.noCancel) done(false); return; } done(b.getAttribute("data-ask") === "y"); });
+    ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(function (t) { o.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    o.addEventListener("keydown", function (e) { e.stopPropagation(); if (!cur) return; if (e.key === "Escape" && !cur.noCancel) done(false); else if (e.key === "Enter" && performance.now() - cur.t0 >= 350) { e.preventDefault(); done(true); } });
+    (document.body || document.documentElement).appendChild(o); return o; }
+  function done(yes) {
+    var a = cur; if (!a) return; var o = el(), inp = o.querySelector("input"), v = inp ? inp.value : undefined; cur = null; o.style.display = "none"; o.innerHTML = "";
+    try { if (yes && a.onYes) a.onYes(v); else if (!yes && a.onNo) a.onNo(); } catch (e) { console.error(e); }
+    if (Q.length) show(Q.shift()); }
+  function show(a) {
+    cur = a; a.t0 = performance.now(); var o = el();
+    o.innerHTML = '<div class="vb-card">' + (a.title ? '<div class="vb-h">' + esc(a.title) + "</div>" : "") + '<div class="ask-msg">' + esc(a.msg).replace(/\n/g, "<br>") + "</div>"
+      + (a.input != null ? '<input class="ask-in" type="text" value="' + esc(a.input) + '">' : "")
+      + '<div class="vb-acts">' + (a.noCancel ? "" : '<button type="button" class="ks-btn wp-tan" data-ask="n">' + esc(a.no || "Cancel") + "</button>")
+      + '<button type="button" class="ks-btn' + (a.danger ? " ask-danger" : "") + '" data-ask="y">' + esc(a.yes || "OK") + "</button></div></div>";
+    o.style.display = "flex";
+    var f = o.querySelector(a.input != null ? "input" : '[data-ask="' + (a.noCancel ? "y" : "n") + '"]'); try { if (f) { f.focus({ preventScroll: true }); if (f.select) f.select(); } } catch (e) {} }
+  window.ksAsk = function (msg, onYes, o) { o = o || {}; var a = { msg: msg, onYes: onYes, onNo: o.onNo, yes: o.yes, no: o.no, title: o.title, input: o.input, danger: o.danger, noCancel: !!o.noCancel };
+    if (cur) Q.push(a); else show(a); };
+  window.ksTell = function (msg, o) { o = o || {}; window.ksAsk(msg, o.onOk || null, { yes: o.ok || "OK", noCancel: true, title: o.title }); };
+})();
+</script>
 <script id="ksLagBoot">
 /* v1998 TEST-only freeze finder, part 1 (Harley 3 Dec: the game froze for up to 9.2 s at a time, 5 times a minute, with the Alliance window open). Every timer,
    animation-frame and event callback is timed; one that runs over 200 ms is noted with the start of its code, so the freeze line can say what started
@@ -93,7 +128,7 @@
   }
   function accountMenu() {
     var msg = "Server: Firebase (" + KS.env + ")\nStatus: " + KS.status + (KS.uid ? "\nAccount: " + (KS.email || KS.name || "") + "\nPlayer id: " + KS.uid : "") + (KS.error ? "\nError: " + KS.error : "");
-    if (KS.uid && confirm(msg + "\n\nSign out of this account?")) KS.signOut(); else if (!KS.uid) alert(msg);
+    if (KS.uid) ksAsk(msg + "\n\nSign out of this account?", function () { KS.signOut(); }, { yes: "Sign out" }); else ksTell(msg); /* v2001: the game's own box */
   }
   document.addEventListener("DOMContentLoaded", badge);
 
@@ -4506,6 +4541,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
      colour variants only swap these four values. Use class="ks-btn" (blue) or add a colour class. Tan and slate are kept in the back pocket (Harley, 21 Nov 2026). */
   .ks-tan { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
   .ks-slate { --ksb-bg:#3a6280; --ksb-edge:#16304a; --ksb-ring:#8fb3cc; --ksb-ink:#0b1a26; }
+  /* v2001: the game's own "are you sure?" box (ksAsk / ksTell, replaces the browser's confirm / alert pop-ups) - the Alliance Tech buy box's look */
+  #ksAsk { position:fixed; inset:0; z-index:2147482500; display:none; align-items:center; justify-content:center; background:rgba(4,10,22,.62); padding:16px; box-sizing:border-box; }
+  #ksAsk .vb-card { width:100%; max-width:340px; background:#f4d5a7; border:3px solid #e3a43a; border-radius:14px; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; padding:14px 12px 12px; box-sizing:border-box; text-align:center; }
+  #ksAsk .vb-h { font-family:'KS Title','Lilita One',sans-serif; font-size:20px; margin-bottom:6px; }
+  #ksAsk .ask-msg { font:800 15px/1.35 system-ui,sans-serif; color:#4a2a10; white-space:normal; word-break:break-word; max-height:50vh; overflow-y:auto; }
+  #ksAsk .ask-in { display:block; width:100%; box-sizing:border-box; margin:10px 0 2px; padding:8px 10px; border:2px solid #e3a43a; border-radius:9px; background:#fff6dc; color:#4a2a10; font:800 16px system-ui,sans-serif; }
+  #ksAsk .vb-acts { display:flex; gap:8px; justify-content:center; margin-top:12px; } #ksAsk .vb-acts .ks-btn { padding:7px 16px; font-size:15px; min-width:96px; }
+  html body #ksAsk .ks-btn.ask-danger { --ksb-bg:#ef6b52; --ksb-edge:#7a2a1c; --ksb-ring:#ffc2b3; --ksb-ink:#4a1208; }
   html body .ks-blue, html body .ks-btn, html body #rtGo, html body[data-screen="city"] #techList .rh-nm, html body #alliancePanel .al-btn:not(.al-ghost), html body .fm-quick .fq-eq, html body #presetSheet button.ps-use, html body #presetSheet .ps-seg button.on, html body #presetSheet .ps-save, html body #mapStressBar button, html body .mon-fm button, html body #monSearchSheet .ms-tab.on, html body #monSearchSheet .ms-pm, html body #monSearchSheet .ms-go, html body #tileinfo.pretty .tic-btn, html body #techTabs .rh-back, html body .sk2 .sk-form.on, html body #govProfileOverlay .gp-btns button, html body #govProfileOverlay .gp-skinbtn, html body #govProfileOverlay .gp-showbtn, html body #govProfileOverlay .gp-more, html body #dailySheet .dt-tab.on, html body #dailySheet .dt-go, html body #slPop .sl-row button:not(.sl-reset), html body #idleFarmBackBtn, html body #lsPop .ls-st.sel, html body #lsPop .ls-btns button:not(.ls-back), html body .rig-vt span.on, html body .rig-lv.nb, html body #buildingsModeContent .rig-card .rc-b button.rig-b, html body #cardEquipBtn, html body #ksAuth .c, html body #bagPop .bg-use button.bg-go, html body #bagPop .bg-btns .bg-usebtn, html body #evWin .evw-tt .info, html body #evWin .evw-t .go, html body #evWin .evw-si .buy, html body #evWin .evw-how .go, html body #ksPick .kp-ok, html body .evw-npbtn.ks-blue, html body #mailPanel.sk-a .mall, html body #mailPanel.sk-a .mc, html body #mailPanel.sk-a .dclaim, html body #mailPanel.sk-c .mall, html body #mailPanel.sk-c .dclaim, html body #mailPanel.sk-c .mc, html body #dealPop .dp-buy, html body .kss .sbuy, html body #trainPop .tg-up, html body .sk-act.equip, html body .lb2-go, html body #arenaCard .arena-actions #arenaAttackBtn { background:var(--ksb-bg) !important; background-image:none !important; color:#fff !important; border:2px solid var(--ksb-edge) !important; border-radius:10px !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; letter-spacing:.3px; -webkit-text-stroke:.12em var(--ksb-ink) !important; paint-order:stroke fill !important; text-shadow:0 1px 1px rgba(0,40,60,.35) !important; box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 2px 0 var(--ksb-edge) !important; clip-path:none !important; filter:none; }
   html body .ks-blue:active, html body .ks-btn:active, html body #rtGo:active, html body[data-screen="city"] #techList .rh-nm:active, html body #alliancePanel .al-btn:not(.al-ghost):active, html body .fm-quick .fq-eq:active, html body #presetSheet button.ps-use:active, html body #presetSheet .ps-seg button.on:active, html body #presetSheet .ps-save:active, html body #mapStressBar button:active, html body .mon-fm button:active, html body #monSearchSheet .ms-tab.on:active, html body #monSearchSheet .ms-pm:active, html body #monSearchSheet .ms-go:active, html body #tileinfo.pretty .tic-btn:active, html body #techTabs .rh-back:active, html body .sk2 .sk-form.on:active, html body #govProfileOverlay .gp-btns button:active, html body #govProfileOverlay .gp-skinbtn:active, html body #govProfileOverlay .gp-showbtn:active, html body #govProfileOverlay .gp-more:active, html body #dailySheet .dt-tab.on:active, html body #dailySheet .dt-go:active, html body #slPop .sl-row button:not(.sl-reset):active, html body #idleFarmBackBtn:active, html body #lsPop .ls-st.sel:active, html body #lsPop .ls-btns button:not(.ls-back):active, html body .rig-vt span.on:active, html body .rig-lv.nb:active, html body #buildingsModeContent .rig-card .rc-b button.rig-b:active, html body #cardEquipBtn:active, html body #ksAuth .c:active, html body #bagPop .bg-use button.bg-go:active, html body #bagPop .bg-btns .bg-usebtn:active, html body #evWin .evw-tt .info:active, html body #evWin .evw-t .go:active, html body #evWin .evw-si .buy:active, html body #evWin .evw-how .go:active, html body #ksPick .kp-ok:active, html body .evw-npbtn.ks-blue:active, html body #mailPanel.sk-a .mall:active, html body #mailPanel.sk-a .mc:active, html body #mailPanel.sk-a .dclaim:active, html body #mailPanel.sk-c .mall:active, html body #mailPanel.sk-c .dclaim:active, html body #mailPanel.sk-c .mc:active, html body #dealPop .dp-buy:active, html body .kss .sbuy:active, html body #trainPop .tg-up:active, html body .sk-act.equip:active, html body .lb2-go:active, html body #arenaCard .arena-actions #arenaAttackBtn:active { transform:translateY(1px); box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 1px 0 var(--ksb-edge) !important; }
   html body .ks-blue:disabled, html body .ks-btn:disabled, html body #rtGo:disabled, html body[data-screen="city"] #techList .rh-nm:disabled, html body #alliancePanel .al-btn:not(.al-ghost):disabled, html body .fm-quick .fq-eq:disabled, html body #presetSheet button.ps-use:disabled, html body #presetSheet .ps-seg button.on:disabled, html body #presetSheet .ps-save:disabled, html body #mapStressBar button:disabled, html body .mon-fm button:disabled, html body #monSearchSheet .ms-tab.on:disabled, html body #monSearchSheet .ms-pm:disabled, html body #monSearchSheet .ms-go:disabled, html body #tileinfo.pretty .tic-btn:disabled, html body #techTabs .rh-back:disabled, html body .sk2 .sk-form.on:disabled, html body #govProfileOverlay .gp-btns button:disabled, html body #govProfileOverlay .gp-skinbtn:disabled, html body #govProfileOverlay .gp-showbtn:disabled, html body #govProfileOverlay .gp-more:disabled, html body #dailySheet .dt-tab.on:disabled, html body #dailySheet .dt-go:disabled, html body #slPop .sl-row button:not(.sl-reset):disabled, html body #idleFarmBackBtn:disabled, html body #lsPop .ls-st.sel:disabled, html body #lsPop .ls-btns button:not(.ls-back):disabled, html body .rig-vt span.on:disabled, html body .rig-lv.nb:disabled, html body #buildingsModeContent .rig-card .rc-b button.rig-b:disabled, html body #cardEquipBtn:disabled, html body #ksAuth .c:disabled, html body #bagPop .bg-use button.bg-go:disabled, html body #bagPop .bg-btns .bg-usebtn:disabled, html body #evWin .evw-tt .info:disabled, html body #evWin .evw-t .go:disabled, html body #evWin .evw-si .buy:disabled, html body #evWin .evw-how .go:disabled, html body #ksPick .kp-ok:disabled, html body .evw-npbtn.ks-blue:disabled, html body #mailPanel.sk-a .mall:disabled, html body #mailPanel.sk-a .mc:disabled, html body #mailPanel.sk-a .dclaim:disabled, html body #mailPanel.sk-c .mall:disabled, html body #mailPanel.sk-c .dclaim:disabled, html body #mailPanel.sk-c .mc:disabled, html body #dealPop .dp-buy:disabled, html body .kss .sbuy:disabled, html body #trainPop .tg-up:disabled, html body .sk-act.equip:disabled, html body .lb2-go:disabled, html body #arenaCard .arena-actions #arenaAttackBtn:disabled { opacity:.5; cursor:default; transform:none; }
@@ -6170,7 +6213,7 @@ function assetSyncHandleFinalFailure(key, dataUrl, msg) {
       var prev = assetSharedPrev[key]; if (prev) cloudAssetMap[key] = prev; else delete cloudAssetMap[key];
       delete assetSyncLocalChoice[key]; delete assetSharedPrev[key]; assetSyncRetryCount[key] = 0;
       try { render(); } catch (e) {} try { renderCards(); } catch (e) {}
-      try { alert("⚠️ That picture did NOT save, so players won't see it. Try again, or use a smaller image."); } catch (e) {}
+      try { ksTell("⚠️ That picture did NOT save, so players won't see it. Try again, or use a smaller image."); } catch (e) {}
     }
     return;
   }
@@ -7014,7 +7057,7 @@ function findLostArt() {
         '<div style="text-align:center;font-size:10px">now<br><img src="' + cur + '" style="width:44px;height:44px;object-fit:contain;background:#0006;border-radius:6px"></div>' +
         '<div style="text-align:center;font-size:10px">found<br><img src="' + f.src + '" style="width:44px;height:44px;object-fit:contain;background:#0006;border-radius:6px"></div>' +
         '<button class="secondary" data-la="' + n + '">Use this</button></div>'; }).join("");
-    list.querySelectorAll("[data-la]").forEach(function (b) { b.onclick = function () { var f = found[+b.getAttribute("data-la")]; if (!confirm("Put this picture back for ALL players (" + label(f.k) + ")?")) return; assetSyncUpload(f.k, f.src); b.textContent = "✓ Saved"; b.disabled = true; try { render(); } catch (e) {} }; });
+    list.querySelectorAll("[data-la]").forEach(function (b) { b.onclick = function () { var f = found[+b.getAttribute("data-la")]; ksAsk("Put this picture back for ALL players (" + label(f.k) + ")?", function () { assetSyncUpload(f.k, f.src); b.textContent = "✓ Saved"; b.disabled = true; try { render(); } catch (e) {} }, { yes: "Put back" }); }; });
   });
 }
 function sharedArtClearPhoneCopies(isAdmin) {
@@ -9121,7 +9164,7 @@ function getCardArt(idx) {
 }
 function setCardArt(idx, dataUrl) {
   try { localStorage.setItem(CARD_ART_PREFIX + idx, dataUrl); assetSyncUpload(CARD_ART_PREFIX + idx, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 
 /* v1024 (Harley, from Lord Rush = Kingshot): backpack resource items.
@@ -13911,7 +13954,7 @@ function getTreeSpriteOverride(i) {
 }
 function setTreeSpriteOverride(i, dataUrl) {
   try { localStorage.setItem(TREE_SPRITE_OVERRIDE_PREFIX + i, dataUrl); assetSyncUpload(TREE_SPRITE_OVERRIDE_PREFIX + i, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 function resetTreeSpriteOverride(i) {
   try { localStorage.removeItem(TREE_SPRITE_OVERRIDE_PREFIX + i); } catch (e) {}
@@ -13971,7 +14014,7 @@ function getGroundTile() {
 }
 function setGroundTile(dataUrl) {
   try { localStorage.setItem(GROUND_TILE_KEY, dataUrl); assetSyncUpload(GROUND_TILE_KEY, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 function resetGroundTile() {
   try { localStorage.removeItem(GROUND_TILE_KEY); } catch (e) {}
@@ -14676,7 +14719,7 @@ function getSfxOverride(name) {
 }
 function setSfxOverride(name, dataUrl) {
   try { localStorage.setItem(SFX_OVERRIDE_PREFIX + name, dataUrl); assetSyncUpload(SFX_OVERRIDE_PREFIX + name, dataUrl); return true; }
-  catch (e) { alert("That audio file is too large to save. Try a smaller file."); return false; }
+  catch (e) { ksTell("That audio file is too large to save. Try a smaller file."); return false; }
 }
 function resetSfxOverride(name) {
   try { localStorage.removeItem(SFX_OVERRIDE_PREFIX + name); } catch (e) {}
@@ -15219,7 +15262,7 @@ function getGrassOverlayTile() {
 }
 function setGrassOverlayTile(dataUrl) {
   try { localStorage.setItem(GRASS_OVERLAY_TILE_KEY, dataUrl); assetSyncUpload(GRASS_OVERLAY_TILE_KEY, dataUrl); grassOverlayImg.src = getGrassOverlayTile(); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 function resetGrassOverlayTile() {
   try { localStorage.removeItem(GRASS_OVERLAY_TILE_KEY); } catch (e) {}
@@ -15435,7 +15478,7 @@ function getEnemyInfantrySprite() {
 }
 function setEnemyInfantrySprite(dataUrl) {
   try { localStorage.setItem(ENEMY_INFANTRY_SPRITE_KEY, dataUrl); assetSyncUpload(ENEMY_INFANTRY_SPRITE_KEY, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 function resetEnemyInfantrySprite() {
   try { localStorage.removeItem(ENEMY_INFANTRY_SPRITE_KEY); } catch (e) {}
@@ -15620,7 +15663,7 @@ function makeEnemySpriteSlot(storageKey, flipKey) {
     },
     set: function (dataUrl) {
       try { localStorage.setItem(storageKey, dataUrl); assetSyncUpload(storageKey, dataUrl); return true; }
-      catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+      catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
     },
     reset: function () {
       try { localStorage.removeItem(storageKey); } catch (e) {}
@@ -15924,7 +15967,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2000";
+var KS_BUILD = "v2001";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -16366,7 +16409,7 @@ function renderModeTabs() {
       if (mapMode === "pvpsim") initPvpSim();
       if (mapMode === "skins") renderSkinsScreen();
       document.getElementById("allianceModeContent").style.display = mapMode === "alliance" ? "" : "none";
-      if (mapMode === "alliance") { var alp = document.getElementById("alliancePanel"), alc = document.getElementById("allianceModeContent"); if (alp && alp.parentNode !== alc) alc.appendChild(alp); if (alp) alp.style.display = "block"; ALLY.msg = ""; renderAlliancePanel(); } /* v896: desktop tab */
+      if (mapMode === "alliance") { var alp = document.getElementById("alliancePanel"), alc = document.getElementById("allianceModeContent"); if (alp && alp.parentNode !== alc) alc.appendChild(alp); if (alp) alp.style.display = "block"; ALLY.msg = ""; ALLY.openT = performance.now(); renderAlliancePanel(); } /* v896: desktop tab */
       if (mapMode === "conquest") { try { ptMountButton(); } catch (e) {} heroSheetsRelease(game.state.conquestRoster); heroSheetsWarm(game.state.conquestRoster); ensureConquestStarted(); startIdleAnim(); } else stopIdleAnim();
       // Freshly entering the Arena tab (not just re-clicking it while
       // already there) always lands on the leaderboard, with a newly
@@ -17765,7 +17808,7 @@ document.getElementById("cardArtInput").addEventListener("change", function (e) 
   var idx = cardArtUploadTarget;
   e.target.value = ""; // allow re-selecting the same file next time
   if (!file || idx == null) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var reader = new FileReader();
   reader.onload = function (ev) {
     if (setCardArt(idx, ev.target.result)) {
@@ -18424,7 +18467,7 @@ function renderFormationsGpt() {
         if (game.state.formations[idx].guard) { game.state.guardOn = !game.state.guardOn; persist(); render(); return; }
         var isActive = game.state.activeFormation === idx; game.setActiveFormation(isActive ? null : idx); persist(); render();
       };
-      relH.onclick = function () { if (!confirm("Release " + game.state.formations[idx].name + "'s troops to the Reserve?")) return; game.releaseFormation(idx); c.setInputsFromSet(); persist(); render(); };
+      relH.onclick = function () { ksAsk("Release " + game.state.formations[idx].name + "'s troops to the Reserve?", function () { game.releaseFormation(idx); c.setInputsFromSet(); persist(); render(); }, { yes: "Release" }); };
       c.updCap();
       return c;
     });
@@ -18553,7 +18596,7 @@ function renderFormations() {
         var isActive = game.state.activeFormation === idx; game.setActiveFormation(isActive ? null : idx); persist(); render();
       };
       var relBtn = document.createElement("button"); relBtn.className = "secondary fm-rel"; relBtn.textContent = "Release to Reserve";
-      relBtn.onclick = function () { if (!confirm("Release " + game.state.formations[idx].name + "'s troops to the Reserve?")) return; game.releaseFormation(idx); setInputsFromSet(); persist(); render(); };
+      relBtn.onclick = function () { ksAsk("Release " + game.state.formations[idx].name + "'s troops to the Reserve?", function () { game.releaseFormation(idx); setInputsFromSet(); persist(); render(); }, { yes: "Release" }); };
       actions.appendChild(saveBtn); actions.appendChild(selectBtn); actions.appendChild(relBtn); card.appendChild(actions);
       wrap.appendChild(card);
       updCap();
@@ -21125,10 +21168,10 @@ setInterval(function () { ksBadgeDock(); updateMapCoords(); try { updateHomeBubb
 (function () {
   var el = document.getElementById("mapCoords"); if (!el) return;
   el.onclick = function () {
-    var t = mapCenterTile() || [0, 0], a = prompt("Go to coordinates (X Y):", t[0] + " " + t[1]); if (a == null) return;
-    var m = String(a).match(/-?\d+/g); if (!m || m.length < 2) return;
+    var t = mapCenterTile() || [0, 0]; ksAsk("Go to coordinates (X Y):", function (a) { /* v2001: the game's own box, not the browser's prompt() */
+    var m = String(a || "").match(/-?\d+/g); if (!m || m.length < 2) return;
     var n = mapSizeTiles(), x = Math.max(0, Math.min(n - 1, +m[0])), y = Math.max(0, Math.min(n - 1, +m[1]));
-    centerMapOnTile(x + "," + y); setTimeout(updateMapCoords, 50);
+    centerMapOnTile(x + "," + y); setTimeout(updateMapCoords, 50); }, { input: t[0] + " " + t[1], yes: "Go" });
   };
 })();
 function terrainLayer() {
@@ -26350,8 +26393,8 @@ function renderDevBotAllyList() {
   el.innerHTML = '<div class="dev-tools-hint" style="margin-bottom:4px;">Bot alliances here:</div>' + aids.map(function (k) { var a = ALLY.list[k];
     return '<div class="dev-tools-row"><span style="flex:1;">[' + escapeHtml(a.tag) + '] ' + escapeHtml(a.name) + ' · ' + (a.memberCount || 0) + ' bots' + (a.home ? ' · near ' + escapeHtml(a.home) : '') + '</span>' + (a.home ? '<button class="dev-btn" data-bago="' + escapeHtml(a.home) + '">👁 Go</button>' : '') + '<button class="dev-btn danger" data-badel="' + escapeHtml(k) + '">💥 Remove</button></div>'; }).join("");
   [].forEach.call(el.querySelectorAll("[data-bago]"), function (b) { b.onclick = function () { setScreen("world"); setTimeout(function () { try { centerMapOnTile(b.getAttribute("data-bago")); } catch (e) {} }, 300); }; });
-  [].forEach.call(el.querySelectorAll("[data-badel]"), function (b) { b.onclick = function () { if (!confirm("Remove this bot alliance and all its bot cities?")) return; b.disabled = true;
-    destroyBotAlliances(b.getAttribute("data-badel")).then(function () { document.getElementById("devBaStatus").textContent = "Removed."; try { renderVisibleTiles(); } catch (e) {} setTimeout(renderDevBotAllyList, 600); }, function (e) { document.getElementById("devBaStatus").textContent = "Failed: " + (e && e.message); }); }; });
+  [].forEach.call(el.querySelectorAll("[data-badel]"), function (b) { b.onclick = function () { ksAsk("Remove this bot alliance and all its bot cities?", function () { b.disabled = true;
+    destroyBotAlliances(b.getAttribute("data-badel")).then(function () { document.getElementById("devBaStatus").textContent = "Removed."; try { renderVisibleTiles(); } catch (e) {} setTimeout(renderDevBotAllyList, 600); }, function (e) { document.getElementById("devBaStatus").textContent = "Failed: " + (e && e.message); }); }, { yes: "Remove", danger: true }); }; });
 }
 function ensureHomeTileAssigned() {
   if (game.state.homeTileId) return Promise.resolve();
@@ -27703,12 +27746,12 @@ function warMove(list, u, d) { var a = list.slice(), i = a.indexOf(u), j = i + d
 function warClick(ev) { var b = ev.target.closest ? ev.target.closest("button") : null; if (!b || b.disabled) return; var a;
   var after = function (p, ok) { p.then(function (r) { WAR.note = ""; if (ok) ok(r); warRender(); }, function (e) { WAR.note = warErr(e); warRender(); }); };
   if ((a = b.getAttribute("data-wjoin"))) { warPickOpen("join", { rid: a }); return; }
-  if ((a = b.getAttribute("data-wcan"))) { if (confirm("Call off the rally? Everyone's troops come home.")) after(warCall("rallyCancel", { rid: a })); return; }
+  if ((a = b.getAttribute("data-wcan"))) { var rid0 = a; ksAsk("Call off the rally? Everyone's troops come home.", function () { after(warCall("rallyCancel", { rid: rid0 })); }, { yes: "Call off", danger: true }); return; }
   if ((a = b.getAttribute("data-wru") || b.getAttribute("data-wrd"))) { var pr = a.split("|"), r = WAR.rallies.filter(function (x) { return x.id === pr[0]; })[0]; if (!r) return;
     var o = warMove(warOrderOf(r), pr[1], b.hasAttribute("data-wru") ? -1 : 1); if (o) after(warCall("rallyOrder", { rid: r.id, order: o })); return; }
   if (b.hasAttribute("data-wrec")) { after(warCall("garrisonRecall", {}), function (res) { var mg = warMyGarOut(); if (mg) warBack(mg, null); miniToast("🛡️ Reinforcements recalled"); }); return; }
   if ((a = b.getAttribute("data-wgu") || b.getAttribute("data-wgd"))) { var go = warMove(warGarIds(WAR.myGar), a, b.hasAttribute("data-wgu") ? -1 : 1); if (go) after(warCall("garrisonOrder", { order: go })); return; }
-  if ((a = b.getAttribute("data-wgh"))) { if (confirm("Send " + (((WAR.myGar || {}).m || {})[a] || {}).n + "'s garrison home?")) after(warCall("garrisonRecall", { member: a })); return; } }
+  if ((a = b.getAttribute("data-wgh"))) { var mem0 = a; ksAsk("Send " + (((WAR.myGar || {}).m || {})[a] || {}).n + "'s garrison home?", function () { after(warCall("garrisonRecall", { member: mem0 })); }, { yes: "Send home" }); return; } }
 /* ---- v1991: the VIP screen (Harley 3 Dec: "Vip and guild store" -> VIP first). VIP Levels tab: your level and XP, the daily VIP reward (streak XP +
    that level's chest), buying VIP XP with gems, and what every level gives. VIP Store tab: items for gems with a weekly stock that grows with your level.
    Opened from the VIP badge on your avatar. The server decides everything (functions/index.js vipClaim / vipBuy / vipBuyXp); this only shows and asks. ---- */
@@ -28990,7 +29033,7 @@ function getBossSprite() {
 }
 function setBossSprite(dataUrl) {
   try { localStorage.setItem(BOSS_SPRITE_KEY, dataUrl); assetSyncUpload(BOSS_SPRITE_KEY, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 // Boss sprite display scale — a dev-tools convenience so the sprite size can be
 // tuned to taste without touching code. Persisted (like the sprite itself) so it
@@ -37816,8 +37859,8 @@ document.getElementById("devDestroyBotPlayersBtn").onclick = function () {
   setInterval(function () { var p = document.getElementById("devSubSrvBots"); if (p && p.style.display !== "none") info(); }, 2000);
   b.onclick = function () {
     if (typeof terrainArr === "undefined" || !terrainArr || !terrainN) { document.getElementById("devSbStatus").textContent = "Open the World map once first (the sea / land map is needed), then come back."; return; }
-    if (!confirm("Remove every bot in this kingdom (the stress-test crowd stays) and start fresh Easy bots (3 alliances + lone bots)?")) return;
-    b.disabled = true; botsResetHere(document.getElementById("devSbStatus")).then(function () { b.disabled = false; info(); });
+    ksAsk("Remove every bot in this kingdom (the stress-test crowd stays) and start fresh Easy bots (3 alliances + lone bots)?", function () {
+    b.disabled = true; botsResetHere(document.getElementById("devSbStatus")).then(function () { b.disabled = false; info(); }); }, { yes: "Reset bots", danger: true });
   };
   var rn = document.getElementById("devSbRename"); if (rn) rn.onclick = function () { var stE = document.getElementById("devSbStatus"); rn.disabled = true; stE.textContent = "Renaming…"; /* v1973 */
     KS_BACKEND.call("adminBotsRename", {}).then(function (r) { stE.textContent = "✓ " + r.renamed + " bots renamed (e.g. " + (r.sample || []).slice(0, 4).join(", ") + ")."; try { renderVisibleTiles(); } catch (e) {} }, function (e) { stE.textContent = "Couldn't rename: " + (e && e.message); }).then(function () { rn.disabled = false; }); };
@@ -37874,8 +37917,8 @@ function devSkinAlignSync() {
 })();
 document.getElementById("devAddValor").onclick = function () { game.state.idle.valor += 5000; persist(); render(); };
 document.getElementById("devZeroRp").onclick = function () { /* v1221 (Harley): reset this account's RP */
-  if (!confirm("Set Research Points to 0 on this account?")) return;
-  game.state.researchPoints = 0; persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} render(); try { miniToast("Research Points set to 0"); } catch (e) {} };
+  ksAsk("Set Research Points to 0 on this account?", function () {
+  game.state.researchPoints = 0; persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} render(); try { miniToast("Research Points set to 0"); } catch (e) {} }, { yes: "Set to 0", danger: true }); };
 (function () { /* v1435 (Harley): unlock Iron Lily for testing - fragments only add stars to owned heroes, so this recruits her directly */
   function lily() { return game.state.heroes.ironlily; }
   var u = document.getElementById("devUnlockLily"), f = document.getElementById("devLilyFrags");
@@ -37968,9 +38011,9 @@ function devInvasionClear() {
   cb.onchange = function () { devInvasionOn = cb.checked; if (devInvasionOn) { devInvPreload(); devInvStartTick(); } else devInvasionClear(); }; })();
 (function () { var b = document.getElementById("devStressLandBtn"), note = document.getElementById("devStressLandNote"); if (!b) return; b.onclick = function () { /* v1160 */
   if (terrainStress) { location.reload(); return; }
-  if (!confirm("Draw 4 test continents (~40% land) on this phone only?\n\nNothing is saved or sent. Reload the game to get your real map back.")) return;
+  ksAsk("Draw 4 test continents (~40% land) on this phone only?\n\nNothing is saved or sent. Reload the game to get your real map back.", function () {
   var t0 = performance.now(), fr = terrainStressGenerate(0.4);
-  b.textContent = "🔄 Remove stress-test land (reloads)"; note.textContent = "Stress land ON: " + Math.round(fr * 100) + "% land, built in " + Math.round(performance.now() - t0) + " ms. Not saved - reload removes it.";
+  b.textContent = "🔄 Remove stress-test land (reloads)"; note.textContent = "Stress land ON: " + Math.round(fr * 100) + "% land, built in " + Math.round(performance.now() - t0) + " ms. Not saved - reload removes it."; }, { yes: "Draw" });
 }; })();
 (function () { var b = document.getElementById("devResAgeBtn"); if (!b) return; /* v1883: pretend the server is older (this phone only) to see the node levels open up */
   var DAYS = ["", "0", "12", "35", "50"], lab = function () { var o = ""; try { o = localStorage.getItem(RES_AGE_KEY) || ""; } catch (e) {} b.textContent = "📅 Node levels: server day " + resServerDay() + (o === "" ? " (real)" : " (pretend)") + " - up to Lv " + resLevelCap(); };
@@ -38517,7 +38560,7 @@ function renderEsperStatEditor() {
     inp.addEventListener("change", function (e) {
       var file = e.target.files && e.target.files[0];
       if (!file) return;
-      if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+      if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
       var ek = inp.getAttribute("data-esper-graphic-input");
       var reader = new FileReader();
       reader.onload = function (ev) {
@@ -38572,7 +38615,7 @@ document.getElementById("combatSpriteWrap").onclick = function () {
 document.getElementById("combatSpriteInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var key = document.getElementById("devHeroPicker").value;
   var reader = new FileReader();
   reader.onload = function (ev) { if (setCombatSprite(key, ev.target.result)) renderCombatSpriteThumb(); };
@@ -38601,7 +38644,7 @@ document.getElementById("skillIconWrap").onclick = function () {
 document.getElementById("skillIconInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var key = document.getElementById("devHeroPicker").value;
   var reader = new FileReader();
   reader.onload = function (ev) {
@@ -39849,13 +39892,13 @@ document.getElementById("playtestLinkBtn").onclick = function () {
   var status = IS_GUEST_LINK
     ? "This is already a playtest link — sharing it further would give the next person YOUR playtest save, not a fresh one. Share the owner's original link instead if you want to hand out more fresh copies."
     : null;
-  if (status) { alert(status); return; }
+  if (status) { ksTell(status); return; }
   function fallbackPrompt() {
     window.prompt("Copy this playtest link — anyone who opens it gets a brand new save, separate from yours:", link);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(link).then(function () {
-      alert("Playtest link copied to clipboard!\n\nAnyone who opens it starts a fresh save — it will never read from or affect your own progress.");
+      ksTell("Playtest link copied to clipboard!\n\nAnyone who opens it starts a fresh save — it will never read from or affect your own progress.");
     }).catch(fallbackPrompt);
   } else {
     fallbackPrompt();
@@ -40028,7 +40071,7 @@ function getSkillIconOverride(key) {
 function getSkillIcon(key) { return getSkillIconOverride(key) || getHeroArt(key) || null; }
 function setSkillIcon(key, dataUrl) {
   try { localStorage.setItem(SKILL_ICON_PREFIX + key, dataUrl); assetSyncUpload(SKILL_ICON_PREFIX + key, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 function resetSkillIcon(key) {
   try { localStorage.removeItem(SKILL_ICON_PREFIX + key); } catch (e) {}
@@ -40049,7 +40092,7 @@ function getCombatSpriteOverride(key) {
 function getCombatSprite(key) { return getCombatSpriteOverride(key) || getHeroArt(key) || null; }
 function setCombatSprite(key, dataUrl) {
   try { localStorage.setItem(COMBAT_SPRITE_PREFIX + key, dataUrl); assetSyncUpload(COMBAT_SPRITE_PREFIX + key, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 function resetCombatSprite(key) {
   try { localStorage.removeItem(COMBAT_SPRITE_PREFIX + key); } catch (e) {}
@@ -40079,7 +40122,7 @@ function getEsperGraphicOverride(key) {
 }
 function setEsperGraphic(key, dataUrl) {
   try { localStorage.setItem(ESPER_GRAPHIC_PREFIX + key, dataUrl); assetSyncUpload(ESPER_GRAPHIC_PREFIX + key, dataUrl); return true; }
-  catch (e) { alert("That image is too large to save. Try a smaller picture."); return false; }
+  catch (e) { ksTell("That image is too large to save. Try a smaller picture."); return false; }
 }
 function resetEsperGraphic(key) {
   try { localStorage.removeItem(ESPER_GRAPHIC_PREFIX + key); } catch (e) {}
@@ -40416,7 +40459,7 @@ document.getElementById("hdPortrait").onclick = function () { if (heroDetailKey 
 document.getElementById("hdArtInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var reader = new FileReader();
   var artKey = heroDetailKey;
   reader.onload = function (ev) {
@@ -40832,10 +40875,14 @@ function renderAlliancePanel() {
   el.innerHTML = msg + h;
   var sv = document.getElementById("alSave"); if (sv) sv.onclick = function () { saveAllianceSettings({ joinMode: document.getElementById("alMode").value, minPower: document.getElementById("alMinP").value, minTH: document.getElementById("alMinT").value }); };
   function wire(attr, fn) { [].forEach.call(el.querySelectorAll("[" + attr + "]"), function (b) { b.onclick = function () { fn(b.getAttribute(attr)); }; }); }
-  wire("data-acc", acceptJoinRequest); wire("data-dec", declineJoinRequest); wire("data-kick", function (p) { if (confirm("Remove " + (ALLY.members[p].name || "this member") + "?")) kickMember(p); });
+  wire("data-acc", acceptJoinRequest); wire("data-dec", declineJoinRequest); wire("data-kick", function (p) { ksAsk("Remove " + (ALLY.members[p].name || "this member") + " from the alliance?", function () { kickMember(p); }, { yes: "Remove", danger: true }); }); /* v2001: the game's own box, not the browser's */
   wire("data-up", function (p) { setMemberRank(p, ALLY.members[p].rank + 1); }); wire("data-down", function (p) { setMemberRank(p, ALLY.members[p].rank - 1); });
-  wire("data-lead", function (p) { if (confirm("Make " + (ALLY.members[p].name || "this member") + " the leader? You'll become R4.")) transferLeadership(p); });
-  document.getElementById("alLeave").onclick = function () { if (confirm(mids.length <= 1 ? "Disband the alliance?" : "Leave the alliance?")) leaveAlliance(); };
+  wire("data-lead", function (p) { ksAsk("Make " + (ALLY.members[p].name || "this member") + " the leader? You'll become R4.", function () { transferLeadership(p); }, { yes: "Make leader" }); });
+  document.getElementById("alLeave").onclick = function (e) { var solo = mids.length <= 1; /* v2001: the game's own box - the browser's confirm() froze the whole page while it waited (Harley 3 Dec) */
+    /* v2001: on a phone-sized screen the world map's Alliance button sits where this button appears, so the 2nd click of a double-click (or a mouse
+       that clicks twice) opened the page AND pressed Disband. A click that is part of a double-click, or comes within 0.8 s of the page opening, is ignored. */
+    if ((e && e.detail > 1) || performance.now() - (ALLY.openT || 0) < 800) return;
+    ksAsk(solo ? "Disband the alliance? It will be gone for good." : "Leave the alliance?", function () { leaveAlliance(); }, { yes: solo ? "Disband" : "Leave", danger: true }); };
 }
 var MORE_ITEMS = [{ k: "events", ic: "🎉", l: "Events" }, { k: "shop", ic: "🛒", l: "Shop" }, { k: "alliance", ic: "🏳️", l: "Alliance" }, { k: "arena", ic: "🏟️", l: "Arena" }, { k: "espers", ic: "✨", l: "Espers" }, { k: "cards", ic: "🃏", l: "Cards" }, { k: "weapons", ic: "🚀", l: "Weapons" }, { k: "recon", ic: "🛰️", l: "Intel & Recon" }, { k: "td", ic: "🏰", l: "Fortress Defense" }, { k: "skins", ic: "🎨", l: "Skins" },
   { k: "reports", ic: "📜", l: "Reports" }, { k: "stats", ic: "📊", l: "Stats" }, { k: "chat", ic: "💬", l: "World Chat" },
@@ -40912,7 +40959,7 @@ function setScreen(screen, sub) {
   if (screen === "heroes") { try { renderHeroes(); } catch (e) {} try { heroListCascade(); } catch (e) {} try { requestAnimationFrame(function () { heroTitleBarFit(); }); } catch (e) {} }
   if (screen === "more" && sub === "skins") { try { renderSkinsScreen(); } catch (e) { console.error(e); } }
   if (screen === "more" && sub === "options") { try { renderOptionsScreen(); } catch (e) { console.error(e); } }
-  if (screen === "more" && sub === "alliance") { ALLY.msg = ""; try { renderAlliancePanel(); } catch (e) { console.error(e); } }
+  if (screen === "more" && sub === "alliance") { ALLY.msg = ""; ALLY.openT = performance.now(); try { renderAlliancePanel(); } catch (e) { console.error(e); } } /* v2001: openT - see alLeave */
   if (screen === "world" && !wasWorld && worldMapKeep) { /* v923: back to where you left it, once the map is laid out again */
     /* the map can take a few frames to be shown again; wait for it (up to 3 s), then hold the spot for a few frames while it settles. A drag or
        wheel by the player in the meantime wins. */
@@ -42573,7 +42620,7 @@ function renderOptionsScreen() {
     '<div class="op-note">Test: only the Heroes screen is translated so far.</div>' +
     '<div class="op-note">Music: "Kites Rising" by Kaazoom.</div>' +
     (window.KS_BACKEND && KS_BACKEND.env === "test" ? '<div class="op-row"><span class="op-l">🔬 Research Points: ' + fmt(Math.floor(game.state.researchPoints || 0)) + '</span><button type="button" class="op-tg" id="opZeroRp">Set to 0</button></div><div class="op-note">TEST server only - for testing RP from scratch.</div>' : ''); /* v1222 (Harley: reset this account's RP from the phone) */
-  var zr = document.getElementById("opZeroRp"); if (zr) zr.onclick = function () { if (!confirm("Set this account's Research Points to 0?")) return; game.state.researchPoints = 0; persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} renderOptionsScreen(); try { miniToast("Research Points set to 0"); } catch (e) {} };
+  var zr = document.getElementById("opZeroRp"); if (zr) zr.onclick = function () { ksAsk("Set this account's Research Points to 0?", function () { game.state.researchPoints = 0; persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} renderOptionsScreen(); try { miniToast("Research Points set to 0"); } catch (e) {} }, { yes: "Set to 0", danger: true }); };
   var sl = document.getElementById("opMusic");
   sl.oninput = function () { setMusicVol(sl.value / 100); document.getElementById("opMusicV").textContent = sl.value + "%"; };
   document.getElementById("opSfx").onclick = function () { setSoundFx(!soundFxEnabled); renderOptionsScreen(); };
@@ -43262,7 +43309,7 @@ document.getElementById("avatarInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
   if (!file.type || file.type.indexOf("image/") !== 0) {
-    alert("Please choose an image file.");
+    ksTell("Please choose an image file.");
     return;
   }
   var reader = new FileReader();
@@ -43275,7 +43322,7 @@ function saveAvatarDataUrl(dataUrl) {
     localStorage.setItem(AVATAR_KEY, dataUrl);
     localStorage.setItem(AVATAR_KEY + "__ts", String(Date.now()));
   } catch (err) {
-    alert("That image is too large to save. Try a smaller picture.");
+    ksTell("That image is too large to save. Try a smaller picture.");
     return;
   }
   assetSyncUpload(AVATAR_KEY, dataUrl);
@@ -43327,7 +43374,7 @@ function openAvatarCropper(src, onSave) {
     };
     draw();
   };
-  img.onerror = function () { alert("Couldn't open that picture. Try another one."); };
+  img.onerror = function () { ksTell("Couldn't open that picture. Try another one."); };
   img.src = src;
 }
 
@@ -43612,7 +43659,7 @@ document.getElementById("bossSpriteWrap").onclick = function () {
 document.getElementById("bossSpriteInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var reader = new FileReader();
   reader.onload = function (ev) {
     if (setBossSprite(ev.target.result)) renderBossSpriteThumb();
@@ -43635,7 +43682,7 @@ document.getElementById("groundTileWrap").onclick = function () {
 document.getElementById("groundTileInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var reader = new FileReader();
   reader.onload = function (ev) {
     if (setGroundTile(ev.target.result)) renderGroundTileThumb();
@@ -43660,7 +43707,7 @@ document.getElementById("grassOverlayWrap").onclick = function () {
 document.getElementById("grassOverlayInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var reader = new FileReader();
   reader.onload = function (ev) {
     if (setGrassOverlayTile(ev.target.result)) renderGrassOverlayThumb();
@@ -43710,7 +43757,7 @@ function renderTreeVariantRows() {
     input.addEventListener("change", function (e) {
       var file = e.target.files && e.target.files[0];
       if (!file) return;
-      if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+      if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
       var reader = new FileReader();
       reader.onload = function (ev) { if (setTreeSpriteOverride(i, ev.target.result)) renderThumb(); };
       reader.readAsDataURL(file);
@@ -43749,7 +43796,7 @@ document.getElementById("enemyInfantryWrap").onclick = function () {
 document.getElementById("enemyInfantryInput").addEventListener("change", function (e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+  if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
   var reader = new FileReader();
   reader.onload = function (ev) {
     if (setEnemyInfantrySprite(ev.target.result)) renderEnemyInfantryThumb();
@@ -43791,7 +43838,7 @@ function wireEnemySpriteSlot(slot, prefix) {
   document.getElementById(prefix + "Input").addEventListener("change", function (e) {
     var file = e.target.files && e.target.files[0];
     if (!file) return;
-    if (!file.type || file.type.indexOf("image/") !== 0) { alert("Please choose an image file."); return; }
+    if (!file.type || file.type.indexOf("image/") !== 0) { ksTell("Please choose an image file."); return; }
     var reader = new FileReader();
     reader.onload = function (ev) { if (slot.set(ev.target.result)) renderThumb(); };
     reader.readAsDataURL(file);
@@ -44142,7 +44189,7 @@ function renderSfxRows() {
       var file = e.target.files && e.target.files[0];
       if (!file) return;
       var okExt = /\.(mp3|wav|ogg|oga|m4a|aac|flac|webm|opus|caf|mp4|aif|aiff)$/i.test(file.name || "");
-      if (!okExt && (!file.type || (file.type.indexOf("audio/") !== 0 && file.type.indexOf("video/") !== 0))) { alert("Please choose an audio file (mp3, wav, m4a, ogg, aac, flac)."); return; }
+      if (!okExt && (!file.type || (file.type.indexOf("audio/") !== 0 && file.type.indexOf("video/") !== 0))) { ksTell("Please choose an audio file (mp3, wav, m4a, ogg, aac, flac)."); return; }
       // Save immediately, unconditionally — no pre-validation gating this.
       // (An earlier version tried to verify playability before saving, but
       // that check itself was unreliable across browsers and ended up

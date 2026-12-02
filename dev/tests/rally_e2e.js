@@ -102,7 +102,7 @@ const troopsAt = (P) => P.evaluate(() => Object.keys(game.state.troops).reduce((
   ok(await until(B, () => game.state.warOut.length === 1 && WAR.out && WAR.out.owner), "Bob's reinforcements are in Alice's city");
   ok(await until(A, () => warGarIds(WAR.myGar).length === 1), "Alice sees Bob in her garrison"); await A.evaluate(() => warOpen()); await A.waitForTimeout(600); await A.screenshot({ path: path.join(OUT, "10_alice_garrison.png") });
   /* Carl attacks Alice's garrisoned city: the server fights Alice + Bob's garrison */
-  A.on("dialog", (d) => d.accept()); await A.click("#warWin [data-wgh]");
+  await A.click("#warWin [data-wgh]"); await A.waitForTimeout(450); await A.click('#ksAsk [data-ask="y"]'); /* v2001: the game's own "are you sure?" box */
   ok(await until(A, () => warGarIds(WAR.myGar).length === 0), "Alice sent Bob's garrison home");
   ok(await until(B, () => game.state.warOut.length === 0, null, 40000), "Bob's troops came home");
   ok(Math.abs(await troopsAt(B) - (tB - Object.values((res && res.losses || {})[await B.evaluate(() => PLAYER_ID)] || {}).reduce((s, v) => s + v, 0))) <= 1, "Bob has all his garrison troops back");

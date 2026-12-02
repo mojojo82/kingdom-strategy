@@ -412,6 +412,11 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - v1996: Overlord Gear upgrades queue on the tap (`GG.q`, `ggApply`: wallet levels + the queue; the server takes `to` / `from` so a resend can't charge twice); fire / repair (`ksCityNow`), Set Sail (a stand-in ship `pend` until the real one), the trade raid (the ship rocks with swords; the result lands at 0.7 s at the least), Arena / Boss Rush (`arenaIntro` while the ticket comes), rally boxes close on the tap.
 - Tests: dev/tests/fast_feedback_e2e.js, claims_feedback_e2e.js, daily_gems_e2e.js, actions_feedback_e2e.js, arena_start_e2e.js (all with DELAY / CALL_LAT, GAME= for before) and their *_fail_e2e.js failure paths.
 
+## No browser pop-ups (v2001)
+- Never use the browser's confirm() / alert() / prompt(): they stop the WHOLE page until answered (game, timers, server updates), and on Harley's PC (Edge, phone view) they show at the very top of the window, outside the phone frame, where he can't see them - it looked like a 9 s "full on freeze" (3 Dec 2026, the alliance Disband button).
+- Use ksAsk(msg, onYes, { yes, no, input, danger }) / ksTell(msg) (script ksAskBox in <head>): the game's own box, the Alliance Tech buy box's look; danger = a coral yes button for things that can't be undone.
+- A destructive button that can appear where the previous screen's button was (a double-click lands on it) needs a guard: ignore clicks with e.detail > 1 and clicks within ~0.8 s of the screen opening (see #alLeave). dev/tests/ally_open_e2e.js records every pop-up with what triggered it (Playwright dismisses native pop-ups silently, so older tests never noticed them).
+
 ## Repo layout
 
 ```
