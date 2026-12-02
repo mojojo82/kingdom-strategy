@@ -36,6 +36,9 @@ function ship(id, at, on, p, r) { const now = Date.now(), t0 = now - p * H3; sto
       first: hulls[0] ? { id: hulls[0].id, x: r.left + (hulls[0].x0 + hulls[0].x1) / 2, y: r.top + (hulls[0].y0 + hulls[0].y1) / 2 } : null }; });
   await P.evaluate(() => { tradeOpen(); }); await P.waitForTimeout(2500); await shot("1_others.png"); info.others = await geo();
   info.imgs = await P.evaluate(() => Object.keys(TRD_IMG).map((k) => k + ":" + TRD_IMG[k].naturalWidth));
+  info.drawMs = await P.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 40; i++) tradeDrawRiver(); return Math.round((performance.now() - t0) / 40 * 10) / 10; }); /* one river frame, headless */
+  if (process.env.CLIP) { fs.mkdirSync(path.join(OUT, "clip"), { recursive: true }); const box = await P.evaluate(() => { const r = document.getElementById("trCv").getBoundingClientRect(); return { x: r.left, y: r.top + r.height * 0.1, width: r.width, height: r.height * 0.55 }; });
+    for (let f = 0; f < +(process.env.CLIP); f++) { await P.screenshot({ path: path.join(OUT, "clip", "f" + String(f).padStart(3, "0") + ".png"), clip: box }); await P.waitForTimeout(40); } }
   /* tap a ship */
   const tgt = await P.evaluate(() => { const cv = document.getElementById("trCv"), r = cv.getBoundingClientRect(), h = TRD.hits.filter((x) => !x.slot && x.y1 - x.y0 > 30 && (x.y0 + x.y1) / 2 < r.height * 0.45)[0]; return h && { id: h.id, x: r.left + (h.x0 + h.x1) / 2, y: r.top + (h.y0 + h.y1) / 2 }; });
   await P.mouse.click(tgt.x, tgt.y); await P.waitForTimeout(600); await shot("2_ship_card.png");

@@ -15189,7 +15189,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1980";
+var KS_BUILD = "v1981";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -26303,7 +26303,7 @@ function tradeOpen(selId) {
   tradeAutoClaim(); tradeEnsureRoll(); tradeWarm(); tradeRender(); tradeLoop();
 }
 function tradeClose() { var w = document.getElementById("trWin"); if (w) w.remove(); cancelAnimationFrame(TRD.raf); TRD.raf = 0; }
-function tradeLoop() { cancelAnimationFrame(TRD.raf); var last = 0; (function fr(ts) { if (!document.getElementById("trWin")) return; if (ts - last > 66) { last = ts; tradeDrawRiver(); tradeTick(); } TRD.raf = requestAnimationFrame(fr); })(0); }
+function tradeLoop() { cancelAnimationFrame(TRD.raf); var last = 0; (function fr(ts) { if (!document.getElementById("trWin")) return; if (ts - last > 38) { last = ts; tradeDrawRiver(); tradeTick(); } TRD.raf = requestAnimationFrame(fr); })(0); }
 function tradeTick() { /* countdowns once a second; ships that arrive get claimed */
   var s = Math.floor(Date.now() / 1000); if (TRD._s === s) return; TRD._s = s;
   [].forEach.call(document.querySelectorAll("#trWin [data-cd]"), function (el) { var left = (+el.getAttribute("data-cd") - Date.now()) / 1000; el.textContent = left > 0 ? fmtTime(left) : "Arrived"; });
@@ -26455,7 +26455,7 @@ function tradeDrawRiver() {
   var cv = document.getElementById("trCv"); if (!cv) return; var box = cv.parentNode, W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px"; }
   var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); var now = Date.now(), ts = now / 1000, IM = tradeImgs(), bg = IM.river, OT = TRD.tab !== "mine", t = tradeSt();
-  if (bg.complete && bg.naturalWidth) { var th = W * bg.naturalHeight / bg.naturalWidth, off = (ts * 6) % th; for (var yy = off - th; yy < H; yy += th) g.drawImage(bg, 0, Math.floor(yy), W, Math.ceil(th) + 1); }
+  if (bg.complete && bg.naturalWidth) { var th = W * bg.naturalHeight / bg.naturalWidth, off = (ts * 10) % th; for (var yy = off - th; yy < H; yy += th) g.drawImage(bg, 0, Math.floor(yy), W, Math.ceil(th) + 1); }
   else { g.fillStyle = "#2a7bb0"; g.fillRect(0, 0, W, H); }
   var wx0 = W * 0.17, wx1 = W * 0.82, L = Math.max(56, Math.min(84, W * 0.2, H * 0.12)), Wd = L * 0.443, yTop = 70 + L * 0.5, yBot = H - L * 0.5 - 34;
   var list = OT ? tradeView(now) : tradeLive(now).filter(function (x) { return x.o === PLAYER_ID; }), fixed = [], slots = [];
@@ -26466,7 +26466,7 @@ function tradeDrawRiver() {
   var pos = list.map(function (x) { var p = Math.max(0, Math.min(1, (now - x.t0) / (x.t1 - x.t0))), o = lay.m[x.id] || { cx: (wx0 + wx1) / 2, dy: 0 }, hh = tradeHash(x.id);
     return { x: x, cx: o.cx, cy: yBot - p * (yBot - yTop) + o.dy + Math.sin(ts * 1.1 + hh) * 1.0, hh: hh }; });
   pos.sort(function (a, b) { return a.cy - b.cy; });
-  pos.forEach(function (q) { tradeWake(g, q.cx, q.cy, L, Wd, ts + q.hh % 7); });
+  pos.forEach(function (q) { tradeWake(g, q.cx, q.cy, L, Wd, ts, q.hh % 97); });
   pos.forEach(function (q) { var x = q.x, im = IM["ship_r_" + (TRADE_RAR_NAME[x.r] ? x.r : "c")];
     g.save(); g.fillStyle = "rgba(10,30,50,.28)"; g.beginPath(); g.ellipse(q.cx + 4, q.cy + 5, Wd * 0.52, L * 0.47, 0, 0, Math.PI * 2); g.fill(); g.restore(); /* shadow (light from the upper left) */
     if (im && im.complete && im.naturalWidth) g.drawImage(im, q.cx - L * im.naturalWidth / im.naturalHeight / 2, q.cy - L / 2, L * im.naturalWidth / im.naturalHeight, L);
@@ -26484,31 +26484,35 @@ function tradeDrawRiver() {
   if (!list.length && !slots.length) { g.font = "700 14px system-ui,sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillText(OT ? "The river is quiet" : t.sent >= TRADE_C.SHIPS_DAY ? "All 4 ships sent today" : "Your ships will sail here", W / 2, H / 2); }
 }
 function tradeRRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
-/* v1980 (Harley: "Can we pretty up the wakes alot"): a soft wake picture made once per ship size (white wash behind the stern, two feathered V lines from
-   the bow, foam along the hull, a bow splash - blurred a little), plus live foam bubbles drifting back from the stern. */
-var TRD_WAKE = null;
-function tradeWakeImg(L, Wd) {
-  if (TRD_WAKE && TRD_WAKE.L === L) return TRD_WAKE;
-  var hw = Wd * 0.36, w = Math.ceil(Wd * 3.4), h = Math.ceil(L * 2.0), k = 2, cv = document.createElement("canvas"); cv.width = w * k; cv.height = h * k;
-  var g = cv.getContext("2d"); g.scale(k, k); var cx = w / 2, bow = L * 0.04, st = L * 0.9, rs = 1234567, rnd = function () { rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
-  var gr = g.createLinearGradient(0, st, 0, st + L * 0.95); gr.addColorStop(0, "rgba(225,248,255,.32)"); gr.addColorStop(1, "rgba(225,248,255,0)"); /* a faint pale wash behind the stern */
-  g.fillStyle = gr; g.beginPath(); g.moveTo(cx - hw, st - 2); g.quadraticCurveTo(cx - hw * 1.5, st + L * 0.5, cx - hw * 1.9, st + L * 0.95); g.lineTo(cx + hw * 1.9, st + L * 0.95); g.quadraticCurveTo(cx + hw * 1.5, st + L * 0.5, cx + hw, st - 2); g.closePath(); g.fill();
-  try { g.filter = "blur(0.7px)"; } catch (e) {}
-  for (var n = 0; n < 260; n++) { var t = Math.pow(rnd(), 1.5), y = st - 1 + t * L * 0.95, half = hw * (0.85 + t * 1.0), x = cx + (rnd() * 2 - 1) * half * (0.55 + 0.45 * rnd()), r = 0.7 + rnd() * 2.0 * (1 - t * 0.45); /* churned foam: dense at the stern, thinning out */
-    g.fillStyle = "rgba(255,255,255," + ((0.75 - t * 0.7) * (0.45 + 0.55 * rnd())).toFixed(3) + ")"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-  [[3, 0.12], [1.3, 0.42]].forEach(function (ln) { /* the two V lines from the bow: thin, feathered, fading out */
-    for (var sd = -1; sd <= 1; sd += 2) { var g2 = g.createLinearGradient(0, bow, 0, L * 1.85); g2.addColorStop(0, "rgba(255,255,255," + ln[1] + ")"); g2.addColorStop(0.6, "rgba(255,255,255," + (ln[1] * 0.6) + ")"); g2.addColorStop(1, "rgba(255,255,255,0)");
-      g.strokeStyle = g2; g.lineWidth = ln[0]; g.lineCap = "round"; g.beginPath(); g.moveTo(cx + sd * hw * 0.45, bow + L * 0.1); g.quadraticCurveTo(cx + sd * hw * 1.2, L * 0.5, cx + sd * Wd * 0.85, L * 1.05); g.quadraticCurveTo(cx + sd * Wd * 1.1, L * 1.4, cx + sd * Wd * 1.35, L * 1.85); g.stroke(); } });
-  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.8; for (var s2 = -1; s2 <= 1; s2 += 2) { g.beginPath(); g.moveTo(cx + s2 * hw * 0.3, bow + L * 0.06); g.quadraticCurveTo(cx + s2 * hw * 1.12, L * 0.3, cx + s2 * hw * 1.1, st); g.stroke(); } /* foam along the hull */
-  for (var b = 0; b < 26; b++) { var a = rnd() * Math.PI, rr = hw * (0.5 + rnd() * 0.45); g.fillStyle = "rgba(255,255,255," + (0.35 + rnd() * 0.4).toFixed(2) + ")"; g.beginPath(); g.arc(cx + Math.cos(a) * rr, bow + L * 0.07 - Math.sin(a) * rr * 0.35, 0.6 + rnd() * 1.3, 0, Math.PI * 2); g.fill(); } /* bow spray */
-  try { g.filter = "none"; } catch (e) {}
-  return (TRD_WAKE = { L: L, cv: cv, w: w, h: h });
-}
-function tradeWake(g, cx, cy, L, Wd, ts) {
-  var W2 = tradeWakeImg(L, Wd), top = cy - L / 2; g.drawImage(W2.cv, cx - W2.w / 2, top, W2.w, W2.h);
-  var sy = top + L * 0.9, seed = ts % 7;
-  for (var j = 0; j < 12; j++) { var ph = (ts * 0.5 + j / 12) % 1, side = ((j * 7919) % 100) / 50 - 1, x = cx + side * Wd * 0.36 * (0.7 + ph * 1.1) + Math.sin(ph * 9 + j) * 1.2, y = sy + ph * L * 0.9, r = 0.9 + ph * 1.6 + (j % 3) * 0.3; /* live foam drifting back */
-    g.fillStyle = "rgba(255,255,255," + (0.55 * (1 - ph) * (1 - ph)).toFixed(3) + ")"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+/* v1981 (Harley: "Revise the wakes please. Theres little animation there. It should be like the old water wake animation for world map at least"): the
+   world map's ship water (marchWaterBuild, v1057 Wake Lab numbers) redrawn flat for the river - foam hugging the hull that swells and shrinks, a bow
+   wave thrown out to both sides, a churned band down the middle, and 2 streaks a side that wobble with noise anchored to the water, so the whole
+   pattern flows back past the ship. Soft blobs are one pre-made picture stamped (cheap on phones). */
+var TRD_BLOB = null, TRADE_WAKE_SPEED = 26; /* px a second the water slides back past a ship */
+function tradeBlob() { if (TRD_BLOB) return TRD_BLOB; var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(246,252,255,1)"); gr.addColorStop(0.45, "rgba(246,252,255,.85)"); gr.addColorStop(1, "rgba(246,252,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (TRD_BLOB = c); }
+function tradeWake(g, cx, cy, L, Wd, ts, sid) {
+  var B = tradeBlob(), half = L * 0.44, beam = Wd * 0.34, stern = cy + L * 0.4, travel = ts * TRADE_WAKE_SPEED, wl = L * 1.5, tf = ts;
+  var dot = function (x, y, rx, ry, a) { if (a <= 0.01) return; g.globalAlpha = Math.min(1, a); g.drawImage(B, x - rx, y - ry, rx * 2, ry * 2); };
+  g.save();
+  for (var j = 0; j <= 9; j++) { var s = j * wl * 0.055, f = Math.max(0, 1 - s / (wl * 0.5)), w = beam * 1.15 + s * 0.3; /* churned band down the middle */
+    dot(cx + (mwNoise((travel - s) / L * 3 + sid) - 0.5) * beam * 0.5, stern + s, w, w * 0.75, 0.34 * f * f); }
+  g.lineCap = "butt"; g.lineJoin = "round"; var step = wl / 14; /* butt ends: round ends overlapped into beads */
+  for (var side = -1; side <= 1; side += 2) for (var k = 0; k < 2; k++) { /* streaks: wobbling with noise fixed in the water, fading out behind */
+    var seed = k * 3.7 + (side > 0 ? 11 : 0) + sid, lane = k - 0.5, prev = null;
+    for (var q = 0; q <= 14; q++) { var s2 = q * step, pd = (travel - s2) / L, f2 = Math.max(0, 1 - s2 / wl);
+      var off = beam * 0.85 + s2 * 0.2 + lane * (beam * 0.4 + s2 * 0.12) + (mwNoise(pd * 2.6 + seed) - 0.5) * 2 * L * 0.07 * (0.4 + s2 / wl), pt = [cx + side * off, stern - L * 0.05 + s2];
+      var al = 0.7 * Math.pow(f2, 1.4) * (0.55 + 0.45 * mwNoise(pd * 4 + seed * 2)), wd = Math.max(1.2, L * 0.03 * (0.6 + 0.8 * f2));
+      if (prev && al > 0.01) { g.globalAlpha = al * 0.35; g.strokeStyle = "#f6fcff"; g.lineWidth = wd * 2.4; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(pt[0], pt[1]); g.stroke();
+        g.globalAlpha = al; g.lineWidth = wd; g.stroke(); }
+      prev = pt; } }
+  for (var i = 0; i < 20; i++) { /* foam hugging the hull - bigger toward the bow - swelling and shrinking */
+    var th = i / 20 * Math.PI * 2, x = cx + Math.sin(th) * beam * 1.08, y = cy - Math.cos(th) * half * 0.96, nn = mwNoise(tf * 1.6 + i * 1.91 + sid), an = 0.35 + 0.65 * mwNoise(tf * 2.3 + i * 0.7 + 5 + sid), boost = 1 + 0.8 * Math.max(0, Math.cos(th)) * 1.2, r = L * 0.075 * (0.55 + 0.7 * nn) * boost;
+    dot(x, y, r, r, 0.62 * an); }
+  for (var sd = -1; sd <= 1; sd += 2) for (var b = 0; b < 7; b++) { /* bow wave thrown out to both sides */
+    var gg = b / 6, bx = cx + sd * beam * (0.35 + gg * 1.35) * (1 + 0.15 * Math.sin(tf * 5 + b)), by = cy - half * (1.02 - gg * 0.75), rb = L * 0.055 * (1 - gg * 0.5) * (0.7 + 0.6 * mwNoise(tf * 3 + b * 1.3 + sd * 4 + sid));
+    dot(bx, by, rb, rb * 0.8, 0.8 * (1 - gg * 0.7)); }
+  g.restore();
 }
 function tradeFire(g, cx, cy, L, ts, n, seed) { /* a raided ship burns: flames on the containers, smoke trailing behind (n = times raided) */
   for (var k = 0; k < n; k++) { var fx = cx + (k ? 0.1 : -0.08) * L, fy = cy - L * (k ? 0.02 : 0.2);
