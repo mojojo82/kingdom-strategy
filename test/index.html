@@ -26450,8 +26450,8 @@ function tradeDrawRiver() {
   else { g.fillStyle = "#2a7bb0"; g.fillRect(0, 0, W, H); }
   var wx0 = W * 0.17, wx1 = W * 0.82, L = Math.max(56, Math.min(84, W * 0.2, H * 0.12)), Wd = L * 0.443, yTop = 70 + L * 0.5, yBot = H - L * 0.5 - 34;
   var list = OT ? tradeView(now) : tradeLive(now).filter(function (x) { return x.o === PLAYER_ID; }), fixed = [], slots = [];
-  if (!OT && t.sent < TRADE_C.SHIPS_DAY) { var nFree = Math.max(0, TRADE_C.ON_ROAD - tradeOnRoad(now)), sp = Math.min(Wd * 2.2, (wx1 - wx0) / Math.max(1, nFree)); /* empty slots: a row at the start of the river */
-    for (var si = 0; si < nFree; si++) { var scx = (wx0 + wx1) / 2 + (si - (nFree - 1) / 2) * sp; slots.push({ cx: scx, cy: yBot }); fixed.push([scx - Wd / 2 - 8, yBot - L / 2 - 8, scx + Wd / 2 + 8, yBot + L / 2 + 22]); } }
+  if (!OT && t.sent < TRADE_C.SHIPS_DAY) { var nFree = Math.max(0, TRADE_C.ON_ROAD - tradeOnRoad(now)), sp = Math.min(Wd * 2.2, (wx1 - wx0) / Math.max(1, nFree)), scy = Math.round((yTop + yBot) / 2); /* empty slots: a row in the middle of the river (Harley: "moved up to the center") */
+    for (var si = 0; si < nFree; si++) { var scx = (wx0 + wx1) / 2 + (si - (nFree - 1) / 2) * sp; slots.push({ cx: scx, cy: scy }); fixed.push([scx - Wd / 2 - 8, scy - L / 2 - 8, scx + Wd / 2 + 8, scy + L / 2 + 22]); } }
   var lay = tradeLayout(list, W, wx0, wx1, yTop, yBot, L, Wd, g, now, fixed); TRD.hits = [];
   slots.forEach(function (s) { tradeDrawSlot(g, s.cx, s.cy, L, Wd, ts); TRD.hits.push({ slot: true, x0: s.cx - Wd, x1: s.cx + Wd, y0: s.cy - L * 0.6, y1: s.cy + L * 0.6 }); });
   var pos = list.map(function (x) { var p = Math.max(0, Math.min(1, (now - x.t0) / (x.t1 - x.t0))), o = lay.m[x.id] || { cx: (wx0 + wx1) / 2, dy: 0 }, hh = tradeHash(x.id);
