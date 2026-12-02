@@ -120,6 +120,7 @@ ${marches}      // ---- v1930: battle reports of marches another player's phone 
       match /siege/{aid} { allow read: if signedIn(); allow write: if false; } // v1623 Alliance Siege (server writes)
       match /siege/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
       match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
+      match /bots/{d} { allow read: if signedIn(); allow write: if false; } // v1971 server bots: config + index (server writes)
 `;
 const KB = (strict, root) => { const k = (kp) => KINGDOM_T(strict ? ALLY_STRICT(kp) : ALLY_LOOSE, strict ? MARCH_STRICT : MARCH_LOOSE);
   return k(root) + "\n      match /servers/{sid} {" + k(root + "/servers/$(sid)").replace(/^      /gm, "        ") + "      }\n"; };

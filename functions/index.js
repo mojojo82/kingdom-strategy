@@ -172,9 +172,12 @@ exports.hitBase = wrap(async (req, uid, R, d) => {
     const limRef = db.doc(R + "players/" + att + "/wallet/hits_" + (d.srv && d.srv !== "server0" ? d.srv + "_" : "") + C.cityDocId(d.tileId));
     const lim = await tx.get(limRef), ld = lim.exists ? lim.data() || {} : {}; C.checkHitCooldown(ld.at || 0, Date.now());
     const used = Array.isArray(ld.m) ? ld.m : []; if (mkey && used.indexOf(mkey) >= 0) throw new C.GameError("failed-precondition", "march_used");
+    const botRef = fight && String(city.owner).startsWith("bot_") ? db.doc(R + "players/" + city.owner + "/save/main") : null, bs = botRef ? await tx.get(botRef) : null; /* v1971: a bot's resources */
     const now = Date.now(), r = C.decideHit(city, now), P = await patchesRead(tx, R, d.srv, [d.tileId]);
     tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); tx.set(limRef, mkey ? { at: now, m: used.concat([mkey]).slice(-30) } : { at: now }); patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
-    const out = { before: r.before, after: r.after, zeroed: r.zeroed, city: r.cityPatch }; if (fight) out.fight = slimFight(fight); return out;
+    const out = { before: r.before, after: r.after, zeroed: r.zeroed, city: r.cityPatch }; if (fight) out.fight = slimFight(fight);
+    if (bs && bs.exists && (bs.data() || {}).stashCap) { const L = C.decideBotLoot(bs.data(), now); if (Object.keys(L.loot).length) { tx.update(botRef, L.patch); out.loot = L.loot; out.rcpt = receipt(tx, R, att, L.loot, "bot_raid"); } } /* 10% of what is there, to the march's owner */
+    return out;
   });
 }, { memory: "512MiB", timeoutSeconds: 60 });
 const slimFight = (f) => ({ win: !!f.win, ap: f.ap | 0, dp: f.dp | 0, aLeft: f.aLeft | 0, dLeft: f.dLeft | 0, undefended: !!f.undefended });
@@ -297,14 +300,17 @@ exports.setCitySkin = wrap(async (req, uid, R, d) => db.runTransaction(async (tx
 /* Admin: rebuild a kingdom's patch lists from its bases (after Dev Tools bot tools write bases directly, or as a check). Returns what changed. */
 exports.adminRebuildPatches = wrap(async (req, uid, R, d) => {
   adminOnly(uid, req); if (!patchesOn(R)) throw new C.GameError("failed-precondition", "patches are TEST only for now");
-  const K = kingdomRoot(R, d.srv), cs = await db.collection(K + "cities").get(), ps = await db.collection(K + "patches").get();
+  return rebuildPatches(R, d.srv);
+});
+async function rebuildPatches(R, srv) {
+  const K = kingdomRoot(R, srv), cs = await db.collection(K + "cities").get(), ps = await db.collection(K + "patches").get();
   const want = C.buildPatches(cs.docs.map((x) => ({ id: x.id, data: x.data() }))), have = {}; ps.docs.forEach((x) => { have[x.id] = (x.data() || {}).b || {}; });
   let wrote = 0, removed = 0, fixed = 0; const ops = [], now = Date.now();
   Object.keys(want).forEach((pid) => { if (JSON.stringify(want[pid]) !== JSON.stringify(have[pid] || null)) { ops.push([db.doc(K + "patches/" + pid), { b: want[pid], t: now }]); wrote++; if (have[pid]) fixed++; } });
   Object.keys(have).forEach((pid) => { if (!want[pid]) { ops.push([db.doc(K + "patches/" + pid), null]); removed++; } });
   for (let i = 0; i < ops.length; i += 400) { const batch = db.batch(); ops.slice(i, i + 400).forEach(([r, v]) => { if (v) batch.set(r, v); else batch.delete(r); }); await batch.commit(); } /* a batch takes at most 500 writes */
   return { bases: cs.docs.length, patches: Object.keys(want).length, wrote, fixed, removed };
-});
+}
 
 // ---- purchases ----
 // Delivers a paid pack exactly once per payment receipt: purchases/<provider>_<receipt> + wallet + ledger, all in one transaction.
@@ -413,7 +419,12 @@ const fightSize = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.trunc(+v || 0)))
 exports.fightTicket = wrap(async (req, uid, R, d) => {
   if (!Ref.has(R)) throw new C.GameError("failed-precondition", "no_referee");
   const kind = d.kind === "boss" ? "boss" : "arena", now = Date.now(), k = C.arenaKeys(now);
-  const opp = kind === "arena" ? fightOpp(d.opp) : null, lo = (await liveopsConfig(R)) || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
+  let opp = null; const lo = (await liveopsConfig(R)) || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
+  if (kind === "arena" && d.bot != null) { /* v1971: a server bot - the opponent comes from its saved game, not from the player's game */
+    const bot = String(d.bot); if (!/^bot_[A-Za-z0-9_-]{1,60}$/.test(bot)) throw new C.GameError("invalid-argument", "bad_opponent");
+    const bsv = await db.doc(R + "players/" + bot + "/save/main").get(); if (!bsv.exists || !(bsv.data() || {}).isBot) throw new C.GameError("not-found", "no_bot");
+    opp = Ref.botOpp(R, bsv.data(), bot);
+  } else if (kind === "arena") opp = fightOpp(d.opp);
   if (kind === "boss" && !C.bossRunOpen(BR, now)) throw new C.GameError("failed-precondition", "Boss Rush isn't running");
   const sv = kind === "arena" ? await db.doc(R + "players/" + uid + "/save/main").get() : null, pts = sv && sv.exists ? Math.trunc(+((sv.data() || {}).arena || {}).points || 0) : 0;
   return db.runTransaction(async (tx) => {
@@ -424,7 +435,7 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
     else { if (ad !== k.d) { ad = k.d; an = 0; } an++; } /* Arena fights today (the daily task "Fight Arena battles" checks it) */
     const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an };
     tx.set(fightRef(R, uid), t);
-    return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null };
+    return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null, opp: d.bot != null ? opp : undefined };
   });
 });
 /* the report's ticket: re-fight it (outside the transaction - the fight takes ~0.1 s) -> { f, fight, lo } */
@@ -474,6 +485,90 @@ exports.claimArenaRank = wrap(async (req, uid, R, d) => {
     return { dup: false, rank, items: items || {} };
   });
 });
+
+// ---- v1971 (Harley 2 Dec 2026): SERVER BOTS. <K>bots/config { on, startAt, days, applied }, <K>bots/index { list: [{ o, n, t, aid, tile, tier, p, a, f }] }.
+// Bots are normal bases + saved games (owner "bot_..."), made here from the game's own rules (referee: botTierSave). The admin's game picks the
+// places (it knows the sea / land map) and sends the plan; the server checks them against every base, removes the old bots, writes everything.
+const botsRef = (K, d) => db.doc(K + "bots/" + d), BOT_TIER_DAYS = [0, 20, 40, 60];
+async function botsWipe(R, K) { /* every bot base, saved game, bot alliance (members, requests, chat, tag lock, index) and bot ship in this kingdom */
+  const cs = await db.collection(K + "cities").get(), ops = [], bots = new Set();
+  cs.docs.forEach((x) => { const o = (x.data() || {}).owner; if (typeof o === "string" && o.startsWith("bot_")) { bots.add(o); ops.push(db.doc(K + "cities/" + x.id)); } });
+  bots.forEach((o) => { ops.push(db.doc(R + "players/" + o + "/save/main")); ops.push(idxRef(K, o)); });
+  const al = await db.collection(K + "alliances").where("bot", "==", true).get();
+  for (const a of al.docs) { for (const sub of ["members", "requests", "chat"]) { const q = await db.collection(K + "alliances/" + a.id + "/" + sub).get(); q.docs.forEach((m) => { ops.push(db.doc(K + "alliances/" + a.id + "/" + sub + "/" + m.id)); if (sub === "members") ops.push(idxRef(K, m.id)); }); }
+    const tag = (a.data() || {}).tag; if (tag) { const tl = await tagRef(K, tag).get(); if (tl.exists && (tl.data() || {}).aid === a.id) ops.push(tagRef(K, tag)); } ops.push(allyRef(K, a.id)); }
+  const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const o = (x.data() || {}).o; if (typeof o === "string" && o.startsWith("bot_")) ops.push(db.doc(K + "trades/" + x.id)); });
+  for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach((r) => b.delete(r)); await b.commit(); }
+  return { bases: bots.size, alliances: al.docs.length };
+}
+function botsCheckPlan(plan, others) { /* drops any spot on or next to a real base, or next to another planned spot (3x3 blocks may touch, not overlap) */
+  const taken = new Set(others), ok = (t) => { const m = /^(\d{1,5}),(\d{1,5})$/.exec(String(t || "")); if (!m) return null; const x = +m[1], y = +m[2];
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (taken.has((x + dx) + "," + (y + dy))) return null; taken.add(x + "," + y); return x + "," + y; };
+  const A = (Array.isArray(plan && plan.alliances) ? plan.alliances : []).slice(0, 6).map((a) => ({ name: String(a.name || "").trim().slice(0, 24) || "Bot Alliance", tag: String(a.tag || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4), sea: !!a.sea,
+    tiles: (Array.isArray(a.tiles) ? a.tiles : []).slice(0, 40).map((x) => ({ t: ok(x && x.t), f: Math.max(0, Math.min(C.TRADE.FORTS - 1, Math.trunc(+(x && x.f) || 0))) })).filter((x) => x.t) })).filter((a) => a.tag.length >= 3 && a.tiles.length);
+  const L = (Array.isArray(plan && plan.lone) ? plan.lone : []).slice(0, 30).map((x) => ({ t: ok(x && x.t), f: Math.max(0, Math.min(C.TRADE.FORTS - 1, Math.trunc(+(x && x.f) || 0))) })).filter((x) => x.t);
+  const clear = [...new Set((Array.isArray(plan && plan.clear) ? plan.clear : []).slice(0, 3000).map(String).filter((t) => /^\d{1,5},\d{1,5}$/.test(t)))]; /* resource nodes under the alliances - removed from every game's map */
+  return { alliances: A, lone: L, clear };
+}
+exports.adminBotsReset = wrap(async (req, uid, R, d) => {
+  adminOnly(uid, req); if (!Ref.has(R)) throw new C.GameError("failed-precondition", "bots are TEST only for now");
+  const K = kingdomRoot(R, d.srv), now = Date.now(), wiped = await botsWipe(R, K);
+  const cs = await db.collection(K + "cities").get(), others = cs.docs.map((x) => x.id.replace("_", ","));
+  const plan = botsCheckPlan(d.plan, others), stamp = now.toString(36), used = {}, ops = [], list = [], out = { removed: wiped.bases, alliances: [], lone: plan.lone.length, placed: 0, cleared: plan.clear.length };
+  const skins = ["tower", "castle", "bonedock", "ironsent", "fieldsent", "frostgate", "royal2"];
+  const mk = (spot, i, ally, rank) => {
+    const owner = "bot_" + stamp + "_" + (ally ? ally.ai : "x") + i, name = Ref.botName(R, i, used), aid = ally ? ally.aid : null;
+    const save = Ref.botSave(R, 0, { name, aid, tag: ally ? ally.tag : "", now }), power = Ref.botPower(R, save), th = ((save.buildings || {}).townhall || {}).level || 1;
+    const city = { owner, claimedAt: now, bn: name, sk: ally ? "seafurnace" : skins[Math.floor(Math.random() * skins.length)] };
+    ops.push([cityRef(R, spot.t, d.srv), city], [db.doc(R + "players/" + owner + "/save/main"), save]);
+    if (ally) { ops.push([memRef(K, aid, owner), { rank, name, power, th, joinedAt: now, bot: true }], [idxRef(K, owner), { aid, tag: ally.tag, rank }]); }
+    list.push({ o: owner, n: name, t: ally ? ally.tag : "", aid, tile: spot.t, tier: 0, p: power, a: save.arenaPts || 1000, f: spot.f });
+    return { owner, power, th };
+  };
+  plan.alliances.forEach((a, ai) => {
+    const aid = a.tag.toLowerCase() + "_" + stamp, ally = { ai: "a" + ai + "_", aid, tag: a.tag }; let leader = null;
+    a.tiles.forEach((spot, i) => { const rank = i === 0 ? 5 : i <= 2 ? 4 : i <= 5 ? 3 : i <= 10 ? 2 : 1, m = mk(spot, i, ally, rank); if (i === 0) leader = m.owner; });
+    const cx = Math.round(a.tiles.reduce((s2, x) => s2 + +x.t.split(",")[0], 0) / a.tiles.length), cy = Math.round(a.tiles.reduce((s2, x) => s2 + +x.t.split(",")[1], 0) / a.tiles.length);
+    ops.push([allyRef(K, aid), { name: a.name, tag: a.tag, leader, joinMode: "approval", minPower: 0, minTH: 1, memberCount: a.tiles.length, createdAt: now, bot: true, home: cx + "," + cy }], [tagRef(K, a.tag), { aid }]);
+    out.alliances.push({ tag: a.tag, name: a.name, n: a.tiles.length, sea: a.sea, at: cx + "," + cy });
+  });
+  plan.lone.forEach((spot, i) => mk(spot, i, null, 0));
+  out.placed = list.length;
+  ops.push([botsRef(K, "config"), { on: true, startAt: now, days: BOT_TIER_DAYS, applied: 0, by: uid, at: now }], [botsRef(K, "index"), { list, clear: plan.clear, at: now }]);
+  for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach(([r, v]) => b.set(r, v)); await b.commit(); }
+  if (patchesOn(R)) out.patches = await rebuildPatches(R, d.srv);
+  await db.collection(R + "adminlog").add({ by: uid, botsReset: { srv: d.srv || "server0", removed: wiped.bases, placed: out.placed }, at: now });
+  return out;
+}, { memory: "512MiB", timeoutSeconds: 120 });
+
+// v1971: the bots' clock - called by games that are online (every few minutes; the server does the work at most every 5 minutes per kingdom).
+// Sends the merchant ships that are due today, clears bot ships that have arrived, and on day 20 / 40 / 60 raises bots to Medium / Hard / Very Hard.
+exports.botsTick = wrap(async (req, uid, R, d) => {
+  if (!Ref.has(R)) return { off: true };
+  const K = kingdomRoot(R, d.srv), now = Date.now(), cref = botsRef(K, "config");
+  const go = await db.runTransaction(async (tx) => { const c = await tx.get(cref), cfg = c.data() || {}; if (!cfg.on || now - (cfg.tickAt || 0) < 5 * 60e3) return null; tx.update(cref, { tickAt: now }); return cfg; });
+  if (!go) return { skipped: true };
+  const [is, ss] = await Promise.all([botsRef(K, "index").get(), botsRef(K, "ships").get()]), idx = is.data() || {}, list = Array.isArray(idx.list) ? idx.list.slice() : [];
+  const day = Math.floor(now / 86400000), sh = ss.data() || {}, sent = sh.d === day ? Object.assign({}, sh.sent || {}) : {}, out = { ships: 0, cleared: 0, raised: 0 };
+  /* 1. level unlocks (a bot only goes up; its name, base, alliance and Arena place stay) */
+  const unlocked = C.botUnlocked(go, now), ops = [];
+  if (unlocked > (go.applied || 0)) {
+    for (const b of list) { const want = C.botTierTarget(b.o, unlocked); if (want <= (b.tier || 0)) continue;
+      const save = Ref.botSave(R, want, { name: b.n, aid: b.aid, tag: b.t, now }); b.tier = want; b.p = Ref.botPower(R, save); b.a = save.arenaPts || b.a;
+      ops.push([db.doc(R + "players/" + b.o + "/save/main"), save, false]); if (b.aid) ops.push([memRef(K, b.aid, b.o), { power: b.p, th: ((save.buildings || {}).townhall || {}).level || 1 }, true]); out.raised++; }
+    ops.push([botsRef(K, "index"), { list }, true], [cref, { applied: unlocked }, true]);
+  }
+  /* 2. merchant ships due today */
+  for (const b of list) { if (sent[b.o] != null) continue; const pl = C.botShipPlan(b.o, day); if (!pl) { sent[b.o] = 0; continue; } if (pl.at > now) continue;
+    sent[b.o] = 1; if (pl.at + C.TRADE.TRIP_MS <= now) continue; /* it would already be in port */
+    const rng = Math.random, th = Math.max(1, Math.round(b.tier * 6 + 5)), r = C.tradePickRarity(0, rng), c = C.tradeRollCargo(r, th, rng), f = Math.max(0, Math.min(C.TRADE.FORTS - 1, b.f | 0));
+    ops.push([db.collection(K + "trades").doc(), { o: b.o, on: String(b.n || "").slice(0, 16), aid: b.aid || null, at: String(b.t || "").slice(0, 6), pw: b.p || 0, th, r, c: c.map((x) => ({ i: x.i, n: x.n })), c0: c.map((x) => ({ i: x.i, n: x.n })), t0: pl.at, t1: pl.at + C.TRADE.TRIP_MS, f, to: (f + (rng() < 0.5 ? 1 : C.TRADE.FORTS - 1)) % C.TRADE.FORTS, rd: [], rn: 0, bot: true }, false]); out.ships++; }
+  ops.push([botsRef(K, "ships"), { d: day, sent }, false]);
+  /* 3. bot ships that reached port (nobody collects them) */
+  const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const v = x.data() || {}; if (typeof v.o === "string" && v.o.startsWith("bot_") && (v.t1 || 0) < now - 10 * 60e3) { ops.push([db.doc(K + "trades/" + x.id), null, false]); out.cleared++; } });
+  for (let i = 0; i < ops.length; i += 400) { const bt = db.batch(); ops.slice(i, i + 400).forEach(([ref, v, merge]) => { if (v === null) bt.delete(ref); else if (merge) bt.set(ref, v, { merge: true }); else bt.set(ref, v); }); await bt.commit(); }
+  return out;
+}, { memory: "512MiB", timeoutSeconds: 120 });
 
 // ---- v1600: Boss Rush damage leaderboard (per kingdom, per run week). The game sends each fight's damage; only the player's best fight is kept. ----
 const bossCol = (K, w) => db.collection(K + "bosslb/w" + w + "/p");

@@ -5074,6 +5074,16 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
             </div>
 
             <div class="dev-sub">
+              <div class="dev-sub-header" data-target="devSubSrvBots"><span class="dev-sub-arrow">▸</span> 🤖 Server bots (Easy → Very Hard)</div>
+              <div class="dev-sub-body" id="devSubSrvBots" style="display:none;">
+                <div class="dev-tools-hint" style="margin-bottom:6px;">Bots that act like players: on the map (3 bot alliances - 2 in the sea, 1 on land, 20-30 each, Sea Furnace, packed side by side - and 10-15 alone), in the Arena, raidable (a won attack takes 10% of their resources). Easy from the day they start; Medium day 20, Hard day 40, Very Hard day 60. <b>Reset &amp; start removes every bot in this kingdom first.</b></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint" id="devSbInfo" style="flex:1;">-</span></div>
+                <div class="dev-tools-row"><button class="dev-btn danger" id="devSbReset">🤖 Reset &amp; start bots in this kingdom</button></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint" id="devSbStatus"></span></div>
+              </div>
+            </div>
+
+            <div class="dev-sub">
               <div class="dev-sub-header" data-target="devSubBotAlly"><span class="dev-sub-arrow">▸</span> 🏳️ Bot Alliance</div>
               <div class="dev-sub-body" id="devSubBotAlly" style="display:none;">
                 <div class="dev-tools-hint" style="margin-bottom:6px;">Makes a whole alliance of bot players: their cities sit side by side in one cluster, all in the alliance (leader R5, two R4 officers, the rest members). Writes to the shared world of this server (TEST / LIVE), like the random players above.</div>
@@ -7604,7 +7614,7 @@ WorldMap.prototype.chunk = function (cx, cy) {
     var x = x0 + xx, y = y0 + yy, t;
     if (x < this.pop && y < this.pop) { var tpl = this.legacy[y * this.pop + x]; t = {}; for (var f in tpl) t[f] = tpl[f]; }
     else t = proceduralTile(this.seed, x, y);
-    if (t.type === "resource" && typeof fortSeaCovers === "function" && (fortSeaCovers(x, y) || coveCovers(x, y))) t = { id: t.id, x: x, y: y, type: "empty" }; /* v1889: no resource nodes under the sea fortress */
+    if (t.type === "resource" && typeof fortSeaCovers === "function" && (fortSeaCovers(x, y) || coveCovers(x, y) || botClearCovers(x, y))) t = { id: t.id, x: x, y: y, type: "empty" }; /* v1889: no resource nodes under the sea fortress. v1971: nor under a bot alliance */
     c.tiles[yy * w + xx] = t; c.pristine[yy * w + xx] = { garrison: t.garrison, amountLeft: t.amountLeft };
     if (t.type === "resource") c.res.push(t);
   }
@@ -15158,7 +15168,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1970";
+var KS_BUILD = "v1971";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -21324,7 +21334,9 @@ function hitBase(tileId, mk) { /* -> promise of { before, after, zeroed, lost?, 
     var body = { tileId: tileId }; if (mk && mk.mid != null) { body.mid = mk.mid; if (mk.att) body.att = mk.att; }
     return (mk && !mk.att ? cloudSyncWait(6000) : Promise.resolve()).then(function () { return KS_BACKEND.call("hitBase", body); }).then(function (r) {
         if (r.lost) { undo(); return { before: hb, after: hb, zeroed: false, lost: true, fight: r.fight }; } /* v1969: the server's re-fight was a loss - no hit */
-        if (r.city) cityHp[tileId] = Object.assign({}, cityHp[tileId] || {}, r.city); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {} return { before: r.before, after: r.after, zeroed: r.zeroed, fight: r.fight }; },
+        if (r.city) cityHp[tileId] = Object.assign({}, cityHp[tileId] || {}, r.city); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
+        if (r.loot && r.rcpt && !(mk && mk.att)) { try { rcptGrant(r.rcpt, r.loot); } catch (e) {} } /* v1971: a bot's resources (an offline attacker gets them by receipt) */
+        return { before: r.before, after: r.after, zeroed: r.zeroed, fight: r.fight, loot: r.loot || null }; },
       function (e) { console.warn("hitBase:", e && e.message); undo(); var em = String((e && e.message) || ""), k = Object.keys(HIT_ERR).filter(function (x) { return em.indexOf(x) >= 0; })[0]; return { before: hb, after: hb, zeroed: false, err: k || "server" }; }); } /* v905: the server applies hits */
   var read = cloudDb && isBaseTile(tileId) ? cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(tileId)).get().then(function (snap) { var d = snap.exists ? snap.data() : null; return d && typeof d.hp === "number" ? d : null; }).catch(function () { return cityHp[tileId] || null; }) : Promise.resolve(cityHp[tileId] || null);
   return read.then(function (doc) {
@@ -22769,7 +22781,8 @@ function cityAttackOutcome(G, m, def, ownerId, battleFn) {
   return hitBase(m.tileId, { mid: m.id, att: m.ownerId || null }).then(function (h) { if (rep) { rep.baseHit = h.before - h.after; rep.baseHpLeft = h.after; rep.baseZeroed = h.zeroed;
       if (h.lost) { var f = h.fight || {}; rep.win = false; rep.serverLost = true; rep.atkPower = f.ap || rep.atkPower; rep.defPower = f.dp || rep.defPower; rep.atkHpLeft = f.aLeft || 0; rep.defHpLeft = f.dLeft || 0; rep.atkHpMax = null; rep.defHpMax = null;
         rep.hitNote = "⚖️ No damage: " + HIT_ERR.lost + "."; } /* v1969: the report shows the server's fight */
-      else if (h.err) rep.hitNote = "⚠️ The hit didn't count: " + (HIT_ERR[h.err] || h.err) + "."; } try { persist(); } catch (e) {} try { render(); } catch (e) {} });
+      else if (h.err) rep.hitNote = "⚠️ The hit didn't count: " + (HIT_ERR[h.err] || h.err) + ".";
+      if (h.loot) rep.loot = h.loot; } /* v1971: raided from a bot */ try { persist(); } catch (e) {} try { render(); } catch (e) {} });
 }
 function baseFirePlace(box, tileId) {
   var xy = tileXY(tileId), c = tileCenterPx({ x: xy[0], y: xy[1] }), Wb = tilePxZ() * (mapIso ? isoCfg.base : 2.2), k = Wb / 340;
@@ -25156,6 +25169,152 @@ function destroyBotAlliances(onlyAid) { /* removes bot alliances (all, or one) w
 /* v1081: Dev Tools bot tools write bases directly, so in patch mode an admin's game rebuilds the kingdom's patch lists afterwards */
 function patchRebuildAfter(fn) { return function () { return fn.apply(this, arguments).then(function (r) { if (!patchWriteMode() || !KS_BACKEND.isAdmin) return r; return KS_BACKEND.call("adminRebuildPatches", {}).then(function () { return r; }, function (e) { console.error("patch rebuild failed", e && e.message); return r; }); }); }; }
 generateRandomPlayers = patchRebuildAfter(generateRandomPlayers); destroyAllBotPlayers = patchRebuildAfter(destroyAllBotPlayers); generateBotAlliance = patchRebuildAfter(generateBotAlliance); destroyBotAlliances = patchRebuildAfter(destroyBotAlliances);
+/* ===== v1971 (Harley 2 Dec 2026): SERVER BOTS - Easy / Medium / Hard / Very Hard. =====
+   Bots that look and play like real players while the game is getting ready: they live on the map (in bot alliances or alone), can be attacked
+   (a won attack takes 10% of their resources), are the Arena's opponents, and (v1972) send merchant ships. The server makes them (admin "Reset &
+   start"), from these rules, with the game's own maths (functions/referee.js runs this script). A level unlocks by bot age: Easy on the day bots
+   start, Medium day 20, Hard day 40, Very Hard day 60 (<kingdom>bots/config days). No bot ever gets a VIP hero (Hanzo). */
+var BOT_TIERS = [
+  { key: "easy", name: "Easy", th: [4, 7], heroes: [2, 3], legend: [0, 0], lv: [8, 15], arms: [0, 0], skill: [1, 2], weapons: [1, 2], wRar: ["Elite", "Super Rare"], wl: [1, 3], esper: 0, fort: 0, troops: [2000, 5000], tt: [1, 1], bonus: [0, 5], arena: [700, 950] },
+  { key: "medium", name: "Medium", th: [8, 12], heroes: [3, 4], legend: [0, 1], lv: [18, 30], arms: [5, 10], skill: [1, 3], weapons: [2, 3], wRar: ["Elite", "Super Rare", "Epic"], wl: [4, 8], esper: 0.2, fort: 0.2, troops: [6000, 12000], tt: [1, 2], bonus: [5, 15], arena: [950, 1200] },
+  { key: "hard", name: "Hard", th: [13, 17], heroes: [4, 5], legend: [1, 2], lv: [35, 50], arms: [15, 15], skill: [2, 4], weapons: [3, 3], wRar: ["Elite", "Super Rare", "Epic", "Legendary"], wl: [10, 15], esper: 0.5, fort: 0.5, troops: [15000, 30000], tt: [2, 3], bonus: [15, 35], arena: [1200, 1500] },
+  { key: "vhard", name: "Very Hard", th: [18, 24], heroes: [5, 5], legend: [2, 3], lv: [55, 70], arms: [20, 25], skill: [3, 5], weapons: [3, 3], wRar: ["Elite", "Super Rare", "Epic", "Legendary"], wl: [15, 25], esper: 1, fort: 0.8, troops: [30000, 60000], tt: [3, 4], bonus: [35, 70], arena: [1500, 1900] }
+];
+var BOT_TIER_DAYS = [0, 20, 40, 60], BOT_STASH_FULL_H = 8, BOT_RAID_SHARE = 0.10, BOT_ALLY_SKIN = "seafurnace";
+function botRnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function botPick(arr, n) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a.slice(0, n); }
+function botStashCap(th) { var c = costFor("townhall", Math.min(30, th + 1)) || {}, w = c.wood || 0; return { food: Math.max(c.food || 0, w), wood: w, stone: c.stone || 0, gold: c.gold || Math.round(w / 20) }; } /* what its next Town Hall costs */
+function botTierSave(tier, opts) { /* a new bot's saved game for BOT_TIERS[tier]. opts: { name, aid, tag, now } */
+  var T = BOT_TIERS[Math.max(0, Math.min(BOT_TIERS.length - 1, tier | 0))], o = opts || {}, now = o.now || Date.now();
+  var pool = ARENA_COMBAT_HERO_KEYS.filter(function (k) { return HERO_DEFS[k] && !HERO_DEFS[k].vipOnly; });
+  var leg = pool.filter(function (k) { return HERO_DEFS[k].rarity === "Legendary"; }), low = pool.filter(function (k) { return HERO_DEFS[k].rarity !== "Legendary"; });
+  var n = botRnd(T.heroes[0], T.heroes[1]), nl = Math.min(n, botRnd(T.legend[0], T.legend[1])), roster = botPick(leg, nl).concat(botPick(low, n - nl)), heroes = {};
+  roster.forEach(function (k) { var d = HERO_DEFS[k], sk = function () { return botRnd(T.skill[0], T.skill[1]); };
+    heroes[k] = { owned: true, busy: false, level: Math.min(d.maxLevel || 80, botRnd(T.lv[0], T.lv[1])), stars: Math.min(STAR_MAX_ARMS, botRnd(T.arms[0], T.arms[1])), skillLevels: { conquest: [sk(), sk(), sk()], expedition: [sk(), sk(), sk()] } }; });
+  var wpool = WEAPON_DEFS.filter(function (w) { return !w.visualOnly && T.wRar.indexOf(w.rarity) >= 0; }).map(function (w) { return w.id; }), wl = {};
+  botPick(wpool, Math.min(WEAPON_EQUIP_MAX, botRnd(T.weapons[0], T.weapons[1]))).forEach(function (id) { wl[id] = Math.max(1, Math.min(WEAPON_MAX_LEVEL, botRnd(T.wl[0], T.wl[1]))); });
+  var troops = {}, total = botRnd(T.troops[0], T.troops[1]), tt = botRnd(T.tt[0], T.tt[1]), suf = tt > 1 ? "_t" + tt : "";
+  ["infantry", "archer", "cavalry"].forEach(function (b) { troops[b + suf] = Math.round(total / 3); });
+  var bn = function () { return botRnd(T.bonus[0], T.bonus[1]); }, th = botRnd(T.th[0], T.th[1]), cap = botStashCap(th);
+  return { isBot: true, botTier: tier | 0, botName: String(o.name || "Governor").slice(0, 24), botAlliance: o.aid || null, generatedAt: now,
+    buildings: { townhall: { level: th } }, tech: {}, fortressTech: T.fort > 0 ? randomFortressMap(T.fort) : {}, heroBonus: { atk: bn(), hp: bn(), def: bn(), skill: Math.round(bn() / 2) },
+    troops: troops, equippedWeapons: Object.keys(wl), weaponLevels: wl, equippedEsper: Math.random() < T.esper ? Object.keys(ESPER_DEFS)[0] : null,
+    heroes: heroes, conquestRoster: roster, arenaPts: botRnd(T.arena[0], T.arena[1]), stashCap: cap, stash: Object.assign({}, cap), stashT: now };
+}
+function botArenaOpp(save, owner) { /* a bot's saved game as an Arena opponent (the game and the server build it the same way) */
+  var s = save || {}, roster = (s.conquestRoster || []).slice(0, 5), heroes = {};
+  roster.forEach(function (k) { if (s.heroes && s.heroes[k]) heroes[k] = JSON.parse(JSON.stringify(s.heroes[k])); });
+  return { id: String(owner || ""), botId: String(owner || ""), name: s.botName || "Governor", townhallLevel: ((s.buildings || {}).townhall || {}).level || 1, roster: roster, heroes: heroes,
+    bonus: s.heroBonus || ZERO_BONUS, weapons: s.weaponLevels || {}, esper: s.equippedEsper || null, fortressTech: s.fortressTech || {}, points: s.arenaPts || 1000 };
+}
+function botPowerOf(save) { try { return Math.round(summarizeSavedState(save).power || 0); } catch (e) { return 0; } }
+/* ---- the live state: <kingdom>bots/config { on, startAt, days, applied } and bots/index { list: [{ o, n, t, aid, tile, tier, p, a, f }] } ---- */
+var BOTS = { cfg: null, list: [], subKey: null, unsub: [] };
+function botsOn() { return !!(BOTS.cfg && BOTS.cfg.on && BOTS.list.length); }
+function botsDay() { return BOTS.cfg && BOTS.cfg.startAt ? Math.floor((Date.now() - BOTS.cfg.startAt) / 86400000) : 0; }
+function botsSubscribe() {
+  if (!cloudDb || !PLAYER_ID) return; var k = serverPrefix(); if (BOTS.subKey === k) return;
+  BOTS.unsub.forEach(function (u) { try { u && u(); } catch (e) {} }); BOTS.unsub = []; BOTS.subKey = k; BOTS.cfg = null; BOTS.list = [];
+  try {
+    BOTS.unsub.push(cloudDb.doc(k + "bots/config").onSnapshot(function (s) { BOTS.cfg = s.exists ? s.data() : null; arenaLeaderboardCache = null; }, function () {}));
+    BOTS.unsub.push(cloudDb.doc(k + "bots/index").onSnapshot(function (s) { var d = s.exists ? s.data() : null; BOTS.list = (d && Array.isArray(d.list)) ? d.list : []; arenaLeaderboardCache = null; botsClearApply(d && d.clear); }, function () {}));
+  } catch (e) {}
+}
+setInterval(function () { try { botsSubscribe(); } catch (e) {} }, 5000);
+/* the bots' clock: any game that is online nudges the server (it works at most every 5 min per kingdom): merchant ships, level unlocks */
+function botsNudge() { if (!botsOn() || !ksFb() || !window.KS_BACKEND || !KS_BACKEND.call) return; KS_BACKEND.call("botsTick", {}).catch(function () {}); }
+setTimeout(botsNudge, 25000); setInterval(botsNudge, 4 * 60 * 1000);
+/* ---- Arena: the ladder and quick matches are the kingdom's bots ---- */
+var botsLadderShift = 0;
+function botsArenaLeaderboard() {
+  var p = arenaPlayerRosterAndHeroes(), mePts = game.state.arena.points, list = BOTS.list.slice().sort(function (a, b) { return Math.abs((a.a || 0) - mePts) - Math.abs((b.a || 0) - mePts); });
+  var start = Math.min(Math.max(0, list.length - ARENA_LEADERBOARD_SIZE), botsLadderShift % Math.max(1, list.length)), pick = list.slice(start, start + ARENA_LEADERBOARD_SIZE);
+  var entries = pick.map(function (b) { return { isPlayer: false, id: b.o, bot: b.o, name: b.n, tag: b.t || "", server: 1, icon: "🤖", points: b.a || 1000, power: b.p || 0, opponent: null }; });
+  entries.push({ isPlayer: true, name: getPlayerName(), avatar: getAvatar(), points: mePts, power: arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap()), record: game.state.arena.record, opponent: null });
+  entries.sort(function (a, b) { return b.points - a.points; }); entries.forEach(function (e, i) { e.rank = i + 1; });
+  return entries;
+}
+function botsQuickPick() { /* a bot near my power (a few to pick from, so it isn't always the same one) */
+  var p = arenaPlayerRosterAndHeroes(), me = arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap());
+  var near = BOTS.list.slice().sort(function (a, b) { return Math.abs(Math.log(((a.p || 1) + 1) / (me + 1))) - Math.abs(Math.log(((b.p || 1) + 1) / (me + 1))); }).slice(0, 6);
+  return near.length ? near[Math.floor(Math.random() * near.length)].o : null;
+}
+function arenaOpenBot(owner) { /* read the bot's saved game -> the Arena battle screen against it */
+  if (!owner || !cloudDb) return;
+  var b = BOTS.list.filter(function (x) { return x.o === owner; })[0];
+  cloudDb.doc(botSaveDocPath(owner)).get().then(function (snap) { var sv = snap.exists ? snap.data() : null; if (!sv) return;
+    arenaOpponent = botArenaOpp(sv, owner); if (b && b.t) arenaOpponent.tag = b.t; arenaView = "battle"; renderArena(); }, function (e) { console.warn("bot save", e && e.message); });
+}
+/* ---- Dev Tools (admins): Reset & start bots in this kingdom ---- */
+var BOT_ALLY_NAMES = [["Iron Tide", "TIDE"], ["Ember Fleet", "EMBR"], ["Stone Wardens", "STWD"], ["Salt Crowns", "SALT"], ["Gale Riders", "GALE"], ["Ash Banners", "ASHB"]];
+/* v1971 (Harley: "for now clear nodes under where you want to place the bots"): resource nodes under a bot alliance's blocks are removed for good
+   (bots/index.clear - every game drops them from its map, like the nodes under the sea fortress) */
+var BOT_CLEAR = {};
+function botClearCovers(x, y) { return !!BOT_CLEAR[x + "," + y]; }
+function botsClearApply(list) {
+  var next = {}; (list || []).forEach(function (id) { next[id] = 1; }); var changed = Object.keys(next).some(function (k) { return !BOT_CLEAR[k]; }) || Object.keys(BOT_CLEAR).some(function (k) { return !next[k]; });
+  BOT_CLEAR = next; if (!changed) return;
+  try { var M = game.state.map; if (!M || !M.isWorld) return; Object.keys(M.chunks).forEach(function (k) { var c = M.chunks[k];
+      if (!c.tiles.some(function (t) { return BOT_CLEAR[t.id]; })) return;
+      if (M.chunkChanged(c)) { c.tiles.forEach(function (t) { if (t.type === "resource" && BOT_CLEAR[t.id]) { t.type = "empty"; delete t.resourceType; } }); c.res = c.res.filter(function (t) { return t.type === "resource"; }); }
+      else { delete M.chunks[k]; M.count--; } });
+    M._lc = null; renderVisibleTiles(); } catch (e) {}
+}
+function botsBlockOk(x, y, sea, taken, clear) { /* a 3x3 base block at (x, y): free of bases, all sea (sea alliance) or all land, no camp / fort / cove.
+     clear = an array: resource nodes in the block are allowed (they will be removed) and listed there; without it a node rules the spot out */
+  var n = mapSizeTiles(); if (x < BASE_FP_R + 1 || y < BASE_FP_R + 1 || x > n - 2 - BASE_FP_R || y > n - 2 - BASE_FP_R) return false;
+  var t = mapTileAt(game.state.map, x, y); if (!t || occupiedTileIds[t.id] || taken[t.id] || t.id === game.state.homeTileId) return false;
+  var res = [];
+  for (var dx = -BASE_FP_R; dx <= BASE_FP_R; dx++) for (var dy = -BASE_FP_R; dy <= BASE_FP_R; dy++) {
+    var bt = mapTileAt(game.state.map, x + dx, y + dy); if (!bt) return false;
+    if (bt.type === "resource") { if (!clear) return false; res.push(bt.id); } else if (bt.type !== "empty") return false;
+    if (sea != null && (terrainAt(x + dx, y + dy) === 0) !== sea) return false;
+    if (fortSeaCovers(x + dx, y + dy, 0) || coveCovers(x + dx, y + dy)) return false; }
+  for (var ax = -2 * BASE_FP_R; ax <= 2 * BASE_FP_R; ax++) for (var ay = -2 * BASE_FP_R; ay <= 2 * BASE_FP_R; ay++) { if (!ax && !ay) continue; var id = (x + ax) + "," + (y + ay); if (taken[id]) return false; var o = occupiedTileIds[id]; if (o && o !== PLAYER_ID) return false; if (id === game.state.homeTileId) return false; }
+  if (clear) res.forEach(function (r) { clear.push(r); });
+  return true;
+}
+function botsGridAt(ax, ay, count, sea, taken) { /* cols x rows, 3 tiles apart = the 3x3 blocks touch, no gaps. -> { tiles, clear } */
+  var cols = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / cols), step = 2 * BASE_FP_R + 1, out = [], clear = [];
+  for (var r = 0; r < rows; r++) { var inRow = Math.min(cols, count - r * cols), off = Math.floor((cols - inRow) / 2);
+    for (var c = 0; c < inRow; c++) { var x = ax + (c + off) * step, y = ay + r * step; if (!botsBlockOk(x, y, sea, taken, clear)) return null; out.push(x + "," + y); } }
+  return { tiles: out, clear: clear };
+}
+function botsPlan() { /* where the bots go: 2 alliances in the sea, 1 on land (20-30 each, packed), 10-15 alone. Uses the whole kingdom's bases (patches) */
+  var n = mapSizeTiles(), mid = n / 2, taken = {}, plan = { alliances: [], lone: [], clear: [] }, used = BOT_ALLY_NAMES.slice().sort(function () { return Math.random() - 0.5; }).filter(function (a) { return !Object.keys(ALLY.list || {}).some(function (k) { return !ALLY.list[k].bot && ALLY.list[k].tag === a[1]; }); });
+  var centres = [];
+  [true, true, false].forEach(function (sea, ai) {
+    var count = botRnd(20, 30), best = null;
+    for (var tries = 0; tries < 6000 && !best; tries++) {
+      var spread = 0.15 + 0.75 * tries / 6000, ax = Math.round(mid + (Math.random() - 0.5) * n * spread), ay = Math.round(mid + (Math.random() - 0.5) * n * spread);
+      if (centres.some(function (c) { return Math.max(Math.abs(c[0] - ax), Math.abs(c[1] - ay)) < 40; })) continue; /* the three alliances apart */
+      var g = botsGridAt(ax, ay, count, sea, taken); if (g) best = { g: g.tiles, clear: g.clear, ax: ax, ay: ay };
+    }
+    if (!best) return; centres.push([best.ax, best.ay]); best.g.forEach(function (id) { taken[id] = 1; }); plan.clear = plan.clear.concat(best.clear);
+    var nm = used[ai] || ["Bot Alliance " + (ai + 1), "BOT" + (ai + 1)];
+    plan.alliances.push({ name: nm[0], tag: nm[1], sea: sea, tiles: best.g.map(function (id) { return { t: id, f: botsFortOf(id) }; }) });
+  });
+  var lone = botRnd(10, 15);
+  for (var k = 0; k < 20000 && plan.lone.length < lone; k++) { var x = BASE_FP_R + 2 + Math.floor(Math.random() * (n - 2 * BASE_FP_R - 4)), y = BASE_FP_R + 2 + Math.floor(Math.random() * (n - 2 * BASE_FP_R - 4));
+    if (!botsBlockOk(x, y, null, taken)) continue; if (Math.max(Math.abs(x - mid), Math.abs(y - mid)) > n * 0.45) continue; taken[x + "," + y] = 1; plan.lone.push({ t: x + "," + y, f: botsFortOf(x + "," + y) }); }
+  return plan;
+}
+function botsFortOf(tileId) { var xy = tileXY(tileId), best = 0, bd = 1e18; for (var i = 0; i < TRADE_C.FORTS; i++) { var f = tradeFort(i); if (!f || f.x < 0) continue; var d = (f.x - xy[0]) * (f.x - xy[0]) + (f.y - xy[1]) * (f.y - xy[1]); if (d < bd) { bd = d; best = i; } } return best; }
+function botsLoadAllBases() { /* every base in the kingdom (patch lists), so the plan never lands on a real player */
+  return cloudDb.collection(serverPrefix() + "patches").get().then(function (q) { q.docs.forEach(function (d) { var b = (d.data() || {}).b || {}; Object.keys(b).forEach(function (cid) { var tid = docIdToTileId(cid), o = b[cid] && b[cid].o; if (o && o.indexOf(BOT_OWNER_PREFIX) !== 0) occupiedTileIds[tid] = o; else if (o) delete occupiedTileIds[tid]; }); }); });
+}
+function botsResetHere(stEl) {
+  var st = function (t) { if (stEl) stEl.textContent = t; };
+  if (!KS_BACKEND || !KS_BACKEND.isAdmin) { st("Admins only."); return Promise.resolve(null); }
+  st("Reading every base in this kingdom…");
+  return botsLoadAllBases().then(function () {
+    Object.keys(occupiedTileIds).forEach(function (id) { if (String(occupiedTileIds[id]).indexOf(BOT_OWNER_PREFIX) === 0) delete occupiedTileIds[id]; }); /* the old bots are about to go */
+    st("Finding places…"); var plan = botsPlan();
+    if (plan.alliances.length < 3) { st("Couldn't find room for all three alliances (" + plan.alliances.length + " placed) - nothing changed."); return null; }
+    st("Making " + plan.alliances.reduce(function (a, x) { return a + x.tiles.length; }, 0) + " alliance bots + " + plan.lone.length + " lone bots…");
+    return KS_BACKEND.call("adminBotsReset", { plan: plan }).then(function (r) { st("✓ " + r.removed + " old bots removed · " + r.placed + " Easy bots placed (" + r.alliances.map(function (a) { return "[" + a.tag + "] " + a.n + (a.sea ? " sea" : " land") + " near " + a.at; }).join(", ") + ", " + r.lone + " alone)."); try { renderVisibleTiles(); } catch (e) {} return r; });
+  }).catch(function (e) { st("Couldn't reset: " + (e && e.message)); return null; });
+}
 function renderDevBotAllyList() {
   var el = document.getElementById("devBaList"); if (!el) return;
   var aids = Object.keys(ALLY.list || {}).filter(function (k) { return ALLY.list[k].bot; });
@@ -35758,6 +35917,18 @@ document.getElementById("devDestroyBotPlayersBtn").onclick = function () {
     status.textContent = "Failed: " + (e && e.message);
   }).then(function () { btn.disabled = false; });
 };
+(function devSrvBotsWire() { /* v1971 */
+  var b = document.getElementById("devSbReset"); if (!b) return;
+  function info() { var el = document.getElementById("devSbInfo"); if (!el) return; var c = BOTS.cfg;
+    if (!c || !c.on) { el.textContent = "Bots are off in this kingdom."; return; } var d = botsDay(), tiers = BOT_TIERS.filter(function (t, i) { return d >= ((c.days || BOT_TIER_DAYS)[i] || 0); }).map(function (t) { return t.name; });
+    el.textContent = "On · day " + d + " · " + BOTS.list.length + " bots · unlocked: " + tiers.join(", "); }
+  setInterval(function () { var p = document.getElementById("devSubSrvBots"); if (p && p.style.display !== "none") info(); }, 2000);
+  b.onclick = function () {
+    if (typeof terrainArr === "undefined" || !terrainArr || !terrainN) { document.getElementById("devSbStatus").textContent = "Open the World map once first (the sea / land map is needed), then come back."; return; }
+    if (!confirm("Remove EVERY bot in this kingdom and start fresh Easy bots (3 alliances + lone bots)?")) return;
+    b.disabled = true; botsResetHere(document.getElementById("devSbStatus")).then(function () { b.disabled = false; info(); });
+  };
+})();
 (function devBotAllyWire() { /* v999 */
   var st = function (t) { document.getElementById("devBaStatus").textContent = t; };
   document.getElementById("devBaHere").onclick = function () { var c = null; try { c = mapCenterTile(); } catch (e) {} if (!c) { st("Open the World map once first, then come back."); return; } document.getElementById("devBaX").value = c[0]; document.getElementById("devBaY").value = c[1]; st("Map centre: " + c[0] + "," + c[1]); };
@@ -42330,11 +42501,13 @@ function rollArenaOpponentPoints() {
   return Math.max(50, Math.round(game.state.arena.points * mult));
 }
 function rerollArenaLeaderboardSeed() {
+  if (botsOn()) { botsLadderShift += ARENA_LEADERBOARD_SIZE; arenaLeaderboardCache = null; return; } /* v1971: another slice of the kingdom's bots */
   game.state.arena.leaderboardSeed = null;
   arenaLeaderboardCache = null;
   ensureArenaLeaderboardSeed();
 }
 function generateArenaLeaderboard() {
+  if (botsOn()) return botsArenaLeaderboard(); /* v1971: the Arena ladder = this kingdom's bots */
   var seed = ensureArenaLeaderboardSeed();
   var p = arenaPlayerRosterAndHeroes();
   var playerPower = arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap());
@@ -43526,9 +43699,9 @@ var arenaTicket = null, arenaTicketGo = false;
 function arenaRefOn() { return ksFb() && !!(window.KS_BACKEND && KS_BACKEND.env === "test"); }
 function arenaGetTicket(KJ) {
   arenaTicket = null; arenaNextSeed = null;
-  var opp = KJ ? null : JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))), give = new Promise(function (res) { setTimeout(res, 9000); });
-  var ask = cloudSyncWait(4000).then(function () { return KS_BACKEND.call("fightTicket", { kind: KJ ? "boss" : "arena", opp: opp }); }).then(function (r) {
-    if (r && r.id && r.seed) { arenaTicket = { id: r.id, kind: KJ ? "boss" : "arena" }; arenaNextSeed = "arena|" + r.seed; } }, function (e) { try { console.warn("fightTicket", e && e.message); } catch (x) {} });
+  var opp = KJ ? null : JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))), give = new Promise(function (res) { setTimeout(res, 9000); }), bot = !KJ && arenaOpponent && arenaOpponent.botId;
+  var ask = cloudSyncWait(4000).then(function () { return KS_BACKEND.call("fightTicket", bot ? { kind: "arena", bot: bot } : { kind: KJ ? "boss" : "arena", opp: opp }); }).then(function (r) {
+    if (r && r.id && r.seed) { arenaTicket = { id: r.id, kind: KJ ? "boss" : "arena" }; arenaNextSeed = "arena|" + r.seed; if (bot && r.opp) { var tg = arenaOpponent.tag; arenaOpponent = r.opp; if (tg) arenaOpponent.tag = tg; } } }, function (e) { try { console.warn("fightTicket", e && e.message); } catch (x) {} }); /* v1971: a bot opponent is built by the server from its saved game */
   return Promise.race([ask, give]);
 }
 function arenaTicketBody(kind) { /* the ticket + arena size for a report - only if the fight just played was the ticket's */
@@ -45294,6 +45467,7 @@ function renderArenaLeaderboard() {
       '</div>' +
     '</div>';
   document.getElementById("arenaQuickMatchBtn").onclick = function () {
+    if (botsOn()) { arenaOpenBot(botsQuickPick()); return; } /* v1971: the kingdom's bots */
     arenaOpponent = generateArenaOpponent();
     arenaView = "battle";
     renderArena();
@@ -45307,6 +45481,7 @@ function renderArenaLeaderboard() {
     var rowEl = el.querySelector('[data-lb-rank="' + e.rank + '"]');
     if (!rowEl) return;
     rowEl.onclick = function () {
+      if (e.bot) { arenaOpenBot(e.bot); return; } /* v1971 */
       arenaOpponent = e.opponent;
       arenaView = "battle";
       renderArena();
@@ -45403,6 +45578,7 @@ function renderArenaBattleScreen() {
   document.getElementById("arenaNewOpponentBtn").onclick = function () {
     if (arenaBattleRunning) return;
     if (KJ) { stopArenaAnimLoop(); kaijuLeave(); return; }
+    if (botsOn()) { arenaOpenBot(botsQuickPick()); return; } /* v1971 */
     arenaOpponent = generateArenaOpponent();
     renderArena();
   };

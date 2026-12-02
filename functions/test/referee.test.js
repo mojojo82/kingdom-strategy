@@ -41,6 +41,11 @@ assert.strictEqual(af(none, opp).noHeroes, true, "no heroes = no fight");
 assert.strictEqual(E.game, keepG, "the referee puts the engine's own game back");
 E.FORTRESS_SKINS.forEach((s) => assert.ok(E.FORTRESS_CQ_NAT[s.id], "FORTRESS_CQ_NAT has the picture size of skin " + s.id + " (Arena run distances need it)"));
 E.game.DAILY_TASKS.forEach((t) => assert.strictEqual(C0.DAILY_TASK_NEED[t.id], t.need, "core DAILY_TASK_NEED." + t.id + " = the game's need"));
+/* v1971: server bots - four levels, each stronger than the one before, never a VIP hero; an Arena opponent from a bot's save */
+const med = (t) => { const p = []; for (let i = 0; i < 12; i++) { const sv = Ref.botSave("envs/test/", t, { name: "B" }); assert.ok(sv.isBot && sv.conquestRoster.every((k) => !E.HERO_DEFS[k].vipOnly), "no VIP heroes"); assert.ok(sv.stashCap.wood > 0); p.push(Ref.botPower("envs/test/", sv)); } return p.sort((a, b) => a - b)[6]; };
+const pw = [0, 1, 2, 3].map(med); assert.ok(pw[0] < pw[1] && pw[1] < pw[2] && pw[2] < pw[3], "Easy < Medium < Hard < Very Hard: " + pw.join(" / "));
+const bs = Ref.botSave("envs/test/", 0, { name: "Nessa Frost" }), bo = Ref.botOpp("envs/test/", bs, "bot_t1"); assert.strictEqual(bo.botId, "bot_t1"); assert.strictEqual(bo.name, "Nessa Frost"); assert.deepStrictEqual(bo.roster, bs.conquestRoster.slice(0, 5));
+assert.ok(["player", "ai", "draw"].indexOf(af(strong, bo).winner) >= 0, "a bot fights in the Arena");
 assert.ok(Ref.has("envs/test/") && !Ref.has("live-root/"));
 assert.throws(() => Ref.engine("live-root/"), /no fight engine/);
-console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; raid", JSON.stringify(r1), "pvp", JSON.stringify(w1), "arena", JSON.stringify(f1), "boss", k1.dealt);
+console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; raid", JSON.stringify(r1), "pvp", JSON.stringify(w1), "arena", JSON.stringify(f1), "boss", k1.dealt, "bot power medians", pw.join("/"));

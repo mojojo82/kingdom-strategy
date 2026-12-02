@@ -500,6 +500,16 @@ t("v1970 daily task gems need the task done in the saved game today (Arena: + 3 
   assert.strictEqual(C.dailyTaskDone(sv({ arena: 3 }), "arena", now, 3), true);
   Object.keys(C.DAILY_TASK_NEED).forEach((k) => assert.ok(C.DAILY_TASK_NEED[k] >= 1));
 });
+t("v1971 bots: resources refill and a raid takes 10%; levels only go up; ships about half the days", () => {
+  const now = 1.9e12, sv = { stashCap: { food: 1000, wood: 1000, stone: 200, gold: 50 }, stash: { food: 1000, wood: 1000, stone: 200, gold: 50 }, stashT: now };
+  const a = C.decideBotLoot(sv, now); assert.deepStrictEqual(a.loot, { food: 100, wood: 100, stone: 20, gold: 5 });
+  const s2 = Object.assign({}, sv, a.patch); assert.strictEqual(C.botStashAt(s2, now + C.BOT_STASH_FULL_MS).food, 1000, "full again after 8 h");
+  assert.ok(C.botStashAt(s2, now + C.BOT_STASH_FULL_MS / 10).food > 900);
+  for (let i = 0; i < 300; i++) { const o = "bot_" + i; let prev = 0; for (let u = 0; u < 4; u++) { const t2 = C.botTierTarget(o, u); assert.ok(t2 >= prev && t2 <= u, o + " " + u); prev = t2; } }
+  let go = 0; for (let d = 0; d < 2000; d++) { const p2 = C.botShipPlan("bot_x", 20000 + d); if (p2) { go++; assert.ok(p2.at >= (20000 + d) * 86400000 && p2.at < (20001 + d) * 86400000); } }
+  assert.ok(go > 850 && go < 1150, "about half the days: " + go);
+  assert.strictEqual(C.botUnlocked({ startAt: now }, now + 19.9 * 86400000), 0); assert.strictEqual(C.botUnlocked({ startAt: now }, now + 20 * 86400000), 1); assert.strictEqual(C.botUnlocked({ startAt: now }, now + 61 * 86400000), 3);
+});
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });

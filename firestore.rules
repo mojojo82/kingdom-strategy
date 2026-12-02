@@ -90,6 +90,7 @@ service cloud.firestore {
       match /siege/{aid} { allow read: if signedIn(); allow write: if false; } // v1623 Alliance Siege (server writes)
       match /siege/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
       match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
+      match /bots/{d} { allow read: if signedIn(); allow write: if false; } // v1971 server bots: config + index (server writes)
 
       match /servers/{sid} {
         // ---- cities: anyone signed in can claim an empty tile as their own; HP / fire fields are server-only ----
@@ -135,6 +136,7 @@ service cloud.firestore {
         match /siege/{aid} { allow read: if signedIn(); allow write: if false; } // v1623 Alliance Siege (server writes)
         match /siege/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
         match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
+        match /bots/{d} { allow read: if signedIn(); allow write: if false; } // v1971 server bots: config + index (server writes)
       }
 
     // ===== test (same rules) =====
@@ -239,6 +241,7 @@ service cloud.firestore {
         match /siege/{aid} { allow read: if signedIn(); allow write: if false; } // v1623 Alliance Siege (server writes)
         match /siege/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
         match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
+        match /bots/{d} { allow read: if signedIn(); allow write: if false; } // v1971 server bots: config + index (server writes)
 
         match /servers/{sid} {
           // ---- cities: anyone signed in can claim an empty tile as their own; HP / fire fields are server-only ----
@@ -304,6 +307,7 @@ service cloud.firestore {
           match /siege/{aid} { allow read: if signedIn(); allow write: if false; } // v1623 Alliance Siege (server writes)
           match /siege/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
           match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
+          match /bots/{d} { allow read: if signedIn(); allow write: if false; } // v1971 server bots: config + index (server writes)
         }
 
     }

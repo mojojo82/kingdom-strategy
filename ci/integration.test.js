@@ -416,6 +416,24 @@ const P = (s) => R + s;
     await sleep(2100); await Dd.call("fightTicket", { kind: "boss" }); await sleep(2100); await fnErr(Dd.call("fightTicket", { kind: "boss" }), /no_tries/);
     await ADM.call("adminSaveLiveops", { liveops: CORE.normalizeLiveops({}) });
   });
+  await t("v1971: server bots - admin reset places bots + alliance, Arena opponent from a bot's save, raiding a bot takes 10%, the bots' clock", async () => {
+    const Ee = await player();
+    await fnErr(Ee.call("adminBotsReset", { plan: {} }), /admin only|permission/);
+    const r = await ADM.call("adminBotsReset", { plan: { alliances: [{ name: "Test Tide", tag: "TTDE", sea: true, tiles: [{ t: "500,500", f: 0 }, { t: "503,500", f: 0 }, { t: "506,500", f: 0 }, { t: "507,500", f: 0 }] }], lone: [{ t: "520,520", f: 1 }], clear: ["501,501"] } });
+    assert.strictEqual(r.placed, 4, "the 4th spot overlaps the 3rd and is dropped: " + JSON.stringify(r)); assert.strictEqual(r.alliances[0].n, 3);
+    const idx = (await getDoc(doc(Ee.db, P("bots/index")))).data(), cfg = (await getDoc(doc(Ee.db, P("bots/config")))).data();
+    assert.strictEqual(idx.list.length, 4); assert.deepStrictEqual(idx.clear, ["501,501"]); assert.ok(cfg.on && cfg.startAt > 0);
+    await denied(setDoc(doc(Ee.db, P("bots/config")), { on: false }));
+    const city = (await getDoc(doc(Ee.db, P("cities/500_500")))).data(); assert.ok(city.owner.startsWith("bot_") && city.sk === "seafurnace" && city.bn);
+    const al = (await getDoc(doc(Ee.db, P("allyindex/" + city.owner)))).data(); assert.strictEqual(al.tag, "TTDE");
+    const tk = await Ee.call("fightTicket", { kind: "arena", bot: city.owner }); assert.strictEqual(tk.opp.botId, city.owner); assert.strictEqual(tk.opp.name, city.bn);
+    await setDoc(doc(Ee.db, P("players/" + Ee.uid + "/save/main")), { heroes: { gareth: { owned: true, level: 60 }, lyra: { owned: true, level: 60 } }, conquestRoster: ["gareth", "lyra"],
+      marches: [{ id: 1, tileId: "500,500", action: "attack", army: { infantry: 8000 }, heroKeys: ["gareth", "lyra"], arriveAt: 1, status: "outbound" }] });
+    const h = await Ee.call("hitBase", { tileId: "500,500", mid: 1 }); assert.ok(h.fight.win && h.after < h.before, JSON.stringify(h));
+    assert.ok(h.loot && h.loot.wood > 0 && h.rcpt, "10% of the bot's resources: " + JSON.stringify(h.loot));
+    const rc = (await getDoc(doc(Ee.db, P("players/" + Ee.uid + "/receipts/" + h.rcpt)))).data(); assert.deepStrictEqual(rc.items, h.loot);
+    const tick = await Ee.call("botsTick", {}); assert.ok(tick.ships != null || tick.skipped, JSON.stringify(tick));
+  });
   await t("live env is separate from test env", async () => {
     ENV = "live"; R = "";
     const r = await B.call("claimLevel", { chapter: 1, levelNum: 1 }); assert.strictEqual(r.gems, 50);
