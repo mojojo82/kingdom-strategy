@@ -15924,7 +15924,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1998";
+var KS_BUILD = "v1999";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -47872,6 +47872,15 @@ if (mapMode === "world") startMarchAnim();
     return top.map(function (x) { return x[0] + " " + (x[1] >= 1000 ? (x[1] / 1000).toFixed(1) + " s" : Math.round(x[1]) + " ms"); }).join(", ") || "not in the game's own code (Firebase / the browser)"; };
   if (window.KS_LAGB) window.KS_LAGB.inside = blame;
   try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.duration < 120) return; LW.fz.push({ at: Date.now(), ms: Math.round(e.duration), by: blame() }); if (LW.fz.length > 30) LW.fz.shift(); show(); }); }).observe({ type: "longtask", buffered: false }); } catch (e) {}
+  /* v1999 (v1998 on Harley's PC: "longest 9.5 s (busy in: not in the game's own code (Firebase / the browser))", the slowest game job only 1.0 s): Chrome's own
+     long-frame report says where a frozen frame's time went - scripts (which one: what started it, its file and function), working out the page's styles and
+     layout, or drawing it. The worst frame since the page loaded is kept (with how many seconds after loading it was). */
+  LW.loaf = null; var t0p = performance.now();
+  var tail = function (u) { u = String(u || ""); return /gstatic|firebase/.test(u) ? "Firebase(" + u.split("/").pop().split("?")[0] + ")" : /kingdom-strategy/.test(u) ? "game" : u ? u.split("/").pop().slice(0, 30) : "?"; };
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.duration < 400 || (LW.loaf && e.duration <= LW.loaf.ms)) return;
+    var end = e.startTime + e.duration, sc = (e.scripts || []).slice().sort(function (a, b) { return b.duration - a.duration; }), sTot = 0, forced = 0; (e.scripts || []).forEach(function (x) { sTot += x.duration; forced += x.forcedStyleAndLayoutDuration || 0; });
+    LW.loaf = { ms: Math.round(e.duration), after: Math.round((e.startTime - t0p) / 1000), script: Math.round(sTot), forced: Math.round(forced), style: e.styleAndLayoutStart ? Math.round(end - e.styleAndLayoutStart) : 0, draw: e.renderStart ? Math.round(end - e.renderStart) : 0,
+      top: sc.slice(0, 2).map(function (x) { return Math.round(x.duration) + " ms " + (x.invoker || x.name || "?") + " → " + (x.sourceFunctionName || "(no name)") + " in " + tail(x.sourceURL) + (x.sourceCharPosition >= 0 ? " @" + x.sourceCharPosition : ""); }).join("; ") }; show(); }); }).observe({ type: "long-animation-frame", buffered: true }); } catch (e) { LW.loaf = { none: true }; }
   /* a click inside the Alliance window whose press and release didn't end in a click = lost */
   document.addEventListener("pointerdown", function (e) { var aw = document.getElementById("atWin"); if (!aw || aw.style.display !== "flex") return; var el = document.elementFromPoint(e.clientX, e.clientY);
     LW.down = { t: Date.now(), el: el, inWin: !!(el && aw.contains(el)), what: el ? (el.id ? "#" + el.id : (el.className && el.className.baseVal == null ? "." + String(el.className).split(" ")[0] : el.tagName)) : "nothing" };
@@ -47879,7 +47888,7 @@ if (mapMode === "world") startMarchAnim();
   document.addEventListener("click", function () { LW.down = null; }, true);
   document.addEventListener("pointerup", function () { var d = LW.down; if (!d || !d.inWin) return; setTimeout(function () { if (LW.down === d) { LW.lost++; LW.lostOn = d.el && !d.el.isConnected ? "the button was redrawn mid-click" : "no click after the press (" + d.what + ")"; LW.down = null; show(); } }, 600); }, true);
   var watchAt = function () { var aw = document.getElementById("atWin"), pg = aw && aw.querySelector(".vw-page"); if (!pg || pg.__lw) return; pg.__lw = true; try { new MutationObserver(function () { LW.rebuilds++; }).observe(pg, { childList: true }); } catch (e) {} };
-  function show() { var aw = document.getElementById("atWin"), open = aw && aw.style.display === "flex", big = LW.fz.some(function (f) { return f.ms > 1000 && Date.now() - f.at < 60000; });
+  function show() { var aw = document.getElementById("atWin"), open = aw && aw.style.display === "flex", big = LW.fz.some(function (f) { return f.ms > 1000 && Date.now() - f.at < 120000; });
     var el = document.getElementById("ksLag"); if (!open && !big) { if (el) el.style.display = "none"; return; }
     if (!el) { el = document.createElement("div"); el.id = "ksLag"; el.style.cssText = "position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:2147483450;background:rgba(40,8,8,.92);color:#ffe4c9;font:600 11px/1.35 system-ui,sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none;white-space:normal;word-break:break-word;max-height:40vh;overflow:hidden"; document.body.appendChild(el); }
     el.style.display = "block"; watchAt();
@@ -47887,6 +47896,7 @@ if (mapMode === "world") startMarchAnim();
     var lc = ((window.KS_LAGB || {}).long || []).filter(function (x) { return Date.now() - x.at < 60000; }).sort(function (a, b) { return b.ms - a.ms; })[0];
     el.textContent = "⏱ Freeze check (TEST): " + (rec.length ? rec.length + " freezes in the last minute, longest " + (worst.ms / 1000).toFixed(1) + " s (busy in: " + worst.by + ")" : "no freezes")
       + (lc ? " · slowest job " + (lc.ms / 1000).toFixed(1) + " s, started by " + lc.kind + ": " + lc.src + (lc.inside ? " [inside: " + lc.inside + "]" : "") : "")
+      + (LW.loaf && LW.loaf.none ? " · (this browser has no long-frame report)" : LW.loaf ? " · WORST FRAME since loading: " + (LW.loaf.ms / 1000).toFixed(1) + " s, " + LW.loaf.after + " s after loading = scripts " + (LW.loaf.script / 1000).toFixed(1) + " s (forced layout " + (LW.loaf.forced / 1000).toFixed(1) + " s) + styles/layout " + (LW.loaf.style / 1000).toFixed(1) + " s + drawing " + (LW.loaf.draw / 1000).toFixed(1) + " s" + (LW.loaf.top ? " [" + LW.loaf.top + "]" : "") : "")
       + " · lost clicks: " + LW.lost + (LW.lostOn ? " (last: " + LW.lostOn + ")" : "") + " · window redraws: " + LW.rebuilds + " · " + KS_BUILD; }
   setInterval(show, 1000);
 })();
