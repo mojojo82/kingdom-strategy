@@ -372,6 +372,10 @@ exports.claimTopup = wrap(async (req, uid, R, d) => {
 // v1231: Daily Tasks gems (see core decideDailyClaim). d = { kind: "task" | "chest", id }
 exports.claimDaily = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
   const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, kind = String(d.kind || ""), id = String(d.id || "");
+  if (Ref.has(R) && kind === "task") { /* v1970: the task must be done in the saved game today (Arena: and 3 server fight tickets) */
+    const [sv, fs] = await Promise.all([tx.get(db.doc(R + "players/" + uid + "/save/main")), tx.get(fightRef(R, uid))]), f = fs.data() || {};
+    if (!C.dailyTaskDone(sv.data(), id, Date.now(), f.ad === C.arenaKeys(Date.now()).d ? f.an || 0 : 0)) { const cur = wd.daily && wd.daily.t; if (!(cur && wd.daily.d === Math.floor(Date.now() / 86400000) && cur.indexOf(id) >= 0)) throw new C.GameError("failed-precondition", "not_done"); }
+  }
   const r = C.decideDailyClaim(wd.daily, kind, id, Date.now());
   if (r.dup) return { dup: true, gems: wd.gems || 0, daily: r.daily };
   const g = (wd.gems || 0) + r.gems; ledger(tx, R, uid, "gems", r.gems, g, "daily_" + kind, id || "chest");
@@ -393,18 +397,68 @@ exports.adminMarkPurchase = wrap(async (req, uid, R, d) => {
 // ---- v1594: Arena event leaderboards (per kingdom; daily + weekly). The game sends the points of each Arena win; capped per call and per day. ----
 const lbCol = (K, per, key) => db.collection(K + "arenalb/" + per + key + "/p");
 function lbName(n) { return String(n || "").replace(/[<>]/g, "").trim().slice(0, 24) || "Governor"; }
+// v1970 (Dot's code review #5: "Arena points and Boss Rush damage are whatever the game reports"): on TEST every Arena / Boss Rush fight starts with
+// a ticket from here - the server's seed, the opponent as it was when the fight began, a Boss Rush try - and the report names the ticket: the server
+// fights it again from the saved game (functions/referee.js -> arenaFight, the game's own fight) and only ITS result counts. One ticket at a time,
+// used once. players/<uid>/wallet/fight { id, seed, at, kind, opp, pts (my Arena points when it began), bd / bn (Boss Rush tries today) }
+const fightRef = (R, uid) => db.doc(R + "players/" + uid + "/wallet/fight"), FT_RE = /^[a-z0-9]{10,32}$/;
+const rid = (n) => { let x = ""; while (x.length < n) x += Math.random().toString(36).slice(2); return x.slice(0, n); };
+function fightOpp(o) { /* the Arena opponent the game shows (a bot from its ladder or a quick match) - plain data, sane sizes */
+  if (!o || typeof o !== "object" || Array.isArray(o)) throw new C.GameError("invalid-argument", "bad_opponent");
+  const j = JSON.stringify(o); if (j.length > 40000) throw new C.GameError("invalid-argument", "bad_opponent");
+  const p = JSON.parse(j); if (!Array.isArray(p.roster) || p.roster.length > 5 || p.roster.some((k) => typeof k !== "string") || !p.heroes || typeof p.heroes !== "object") throw new C.GameError("invalid-argument", "bad_opponent");
+  p.townhallLevel = Math.max(1, Math.min(60, Math.trunc(+p.townhallLevel || 1))); p.points = Math.max(0, Math.min(1e7, Math.trunc(+p.points || 0))); delete p.kaiju; delete p.kaijuTest; return p;
+}
+const fightSize = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.trunc(+v || 0)));
+exports.fightTicket = wrap(async (req, uid, R, d) => {
+  if (!Ref.has(R)) throw new C.GameError("failed-precondition", "no_referee");
+  const kind = d.kind === "boss" ? "boss" : "arena", now = Date.now(), k = C.arenaKeys(now);
+  const opp = kind === "arena" ? fightOpp(d.opp) : null, lo = (await liveopsConfig(R)) || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
+  if (kind === "boss" && !C.bossRunOpen(BR, now)) throw new C.GameError("failed-precondition", "Boss Rush isn't running");
+  const sv = kind === "arena" ? await db.doc(R + "players/" + uid + "/save/main").get() : null, pts = sv && sv.exists ? Math.trunc(+((sv.data() || {}).arena || {}).points || 0) : 0;
+  return db.runTransaction(async (tx) => {
+    const fs = await tx.get(fightRef(R, uid)), f = fs.data() || {};
+    if (now - (f.at || 0) < 2000) throw new C.GameError("resource-exhausted", "too_fast");
+    let bd = f.bd || null, bn = f.bn || 0, ad = f.ad || null, an = f.an || 0;
+    if (kind === "boss") { if (bd !== k.d) { bd = k.d; bn = 0; } if (bn >= (BR.tries || 3)) throw new C.GameError("resource-exhausted", "no_tries"); bn++; }
+    else { if (ad !== k.d) { ad = k.d; an = 0; } an++; } /* Arena fights today (the daily task "Fight Arena battles" checks it) */
+    const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an };
+    tx.set(fightRef(R, uid), t);
+    return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null };
+  });
+});
+/* the report's ticket: re-fight it (outside the transaction - the fight takes ~0.1 s) -> { f, fight, lo } */
+async function fightReplay(R, uid, d, kind) {
+  const tid = String(d.tid || ""); if (!FT_RE.test(tid)) throw new C.GameError("invalid-argument", "bad_ticket");
+  const [fs, sv, wv, lo] = await Promise.all([fightRef(R, uid).get(), db.doc(R + "players/" + uid + "/save/main").get(), walletRef(R, uid).get(), liveopsConfig(R)]);
+  const f = fs.data() || {};
+  if (f.id !== tid || f.kind !== kind || Date.now() - (f.at || 0) > 20 * 60e3) throw new C.GameError("failed-precondition", "bad_ticket");
+  if (!sv.exists) throw new C.GameError("failed-precondition", "no_save");
+  const fight = Ref.arenaFight(R, sv.data(), ((wv.data() || {}).govGear) || null, kind === "arena" ? f.opp : null, "arena|" + f.seed, fightSize(d.rw, 120, 2400), fightSize(d.rh, 60, 1600), lo || null);
+  return { f, fight, lo: lo || {} };
+}
+async function fightUse(tx, R, uid, tid) { const s = await tx.get(fightRef(R, uid)); if ((s.data() || {}).id !== tid) throw new C.GameError("failed-precondition", "bad_ticket"); return s; }
 exports.arenaScore = wrap(async (req, uid, R, d) => {
-  const K = kingdomRoot(R, d.srv), now = Date.now(), k = C.arenaKeys(now), gain = Math.trunc(+d.gain || 0), name = lbName(d.name), tag = String(d.tag || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
+  const K = kingdomRoot(R, d.srv), now = Date.now(), k = C.arenaKeys(now), name = lbName(d.name), tag = String(d.tag || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
+  let gain = Math.trunc(+d.gain || 0), rp = null;
+  if (Ref.has(R)) { /* v1970: the server's own re-count decides - and how many points the win is worth */
+    rp = await fightReplay(R, uid, d, "arena");
+    if (rp.fight.winner !== "player") { await db.runTransaction(async (tx) => { await fightUse(tx, R, uid, String(d.tid)); tx.update(fightRef(R, uid), { id: "", opp: null }); /* used - the doc keeps today's Boss Rush tries */ }); return { lost: true, fight: { winner: rp.fight.winner, ticks: rp.fight.ticks } }; }
+    const A = rp.lo.arena || C.LIVE_ARENA_DEFAULT; gain = Math.trunc((+A.win || 0) + ((rp.f.opp && rp.f.opp.points > rp.f.pts) ? (+A.upset || 0) : 0));
+    if (gain < 1) return { gain: 0 };
+  }
   if (!(gain >= 1 && gain <= 100)) throw new C.GameError("invalid-argument", "bad gain");
   const dr = lbCol(K, "d", k.d).doc(uid), wr = lbCol(K, "w", k.w).doc(uid);
   return db.runTransaction(async (tx) => {
+    if (rp) await fightUse(tx, R, uid, String(d.tid));
     const ds = await tx.get(dr), ws = await tx.get(wr), dd = ds.data() || {}, wd = ws.data() || {};
     if ((dd.n || 0) >= 200) throw new C.GameError("resource-exhausted", "daily limit");
+    if (rp) tx.update(fightRef(R, uid), { id: "", opp: null }); /* used - the doc keeps today's Boss Rush tries */
     const dp = (dd.pts || 0) + gain, wp = (wd.pts || 0) + gain;
     tx.set(dr, { pts: dp, n: (dd.n || 0) + 1, name, tag, at: now }, { merge: true }); tx.set(wr, { pts: wp, n: (wd.n || 0) + 1, name, tag, at: now }, { merge: true });
-    return { d: k.d, w: k.w, dpts: dp, wpts: wp };
+    return { d: k.d, w: k.w, dpts: dp, wpts: wp, gain };
   });
-});
+}, { memory: "512MiB", timeoutSeconds: 60 });
 exports.claimArenaRank = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), per = d.per === "w" ? "w" : "d", key = Math.trunc(+d.key), cur = C.arenaKeys(Date.now())[per];
   if (!(key < cur && key >= cur - 30)) throw new C.GameError("failed-precondition", "not finished yet");
@@ -424,19 +478,23 @@ exports.claimArenaRank = wrap(async (req, uid, R, d) => {
 // ---- v1600: Boss Rush damage leaderboard (per kingdom, per run week). The game sends each fight's damage; only the player's best fight is kept. ----
 const bossCol = (K, w) => db.collection(K + "bosslb/w" + w + "/p");
 exports.bossScore = wrap(async (req, uid, R, d) => {
-  const K = kingdomRoot(R, d.srv), now = Date.now(), k = C.arenaKeys(now), dmg = Math.trunc(+d.dmg || 0), name = lbName(d.name), tag = String(d.tag || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
-  const lo = (await liveopsConfig(R)) || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
+  const K = kingdomRoot(R, d.srv), now = Date.now(), k = C.arenaKeys(now), name = lbName(d.name), tag = String(d.tag || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
+  let dmg = Math.trunc(+d.dmg || 0), lvIn = d.lv, rp = null;
+  if (Ref.has(R)) { rp = await fightReplay(R, uid, d, "boss"); dmg = Math.trunc(rp.fight.dealt || 0); lvIn = rp.fight.lv; } /* v1970: the server's own re-count of the damage */
+  const lo = rp ? rp.lo : ((await liveopsConfig(R)) || {}), BR = lo.br || C.LIVE_BR_DEFAULT;
   if (!C.bossRunOpen(BR, now)) throw new C.GameError("failed-precondition", "Boss Rush isn't running");
-  if (!(dmg >= 1 && dmg <= 1e13)) throw new C.GameError("invalid-argument", "bad damage");
+  if (!(dmg >= 1 && dmg <= 1e13)) { if (rp) await db.runTransaction(async (tx) => { await fightUse(tx, R, uid, String(d.tid)); tx.update(fightRef(R, uid), { id: "", opp: null }); /* used - the doc keeps today's Boss Rush tries */ }); throw new C.GameError("invalid-argument", "bad damage"); }
   const ref = bossCol(K, k.w).doc(uid);
   return db.runTransaction(async (tx) => {
+    if (rp) await fightUse(tx, R, uid, String(d.tid));
     const s = await tx.get(ref), o = s.data() || {}, today = o.day === k.d ? (o.nd || 0) : 0;
     if (today >= (BR.tries || 3) + 2) throw new C.GameError("resource-exhausted", "daily limit");
-    const best = Math.max(o.dmg || 0, dmg), lv = Math.max(1, Math.min(1000, Math.trunc(+d.lv || 1))), bestLv = dmg >= (o.dmg || 0) ? lv : (o.lv || lv);
+    if (rp) tx.update(fightRef(R, uid), { id: "", opp: null }); /* used - the doc keeps today's Boss Rush tries */
+    const best = Math.max(o.dmg || 0, dmg), lv = Math.max(1, Math.min(1000, Math.trunc(+lvIn || 1))), bestLv = dmg >= (o.dmg || 0) ? lv : (o.lv || lv);
     tx.set(ref, { dmg: best, lv: bestLv, name, tag, at: now, day: k.d, nd: today + 1, fh: (lo.fhw && lo.fhw.hero) || null }, { merge: true }); /* fh: the run week's featured hero - rank rewards pay that hero even if claimed later */
-    return { w: k.w, best, isBest: dmg >= best };
+    return { w: k.w, best, isBest: dmg >= best, dmg };
   });
-});
+}, { memory: "512MiB", timeoutSeconds: 60 });
 exports.claimBossRank = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), w = Math.trunc(+d.key), now = Date.now(), lo = (await liveopsConfig(R)) || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
   if (!(w >= C.arenaKeys(now).w - 4) || !C.bossRunOver(BR, w, now)) throw new C.GameError("failed-precondition", "not finished yet");

@@ -490,6 +490,16 @@ t("v1969 Alliance Siege: claims wait for the last rallies, then lock", () => {
   assert.ok(S >= 5 * 60000 && S <= 30 * 60000);
 });
 
+t("v1970 daily task gems need the task done in the saved game today (Arena: + 3 server fight tickets)", () => {
+  const now = 1.9e12, day = Math.floor(now / 86400000), sv = (p, d) => ({ daily: { day: d == null ? day : d, p } });
+  assert.strictEqual(C.dailyTaskDone(null, "login", now), false);
+  assert.strictEqual(C.dailyTaskDone(sv({ login: 1 }), "login", now), true);
+  assert.strictEqual(C.dailyTaskDone(sv({ login: 1 }, day - 1), "login", now), false, "yesterday's progress doesn't count");
+  assert.strictEqual(C.dailyTaskDone(sv({ tickets: 14 }), "tickets", now), false); assert.strictEqual(C.dailyTaskDone(sv({ tickets: 15 }), "tickets", now), true);
+  assert.strictEqual(C.dailyTaskDone(sv({ arena: 3 }), "arena", now, 2), false, "the save says 3 fights but the server gave 2 tickets");
+  assert.strictEqual(C.dailyTaskDone(sv({ arena: 3 }), "arena", now, 3), true);
+  Object.keys(C.DAILY_TASK_NEED).forEach((k) => assert.ok(C.DAILY_TASK_NEED[k] >= 1));
+});
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });

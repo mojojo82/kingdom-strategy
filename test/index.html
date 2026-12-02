@@ -12323,7 +12323,8 @@ function createGame(opts) {
       state.bucket.res = Object.assign({}, saved.bucket.res || {}); state.bucket.items = Object.assign({}, saved.bucket.items || {});
       if (!sbHadFill) state.bucket.fillSec = Math.min(bucketCapHours() * 3600, (state.bucket.en || 0) / Math.max(1, idleEnergonHr()) * 3600); /* v1003: an older save - how long it has been filling, from its Energon */
     }
-    try { recomputeEquipBonus(); } catch (e) {}
+    try { if (typeof game === "undefined" || !game || game.state === state) recomputeEquipBonus(); } catch (e) {} /* v1970: only MY game sets the shared equipment bonus - loading
+       another player's save (World PvP defender, an offline march's owner, Gauntlet bots) used to overwrite mine with theirs until something recomputed it */
     if (saved.buildings) for (var bk in saved.buildings) if (state.buildings[bk]) Object.assign(state.buildings[bk], saved.buildings[bk]);
     if (saved.troops) Object.assign(state.troops, saved.troops);
     if (saved.wounded) Object.assign(state.wounded, saved.wounded);
@@ -14612,8 +14613,8 @@ function fortLift(skin) { return (skin && skin.lift) || 0; } /* v1170: how far a
 // the box the skin's picture is drawn in: Conquest (withLife = include the hull's hover / recoil) or one Arena side (the bot's side faces left)
 function fortHullBox(w, h, mode, isPlayerSide, withLife) {
   if (mode === "arena") {
-    var sk = isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || FORTRESS_SKINS[0]), im = sk.cq; if (!im || !im.naturalWidth) return null;
-    var sc = FORTRESS_SHIP_SCALE * sk.cqScale * (24 / 22), sw = im.naturalWidth * sc, sh = im.naturalHeight * sc, cx = isPlayerSide ? w * ARENA_SIDE_X : w * (1 - ARENA_SIDE_X);
+    var sk = isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || FORTRESS_SKINS[0]), nat = skinCqNat(sk); if (!nat) return null; /* v1970: baked size (same before the picture loads, and on the server) */
+    var sc = FORTRESS_SHIP_SCALE * sk.cqScale * (24 / 22), sw = nat[0] * sc, sh = nat[1] * sc, cx = isPlayerSide ? w * ARENA_SIDE_X : w * (1 - ARENA_SIDE_X);
     return { arena: true, skin: sk, x: cx - sw / 2, y: groundYFor(h) - sh + 14 - fortLift(sk), sw: sw, sh: sh, dir: isPlayerSide ? 1 : -1 };
   }
   var s2 = fortressSkin(), im2 = fortressCqImg(); if (!im2 || !im2.naturalWidth) return null;
@@ -15157,7 +15158,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1969";
+var KS_BUILD = "v1970";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22335,10 +22336,12 @@ setTimeout(function () { try { gemActSync(); } catch (e) {} }, 9000);
 setInterval(function () { try { gemActSync(); } catch (e) {} }, 60000);
 function evPayRedraw() { try { var w = document.getElementById("evWin"); if (w && w.style.display !== "none") evWinRender(true); } catch (e) {} }
 setInterval(function () { try { evPaySync(); } catch (e) {} }, 60000);
+/* v1970: the live-event settings as the game uses them, from the config/liveops doc - shared with the server fight referee (same Boss Rush / Arena numbers) */
+function liveopsFrom(d) { return d && d.fhw && d.shop && d.wk ? { fhw: Object.assign({}, LIVEOPS_DEFAULT.fhw, d.fhw), shop: d.shop, wk: Object.assign({}, LIVEOPS_DEFAULT.wk, d.wk), dailyTok: d.dailyTok || LIVEOPS_DEFAULT.dailyTok, br: d.br && d.br.ms ? Object.assign({}, LIVEOPS_DEFAULT.br, d.br) : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.br)), ff: d.ff && d.ff.ms ? d.ff : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.ff)), arena: d.arena && d.arena.shop ? d.arena : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.arena)), np: d.np && d.np.tasks ? d.np : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.np)) /* v1617 */, cs: d.cs && d.cs.tasks ? d.cs : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.cs)) /* v1618 */, sp: d.sp && d.sp.levels ? d.sp : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.sp)) /* v1621 */, sg: d.sg && d.sg.rank ? d.sg : /* v1725: needs the ranking rows (an older server copy falls back to the defaults) */ JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.sg)) /* v1623 */, ga: d.ga && d.ga.monster ? d.ga : null /* v1628 */, cb: d.cb && d.cb.rewards ? d.cb : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.cb)) /* v1631 */, hc: d.hc && d.hc.steps ? d.hc : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.hc)) /* v1632 */, fs: d.fs && d.fs.list ? d.fs : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.fs)) /* v1633 */, cd: d.cd && d.cd.cards ? d.cd : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.cd)) /* v1635 */, hs: d.hs && d.hs.items ? d.hs : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.hs)) /* v1636 */, items: d.items && typeof d.items === "object" ? d.items : { off: false, phone: [] } /* v1625 who pays each reward item */ } : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT)); }
 function evLiveopsSubscribe() {
   if (EVW.sub2 || !window.claude || typeof window.claude.use !== "function") return; EVW.sub2 = true;
   window.claude.use("db").then(function (db) { if (!db || !db.doc) return; db.doc("config/liveops").onSnapshot(function (s) { var d = s.exists ? s.data() : null;
-    LIVEOPS = d && d.fhw && d.shop && d.wk ? { fhw: Object.assign({}, LIVEOPS_DEFAULT.fhw, d.fhw), shop: d.shop, wk: Object.assign({}, LIVEOPS_DEFAULT.wk, d.wk), dailyTok: d.dailyTok || LIVEOPS_DEFAULT.dailyTok, br: d.br && d.br.ms ? Object.assign({}, LIVEOPS_DEFAULT.br, d.br) : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.br)), ff: d.ff && d.ff.ms ? d.ff : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.ff)), arena: d.arena && d.arena.shop ? d.arena : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.arena)), np: d.np && d.np.tasks ? d.np : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.np)) /* v1617 */, cs: d.cs && d.cs.tasks ? d.cs : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.cs)) /* v1618 */, sp: d.sp && d.sp.levels ? d.sp : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.sp)) /* v1621 */, sg: d.sg && d.sg.rank ? d.sg : /* v1725: needs the ranking rows (an older server copy falls back to the defaults) */ JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.sg)) /* v1623 */, ga: d.ga && d.ga.monster ? d.ga : null /* v1628 */, cb: d.cb && d.cb.rewards ? d.cb : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.cb)) /* v1631 */, hc: d.hc && d.hc.steps ? d.hc : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.hc)) /* v1632 */, fs: d.fs && d.fs.list ? d.fs : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.fs)) /* v1633 */, cd: d.cd && d.cd.cards ? d.cd : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.cd)) /* v1635 */, hs: d.hs && d.hs.items ? d.hs : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT.hs)) /* v1636 */, items: d.items && typeof d.items === "object" ? d.items : { off: false, phone: [] } /* v1625 who pays each reward item */ } : JSON.parse(JSON.stringify(LIVEOPS_DEFAULT));
+    LIVEOPS = liveopsFrom(d);
     evWinRender(true); }, function () {}); }).catch(function () {});
 }
 setTimeout(evLiveopsSubscribe, 4000);
@@ -22347,7 +22350,10 @@ setTimeout(evLiveopsSubscribe, 4000);
 var EVA = { sub: "day", lb: {}, prev: {}, prevAt: 0, busy: false };
 function evArenaReport(gain) {
   if (!ksFb() || !(gain > 0)) return;
-  KS_BACKEND.call("arenaScore", { gain: gain, name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "", tag: (ALLY.my && ALLY.my.tag) || "" }).then(function () { EVA.lb = {}; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("arenaScore", e && e.message); } catch (x) {} });
+  var body = { gain: gain, name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "", tag: (ALLY.my && ALLY.my.tag) || "" }, tk = arenaTicketBody("arena"); /* v1970: the server re-counts the fight */
+  if (arenaRefOn() && !tk) { arenaServerNote("⚠️ This win isn't counted on the leaderboard - the server couldn't be reached before the fight."); return; }
+  if (tk) Object.assign(body, tk);
+  KS_BACKEND.call("arenaScore", body).then(function (r) { if (r && r.lost) arenaServerNote("⚖️ Not counted: the server re-checked this fight from your saved game and it was a loss."); EVA.lb = {}; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("arenaScore", e && e.message); } catch (x) {} });
 }
 function evLbKey(per) { return per === "w" ? game.evWeekNow() : game.dailyDayNow(); }
 function evLbLoad(per) {
@@ -23082,9 +23088,10 @@ function dailyServerSync() { /* pay any gems the server hasn't paid yet (claimed
   if (dailyServerSync.busy) return; dailyServerSync.busy = true;
   var jobs = D.c.filter(function (id) { return D.sv.indexOf(id) < 0; }).map(function (id) { return { kind: "task", id: id }; });
   if (D.ch.indexOf(4) >= 0 && !D.gc) jobs.push({ kind: "chest", id: "" });
+  var synced = !jobs.length || !arenaRefOn(); /* v1970: on TEST the server checks the task in my SAVED game - save first */
   (function next() {
     var j = jobs.shift(); if (!j) { dailyServerSync.busy = false; return; }
-    KS_BACKEND.call("claimDaily", j).then(function (r) {
+    (synced ? Promise.resolve() : cloudSyncWait(5000)).then(function () { synced = true; return KS_BACKEND.call("claimDaily", j); }).then(function (r) {
       if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
       var D2 = game.dailySync(); if (r && r.daily && r.daily.d === D2.day) { if (j.kind === "task" && D2.sv.indexOf(j.id) < 0) D2.sv.push(j.id); if (j.kind === "chest") D2.gc = true; }
       persist(); try { render(); } catch (e) {} next();
@@ -29011,7 +29018,10 @@ function kaijuBossMul() { /* v1606: equipment Boss Damage (75% cap) x Boss Slaye
 function kaijuDealt() { return Math.max(0, Math.floor((arenaAnim.aiMaxHp || KAIJU_INF) - (arenaAnim.aiHp || 0))); }
 function kaijuReport(dmg) {
   if (!ksFb() || !(dmg > 0)) return;
-  KS_BACKEND.call("bossScore", { dmg: Math.floor(dmg), lv: kaijuLevel(kaijuBR(), dmg).lv, name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "", tag: (ALLY.my && ALLY.my.tag) || "" }).then(function () { EVB.lb = null; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("bossScore", e && e.message); } catch (x) {} });
+  var body = { dmg: Math.floor(dmg), lv: kaijuLevel(kaijuBR(), dmg).lv, name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "", tag: (ALLY.my && ALLY.my.tag) || "" }, tk = arenaTicketBody("boss"); /* v1970: the server re-counts the damage */
+  if (arenaRefOn() && !tk) { arenaServerNote("⚠️ This fight isn't counted on the leaderboard - the server couldn't be reached before it."); return; }
+  if (tk) Object.assign(body, tk);
+  KS_BACKEND.call("bossScore", body).then(function () { EVB.lb = null; try { evWinRender(true); } catch (e) {} }, function (e) { try { console.warn("bossScore", e && e.message); } catch (x) {} });
 }
 function kaijuTestOk() { return /\/test\//.test(location.pathname) || !!(window.KS_BACKEND && KS_BACKEND.env === "test"); } /* v1602: Harley's any-day test fight - TEST game only */
 function kaijuOpponent(test) { kaijuLoad(); return { kaijuTest: !!test, kaiju: true, id: "kaiju", name: "Kaiju", roster: [], heroes: {}, weapons: {}, townhallLevel: 1, points: 0 }; }
@@ -43465,10 +43475,14 @@ function arenaPlayerShieldPct() {
   if (dupEff != null && pct > 0 && simDupTarget(ids, game.state.duplicateTarget) === "hex_shield") pct += pct * dupEff / 100;
   return pct;
 }
-function runArenaBattle(onTick, onDone) {
+/* v1970: the Arena / Boss Rush fight, built from the game's state + arenaOpponent - shared by the live fight (runArenaBattle) and the server's
+   referee (arenaFightCheck), so both fight exactly the same fight. rw / rh = the arena canvas size (infantry run distances depend on it). */
+function arenaOppReady(o) { if (o && !o.kaiju && !o.weapons) { var avgL0 = 0, n0 = 0; Object.keys(o.heroes || {}).forEach(function (k) { avgL0 += o.heroes[k].level || 1; n0++; }); o.weapons = botWeapons(Math.max(1, (n0 ? avgL0 / n0 : 1) * 0.6), fortressTypeOf(o.fortressTech || {})); } return o; } /* v962: older saved ladders */
+function arenaBuildSim(rw, rh, arSeed) {
   var p = arenaPlayerRosterAndHeroes();
+  arenaAnim.playerRoster = p.roster; arenaAnim.aiRoster = arenaOpponent.roster; arenaAnim.aiFortressSkin = arenaOpponentFortressSkin(arenaOpponent); /* v1970: what the run distances read - the battle screen sets the same, the server has no screen */
   var playerStats = arenaSideStats(p.roster, p.heroes, game.state.buildings.townhall.level, arenaBaseHpPlayer, true);
-  if (!arenaOpponent.weapons) { var avgL0 = 0, n0 = 0; Object.keys(arenaOpponent.heroes || {}).forEach(function (k) { avgL0 += arenaOpponent.heroes[k].level || 1; n0++; }); arenaOpponent.weapons = botWeapons(Math.max(1, (n0 ? avgL0 / n0 : 1) * 0.6), fortressTypeOf(arenaOpponent.fortressTech || {})); } /* v962: older saved ladders */
+  arenaOppReady(arenaOpponent);
   var KJ = !!arenaOpponent.kaiju; /* v1599: Boss Rush */
   var aiKit = KJ ? { specs: [], shieldPct: 0, salvo: null } : botWeaponsToSim(arenaOpponent.weapons, 1 + (((arenaOpponent.bonus || ZERO_BONUS).atk) || 0) / 100); /* v1190: the bot's own ATK bonus */
   if (!KJ && arenaOpponent.roster && arenaOpponent.roster.length > 5) arenaOpponent.roster = arenaOpponent.roster.slice(0, 5); /* v1672 */
@@ -43481,14 +43495,53 @@ function runArenaBattle(onTick, onDone) {
   // the player's identical burst). World PvP (worldPvpBattle) and the Boss Simulator already give arenaMakeSim
   // a fresh per-fight seed; real Arena battles were the one caller that didn't. Each battle now gets its own.
   try { // per-hero run distance (px) so the sim moves infantry at the universal run speed
-    var rcv = document.getElementById("arenaCanvas"), rdpr = canvasDPR(), rw = Math.round(rcv.width / rdpr), rh = Math.round(rcv.height / rdpr) - arenaSkyPx(); /* v1261 */
     if (rw > 100) {
       (playerStats.heroHp || []).forEach(function (e) { var ix = p.roster.indexOf(e.id); if (ix >= 0) e.runL = arenaRunDist(rw, rh, ix, true); });
       (aiStats.heroHp || []).forEach(function (e) { var ix = arenaOpponent.roster.indexOf(e.id); if (ix >= 0) e.runL = arenaRunDist(rw, rh, ix, false); });
     }
   } catch (e) {}
-  var arSeed = "arena|" + Date.now() + "|" + Math.random(); /* v954: one seed per battle drives everything in it (was Math.random inside the fight) - same seed, same fight */
   var sim = arenaMakeSim(playerStats, aiStats, { rng: worldPvpSeededRng(arSeed), critSeed: arSeed, salvoP: salvoSpec(game.state.equippedWeapons, function (wd) { return game.weaponLevelStats(wd); }), aiWeapons: aiKit.specs, aiShieldPct: aiKit.shieldPct, salvoA: aiKit.salvo, dmgRamp: equippedDmgRamp(game.state), regen: equippedRegen(game.state), summonCall: equippedSummonCall(game.state), cardMods: cardModsFrom(game.state), weapons: arenaPlayerWeaponsForSim(), shieldPct: arenaPlayerShieldPct(), boss: KJ ? kaijuBossCfg() : null, aiCannon: KJ ? false : undefined, maxTicks: KJ ? kaijuTicks() : undefined });
+  return { sim: sim, p: p, playerStats: playerStats, aiStats: aiStats, KJ: KJ };
+}
+/* v1970 (Dot's code review #5): the server's re-count of an Arena / Boss Rush fight (functions/referee.js -> arenaFight). The player's SAVED game +
+   Overlord Gear, the opponent the server's fight ticket recorded (null = the Boss Rush kaiju), the server's seed, the arena size the phone reported and
+   the live-event settings - the same fight as runArenaBattle, without drawing. The real game is put back afterwards. */
+function arenaFightCheck(save, gear, opp, seed, rw, rh, lo) {
+  var keepG = game, keepO = arenaOpponent, keepL = LIVEOPS, keepE = Object.assign({}, equipBonus), keepA = [arenaAnim.playerRoster, arenaAnim.aiRoster, arenaAnim.aiFortressSkin];
+  try {
+    if (lo) LIVEOPS = liveopsFrom(lo);
+    var a = Object.assign({}, save || {}); if (gear) a.govGear = gear; else delete a.govGear;
+    game = createGame({ mapSize: 3, seed: 1 }); game.loadState(a); /* now "my" game: its equipment bonus is the one in use */
+    arenaOpponent = opp ? arenaOppReady(JSON.parse(JSON.stringify(opp))) : kaijuOpponent(false);
+    if (!(game.state.conquestRoster || []).length) return { winner: "none", noHeroes: true };
+    var B = arenaBuildSim(rw, rh, seed), r = null, n = 0;
+    while (n++ < 20000) { r = B.sim.step(); if (r.done) break; }
+    var info = (r && r.info) || {}, dealt = B.KJ ? Math.max(0, Math.floor(KAIJU_INF - (info.aiHp || 0))) : Math.max(0, Math.floor((info.aiMaxHp || 0) - (info.aiHp || 0)));
+    return { winner: r && r.done ? r.winner : "none", ticks: n, playerHp: Math.round(info.playerHp || 0), aiHp: Math.round(info.aiHp || 0), dealt: dealt, kaiju: !!B.KJ, lv: B.KJ ? kaijuLevel(kaijuBR(), dealt).lv : 0 };
+  } finally { game = keepG; arenaOpponent = keepO; LIVEOPS = keepL; setEquipBonus(keepE); arenaAnim.playerRoster = keepA[0]; arenaAnim.aiRoster = keepA[1]; arenaAnim.aiFortressSkin = keepA[2]; }
+}
+/* v1970: on TEST every Arena / Boss Rush fight gets a ticket from the server first (its seed, the opponent, a Boss Rush try); the win / damage report
+   then names the ticket and the server fights it again before anything counts. No ticket (offline) = the fight is played but not counted. */
+var arenaTicket = null, arenaTicketGo = false;
+function arenaRefOn() { return ksFb() && !!(window.KS_BACKEND && KS_BACKEND.env === "test"); }
+function arenaGetTicket(KJ) {
+  arenaTicket = null; arenaNextSeed = null;
+  var opp = KJ ? null : JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))), give = new Promise(function (res) { setTimeout(res, 9000); });
+  var ask = cloudSyncWait(4000).then(function () { return KS_BACKEND.call("fightTicket", { kind: KJ ? "boss" : "arena", opp: opp }); }).then(function (r) {
+    if (r && r.id && r.seed) { arenaTicket = { id: r.id, kind: KJ ? "boss" : "arena" }; arenaNextSeed = "arena|" + r.seed; } }, function (e) { try { console.warn("fightTicket", e && e.message); } catch (x) {} });
+  return Promise.race([ask, give]);
+}
+function arenaTicketBody(kind) { /* the ticket + arena size for a report - only if the fight just played was the ticket's */
+  var t = arenaTicket, f = arenaLastFight; arenaTicket = null;
+  return t && t.kind === kind && f && f.srv ? { tid: t.id, rw: f.rw, rh: f.rh } : null;
+}
+function arenaServerNote(txt) { setTimeout(function () { try { var el = document.getElementById("arenaLog"); if (el) el.textContent = txt; } catch (e) {} }, 60); } /* after the result screen has cleared the log */
+var arenaNextSeed = null, arenaLastFight = null; /* v1970: the server's fight seed for the next fight; what the last fight was (for the server's re-count) */
+function runArenaBattle(onTick, onDone) {
+  var rw = 0, rh = 0; try { var rcv = document.getElementById("arenaCanvas"), rdpr = canvasDPR(); rw = Math.round(rcv.width / rdpr); rh = Math.round(rcv.height / rdpr) - arenaSkyPx(); } catch (e) {} /* v1261 */
+  var arSeed = arenaNextSeed || ("arena|" + Date.now() + "|" + Math.random()); /* v954: one seed per battle drives everything in it - same seed, same fight. v1970: the server's seed when it gave one */
+  arenaLastFight = { seed: arSeed, rw: rw, rh: rh, srv: !!arenaNextSeed }; arenaNextSeed = null;
+  var B = arenaBuildSim(rw, rh, arSeed), p = B.p, playerStats = B.playerStats, aiStats = B.aiStats, KJ = B.KJ, sim = B.sim;
   arenaBattleRunning = true;
   arenaAnim.battleShared = sim.shared;
   if (PL.on) { try { plStart(); var plTk = onTick, plDn = onDone, plSim = sim.step; sim.step = function () { var t = performance.now(), r = plSim.apply(this, arguments); PL.simMs = performance.now() - t; return r; }; onTick = function (i) { try { plTick(i, PL.simMs); } catch (e) {} return plTk(i); }; onDone = function (r) { try { plEnd(r && r.winner); } catch (e) {} return plDn(r); }; } catch (ePl) {} } /* v1772 perf log */
@@ -43544,9 +43597,14 @@ function resizeArenaCanvas() {
 // Skirmish already uses for its own formation.
 var ARENA_SIDE_X = 0.16; // formation + fortress anchor as a fraction of canvas width (Conquest uses 0.16); AI side mirrors at 1 - this
 // Pixels a hero in roster slot `index` runs from home to the nose of the enemy fortress (same geometry drawOneHero uses) — lets the sim step him at HERO_RUN_PX_PER_SEC.
+/* v1970: each fortress skin's battle picture size, baked in - the Arena's run distances (and deck spots) used to come from the loaded picture, so a fight
+   played before the picture had loaded (and the server's referee, which has no pictures) ran different distances. A NEW SKIN NEEDS ITS SIZE HERE
+   (functions/test/referee.test.js checks it). */
+var FORTRESS_CQ_NAT = { blackwatch2: [1000, 411], serpent: [400, 285], serpent2: [400, 285], ironclad2: [900, 401], void3b: [1000, 530], mecha: [1000, 550], walker: [1000, 497], crawlerb: [1000, 638], sanctum: [1000, 506], crawlerc: [1000, 665], hauler: [1000, 449], warship: [1000, 472], blacktide: [1000, 637], kaiju: [708, 475] /* the Boss Rush kaiju (kaiju_mask.webp) */ };
+function skinCqNat(sk) { var n = sk && FORTRESS_CQ_NAT[sk.id]; if (n) return n; var im = sk && sk.cq; return im && im.complete && im.naturalWidth ? [im.naturalWidth, im.naturalHeight] : null; }
 function arenaRunDist(w, h, index, isPlayerSide) {
-  var oppSkin = isPlayerSide ? (arenaAnim.aiFortressSkin || FORTRESS_SKINS[0]) : fortressSkin(), oImg = oppSkin.cq;
-  var osw = (oImg && oImg.complete && oImg.naturalWidth) ? oImg.naturalWidth * FORTRESS_SHIP_SCALE * oppSkin.cqScale * (24 / 22) : 120;
+  var oppSkin = isPlayerSide ? (arenaAnim.aiFortressSkin || FORTRESS_SKINS[0]) : fortressSkin(), oNat = skinCqNat(oppSkin);
+  var osw = oNat ? oNat[0] * FORTRESS_SHIP_SCALE * oppSkin.cqScale * (24 / 22) : 120;
   var ocx = isPlayerSide ? w * (1 - ARENA_SIDE_X) : w * ARENA_SIDE_X;
   var mfR = osw * ((oppSkin.meleeFront || 1) - 0.5), endX = isPlayerSide ? ocx - mfR - 6 : ocx + mfR + 6; /* v1590 (Harley: Aurek / Halo-7 sped up after the halfway point): the same melee stop point the drawing walks to (meleeFront, v1531) - was the picture's front edge, so on long-nose skins the second half was shorter in the maths than on screen and heroes ran up to ~2x faster there */
   var mX = isPlayerSide ? w * 0.5 - 13 : w * 0.5 + 13, sx = arenaSlotPos(w, h, index, isPlayerSide).x;
@@ -45350,6 +45408,11 @@ function renderArenaBattleScreen() {
   };
   document.getElementById("arenaAttackBtn").onclick = function () {
     if (arenaBattleRunning || p.roster.length === 0) return;
+    if (!arenaTicketGo && arenaRefOn() && !(KJ && (arenaOpponent.kaijuTest || game.evBRKey() == null || game.evBRTriesLeft() <= 0))) { /* v1970: the server's fight ticket first */
+      var atkB = this; atkB.disabled = true; document.getElementById("arenaLog").textContent = "Getting ready…";
+      arenaGetTicket(KJ).then(function () { atkB.disabled = false; arenaTicketGo = true; try { atkB.onclick(); } finally { arenaTicketGo = false; } });
+      return;
+    }
     if (KJ) kaijuState.lvShown = 1;
     if (KJ && !arenaOpponent.kaijuTest) { var brS = game.evBRStart(); if (!brS.ok) { document.getElementById("arenaLog").textContent = brS.reason === "tries" ? "No tries left today - come back tomorrow." : "Boss Rush isn't running right now."; return; } persist(); } if (KJ) { kaijuState.mode = "idle"; kaijuState.quake = null; }
     document.getElementById("arenaResult").textContent = "";

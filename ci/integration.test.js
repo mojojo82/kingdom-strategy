@@ -390,6 +390,32 @@ const P = (s) => R + s;
     await ADM.call("adminSecAction", { uid: B.uid, action: "unrestrict" });
     await fnErr(ADM.call("adminSecAction", { uid: ADM.uid, action: "ban" }), /admin account|failed-precondition/);
   });
+  await t("v1970: Arena wins and Boss Rush damage are refereed by the server - fight tickets, the server's own re-count (Dot's review #5)", async () => {
+    const CORE = require(require("path").join(__dirname, "../functions/core.js"));
+    await setDoc(doc(Cc.db, P("players/" + Cc.uid + "/save/main")), { heroes: { gareth: { owned: true, level: 60 }, lyra: { owned: true, level: 60 } }, conquestRoster: ["gareth", "lyra"], arena: { points: 0, record: { wins: 0, losses: 0, draws: 0 } } });
+    const bot = (lv) => ({ name: "Bot", townhallLevel: lv > 100 ? 30 : 1, roster: ["gareth"], heroes: { gareth: { owned: true, level: lv } }, points: 900, weapons: {} });
+    await fnErr(Cc.call("arenaScore", { gain: 100, name: "C" }), /bad_ticket/);                    /* "I won, +100": refused without a ticket */
+    const t1 = await Cc.call("fightTicket", { kind: "arena", opp: bot(1) }); assert.ok(t1.id && t1.seed);
+    await fnErr(Cc.call("fightTicket", { kind: "arena", opp: bot(1) }), /too_fast/);
+    const w = await Cc.call("arenaScore", { tid: t1.id, rw: 430, rh: 237, gain: 100, name: "C" }); assert.strictEqual(w.gain, 30, "win 20 + upset 10 (from the live settings, not the game's number): " + JSON.stringify(w));
+    await fnErr(Cc.call("arenaScore", { tid: t1.id, rw: 430, rh: 237, name: "C" }), /bad_ticket/);   /* a ticket counts once */
+    await sleep(2100); const t2 = await Cc.call("fightTicket", { kind: "arena", opp: bot(400) });
+    const l = await Cc.call("arenaScore", { tid: t2.id, rw: 430, rh: 237, gain: 100, name: "C" }); assert.strictEqual(l.lost, true, "the server's re-count of a hopeless fight is a loss");
+    const lb = (await getDoc(doc(Cc.db, P("arenalb/d" + CORE.arenaKeys(Date.now()).d + "/p/" + Cc.uid)))).data(); assert.strictEqual(lb.pts, 30, "only the real win counted");
+    /* daily task gems: the task must be done in the saved game today; "Fight Arena battles" also needs 3 server fight tickets (2 so far) */
+    const today = Math.floor(Date.now() / 86400000);
+    await fnErr(Cc.call("claimDaily", { kind: "task", id: "login" }), /not_done/);
+    await updateDoc(doc(Cc.db, P("players/" + Cc.uid + "/save/main")), { daily: { day: today, p: { login: 1, arena: 3 }, c: [], ch: [], sv: [], gc: false } });
+    const dl = await Cc.call("claimDaily", { kind: "task", id: "login" }); assert.strictEqual(dl.added, 40);
+    await fnErr(Cc.call("claimDaily", { kind: "task", id: "arena" }), /not_done/);
+    await sleep(2100); await Cc.call("fightTicket", { kind: "arena", opp: bot(1) });
+    const da = await Cc.call("claimDaily", { kind: "task", id: "arena" }); assert.strictEqual(da.added, 40);
+    const L = CORE.normalizeLiveops({}); L.br.days = [0, 1, 2, 3, 4, 5, 6]; L.br.sec = 20; L.br.tries = 2; await ADM.call("adminSaveLiveops", { liveops: L });
+    await sleep(2100); const b1 = await Cc.call("fightTicket", { kind: "boss" }); assert.strictEqual(b1.triesLeft, 1);
+    const bs = await Cc.call("bossScore", { tid: b1.id, rw: 430, rh: 237, dmg: 1e12, lv: 999, name: "C" }); assert.ok(bs.dmg > 0 && bs.dmg < 1e9, "the server's damage, not the game's: " + JSON.stringify(bs));
+    await sleep(2100); await Cc.call("fightTicket", { kind: "boss" }); await sleep(2100); await fnErr(Cc.call("fightTicket", { kind: "boss" }), /no_tries/);
+    await ADM.call("adminSaveLiveops", { liveops: CORE.normalizeLiveops({}) });
+  });
   await t("live env is separate from test env", async () => {
     ENV = "live"; R = "";
     const r = await B.call("claimLevel", { chapter: 1, levelNum: 1 }); assert.strictEqual(r.gems, 50);

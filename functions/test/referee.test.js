@@ -29,6 +29,18 @@ const capped = E.createGame({ mapSize: 3, seed: 1 }); capped.loadState(JSON.pars
 const gs = E.createGame({ mapSize: 3, seed: 1 }); gs.loadState(JSON.parse(JSON.stringify(att))); const gm = gs.state.marches[0];
 const gd = E.defenderFromSave(JSON.parse(JSON.stringify(guard(b))), { cityGuard: true }), gr = E.worldPvpBattle({ id: gm.id, army: gm.army, tileId: gm.tileId, heroKeys: gm.heroKeys }, gd, "def1", { atkSim: gs, atkBaseHp: E.arenaBaseHpPlayer }); /* the game's own base HP setting (OWNER_DEFAULTS) */
 assert.strictEqual(Math.round(gr.atkPower), w1.ap, "server fight = game fight (attacker power)"); assert.strictEqual(Math.round(gr.defHpLeft), w1.dLeft, "server fight = game fight (defender HP left)");
+/* v1970: Arena wins and Boss Rush damage - the game's own fight, run from the save with the server's seed */
+const C0 = require("../core"), LO = C0.normalizeLiveops({});
+const ag = E.createGame({ mapSize: 3, seed: 1 }), keepG = E.game; E.game = ag; ag.loadState(JSON.parse(JSON.stringify(strong))); const opp = JSON.parse(JSON.stringify(E.arenaOppReady(E.generateArenaOpponent()))); E.game = keepG;
+const af = (S, o, seed) => Ref.arenaFight("envs/test/", S, null, o, seed || "arena|t1", 430, 237, LO);
+const f1 = af(strong, opp), f2 = af(strong, opp); assert.deepStrictEqual(f1, f2, "same save + opponent + seed -> same Arena fight"); assert.ok(["player", "ai", "draw"].indexOf(f1.winner) >= 0, JSON.stringify(f1));
+const weakOpp = JSON.parse(JSON.stringify(opp)); Object.keys(weakOpp.heroes).forEach((k) => { weakOpp.heroes[k].level = 1; }); weakOpp.townhallLevel = 1; assert.strictEqual(af(strong, weakOpp).winner, "player", "lv60 heroes beat a lv1 bot");
+const bigOpp = JSON.parse(JSON.stringify(opp)); Object.keys(bigOpp.heroes).forEach((k) => { bigOpp.heroes[k].level = 400; }); bigOpp.townhallLevel = 30; assert.strictEqual(af(b, bigOpp).winner, "ai", "a fresh save loses to a lv400 bot");
+const k1 = af(strong, null, "arena|b1"), k2 = af(b, null, "arena|b1"); assert.ok(k1.kaiju && k1.dealt > k2.dealt && k2.dealt > 0 && k1.lv >= 1, "Boss Rush: stronger heroes do more damage: " + k1.dealt + " vs " + k2.dealt);
+assert.strictEqual(af(none, opp).noHeroes, true, "no heroes = no fight");
+assert.strictEqual(E.game, keepG, "the referee puts the engine's own game back");
+E.FORTRESS_SKINS.forEach((s) => assert.ok(E.FORTRESS_CQ_NAT[s.id], "FORTRESS_CQ_NAT has the picture size of skin " + s.id + " (Arena run distances need it)"));
+E.game.DAILY_TASKS.forEach((t) => assert.strictEqual(C0.DAILY_TASK_NEED[t.id], t.need, "core DAILY_TASK_NEED." + t.id + " = the game's need"));
 assert.ok(Ref.has("envs/test/") && !Ref.has("live-root/"));
 assert.throws(() => Ref.engine("live-root/"), /no fight engine/);
-console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; raid", JSON.stringify(r1), "pvp", JSON.stringify(w1));
+console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; raid", JSON.stringify(r1), "pvp", JSON.stringify(w1), "arena", JSON.stringify(f1), "boss", k1.dealt);
