@@ -429,14 +429,17 @@ const fightSize = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.trunc(+v || 0)))
 exports.fightTicket = wrap(async (req, uid, R, d) => {
   if (!Ref.has(R)) throw new C.GameError("failed-precondition", "no_referee");
   const kind = d.kind === "boss" ? "boss" : "arena", now = Date.now(), k = C.arenaKeys(now);
-  let opp = null; const lo = (await liveopsConfig(R)) || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
-  if (kind === "arena" && d.bot != null) { /* v1971: a server bot - the opponent comes from its saved game, not from the player's game */
-    const bot = String(d.bot); if (!/^bot_[A-Za-z0-9_-]{1,60}$/.test(bot)) throw new C.GameError("invalid-argument", "bad_opponent");
-    const bsv = await db.doc(R + "players/" + bot + "/save/main").get(); if (!bsv.exists || !(bsv.data() || {}).isBot) throw new C.GameError("not-found", "no_bot");
-    opp = Ref.botOpp(R, bsv.data(), bot);
-  } else if (kind === "arena") opp = fightOpp(d.opp);
+  /* v1974 (Harley: "a delay before the fight begins"): the reads in parallel, no fight engine, only my Arena points from my save (not the whole save), the
+     live settings only for Boss Rush */
+  let opp = null; const bot = kind === "arena" && d.bot != null ? String(d.bot) : null;
+  if (bot && !/^bot_[A-Za-z0-9_-]{1,60}$/.test(bot)) throw new C.GameError("invalid-argument", "bad_opponent");
+  const [lo0, bsv, ptsSnap] = await Promise.all([kind === "boss" ? liveopsConfig(R) : null, bot ? db.doc(R + "players/" + bot + "/save/main").get() : null,
+    kind === "arena" ? db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["arena.points"] }).then((a) => a[0]) : null]);
+  const lo = lo0 || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
+  if (bot) { if (!bsv || !bsv.exists || !(bsv.data() || {}).isBot) throw new C.GameError("not-found", "no_bot"); opp = C.botArenaOpp(bsv.data(), bot); } /* v1971: a server bot - from its saved game */
+  else if (kind === "arena") opp = fightOpp(d.opp);
   if (kind === "boss" && !C.bossRunOpen(BR, now)) throw new C.GameError("failed-precondition", "Boss Rush isn't running");
-  const sv = kind === "arena" ? await db.doc(R + "players/" + uid + "/save/main").get() : null, pts = sv && sv.exists ? Math.trunc(+((sv.data() || {}).arena || {}).points || 0) : 0;
+  const pts = ptsSnap && ptsSnap.exists ? Math.trunc(+(((ptsSnap.data() || {}).arena) || {}).points || 0) : 0;
   return db.runTransaction(async (tx) => {
     const fs = await tx.get(fightRef(R, uid)), f = fs.data() || {};
     if (now - (f.at || 0) < 2000) throw new C.GameError("resource-exhausted", "too_fast");

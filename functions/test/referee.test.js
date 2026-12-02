@@ -49,6 +49,7 @@ assert.ok(["player", "ai", "draw"].indexOf(af(strong, bo).winner) >= 0, "a bot f
 { const used = {}, names = []; for (let i = 0; i < 300; i++) names.push(Ref.botName("envs/test/", i, used)); /* v1973: natural player-style bot names */
   assert.ok(names.every((n) => n.length >= 3 && n.length <= 16 && !/[<>]/.test(n)), "3-16 characters"); assert.strictEqual(new Set(names.map((n) => n.toLowerCase())).size, 300, "all different");
   assert.ok(names.filter((n) => /^(Lord|Lady|Sir|Captain|Duchess|Warlord|General|Marshal) /.test(n)).length === 0, "no medieval titles"); }
+for (let t = 0; t < 4; t++) { const sv = Ref.botSave("envs/test/", t, { name: "B" + t }); assert.deepStrictEqual(C0.botArenaOpp(sv, "bot_q" + t), Ref.botOpp("envs/test/", sv, "bot_q" + t), "server's quick bot opponent = the game's (level " + t + ")"); }
 assert.ok(Ref.has("envs/test/") && !Ref.has("live-root/"));
 assert.throws(() => Ref.engine("live-root/"), /no fight engine/);
 console.log("referee ok - engine", E.__ENGINE_BUILD, "loaded in", E.__loadMs, "ms; raid", JSON.stringify(r1), "pvp", JSON.stringify(w1), "arena", JSON.stringify(f1), "boss", k1.dealt, "bot power medians", pw.join("/"));
