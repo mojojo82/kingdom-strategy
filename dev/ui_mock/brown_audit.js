@@ -23,11 +23,14 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     /* a little stuff to show: weapons / equipment, heroes, a bookmark */
     try { var st = game.state; st.heroes.lyra = Object.assign({ owned: true, level: 5, stars: 1 }, st.heroes.lyra || {}); st.heroes.lyra.owned = true; persist(); } catch (e) {} });
   await P.waitForTimeout(1500);
+  if (process.env.INJECT) { await P.addStyleTag({ content: fs.readFileSync(path.join(__dirname, "rp_refresh.css"), "utf8") }); await P.evaluate(fs.readFileSync(path.join(__dirname, "rp_refresh.js"), "utf8")); } /* INJECT=1: the v1985 refresh at runtime */
+  await P.evaluate(() => { try { game.state.energon = 400; game.forgeSetAutoDis(-1); persist(); } catch (e) {} });
   const shot = async (name, fn, wait) => { try { await P.evaluate(fn); await P.waitForTimeout(wait || 1500); await P.screenshot({ path: path.join(OUT, name + ".png") }); done.push(name); } catch (e) { done.push(name + " FAILED " + e.message.slice(0, 120)); } };
   const reset = () => P.evaluate(() => { try { evWinClose(); } catch (e) {} ["lsPop", "wbPop", "icPop", "monSearchSheet", "bookmarkSheet", "monCardOverlay", "presetSheet", "heroPickSheet"].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = "none"; });
     document.querySelectorAll(".wb-pop, #wbPop").forEach(function (e) { e.style.display = "none"; }); try { closeMonsterCard(); } catch (e) {} try { closeForge(); } catch (e) {} });
   await shot("01_forge", () => { setScreen("conquest"); openForge(); }, 2500);
-  await shot("02_forge_item", () => { var it = document.querySelector("#forgePop .fg-item, #forgeOv .fg-it, [data-fgi], .forge-item, .fg-slot"); if (it) it.click(); }, 1200);
+  await shot("01b_forge_items", () => { for (var i = 0; i < 12; i++) { var b = document.getElementById("fgForge"); if (b && !b.disabled) b.click(); } }, 1500);
+  await shot("02_forge_item", () => { var it = document.querySelector("#forgePanel [data-inv]"); if (it) it.click(); }, 1200);
   await reset();
   await shot("03_stage_select", () => { setScreen("conquest"); var b = document.getElementById("idleStageBtn"); if (b) b.click(); }, 1800);
   await reset();

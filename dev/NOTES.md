@@ -7729,3 +7729,15 @@ Harley approved my pass on his ChatGPT mockups ("No other changes. Push your new
   - Other tabs get the same frame; their leaderboards, reward rows and notes switched to dark ink where they now sit on cream (dev/ui_mock/contrast_audit.js finds no light-on-light text in any tab or sub-view).
 - Arena ladder (More > Arena): its own full-screen title bar "ARENA LADDER" (Back -> More; the old floating Back is only used in the fight now), the ladder banner with your record + fortress picker, the top three on a podium (rank shields, avatars, power, points), cream rows (rank, avatar, [TAG] name, power, # server, points), your standing pinned with the real New Ladder / Challenge / points buttons. Rows and podium cards still open the fight.
 - Tests (headless, NOT a phone): dev/ui_mock/check_real.js (every Events tab + Arena: one title bar each, Back closes the window, Challenge -> fight with the old bar, ladder Back -> More, no console errors); evclaim, heroshop, cards, collection, festival, comeback game tests pass; arena_rematch_e2e 2/2 wins counted.
+
+## v1985 — UI refresh: the last brown / dark screens in the City > Research look (2 Dec 2026)
+Harley (after the brown-UI audit): "You refresh them yourself" (no mockups).
+- Conquest > Forge: the standard full-screen title bar with Back (the brown strip and ✕ are gone), the cream parchment page, cream cards with gold frames and dark ink, cyan progress bar, FORGE = big blue button, Auto / auto-dismantle choices = tan when off, blue when picked, Dismantle = coral, empty equipment slots = cream wells, the item pop-up = cream card in its rarity's frame.
+- Stage Select, Idle Chest, Welcome Back: cream pop-ups in a gold frame, title font in dark ink, round cream close buttons, cream stage tiles (picked = blue), Enter / Claim = the blue button.
+- City > Buildings: the List view is a framed page like Troops / Research (its own title bar - Back goes to the Rig - cream rows, white outlined names, blue Build / Upgrade, tan Requirements), Rig / List = City-style tabs, the Rig's queue label and building pop-up in cream.
+- City > Formations: the hero picker and the preset sheet in cream with the standard buttons (Leave empty / edit = tan).
+- World Map: Monster Search (City-style tabs, cream monster tiles, blue Search), the monster card and Bookmarks in cream.
+- More > Skins: the page in cream, the dark heading reduced to "N unlocked", cream rows and picture wells, the equipped skin in a blue frame.
+- Events: the last dark boxes (Cards offers, Season Pass track and premium box, New Player days and day chest, Hero Collection / Hero Shop / Festival headings, Alliance Siege boxes) moved to cream with dark ink.
+- All CSS in one block (`html body:not(#rq1):not(#rq2)` prefix so it wins over the older layers; source dev/ui_mock/rp_refresh.css). Before / after: dev/ui_mock/brown_audit.js (INJECT=1 = the refresh at runtime on an older copy).
+- Tests (headless, NOT a phone): brown_audit before / after (no console errors), contrast_audit (no light-on-light text in any Events tab), evclaim + heroshop game tests pass.

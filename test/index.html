@@ -3156,6 +3156,209 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .mka-side { flex:0 0 70px; display:flex; flex-direction:column; align-items:center; gap:2px; background:none; border:0; padding:0; font-family:'KS Title','Lilita One',sans-serif; font-size:13px; color:#4a2a10; cursor:pointer; }
   .mka-side .ic { width:44px; height:44px; display:flex; align-items:center; justify-content:center; font-size:24px; border-radius:10px; background:#fbefd8; border:2.5px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; }
   .mka-bar .ks-btn { flex:1; height:50px; font-size:24px; }
+  /* v1985 UI refresh (Harley, 2 Dec 2026: "You refresh them yourself") - the screens still in the old brown / dark look, moved to the City > Research parts:
+     cream parchment page or pop-up in a gold frame, cream cards with gold frames and dark ink, the standard title bar, City-style tabs, the one button shape
+     (blue = action / picked, tan = not picked), round cream close buttons. Item icons never bigger than the Backpack's.
+     R = html body:not(#rq1):not(#rq2) - two ids, so these win over the older layers. */
+
+  /* ---------- shared: the button shape (ks-btn) as a mixin for buttons the game builds without the class ---------- */
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #wbPop button#wbBtn, #wbPop .wb-box > button:not(.ic-x), #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button.ps-use, #presetSheet button.ps-ed, #presetSheet .ps-save, #presetSheet .ps-seg button, #monSearchSheet .ms-pm, #monSearchSheet .ms-go, #monCardOverlay .mon-fm button, #hpg .hpg-b) {
+    background:var(--ksb-bg) !important; background-image:none !important; color:#fff !important; border:2px solid var(--ksb-edge) !important; border-image:none !important; border-radius:10px !important;
+    font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; letter-spacing:.3px; -webkit-text-stroke:.12em var(--ksb-ink) !important; paint-order:stroke fill !important;
+    text-shadow:0 1px 1px rgba(0,40,60,.35) !important; box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 2px 0 var(--ksb-edge) !important; clip-path:none !important; filter:none !important; outline:0 !important; }
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #wbPop button:not(.ic-x), #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button, #monSearchSheet button, #monCardOverlay .mon-fm button, #hpg .hpg-b) * { color:#fff !important; -webkit-text-stroke:.12em var(--ksb-ink); paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #buildingsModeContent .bld > button, #presetSheet button, #monSearchSheet button.ms-go, #monCardOverlay .mon-fm button):disabled,
+  html body:not(#rq1):not(#rq2) :is(#buildingsModeContent .bld > button.blocked, #buildingsModeContent .rig-card .rc-b button.rig-b.blocked, #hpg .hpg-b.off) { opacity:.5 !important; }
+  /* tan = a choice that is not picked */
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-adrow .fg-btn:not(.on), #forgePanel .fg-btn.auto:not(.on), #lsPop .ls-btns button.ls-back, #presetSheet button.ps-ed, #presetSheet .ps-seg button:not(.on), #hpg .hpg-b.bronze) { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
+  /* shared: round cream close button */
+  html body:not(#rq1):not(#rq2) :is(#lsPop .ls-x, #wbPop .ic-x, #buildingsModeContent .rig-card .rc-x, #presetSheet .ps-x, #monSearchSheet .ms-x, #monCardOverlay .mp-x, #bookmarkSheet #bmClose) {
+    width:32px !important; height:32px !important; padding:0 !important; display:flex !important; align-items:center; justify-content:center; border-radius:50% !important; border:2px solid #e3a43a !important;
+    background:#fff4dc !important; color:#6b3a12 !important; box-shadow:0 0 0 1px #7a4a18 !important; font:900 15px/1 system-ui,sans-serif !important; -webkit-text-stroke:0 !important; cursor:pointer; }
+
+  /* ---------- Conquest > Forge ---------- */
+  html body:not(#rq1):not(#rq2) #forgePanel { background:#0e1a33 !important; color:#4a2a10 !important; padding-top:calc(env(safe-area-inset-top,0px) + 6px); box-sizing:border-box; overflow-x:clip; }
+  html body:not(#rq1):not(#rq2) #forgePanel > .ksbar { flex:none; width:auto; align-self:stretch; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-head { display:none !important; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-scroll { width:calc(100% - 12px); max-width:468px; margin:8px 6px 0; padding:10px 8px 40px; background:#f4d5a7; border:3px solid #e3a43a; border-bottom:0; border-radius:12px 12px 0 0;
+    box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-pill { background:#fbefd8; border:2px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; font-family:'KS Title','Lilita One',sans-serif; font-size:16px; color:#4a2a10; padding:4px 14px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-pill b { color:#4a2a10; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-card { background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; padding:10px 12px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-card-t { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:17px; color:#4a2a10; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-card-t small { font-family:var(--bodyfont,system-ui); font-weight:800; opacity:1; color:#7a5634; }
+  html body:not(#rq1):not(#rq2) #forgePanel :is(.fg-brow, .fg-odd, .fg-tot, .fg-rlines, .fg-adrow) { color:#4a2a10; font-weight:700; }
+  html body:not(#rq1):not(#rq2) #forgePanel :is(.fg-sub, .fg-empty) { color:#7a5634; opacity:1; font-weight:700; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-msg { color:#a3381f; font-weight:800; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-bar { height:18px; background:#d6b27f; border:0; box-shadow:inset 0 1px 0 rgba(0,0,0,.12); }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-bar i { background:#2bc8e2; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-bar span { color:#4a2a10; text-shadow:none; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:12.5px; line-height:18px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-tot b, html body:not(#rq1):not(#rq2) #forgePanel .fg-l b { color:#2f7a3a; } html body:not(#rq1):not(#rq2) #forgePanel .fg-l.sec b { color:#a3381f; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-btn { padding:6px 12px; font-size:15px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-btn.small { padding:3px 9px; font-size:13px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-btn.big { font-size:24px; padding:8px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-btn.big small { font-size:13px; opacity:1; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-btn.auto { font-size:16px; width:100px; white-space:nowrap; padding:6px 4px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-btn.warn { --ksb-bg:#d9774f; --ksb-edge:#7a2f14; --ksb-ring:#f6c3ad; --ksb-ink:#5a1f0c; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-piece.emptyp { background:#fbefd8; border:2px dashed #c99a5a; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-result { background:#fbefd8; border-width:2.5px; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-detail { background:rgba(4,8,18,.6); }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-dbox { background:#f4d5a7; border:3px solid var(--rc,#e3a43a); box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5); color:#4a2a10; }
+  html body:not(#rq1):not(#rq2) #forgePanel .fg-dt { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:20px; }
+
+  /* ---------- Conquest > Stage Select ---------- */
+  html body:not(#rq1):not(#rq2) #lsPop { background:rgba(4,8,18,.65); }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-box { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5) !important; color:#4a2a10 !important; padding:12px 12px 14px !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-x { top:10px !important; right:10px !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-t { font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; font-size:24px !important; color:#4a2a10 !important; -webkit-text-stroke:0 !important; text-shadow:none !important; margin:0 0 8px !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-tab { background:#fbefd8 !important; border:2px solid #e3a43a !important; color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; box-shadow:0 0 0 1px #7a4a18 !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-tab.on { background:#2bc8e2 !important; border-color:#136a80 !important; color:#fff !important; -webkit-text-stroke:.12em #0d4a5c; paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-card { border:3px solid #e3a43a !important; box-shadow:0 0 0 1.5px #7a4a18 !important; border-radius:12px !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-card .ls-cap { background:rgba(10,18,36,.72) !important; border:0 !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-card .ls-cap b { font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400; color:#fff !important; font-size:17px !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-card .ls-cap small { color:#ffd77a !important; font-weight:800; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-grid { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; padding:8px !important; gap:6px !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-st { background:#fbefd8 !important; border:2px solid #e3a43a !important; color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; font-size:15px !important; border-radius:9px !important; box-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-st small { color:#7a5634 !important; font-family:var(--bodyfont,system-ui) !important; font-weight:800 !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-st.lock { opacity:.45 !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-st.best { border-color:#b8860b !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-st.here { box-shadow:inset 0 0 0 2px #2bc8e2 !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-st.sel { background:#2bc8e2 !important; border-color:#136a80 !important; color:#fff !important; -webkit-text-stroke:.12em #0d4a5c; paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-st.sel small { color:#fff !important; -webkit-text-stroke:0; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-info { color:#6b4a2a !important; font-weight:700; } html body:not(#rq1):not(#rq2) #lsPop .ls-info b { color:#a3381f !important; }
+  html body:not(#rq1):not(#rq2) #lsPop .ls-btns button { font-size:20px !important; padding:8px !important; }
+
+  /* ---------- Idle Chest / Welcome Back ---------- */
+  html body:not(#rq1):not(#rq2) #wbPop { background:rgba(4,8,18,.6) !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .wb-box { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-image:none !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5) !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .ic-x { position:absolute !important; top:10px !important; right:10px !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .wb-t { font-family:'KS Title','Lilita One',sans-serif !important; font-style:normal !important; font-weight:400 !important; font-size:26px !important; color:#4a2a10 !important; -webkit-text-stroke:0 !important; text-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #wbPop :is(.wb-s, .ic-tl, .ic-next, .ic-rates, .ic-empty) { color:#6b4a2a !important; font-weight:700; }
+  html body:not(#rq1):not(#rq2) #wbPop .ic-tl b { color:#a3381f !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .ic-time { color:#4a2a10 !important; text-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .ic-bar { background:#d6b27f !important; height:9px !important; } html body:not(#rq1):not(#rq2) #wbPop .ic-bar i { background:#2bc8e2 !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .ic-grid, html body:not(#rq1):not(#rq2) #wbPop .wb-r { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .wb-r { padding:8px; }
+  html body:not(#rq1):not(#rq2) #wbPop :is(.ic-it, .wb-i) { background:#fbefd8 !important; border:2px solid #e3a43a !important; border-radius:9px !important; color:#4a2a10 !important; box-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #wbPop .ic-it.rare { border-color:#8a55c4 !important; }
+  html body:not(#rq1):not(#rq2) #wbPop :is(.ic-it b, .wb-i) { color:#4a2a10 !important; text-shadow:none !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; }
+  html body:not(#rq1):not(#rq2) #wbPop :is(.ic-it small, .wb-i small) { color:#7a5634 !important; font-weight:700; font-family:var(--bodyfont,system-ui); }
+  html body:not(#rq1):not(#rq2) #wbPop button#wbBtn, html body:not(#rq1):not(#rq2) #wbPop .wb-box > button { font-size:20px !important; padding:8px 40px !important; }
+
+  /* ---------- City > Buildings: the List view as a framed page (like Troops / Research) + the Rig's controls and pop-up ---------- */
+  html body:not(#rq1):not(#rq2)[data-screen="city"] #buildingsModeContent.bv-list { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 2px #fff3d6, inset 0 0 18px rgba(160,100,40,.18), 0 4px 10px rgba(0,0,0,.45) !important; margin:8px 6px !important; padding:10px 10px 14px !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list > h2 { display:none !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent > .ksbar { display:none; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list > .ksbar { display:flex !important; margin:-13px -19px 10px !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list #bldViewTabs { margin:0 0 10px !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent #bldViewTabs span { background:linear-gradient(#8a5a2e,#5e3a1a) !important; border:2px solid #e3a43a !important; border-radius:10px !important; box-shadow:inset 0 1px 0 rgba(255,220,150,.4), 0 0 0 1px #3a1e08 !important;
+    font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; font-size:15px !important; color:#fff !important; -webkit-text-stroke:.12em #3a1e08; paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent #bldViewTabs span.on { background:linear-gradient(#fff4dc,#f3dbb0) !important; border-color:#ffd977 !important; color:#6b3a12 !important; -webkit-text-stroke:0 !important; text-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .dev-tools-hint { color:#6b4a2a !important; font-weight:700; } html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .dev-tools-hint b { color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 3px 0 rgba(90,50,15,.35) !important; color:#4a2a10 !important; padding:8px 10px !important; margin:0 0 8px !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld.locked-row { opacity:1 !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .icon-badge { background:#c19d6c !important; border:0 !important; border-radius:12px !important; box-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .name { color:#fff !important; -webkit-text-stroke:.16em #4a2a10; paint-order:stroke fill; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; text-shadow:none !important; font-size:17px !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .lvlbadge { background:#fbefd8 !important; border:2px solid #e3a43a !important; color:#4a2a10 !important; -webkit-text-stroke:0 !important; text-shadow:none !important; font-size:12px !important; border-radius:999px !important; padding:0 8px !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld :is(.sub, .sub *, .queueitem) { color:#5a3410 !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; text-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .cost-short { color:#b8321e !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .locked { color:#a3381f !important; font-weight:800 !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld > button { font-size:16px !important; padding:6px 12px !important; min-width:96px; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld > button.blocked { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; font-size:13px !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .progress { background:#d6b27f !important; } html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .progress > div { background:#2bc8e2 !important; }
+  html body:not(#rq1):not(#rq2) #rigView .rig-q { background:#fbefd8 !important; border:2px solid #e3a43a !important; box-shadow:0 0 0 1px #7a4a18 !important; color:#4a2a10 !important; font-weight:800; border-radius:999px !important; padding:4px 12px !important; }
+  html body:not(#rq1):not(#rq2) #rigView .rig-q b { color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) .rig-card { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 6px 14px rgba(0,0,0,.5) !important; color:#4a2a10 !important; padding:8px 10px 9px !important; font-size:12px !important; }
+  html body:not(#rq1):not(#rq2) .rig-card .rc-h { margin:0 30px 3px 0 !important; }
+  html body:not(#rq1):not(#rq2) .rig-card .rc-h b { color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:16px; }
+  html body:not(#rq1):not(#rq2) .rig-card .rc-h span { color:#2f7a3a !important; }
+  html body:not(#rq1):not(#rq2) .rig-card :is(.sub, .queueitem) { color:#5a3410 !important; font-weight:700; font-size:11.5px !important; }
+  html body:not(#rq1):not(#rq2) .rig-card .locked { color:#a3381f !important; font-weight:800; font-size:11.5px !important; }
+  html body:not(#rq1):not(#rq2) .rig-card .rc-x { position:absolute !important; top:6px !important; right:6px !important; width:26px !important; height:26px !important; font-size:13px !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent .rig-card .rc-b button.rig-b { font-size:14px !important; padding:5px 0 !important; }
+  html body:not(#rq1):not(#rq2) #buildingsModeContent .rig-card .rc-b button.rig-b.blocked { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
+
+  /* ---------- City > Formations: hero picker + preset sheet ---------- */
+  html body:not(#rq1):not(#rq2) #hpg .hpg-pn { border:3px solid #e3a43a !important; border-image:none !important; border-radius:14px !important; background:#f4d5a7 !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; padding:14px 12px 12px !important; }
+  html body:not(#rq1):not(#rq2) #hpg .hpg-hd { position:relative !important; left:auto !important; right:auto !important; top:auto !important; height:auto !important; border:0 !important; border-image:none !important; background:none !important; justify-content:center; padding:0 36px 0 !important; }
+  html body:not(#rq1):not(#rq2) #hpg .hpg-bg, html body:not(#rq1):not(#rq2) #hpg .hpg-ic { display:none !important; }
+  html body:not(#rq1):not(#rq2) #hpg .hpg-tt { color:#4a2a10 !important; -webkit-text-stroke:0 !important; font-size:24px !important; }
+  html body:not(#rq1):not(#rq2) #hpg .hpg-x { right:-4px !important; top:-4px !important; width:32px !important; height:32px !important; background:#fff4dc !important; border:2px solid #e3a43a !important; border-radius:50% !important; box-shadow:0 0 0 1px #7a4a18 !important; }
+  html body:not(#rq1):not(#rq2) #hpg .hpg-x::after { content:"✕"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:900 15px/1 system-ui,sans-serif; color:#6b3a12; -webkit-text-stroke:0; }
+  html body:not(#rq1):not(#rq2) #hpg .hpg-sub { color:#6b4a2a !important; }
+  html body:not(#rq1):not(#rq2) #hpg .hpg-b { height:46px; font-size:19px !important; }
+  html body:not(#rq1):not(#rq2) #presetSheet { background:#f4d5a7 !important; border-top:3px solid #e3a43a !important; box-shadow:0 -2px 0 #7a4a18, 0 -8px 24px rgba(0,0,0,.45) !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #presetSheet h3 { font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; font-size:20px !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #presetSheet .ps-row { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #presetSheet .ps-row .l { color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:16px; } html body:not(#rq1):not(#rq2) #presetSheet .ps-row .l small { color:#7a5634 !important; font-family:var(--bodyfont,system-ui); font-weight:800; }
+  html body:not(#rq1):not(#rq2) #presetSheet button.ps-use { font-size:16px !important; padding:5px 14px !important; } html body:not(#rq1):not(#rq2) #presetSheet button.ps-ed { padding:5px 9px !important; }
+  html body:not(#rq1):not(#rq2) #presetSheet :is(.dev-tools-hint, .ps-mix, .ps-mix *) { color:#6b4a2a !important; font-weight:700; }
+  html body:not(#rq1):not(#rq2) #presetSheet .ps-h { background:#fbefd8 !important; border:2px dashed #c99a5a !important; }
+
+  /* ---------- World Map: Monster Search, monster card, Bookmarks ---------- */
+  html body:not(#rq1):not(#rq2) #monSearchSheet { background:#f4d5a7 !important; border-top:3px solid #e3a43a !important; box-shadow:0 -2px 0 #7a4a18, 0 -8px 24px rgba(0,0,0,.45) !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet .ms-tab { background:linear-gradient(#8a5a2e,#5e3a1a) !important; border:2px solid #e3a43a !important; border-radius:10px !important; box-shadow:inset 0 1px 0 rgba(255,220,150,.4), 0 0 0 1px #3a1e08 !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; font-size:16px !important; color:#fff !important; -webkit-text-stroke:.12em #3a1e08 !important; paint-order:stroke fill; clip-path:none !important; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet .ms-tab.on { background:linear-gradient(#fff4dc,#f3dbb0) !important; border-color:#ffd977 !important; color:#6b3a12 !important; -webkit-text-stroke:0 !important; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet .ms-pick { background:#fbefd8 !important; border:2.5px solid #e3a43a !important; color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:13px; box-shadow:0 0 0 1px #7a4a18 !important; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet .ms-pick.on { border-color:#2bc8e2 !important; background:#e7f7fa !important; box-shadow:0 0 0 1.5px #136a80, 0 0 10px #57cfdf !important; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet h5 { color:#6b4a2a !important; font-weight:800; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet :is(.ms-lvt, .ms-en) { color:#4a2a10 !important; } html body:not(#rq1):not(#rq2) #monSearchSheet :is(.ms-lvt small, .ms-en small) { color:#7a5634 !important; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet input[type=range] { accent-color:#2bc8e2; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet .ms-note { color:#a3381f !important; font-weight:800; }
+  html body:not(#rq1):not(#rq2) #monSearchSheet .ms-go { font-size:20px !important; padding:8px 30px !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mon-pop { background:#f4d5a7 !important; border:3px solid #e3a43a !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5) !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-tail { background:#f4d5a7 !important; border-right:3px solid #e3a43a !important; border-bottom:3px solid #e3a43a !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-head { background:#eecea7 !important; border-bottom:2px solid #e3a43a !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-t b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:17px !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-t small { color:#7a5634 !important; font-weight:700; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay :is(.mp-sec, .pd-note) { color:#6b4a2a !important; font-weight:800; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info { color:#4a2a10 !important; } html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info small { color:#7a5634 !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info b, html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info span { color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mon-fm button { font-size:15px !important; padding:5px 10px !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mon-fm button small { -webkit-text-stroke:0 !important; color:#e7f7fa !important; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-x { margin:2px 2px 0 0; }
+  html body:not(#rq1):not(#rq2) #bookmarkSheet { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5) !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #bookmarkSheet > div > b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:19px; color:#4a2a10; }
+  html body:not(#rq1):not(#rq2) #bookmarkSheet .bm-row { background:#eecea7; border:2px solid #e3a43a !important; border-radius:10px; margin-top:6px; color:#4a2a10; font-weight:700; }
+  html body:not(#rq1):not(#rq2) #bookmarkSheet .bm-del { color:#a3381f !important; }
+
+  /* ---------- More > Skins ---------- */
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 { background:#f4d5a7 !important; border:3px solid #e3a43a; border-bottom:0; border-radius:12px 12px 0 0; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; margin:8px 6px 0; color:#4a2a10; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .lb2-banner { background:none !important; padding:8px 12px 2px !important; min-height:0 !important; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .lb2-banner-t { display:none; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .lb2-banner-s { color:#7a5634 !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:16px; margin:0; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .lb2-list { background:none !important; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .lb2-row { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .lb2-row.sel { background:#e7f7fa !important; border-color:#2bc8e2 !important; box-shadow:0 0 0 1.5px #136a80, inset 0 0 0 1.5px #dff8fc !important; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .lb2-row :is(.lb2-name, .sk-nm, b) { color:#4a2a10 !important; text-shadow:none !important; }
+  html body:not(#rq1):not(#rq2) #skinsPanel .sk2 .sk-thumb { background:#fbefd8 !important; border:2.5px solid #e3a43a !important; box-shadow:0 0 0 1px #7a4a18 !important; }
+
+  /* ---------- Events: the last dark boxes ---------- */
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-npch, .evw-sgbox, .evw-cd, .evw-hcbox) { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; color:#4a2a10; margin-left:2px; margin-right:2px; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npch.big { border-color:#f0861c !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-cd.on { border-color:#2bc8e2 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-npch .t, .evw-sgbox .t, .evw-cd .h span, .evw-cd .r small, .evw-hcbox .s) { color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-npch .t span, .evw-sgbox .t span) { color:#7a5634 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-cd .h b, .evw-hcbox .t) { color:#4a2a10 !important; -webkit-text-stroke:0; } html body:not(#rq1):not(#rq2) #evWin.rp .evw-hcbox .s b { color:#a3381f !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-cd .v { color:#2f7a3a !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npch .evw-spnote, html body:not(#rq1):not(#rq2) #evWin.rp .evw-npch .evw-spnote b { color:#6b4a2a !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-npbtn) { background:var(--ksb-bg) !important; color:#fff !important; border:2px solid var(--ksb-edge) !important; border-radius:10px !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; -webkit-text-stroke:.12em var(--ksb-ink); paint-order:stroke fill; box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 2px 0 var(--ksb-edge) !important; font-size:17px !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npbtn.off { opacity:.5; }
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-sptest, .evw-cdt) { border-color:#c99a5a !important; color:#6b4a2a !important; font-weight:700; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npd { background:#fbefd8 !important; border:2px solid #e3a43a !important; color:#4a2a10 !important; box-shadow:0 0 0 1px #7a4a18; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npd b { color:#4a2a10 !important; -webkit-text-stroke:0 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npd small { color:#7a5634 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npd.on { background:#2bc8e2 !important; border-color:#136a80 !important; box-shadow:0 0 0 1.5px #136a80 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-npd.on :is(b, small) { color:#fff !important; -webkit-text-stroke:.1em #0d4a5c !important; paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-spc { background:#eecea7 !important; border:2.5px solid #e3a43a !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-spr .evw-spc:last-child { background:#e9dcf7 !important; border-color:#8a55c4 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-spn { background:#fbefd8 !important; border:2px solid #e3a43a !important; color:#4a2a10 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-spr.on .evw-spn { background:#2bc8e2 !important; border-color:#136a80 !important; color:#fff !important; -webkit-text-stroke:.1em #0d4a5c; paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-csbar) { background:#d6b27f !important; border:0 !important; } html body:not(#rq1):not(#rq2) #evWin.rp .evw-csbar i { background:#2bc8e2 !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-sgr { background:#fbefd8 !important; border:2px solid #e3a43a !important; } html body:not(#rq1):not(#rq2) #evWin.rp .evw-sgr .tx b { color:#4a2a10 !important; } html body:not(#rq1):not(#rq2) #evWin.rp .evw-sgr .tx span { color:#7a5634 !important; } html body:not(#rq1):not(#rq2) #evWin.rp .evw-sgr .cd { color:#a3381f !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-sgl, .evw-sgh, .evw-sgst .row1) { color:#4a2a10 !important; border-color:rgba(122,74,24,.3) !important; } html body:not(#rq1):not(#rq2) #evWin.rp :is(.evw-sgl b, .evw-sgst .row1 b) { color:#a3381f !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .evw-cdp { background:#fbefd8 !important; border:2px dashed #c99a5a !important; }
+  html body:not(#rq1):not(#rq2) #evWin.rp .hcb { background:#fbefd8 !important; border:2px solid #e3a43a !important; color:#4a2a10 !important; }
 
   /* v1623: Alliance Siege */
   #evWin .evw-sghd { height:180px; background-position:50% 60%; }
@@ -15344,7 +15547,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1984";
+var KS_BUILD = "v1985";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -16159,6 +16362,8 @@ function renderBuildings() {
   if (vt && !vt._wired) { vt._wired = true; vt.addEventListener("click", function (e) { var t = e.target.closest("[data-bv]"); if (t) setBldView(t.getAttribute("data-bv")); }); }
   if (vt) vt.querySelectorAll("[data-bv]").forEach(function (x) { x.className = x.getAttribute("data-bv") === bv ? "on" : ""; });
   if (bmc) bmc.classList.toggle("rig-on", bv === "rig");
+  if (bmc) { bmc.classList.toggle("bv-list", bv !== "rig"); /* v1985: the List view is a framed page with its own title bar (like Troops / Research) */
+    if (!bmc.querySelector(":scope > .ksbar") && typeof ksBarEl === "function") bmc.insertBefore(ksBarEl("Buildings", "🏗️", function () { setBldView("rig"); }), bmc.firstChild); }
   if (rv) rv.style.display = bv === "rig" ? "" : "none";
   if (bv === "rig") { renderRig(); if (vt && rv && vt.parentNode !== rv) rv.insertBefore(vt, rv.firstChild); return; } /* v1248: the toggle floats on the rig's sky */
   if (vt && rv && vt.parentNode === rv) rv.parentNode.insertBefore(vt, rv);
@@ -40233,7 +40438,7 @@ function renderForge() {
   if (!forgePanelEl) return;
   var F = game.forgeInfo(), B = game.bucketInfo(), E = game.state.equipment, tot = game.equipTotals(), en = Math.floor(game.state.energon), canForge = en >= F.cost && E.inv.length < F.invMax;
   var h = '';
-  h += '<div class="fg-head"><span>⚒️ Forge</span><span class="fg-x" id="fgClose">✕</span></div><div class="fg-scroll">';
+  h += '<div class="fg-scroll">'; /* v1985: the old brown strip is replaced by the standard title bar (added below) */
   h += '<div class="fg-row fg-money"><div class="fg-pill">' + ico("energon") + ' <b id="fgEnergon">' + fmtCompact(en) + '</b> Energon</div></div>';
   h += '<div class="fg-card fg-bucket"><div class="fg-card-t">🌙 Idle rewards <small>(while away, up to 8h)</small></div><div class="fg-brow"><span>' + ico("energon") + ' <b id="fgBEn">' + fmtCompact(B.energon) + '</b> / ' + fmtCompact(B.capEn) + '</span><span>' + ico("valor") + ' <b id="fgBVal">' + fmtCompact(B.valor) + '</b> / ' + fmtCompact(B.capVal) + '</span><button class="fg-btn small" id="fgCollect"' + ((B.energon < 1 && B.valor < 1) ? ' disabled' : '') + '>Collect</button></div><div class="fg-sub">Earning about ' + ico("energon") + ' ' + fmtCompact(Math.round(B.enHr)) + ' + ' + ico("valor") + ' ' + fmtCompact(Math.round(B.valHr)) + ' per hour away</div></div>';
   h += '<div class="fg-card"><div class="fg-card-t">Forge Lv ' + F.level + (F.level >= F.maxLevel ? ' (MAX)' : '') + '</div>';
@@ -40261,8 +40466,8 @@ function renderForge() {
   if (!sorted.length) h += '<div class="fg-empty">Nothing here yet. Forge some Equipment!</div>';
   h += '</div></div></div><div class="fg-detail" id="fgDetail" style="display:none;"></div>';
   forgePanelEl.innerHTML = h;
+  forgePanelEl.insertBefore(ksBarEl("FORGE", "", function () { closeForge(); }), forgePanelEl.firstChild); /* v1985 */
   var q = function (id) { return document.getElementById(id); };
-  q("fgClose").onclick = closeForge;
   q("fgCollect").onclick = function () { var c = game.collectBucket(); if (c.ok) { try { sfxReward(); } catch (e) {} var more = (c.items && c.items.length) || Object.keys(c.res || {}).length ? " + the rest of the Idle Chest" : ""; persist(); render(); renderForge(); fgMsg("Collected " + ico("energon") + " " + fmtCompact(c.energon) + " and " + ico("valor") + " " + fmtCompact(c.valor) + more); } };
   q("fgForge").onclick = function () { fgDoForge(); };
   q("fgAuto").onclick = function () { forgeAuto = !forgeAuto; updateForgeBtn(); renderForge(); };
@@ -41302,23 +41507,23 @@ fsEnsure(FORTRESS_SKINS[0]); /* v1931: the starting skin is the fallback in many
   st2.textContent = "@media (max-width:900px){" +
     "html body #heroTitleBar, html body .ksbar{height:48px!important}" +
     "html body #heroTitleBar .htb-m, html body .ksbar .m{background:" + U2("tb2_middle") + " 0 0/100% 100% repeat-x!important}" +
-    "html body #heroTitleBar .htb-l, html body #screenBar .ksbar .l, html body #evWin > .ksbar .l, html body .mka > .ksbar .l{width:130px!important;background:" + U2("tb2_cap_long_left") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #heroTitleBar .htb-r, html body #screenBar .ksbar .r, html body #evWin > .ksbar .r, html body .mka > .ksbar .r{width:130px!important;background:" + U2("tb2_cap_long_right") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #techTabs .ksbar .l, html body #troopsModeContent > .ksbar .l, html body #trWin .ksbar .l{width:60px!important;background:" + U2("tb2_cap_short_left") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #techTabs .ksbar .r, html body #troopsModeContent > .ksbar .r, html body #trWin .ksbar .r{width:60px!important;background:" + U2("tb2_cap_short_right") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #screenBar .ksbar, html body #evWin > .ksbar, html body .mka > .ksbar{display:flex!important;margin:0 -61px!important}" + /* fix: since v1796 the More-screen bar was hidden (its display rule lost specificity) */
+    "html body #heroTitleBar .htb-l, html body #screenBar .ksbar .l, html body #evWin > .ksbar .l, html body .mka > .ksbar .l, html body #forgePanel > .ksbar .l{width:130px!important;background:" + U2("tb2_cap_long_left") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #heroTitleBar .htb-r, html body #screenBar .ksbar .r, html body #evWin > .ksbar .r, html body .mka > .ksbar .r, html body #forgePanel > .ksbar .r{width:130px!important;background:" + U2("tb2_cap_long_right") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #techTabs .ksbar .l, html body #troopsModeContent > .ksbar .l, html body #trWin .ksbar .l, html body #buildingsModeContent > .ksbar .l{width:60px!important;background:" + U2("tb2_cap_short_left") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #techTabs .ksbar .r, html body #troopsModeContent > .ksbar .r, html body #trWin .ksbar .r, html body #buildingsModeContent > .ksbar .r{width:60px!important;background:" + U2("tb2_cap_short_right") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #screenBar .ksbar, html body #evWin > .ksbar, html body .mka > .ksbar, html body #forgePanel > .ksbar{display:flex!important;margin:0 -61px!important}" + /* fix: since v1796 the More-screen bar was hidden (its display rule lost specificity) */
     /* back button = octagon + arrow */
     "html body #heroTitleBar .htb-back, html body .ksbar .bk{top:50%!important;width:46px!important;height:47px!important;transform:translateY(-50%);background:" + U2("tb2_octagon") + " 0 0/100% 100% no-repeat!important;border-radius:0!important}" +
     "html body #heroTitleBar .htb-back::after, html body .ksbar .bk::after{content:'';position:absolute;left:12px;top:11px;width:20px;height:25px;background:" + U2("tb_arrow") + " 0 0/100% 100% no-repeat}" +
     "html body #heroTitleBar .htb-back:active, html body .ksbar .bk:active{filter:brightness(1.25);background-color:transparent!important}" +
-    "html body #heroTitleBar .htb-back, html body #screenBar .ksbar .bk, html body #evWin > .ksbar .bk, html body .mka > .ksbar .bk{left:100px!important}" + /* v1815: past the pointed end so its tip shows */
-    "html body #techTabs .ksbar .bk, html body #troopsModeContent > .ksbar .bk, html body #trWin .ksbar .bk{left:29px!important}" +
+    "html body #heroTitleBar .htb-back, html body #screenBar .ksbar .bk, html body #evWin > .ksbar .bk, html body .mka > .ksbar .bk, html body #forgePanel > .ksbar .bk{left:100px!important}" + /* v1815: past the pointed end so its tip shows */
+    "html body #techTabs .ksbar .bk, html body #troopsModeContent > .ksbar .bk, html body #trWin .ksbar .bk, html body #buildingsModeContent > .ksbar .bk{left:29px!important}" +
     "html body[data-screen=city] #researchModeContent:not(#z), html body[data-screen=city] #troopsModeContent:not(#z){overflow:visible!important}" +
     "html body #heroTitleBar .htb-gear{right:100px!important;top:50%!important;width:46px!important;height:47px!important;transform:translateY(-50%);background:" + U2("tb2_octagon") + " 0 0/100% 100% no-repeat!important}" +
     "html body #heroTitleBar .htb-gear::after{content:'';position:absolute;left:8px;top:8px;width:30px;height:31px;background:" + U2("tb2_gear") + " 0 0/100% 100% no-repeat}" +
-    "html body #heroTitleBar .htb-t, html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t{left:158px!important}" +
-    "html body #techTabs .ksbar .t, html body #troopsModeContent > .ksbar .t, html body #trWin .ksbar .t{left:87px!important;right:20px!important}" +
-    "html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t{right:110px!important}" +
+    "html body #heroTitleBar .htb-t, html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t, html body #forgePanel > .ksbar .t{left:158px!important}" +
+    "html body #techTabs .ksbar .t, html body #troopsModeContent > .ksbar .t, html body #trWin .ksbar .t, html body #buildingsModeContent > .ksbar .t{left:87px!important;right:20px!important}" +
+    "html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t, html body #forgePanel > .ksbar .t{right:110px!important}" +
     "}";
   document.head.appendChild(st2);
   function fit() { var b = document.getElementById("heroTitleBar"); if (!b) return; var tt = b.querySelector(".htb-t"); if (tt) tt.textContent = t("Heroes"); if (!b.offsetParent) return; b.style.marginLeft = b.style.width = ""; var r = b.getBoundingClientRect(); b.style.marginLeft = (-r.left - 55) + "px"; b.style.width = (window.innerWidth + 110) + "px"; /* v1814: long caps run off both edges */ }
