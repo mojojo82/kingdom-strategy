@@ -49,6 +49,7 @@ function wrap(fn, opts) {
   const run = async (req) => {
     try {
       const uid = uidOf(req), R = C.envRoot((req.data || {}).env);
+      if (req.data && req.data.warm === true) return { warm: true }; /* v1994: the game wakes a function when its window opens (a sleeping function's first answer takes ~2 s) */
       if (!isAdmin(uid, req) && await maintOn(R)) throw new HttpsError("unavailable", "maintenance");
       if (!isAdmin(uid, req)) { const b = await banOf(R, uid); if (C.banActive(b, Date.now()) && b.kind !== "restore") throw new HttpsError("permission-denied", b.kind === "ban" ? "banned" : "suspended"); } /* v995 */
       return await fn(req, uid, R, req.data || {});
@@ -88,6 +89,10 @@ async function homeInKingdom(tx, R, uid, d) {
   if (!hs.exists || !hs.data() || hs.data().owner !== uid) throw new C.GameError("permission-denied", "other_kingdom");
 }
 // Server-only ledger: players/<uid>/ledger/<auto id>. Written in the same transaction as the change it records, so the two can't disagree.
+/* v1994: a request id per tap (wallet.rqs keeps the last 12 answers) - the game can resend a request whose answer was lost without it happening twice */
+const RQ_RE = /^[A-Za-z0-9_-]{6,40}$/;
+function rqSeen(wd, rq) { if (!rq || !RQ_RE.test(String(rq))) return null; const L = Array.isArray(wd && wd.rqs) ? wd.rqs : []; const x = L.find((e) => e && e.k === rq); return x ? Object.assign({ dup: true }, x.r) : null; }
+function rqPut(wd, rq, res) { if (!rq || !RQ_RE.test(String(rq))) return {}; const L = (Array.isArray(wd && wd.rqs) ? wd.rqs : []).filter((e) => e && e.k !== rq).slice(-11); L.push({ k: String(rq), r: JSON.parse(JSON.stringify(res)) }); return { rqs: L }; }
 function ledger(tx, R, uid, item, delta, balance, reason, ref, by) { tx.set(db.collection(R + "players/" + uid + "/ledger").doc(), C.ledgerEntry(item, delta, balance, reason, ref, by, Date.now())); }
 
 // Pay 50 gems for the next Conquest level. Order + speed checked against the game's own pacing.
@@ -1010,6 +1015,27 @@ exports.adminSendMail = wrap(async (req, uid, R, d) => {
   return { sent: targets.length };
 });
 
+/* v1994: Mail -> Claim All in ONE request (it was one request per mail, one after another). Up to 30 mails; each is claimed once, like claimMail. */
+exports.claimMailBatch = wrap(async (req, uid, R, d) => {
+  const ids = (Array.isArray(d.ids) ? d.ids : []).slice(0, 30).map((x) => String(x || "").replace(/[^A-Za-z0-9_-]/g, "")).filter(Boolean);
+  if (!ids.length) return { results: [], gems: null };
+  return db.runTransaction(async (tx) => {
+    const refs = ids.map((id) => mailCol(R, uid).doc(id)), snaps = await Promise.all(refs.map((r) => tx.get(r))), ws = await tx.get(walletRef(R, uid)), w0 = ws.data() || {}, now = Date.now();
+    let gems = w0.gems || 0, walletPatch = null; const results = [];
+    snaps.forEach((ms, i) => {
+      let r; try { r = C.decideMailClaim(ms.exists ? ms.data() : null, now); } catch (e) { results.push({ id: ids[i], ok: false, err: String(e.message || e) }); return; }
+      if (r.dup) { results.push({ id: ids[i], ok: true, dup: true, items: r.list, claimedAt: ms.data().claimedAt }); return; }
+      r.list.forEach((x) => {
+        if (x.kind === "wallet" && x.id === "gems") { gems += x.qty; walletPatch = Object.assign(walletPatch || {}, { gems }); ledger(tx, R, uid, "gems", x.qty, gems, "mail", refs[i].id); }
+        else if (x.kind === "wallet") { const nv = Math.max(0, Math.floor((walletPatch && walletPatch[x.id] != null ? walletPatch[x.id] : w0[x.id]) || 0)) + x.qty; walletPatch = Object.assign(walletPatch || {}, { [x.id]: nv }); ledger(tx, R, uid, x.id, x.qty, nv, "mail", refs[i].id); }
+        else ledger(tx, R, uid, x.id, x.qty, null, "mail", refs[i].id); });
+      tx.update(refs[i], r.patch); results.push({ id: ids[i], ok: true, dup: false, items: r.list, claimedAt: r.patch.claimedAt });
+    });
+    if (walletPatch) tx.set(walletRef(R, uid), walletPatch, { merge: true });
+    if (walletPatch && walletPatch.vipXp != null) tx.set(vipPubRef(R, uid), { v: C.vipLevel(walletPatch.vipXp), t: Date.now() });
+    return { results, gems };
+  });
+});
 // Player claims a mail: once only. Server-held items (gems) are added here; save items are returned for the game to add to the save.
 exports.claimMail = wrap(async (req, uid, R, d) => {
   const ref = mailCol(R, uid).doc(String(d.id || "x").replace(/[^A-Za-z0-9_-]/g, ""));
@@ -1310,10 +1336,11 @@ exports.claimEvent = wrap(async (req, uid, R, d) => {
 /* v1636: Hero Shop - buy with gems (server-held), weekly stock per player; returns the items for the game to add */
 exports.buyHeroShop = wrap(async (req, uid, R, d) => {
   const lo = (await liveopsConfig(R)) || C.normalizeLiveops({}), now = Date.now();
-  return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
+  return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}; const old = rqSeen(wd, d.rq); if (old) return old; /* v1994: a resent buy */
     const r = C.decideHeroShop(wd.hs, lo.hs, String(d.id || ""), d.n, wd.gems || 0, lo, now);
     ledger(tx, R, uid, "gems", -r.cost, r.gems, "hero_shop", String(d.id || "")); Object.keys(r.items).forEach((id) => { if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, r.items[id], null, "hero_shop", String(d.id || "")); });
-    tx.set(walletRef(R, uid), { gems: r.gems, hs: r.hs }, { merge: true }); return { gems: r.gems, items: r.items, hs: r.hs, left: r.left, rcpt: receipt(tx, R, uid, r.items, "hero_shop") }; }); /* v1968: receipt */
+    const out = { gems: r.gems, items: r.items, hs: r.hs, left: r.left, rcpt: receipt(tx, R, uid, r.items, "hero_shop") }; /* v1968: receipt */
+    tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, hs: r.hs }, rqPut(wd, d.rq, out)), { merge: true }); return out; });
 });
 /* ---- v1991: VIP (rules: C.VIP, C.decideVip*). wallet.vipXp = VIP XP (the level comes from it), wallet.vip = { st: login streak, cd: last claim day },
    wallet.vs = { w: week, b: { row: bought } } (the VIP store this week). pub/vip = { v: level } - public, so fights against you use your real VIP level. */
@@ -1326,24 +1353,26 @@ function vipPay(tx, R, uid, wd, items, reason, ref) { /* server-held items into 
   return { patch, save };
 }
 exports.vipClaim = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
-  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, r = C.decideVipClaim(wd.vip, wd.vipXp, Date.now());
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, old = rqSeen(wd, d.rq); if (old) return old; const r = C.decideVipClaim(wd.vip, wd.vipXp, Date.now());
   ledger(tx, R, uid, "vipXp", r.add, r.xp, "vip_daily", "day" + r.vip.cd);
   const pay = vipPay(tx, R, uid, wd, r.items, "vip_chest", "VIP" + r.level);
-  tx.set(walletRef(R, uid), Object.assign({ vip: r.vip, vipXp: r.xp }, pay.patch), { merge: true }); tx.set(vipPubRef(R, uid), { v: r.level, t: Date.now() });
-  return { vip: r.vip, vipXp: r.xp, add: r.add, level: r.level, up: r.up, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "vip_chest") };
+  const out = { vip: r.vip, vipXp: r.xp, add: r.add, level: r.level, up: r.up, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "vip_chest") };
+  tx.set(walletRef(R, uid), Object.assign({ vip: r.vip, vipXp: r.xp }, pay.patch, rqPut(wd, d.rq, out)), { merge: true }); tx.set(vipPubRef(R, uid), { v: r.level, t: Date.now() });
+  return out;
 }));
 exports.vipBuy = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
-  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, id = String(d.id || "").slice(0, 20), r = C.decideVipBuy(wd.vs, wd.vipXp, id, d.n, wd.gems || 0, Date.now());
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, old = rqSeen(wd, d.rq); if (old) return old; const id = String(d.id || "").slice(0, 20), r = C.decideVipBuy(wd.vs, wd.vipXp, id, d.n, wd.gems || 0, Date.now());
   if (r.cost > 0) ledger(tx, R, uid, "gems", -r.cost, r.gems, "vip_store", id);
   const pay = vipPay(tx, R, uid, wd, r.items, "vip_store", id);
-  tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, vs: r.vs }, pay.patch), { merge: true });
-  return { gems: r.gems, vs: r.vs, left: r.left, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "vip_store") };
+  const out = { gems: r.gems, vs: r.vs, left: r.left, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "vip_store") };
+  tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, vs: r.vs }, pay.patch, rqPut(wd, d.rq, out)), { merge: true }); return out;
 }));
 exports.vipBuyXp = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
-  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, r = C.decideVipXpBuy(wd.vipXp, d.amt, wd.gems || 0);
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, old = rqSeen(wd, d.rq); if (old) return old; const r = C.decideVipXpBuy(wd.vipXp, d.amt, wd.gems || 0);
   ledger(tx, R, uid, "gems", -r.cost, r.gems, "vip_xp", String(d.amt)); ledger(tx, R, uid, "vipXp", r.xp - Math.max(0, Math.floor(+wd.vipXp || 0)), r.xp, "vip_xp", "gems");
-  tx.set(walletRef(R, uid), { gems: r.gems, vipXp: r.xp }, { merge: true }); tx.set(vipPubRef(R, uid), { v: r.level, t: Date.now() });
-  return { gems: r.gems, vipXp: r.xp, level: r.level, up: r.up };
+  const out = { gems: r.gems, vipXp: r.xp, level: r.level, up: r.up };
+  tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, vipXp: r.xp }, rqPut(wd, d.rq, out)), { merge: true }); tx.set(vipPubRef(R, uid), { v: r.level, t: Date.now() });
+  return out;
 }));
 /* a save going into a fight gets its owner's real VIP level (never the save's own copy); bots keep theirs (the server made them) */
 const vipOn = (save, lv) => { if (!save || save.isBot) return save; return Object.assign({}, save, { vipLv: Math.max(1, Math.min(C.VIP.MAX, lv | 0 || 1)) }); };
@@ -1359,14 +1388,16 @@ exports.allyDonate = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), id = String(d.tech || "").slice(0, 20), pay = d.pay === "gems" ? "gems" : "food";
   return db.runTransaction(async (tx) => {
     const me = await atMe(tx, K, uid), [ts, ws] = await Promise.all([tx.get(atRef(K, me.aid)), tx.get(walletRef(R, uid))]), wd = ws.data() || {}, now = Date.now();
+    const old = rqSeen(wd, d.rq); if (old) return old; /* v1994: a resent donation */
     const r = C.decideAllyDonate(ts.exists ? ts.data() : null, wd.ad, wd.allyCoins, wd.gems || 0, id, d.n, pay, now);
     tx.set(atRef(K, me.aid), r.tech);
     const patch = { ad: r.ad, allyCoins: r.coins }; if (pay === "gems") { patch.gems = r.gems; ledger(tx, R, uid, "gems", -(r.n * C.ATECH_C.GEMS), r.gems, "ally_donate", id); }
     ledger(tx, R, uid, "allyCoins", r.add, r.coins, "ally_donate", id);
-    tx.set(walletRef(R, uid), patch, { merge: true });
+    const out = { tech: r.tech, ad: r.ad, allyCoins: r.coins, add: r.add, n: r.n, food: r.food, gems: pay === "gems" ? r.gems : undefined, filled: r.filled, up: r.up, level: r.level };
+    tx.set(walletRef(R, uid), Object.assign(patch, rqPut(wd, d.rq, Object.assign({}, out, { gems: out.gems == null ? null : out.gems }))), { merge: true });
     if (r.filled && !r.up && id !== "cov") rlChat(tx, K, me.aid, "🔬 " + lbName(d.name) + " filled " + C.atTech(id).name + " Lv " + r.level + " - an R4 / R5 can start the research.", now);
     if (r.up) rlChat(tx, K, me.aid, "🔬 " + C.atTech(id).name + " reached Lv " + r.level + "!", now);
-    return { tech: r.tech, ad: r.ad, allyCoins: r.coins, add: r.add, n: r.n, food: r.food, gems: pay === "gems" ? r.gems : undefined, filled: r.filled, up: r.up, level: r.level };
+    return out;
   });
 });
 exports.allyTechStart = wrap(async (req, uid, R, d) => {
@@ -1385,12 +1416,13 @@ exports.allyTechDone = wrap(async (req, uid, R, d) => { /* a finished research i
 });
 exports.allyStoreBuy = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), tab = d.tab === "w" ? "w" : "d", id = String(d.id || "").slice(0, 20);
-  return db.runTransaction(async (tx) => { await atMe(tx, K, uid); const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, r = C.decideAllyStoreBuy(wd.as, wd.allyCoins, tab, id, d.n, Date.now());
+  return db.runTransaction(async (tx) => { await atMe(tx, K, uid); const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, old = rqSeen(wd, d.rq); if (old) return old; const r = C.decideAllyStoreBuy(wd.as, wd.allyCoins, tab, id, d.n, Date.now());
     ledger(tx, R, uid, "allyCoins", -r.cost, r.coins, "ally_store", tab + ":" + id);
     const pay = vipPay(tx, R, uid, wd, r.items, "ally_store", tab + ":" + id);
-    tx.set(walletRef(R, uid), Object.assign({ allyCoins: r.coins, as: r.as }, pay.patch), { merge: true });
+    const out = { allyCoins: r.coins, as: r.as, left: r.left, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "ally_store") };
+    tx.set(walletRef(R, uid), Object.assign({ allyCoins: r.coins, as: r.as }, pay.patch, rqPut(wd, d.rq, out)), { merge: true });
     if (pay.patch.vipXp != null) tx.set(vipPubRef(R, uid), { v: C.vipLevel(pay.patch.vipXp), t: Date.now() }); /* VIP XP from the alliance store */
-    return { allyCoins: r.coins, as: r.as, left: r.left, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "ally_store") }; });
+    return out; });
 });
 /* the alliance tech of each player (by their alliance, from the server) - a save going into a fight gets these, never its own copy */
 async function atFor(R, K, uids) {

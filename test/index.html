@@ -15897,7 +15897,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1993";
+var KS_BUILD = "v1994";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22152,7 +22152,7 @@ function ksStartWallet() {
 }
 // ---- v911: mail. The admin sends items; the player claims each mail once. The server records the claim (ledger);
 // server-held items (gems) are added there, save items are added here and marked in state.mailApplied so they're never added twice. ----
-var KSM = { list: [], unsub: null, busy: {}, tab: "system", open: null, allBusy: false,
+var KSM = { list: [], unsub: null, busy: {}, pend: {}, tab: "system", open: null, allBusy: false, /* v1994: pend = claimed on screen, the server still answering */
   skin: "c" }; /* v1745 (Harley): the new Backpack-family look ("c") for everyone; looks a/b and their switch are retired (CSS kept) */ /* v915: skin a = game UI, b = parchment (per device) */
 /* v914: mailbox tabs. Wars / Alliance / System / Reports come from the mail's category (none or unknown = System); Saved is the player's own bookmarks (state.mailSaved) */
 var KSM_TABS = [["wars", "Wars"], ["alliance", "Alliance"], ["system", "System"], ["reports", "Reports"], ["saved", "Saved"]];
@@ -22199,7 +22199,8 @@ function ksStartMail() {
   KSM.unsub = cloudDb.collection("players/" + PLAYER_ID + "/mail").orderBy("sentAt", "desc").limit(60).onSnapshot(function (q) {
     KSM.list = q.docs.filter(function (d) { return d.exists; }).map(function (d) { var o = d.data(); o.id = d.id; return o; });
     var st = game.state; st.mailApplied = st.mailApplied || {};
-    KSM.list.forEach(function (m) { if (m.claimedAt && !st.mailApplied[m.id]) ksMailClaim(m.id, true); }); /* claimed but the items never made it into this save (closed mid-claim): finish it */
+    KSM.list.forEach(function (m) { if (KSM.pend[m.id] && !m.claimedAt) { m.claimedAt = KSM.pend[m.id]; m._pend = 1; } }); /* v1994: claimed on screen while the server answers */
+    KSM.list.forEach(function (m) { if (m.claimedAt && !st.mailApplied[m.id] && !KSM.pend[m.id]) ksMailClaim(m.id, true); }); /* claimed but the items never made it into this save (closed mid-claim): finish it */
     ksMailRender();
   }, function (e) { console.error("mail sync", e && e.message); });
 }
@@ -22208,6 +22209,16 @@ function ksAddAtPath(path, qty) {
   for (var i = 0; i < parts.length - 1; i++) { if (!o[parts[i]] || typeof o[parts[i]] !== "object") o[parts[i]] = {}; o = o[parts[i]]; }
   var k = parts[parts.length - 1]; o[k] = (+o[k] || 0) + qty;
 }
+/* ---- v1994 (Harley 3 Dec: "I am trying to mask the delay sometimes caused by server controlled actions"): the rule - answer the tap at once, never
+   invent the outcome, and resend the SAME request if its answer is lost. ksRq = a request id per tap (the server keeps the last answers, so a resend
+   can't happen twice); ksCallSafe = one automatic resend on a lost connection; ksWarm = wake a window's functions when it opens (a sleeping function's
+   first answer takes ~2 s); cloudSavedSince = the moment the cloud save holds what the game had at time t (instead of a fixed wait). ---- */
+function ksRq() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+function ksCallSafe(fn, data) { return KS_BACKEND.call(fn, data).catch(function (e) { var m = String((e && (e.code || "")) + " " + (e && e.message || ""));
+  if (!data || !data.rq || !/network|unavailable|deadline|internal|timeout/i.test(m)) throw e; return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return KS_BACKEND.call(fn, data); }); }); }
+var KS_WARM = {};
+function ksWarm(names) { if (!ksFb()) return; var now = Date.now(); (names || []).forEach(function (n) { if (KS_WARM[n] && now - KS_WARM[n] < 240000) return; KS_WARM[n] = now; try { KS_BACKEND.call(n, { warm: true }).catch(function () {}); } catch (e) {} }); }
+function cloudSavedSince(t, maxMs) { return new Promise(function (res) { var t0 = Date.now(); (function poll() { if (cloudOkAt >= t || Date.now() - t0 > (maxMs || 5000)) { res(cloudOkAt >= t); return; } setTimeout(poll, 80); })(); }); }
 function ksMailApply(id, items) {
   var st = game.state; st.mailApplied = st.mailApplied || {}; if (st.mailApplied[id]) return false;
   (items || []).forEach(function (x) { if (x.kind === "save" && x.path) ksAddAtPath(x.path, x.path === "weaponTickets" ? (+x.qty || 0) * WEAPON_TICKET_SCALE : x.qty); }); /* v1227: server ticket counts are old tickets */
@@ -22218,14 +22229,17 @@ function ksMailApply(id, items) {
   st.mailApplied[id] = Date.now(); persist(); if (cloudSyncReady) cloudSyncNow(true); /* saved straight away */
   try { render(); } catch (e) {} return true;
 }
+function ksMailPend(ids, on) { ids.forEach(function (id) { if (on) KSM.pend[id] = Date.now(); else delete KSM.pend[id]; KSM.list.forEach(function (m) { if (m.id === id) { if (on && !m.claimedAt) { m.claimedAt = KSM.pend[id]; m._pend = 1; } else if (!on && m._pend) { delete m.claimedAt; delete m._pend; } } }); }); }
 function ksMailClaim(id, quiet) {
-  if (KSM.busy[id]) return Promise.resolve(false); KSM.busy[id] = true; ksMailRender();
+  if (KSM.busy[id]) return Promise.resolve(false); KSM.busy[id] = true;
+  var m0 = KSM.list.filter(function (m) { return m.id === id; })[0], fresh = m0 && !m0.claimedAt;
+  if (fresh && !quiet) { ksMailPend([id], true); try { sfxReward(); } catch (e) {} } /* v1994: Claimed on screen at once; the items arrive with the server's answer */
+  ksMailRender();
   return KS_BACKEND.call("claimMail", { id: id }).then(function (r) { /* v915: returns a promise (true = claimed) so 'Claim all' can go one after another */
     if (typeof r.gems === "number" && !r.dup) { KSW.gems = r.gems; game.state.gems = r.gems; }
-    if (!quiet && !r.dup) { try { sfxReward(); } catch (e) {} }
     if (ksMailApply(id, r.items) && !quiet) game.log("✉️ Claimed: " + r.items.map(function (x) { return x.qty.toLocaleString() + " " + x.name; }).join(", "));
-    return true;
-  }, function (e) { if (!quiet) game.log(ksErrText(e)); return false; }).then(function (ok) { delete KSM.busy[id]; ksMailRender(); return ok; });
+    delete KSM.pend[id]; return true;
+  }, function (e) { ksMailPend([id], false); if (!quiet) game.log(ksErrText(e)); return false; }).then(function (ok) { delete KSM.busy[id]; ksMailRender(); return ok; });
 }
 function ksMailShown() { var sv = game.state.mailSaved || {}; return ksMailAll().filter(function (m) { return KSM.tab === "saved" ? !!sv[m.id] : ksMailCat(m) === KSM.tab; }); }
 function ksMailRow(m, sv) {
@@ -22405,7 +22419,9 @@ function ksEvCreatedAt() { return KSE.created || game.state.startedAt || null; }
 function ksEvLive() { var now = Date.now(), c = ksEvCreatedAt(); return (KSE.list || []).filter(function (ev) { if (ev.active === false) return false; var st = ev.schedule.type === "newplayer" ? c : ev.schedule.start, en = ev.schedule.type === "newplayer" ? (c ? (ev.schedule.days ? c + ev.schedule.days * 86400e3 : 8.64e15) : 0) : ev.schedule.end; ev._end = en; ev._start = st;
   if (ev.goal === "signin" && ksEvClaimed(ev).length >= (ev.milestones || []).length) return false; /* v947: finished sign-in events disappear */
   return st && now >= st && now < en; }); }
-function ksEvClaimed(ev) { var W = (typeof KSW !== "undefined" && KSW.events) || {}, r = W[ev.id]; return r && r.k === ev._start ? r.c || [] : []; }
+function ksEvClaimed(ev) { var W = (typeof KSW !== "undefined" && KSW.events) || {}, r = W[ev.id], c = r && r.k === ev._start ? r.c || [] : [];
+  var p = Object.keys(KSE.busy || {}).filter(function (k) { return k.indexOf(ev.id + "#") === 0; }).map(function (k) { return +k.slice(ev.id.length + 1); }).filter(function (i) { return c.indexOf(i) < 0; }); /* v1994: claimed on screen while the server answers */
+  return p.length ? c.concat(p) : c; }
 function ksEvSigninProg(ev, now) { var W = (typeof KSW !== "undefined" && KSW.events) || {}, r = W[ev.id], ok = r && r.k === ev._start, c = ok ? r.c || [] : []; return c.length + ((!ok || r.d == null || Math.floor(now / 86400e3) > r.d) ? 1 : 0); } /* same rule as the server */
 function ksEvProgress(goal) { try { if (goal === "townhall") return game.state.buildings.townhall.level; if (goal === "conquest") return Math.max(0, (game.state.idle.chapter - 1) * 20 + game.state.idle.levelNum - 1); return game.governorPower(); } catch (e) { return 0; } }
 function ksEvSubscribe() {
@@ -22443,7 +22459,7 @@ function ksEvRender() {
   if (!ev) { el.innerHTML = '<div class="eempty">' + (KSE.list ? "No events running right now. Check back soon!" : "Loading events…") + "</div>"; return; }
   var c = ksEvClaimed(ev);
   var keep = el.scrollTop; el.innerHTML = ksEvCardHtml(ev, ev.goal === "signin" ? ksEvSigninProg(ev, now) : ksEvProgress(ev.goal), c, ev._end, now, escapeHtml); el.scrollTop = keep;
-  [].forEach.call(el.querySelectorAll("[data-evc]"), function (b) { if (KSE.busy[b.getAttribute("data-evc") + "#" + b.getAttribute("data-evi")]) { b.disabled = true; b.textContent = "…"; } });
+  [].forEach.call(el.querySelectorAll("[data-evc]"), function (b) { if (KSE.busy[b.getAttribute("data-evc") + "#" + b.getAttribute("data-evi")]) { b.disabled = true; b.textContent = "Claimed ✓"; b.classList.add("pend"); } }); /* v1994: claimed on screen while the server answers */
 }
 function ksEvNote(t) { var n = document.getElementById("ksEvNote"); if (n) { n.textContent = t; clearTimeout(KSE.nt); KSE.nt = setTimeout(function () { n.textContent = ""; }, 4000); } }
 /* v1630: "Hero of your choice" reward (pick_shards, e.g. day 7 of the sign-in): pick one of the Weekly Chest heroes, the server checks the pick */
@@ -22461,15 +22477,18 @@ function ksPickHero(n, done) {
 function ksEvClaim(id, i, pick) {
   var ev0 = (KSE.list || []).filter(function (e) { return e.id === id; })[0], m0 = ev0 && (ev0.milestones || [])[i];
   if (m0 && m0.items && m0.items.pick_shards && !pick) { ksPickHero(m0.items.pick_shards, function (h) { ksEvClaim(id, i, h); }); return; }
-  if (!window.KS_BACKEND || !KS_BACKEND.call) return; var key = id + "#" + i; if (KSE.busy[key]) return; KSE.busy[key] = 1; ksEvRender();
-  try { cloudSyncNow(true); } catch (e) {} /* the server checks the saved power, so save first */
-  setTimeout(function () {
-    KS_BACKEND.call("claimEvent", pick ? { event: id, idx: i, pick: pick } : { event: id, idx: i }).then(function (r) {
+  if (!window.KS_BACKEND || !KS_BACKEND.call) return; var key = id + "#" + i; if (KSE.busy[key]) return; KSE.busy[key] = 1;
+  /* v1994: Claimed on screen at once (sound + note); the server is asked as soon as the cloud save holds the progress (was a fixed 1.5 s wait first) -
+     sign-in claims don't need the save at all. A refusal puts the button back and says why. */
+  var okTxt = "🎉 Claimed!" + (m0 && m0.items && Object.keys(m0.items).some(function (k) { return k !== "gems"; }) ? " Items are on their way to your mail." : "");
+  try { sfxReward(); } catch (e) {} ksEvNote(okTxt); EVW.note = escapeHtml(okTxt); ksEvRender(); try { evWinRender(true); } catch (e) {}
+  var t0 = Date.now(), needSave = !(ev0 && ev0.goal === "signin"); if (needSave) { try { cloudSyncNow(true, true); } catch (e) {} } /* the server checks the saved progress */
+  (needSave ? cloudSavedSince(t0, 4000) : Promise.resolve(true)).then(function () {
+    return KS_BACKEND.call("claimEvent", pick ? { event: id, idx: i, pick: pick } : { event: id, idx: i }).then(function (r) {
       if (r && r.events) KSW.events = r.events; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } try { render(); } catch (e) {}
-      if (!r.dup) ksEvNote("🎉 Claimed!" + (Object.keys(r.items || {}).some(function (k) { return k !== "gems"; }) ? " Items are in your mail." : ""));
-    }, function (e) { ksEvNote(/come back tomorrow/.test(String(e && e.message)) ? "Already claimed today - come back tomorrow!" : /not reached/.test(String(e && e.message)) ? "Not quite yet - your saved progress hasn't reached it. Try again in a moment." : ksErrText(e)); })
-      .then(function () { delete KSE.busy[key]; ksEvRender(); });
-  }, 1500);
+    }, function (e) { var bad = /come back tomorrow/.test(String(e && e.message)) ? "Already claimed today - come back tomorrow!" : /not reached/.test(String(e && e.message)) ? "Not quite yet - your saved progress hasn't reached it. Try again in a moment." : ksErrText(e);
+      ksEvNote(bad); EVW.note = '<span class="bad">' + escapeHtml(bad) + "</span>"; });
+  }).then(function () { delete KSE.busy[key]; ksEvRender(); try { evWinRender(true); } catch (e) {} });
 }
 /* ---- v1593: Events window (Kingshot style, Harley approved the mockups 14 Nov): Featured Hero Week, Event Shop, Daily Missions, plus the
    admin console's own events (sign-in etc.) as more tabs. Config = LIVEOPS (admin console -> config/liveops). Engine: game.ev*. ---- */
@@ -22520,18 +22539,28 @@ function evCbHtml() { /* v1631: Welcome Back - a reward a day for the first days
   return h + '<div class="evw-foot">For players coming back after ' + (P.away || 7) + " days away. A new day opens every day (UTC).</div>";
 }
 /* v1636: Hero Shop - shards for gems, weekly stock per player (server: buyHeroShop) */
-function hsBought(id) { var w = game.evWeekNow(), H = ksFb() ? (typeof KSW !== "undefined" && KSW.hs) : game.evSync().hsL; return H && H.w === w ? ((H.b || {})[id] || 0) : 0; }
+function hsBought(id) { var w = game.evWeekNow(), H = ksFb() ? (typeof KSW !== "undefined" && KSW.hs) : game.evSync().hsL; return (H && H.w === w ? ((H.b || {})[id] || 0) : 0) + ((EVW.hsPend || {})[id] || 0) + ((EVW.hsQ || {})[id] || 0); } /* v1994: + bought on screen, not answered yet */
+function hsPendGems() { var it = (LIVEOPS.hs || {}).items || [], t = 0; it.forEach(function (x) { t += (((EVW.hsPend || {})[x.id] || 0) + ((EVW.hsQ || {})[x.id] || 0)) * x.price; }); return t; }
 function hsBuy(id) {
-  var x = ((LIVEOPS.hs || {}).items || []).filter(function (r) { return r.id === id; })[0]; if (!x || EVW.hsBusy) return;
-  var left = x.stock - hsBought(id), gems = ksFb() ? (KSW.gems || 0) : (game.state.gems || 0);
+  var x = ((LIVEOPS.hs || {}).items || []).filter(function (r) { return r.id === id; })[0]; if (!x) return;
+  var left = x.stock - hsBought(id), gems = (ksFb() ? (KSW.gems || 0) : (game.state.gems || 0)) - (ksFb() ? hsPendGems() : 0);
   if (left <= 0) { EVW.note = '<span class="bad">Sold out until Monday.</span>'; evWinRender(true); return; } if (gems < x.price) { EVW.note = '<span class="bad">Not enough gems.</span>'; evWinRender(true); return; }
   if (!ksFb()) { var E = game.evSync(), w = game.evWeekNow(); if (!E.hsL || E.hsL.w !== w) E.hsL = { w: w, b: {} }; E.hsL.b[id] = (E.hsL.b[id] || 0) + 1; game.state.gems -= x.price; game.grantCat(x.item, x.qty); var g0 = {}; g0[x.item] = x.qty; evDone("Bought " + evGotText(g0)); evWinRender(true); return; }
-  EVW.hsBusy = true; KS_BACKEND.call("buyHeroShop", { id: id, n: 1 }).then(function (r) { EVW.hsBusy = false; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (r && r.hs) KSW.hs = r.hs;
-    rcptGrant(r && r.rcpt, (r && r.items) || {}); evDone("Bought " + evGotText(r.items || {})); evWinRender(true); }, /* v1968: once per receipt */
-    function (e) { EVW.hsBusy = false; EVW.note = '<span class="bad">' + escapeHtml(/not_enough/.test(String(e && e.message)) ? "Not enough gems." : (e && e.message) || "Couldn't reach the server") + "</span>"; evWinRender(true); });
+  /* v1994: Bought on screen at once (sound, note, gems and stock reserved); the shards arrive with the server's answer. Taps while one buy is on its
+     way are queued and sent together; each request has an id, so a resend after a lost answer can't charge twice. */
+  EVW.hsQ = EVW.hsQ || {}; EVW.hsQ[id] = (EVW.hsQ[id] || 0) + 1; var g0 = {}; g0[x.item] = x.qty * ((EVW.hsQ[id] || 0) + ((EVW.hsPend || {})[id] || 0));
+  EVW.note = "🎉 Bought " + evGotText(g0); try { sfxReward(); } catch (e) {} evWinRender(true); hsSend();
+}
+function hsSend() {
+  if (EVW.hsBusy) return; var q = EVW.hsQ || {}, id = Object.keys(q).filter(function (k) { return q[k] > 0; })[0]; if (!id) return;
+  var n = q[id]; delete q[id]; EVW.hsPend = EVW.hsPend || {}; EVW.hsPend[id] = n; EVW.hsBusy = true;
+  ksCallSafe("buyHeroShop", { id: id, n: n, rq: ksRq() }).then(function (r) { if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (r && r.hs) KSW.hs = r.hs;
+    delete EVW.hsPend[id]; rcptGrant(r && r.rcpt, (r && r.items) || {}); persist(); try { render(); } catch (e) {} }, /* v1968: once per receipt */
+    function (e) { delete EVW.hsPend[id]; EVW.note = '<span class="bad">' + escapeHtml(/not_enough/.test(String(e && e.message)) ? "Not enough gems." : /sold out/.test(String(e && e.message)) ? "Sold out until Monday." : (e && e.message) || "Couldn't reach the server") + " - not bought.</span>"; })
+    .then(function () { EVW.hsBusy = false; evWinRender(true); hsSend(); });
 }
 function evHsHtml() {
-  var it = (LIVEOPS.hs || {}).items || [], gems = ksFb() ? (KSW.gems || 0) : (game.state.gems || 0);
+  var it = (LIVEOPS.hs || {}).items || [], gems = ksFb() ? Math.max(0, (KSW.gems || 0) - hsPendGems()) : (game.state.gems || 0); /* v1994: minus buys still on their way */
   var cell = function (x) { var I = evItemInfo(x.item), b = hsBought(x.id), off = b >= x.stock, poor = gems < x.price;
     return '<div class="evw-si">' + evTile(x.item, x.qty) + '<div class="nm">' + escapeHtml(I.name) + '</div><div class="lim">Remaining: ' + Math.max(0, x.stock - b) + "</div>" + '<button type="button" class="buy' + (off ? " off" : poor ? " poor" : "") + '" data-hsbuy="' + x.id + '"' + (off ? " disabled" : "") + ">" + ico("gems") + x.price.toLocaleString("en-US") + "</button></div>"; };
   var h = '<div class="evw-hcbox evw-hsbox"><div class="k">GEMS</div><div class="t">Hero Shop</div><div class="s">' + ico("gems") + " <b>" + gems.toLocaleString("en-US") + '</b> · stock refills in <b data-evend="' + ((game.evWeekNow() * 7 + 4) * 86400000) + '">' + evLeft((game.evWeekNow() * 7 + 4) * 86400000 - Date.now()) + "</b></div></div>";
@@ -22620,6 +22649,7 @@ function evWinOpen(tab) {
   var ov = document.getElementById("evWin");
   if (!ov) { ov = document.createElement("div"); ov.id = "evWin"; document.body.appendChild(ov);
     ov.addEventListener("click", evWinClick); }
+  ksWarm(["claimEvent", "claimEv", "buyHeroShop"]); /* v1994 */
   ov.classList.add("rp"); /* v1984: the City > Research look */
   if (tab) EVW.tab = tab; EVW.note = ""; EVW.sig = ""; ov.style.display = "flex"; evWinRender(true);
   clearInterval(EVW.timer); EVW.timer = setInterval(function () { evWinRender(false); }, 1000);
@@ -22975,7 +23005,7 @@ function evDailyHtml() {
 }
 function evServerHtml(ev) { /* an admin-console event (sign-in, Burst of Life ...) inside the window */
   if (!ev) return '<div class="evw-foot">Loading…</div>'; var now = Date.now(), c = ksEvClaimed(ev);
-  return '<div class="kse evw-srv">' + ksEvCardHtml(ev, ev.goal === "signin" ? ksEvSigninProg(ev, now) : ksEvProgress(ev.goal), c, ev._end, now, escapeHtml) + "</div>";
+  return (EVW.note ? '<div class="evw-note2">' + EVW.note + "</div>" : "") + '<div class="kse evw-srv">' + ksEvCardHtml(ev, ev.goal === "signin" ? ksEvSigninProg(ev, now) : ksEvProgress(ev.goal), c, ev._end, now, escapeHtml) + "</div>"; /* v1994: + the claim note */
 }
 function evWinClick(e) {
   var t = e.target, b, v;
@@ -23275,11 +23305,14 @@ function ksEvDockUpdate() {
   setInterval(ksEvDockUpdate, 1000); })();
 function ksMailClaimAll() {
   var rids = ksMailShown().filter(function (m) { return m.rep && !m.claimedAt; }).map(function (m) { return m.rep.id; }); if (rids.length) { ksRepMarkRead(rids); ksMailRender(); } /* v1838 */ /* every unclaimed mail in the open tab, one after the other (the wallet is one document) */
-  var ids = ksMailShown().filter(function (m) { return !m.claimedAt; }).map(function (m) { return m.id; }); if (!ids.length || KSM.allBusy) return;
-  KSM.allBusy = true; ksMailRender(); var done = 0;
-  ids.reduce(function (p, id) { return p.then(function () { return ksMailClaim(id, true).then(function (ok) { if (ok) done++; }); }); }, Promise.resolve()).then(function () {
-    KSM.allBusy = false; if (done) game.log("✉️ Claimed " + done + " mail" + (done > 1 ? "s" : "")); ksMailRender();
-  });
+  var ids = ksMailShown().filter(function (m) { return !m.claimedAt && !m.rep; }).map(function (m) { return m.id; }); if (!ids.length || KSM.allBusy) return;
+  /* v1994: every row shows Claimed at once and ONE request claims them all (was one request per mail, one after another) */
+  ids = ids.slice(0, 30); KSM.allBusy = true; ksMailPend(ids, true); try { sfxReward(); } catch (e) {} ksMailRender();
+  KS_BACKEND.call("claimMailBatch", { ids: ids }).then(function (r) { var done = 0;
+    if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
+    ((r && r.results) || []).forEach(function (x) { if (x.ok) { if (ksMailApply(x.id, x.items)) done++; delete KSM.pend[x.id]; } else ksMailPend([x.id], false); });
+    if (done) game.log("✉️ Claimed " + done + " mail" + (done > 1 ? "s" : ""));
+  }, function (e) { ksMailPend(ids, false); game.log(ksErrText(e)); }).then(function () { KSM.allBusy = false; ksMailRender(); });
 }
 /* v1838 (Harley): battle reports live in Mail - World PvP battles in Wars, everything else (enemy camps, monsters, guarded nodes, gathering) in Reports.
    The list row shows the result at a glance; tapping it opens the full report (both sides, heroes, every troop type, damage, base hit, rewards). Read state: state.reportsRead. */
@@ -23497,7 +23530,7 @@ function ksMailRender() {
 }
 (function initMailPanel() {
   function close() { document.body.classList.remove("mail-open"); }
-  function openIt() { KSM.open = null; document.body.classList.add("mail-open"); ksMailPickTab(); ksMailRender(); }
+  function openIt() { KSM.open = null; document.body.classList.add("mail-open"); ksMailPickTab(); ksMailRender(); ksWarm(["claimMail", "claimMailBatch"]); /* v1994 */ }
   var b = document.getElementById("mailBtn"); if (b) b.onclick = function () { if (document.body.classList.contains("mail-open")) close(); else openIt(); };
   var mb = document.getElementById("mapMailBtn"); if (mb) mb.onclick = function (e) { e.stopPropagation(); openIt(); };
   var rb = document.getElementById("mapReconBtn"); if (rb) rb.onclick = function (e) { e.stopPropagation(); setScreen("more", "recon"); }; /* v925 */
@@ -27534,14 +27567,15 @@ function warClick(ev) { var b = ev.target.closest ? ev.target.closest("button") 
 /* ---- v1991: the VIP screen (Harley 3 Dec: "Vip and guild store" -> VIP first). VIP Levels tab: your level and XP, the daily VIP reward (streak XP +
    that level's chest), buying VIP XP with gems, and what every level gives. VIP Store tab: items for gems with a weekly stock that grows with your level.
    Opened from the VIP badge on your avatar. The server decides everything (functions/index.js vipClaim / vipBuy / vipBuyXp); this only shows and asks. ---- */
-var VIPW = { tab: "lv", view: 0, busy: false, note: "", pick: null, qty: 1, cdT: 0 };
-function vipXpNow() { return (typeof KSW !== "undefined" && KSW.vipXp) || 0; }
+var VIPW = { tab: "lv", view: 0, busy: false, note: "", pick: null, qty: 1, cdT: 0, pc: null, px: 0, pg: 0, pb: {} }; /* v1994: pc / px / pg / pb = a claim, XP, gems, buys shown at once while the server answers */
+function vipXpNow() { return ((typeof KSW !== "undefined" && KSW.vipXp) || 0) + (VIPW.pc ? VIPW.pc.add : 0) + (VIPW.px || 0); }
+function vipGemsNow() { return Math.max(0, ((typeof KSW !== "undefined" && KSW.gems) || 0) - (VIPW.pg || 0)); }
 function vipLvNow() { return vipLevelOf(vipXpNow()); }
 function vipDayNow() { return Math.floor(Date.now() / 86400000); }
-function vipCanClaim() { var v = (typeof KSW !== "undefined" && KSW.vip) || null; return ksFb() && !!KSW.loaded && !(v && v.cd === vipDayNow()); }
+function vipCanClaim() { var v = (typeof KSW !== "undefined" && KSW.vip) || null; return ksFb() && !!KSW.loaded && !VIPW.pc && !(v && v.cd === vipDayNow()); }
 function vipStreakDay() { var v = KSW.vip || null, d = vipDayNow(); return !v ? 1 : v.cd === d ? Math.max(1, v.st | 0) : v.cd === d - 1 ? (v.st | 0) + 1 : 1; }
 function vipWeekNow() { return Math.floor((vipDayNow() + 3) / 7); }
-function vipBought(id) { var V = (typeof KSW !== "undefined" && KSW.vs) || null; return V && V.w === vipWeekNow() ? ((V.b || {})[id] || 0) : 0; }
+function vipBought(id) { var V = (typeof KSW !== "undefined" && KSW.vs) || null; return (V && V.w === vipWeekNow() ? ((V.b || {})[id] || 0) : 0) + ((VIPW.pb || {})[id] || 0); }
 function vipCdTxt(ms) { var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
   return d ? d + "d " + h + "h" : h + ":" + ("0" + m).slice(-2) + ":" + ("0" + (s % 60)).slice(-2); }
 function vipChanged() { var p = document.getElementById("vipPill"); if (p) { var t = "VIP " + vipLvNow(); if (p.textContent !== t) p.textContent = t; p.classList.toggle("dot", vipCanClaim()); }
@@ -27550,7 +27584,7 @@ function vipOpen(tab) { var w = document.getElementById("vipWin");
   if (!w) { w = document.createElement("div"); w.id = "vipWin"; document.body.appendChild(w); w.addEventListener("click", vipClick);
     w.appendChild(ksBarEl("VIP", "", vipClose)); var t = document.createElement("div"); t.className = "vw-tabs"; w.appendChild(t); var pg = document.createElement("div"); pg.className = "vw-page"; w.appendChild(pg);
     var sh = document.createElement("div"); sh.id = "vipBuy"; w.appendChild(sh); }
-  if (tab) VIPW.tab = tab; VIPW.view = 0; VIPW.note = ""; VIPW.pick = null; w.style.display = "flex"; vipRender(); w.querySelector(".vw-page").scrollTop = 0;
+  if (tab) VIPW.tab = tab; VIPW.view = 0; VIPW.note = ""; VIPW.pick = null; w.style.display = "flex"; vipRender(); w.querySelector(".vw-page").scrollTop = 0; ksWarm(["vipClaim", "vipBuy", "vipBuyXp"]); /* v1994 */
   clearInterval(VIPW.cdT); VIPW.cdT = setInterval(function () { var ww = document.getElementById("vipWin"); if (!ww || ww.style.display !== "flex") { clearInterval(VIPW.cdT); return; }
     [].forEach.call(ww.querySelectorAll("[data-vwcd]"), function (e) { var ms = +e.getAttribute("data-vwcd") - Date.now(); if (ms <= 0) { vipRender(); return; } e.textContent = vipCdTxt(ms); }); }, 1000); }
 function vipClose() { var w = document.getElementById("vipWin"); if (w) w.style.display = "none"; clearInterval(VIPW.cdT); }
@@ -27576,9 +27610,9 @@ function vipLevelsHtml(L) {
   h += '<div class="vw-rib">Daily VIP Reward</div><div class="vw-card vw-daily"><div class="vw-dh"><b>' + (can ? "Day " + st + " of your streak" : "Claimed today · day " + st) + "</b><small>"
     + (can ? "+" + add + " VIP XP and the VIP " + cL + " chest" : 'Next reward in <b data-vwcd="' + (vipDayNow() + 1) * 86400000 + '">' + vipCdTxt((vipDayNow() + 1) * 86400000 - Date.now()) + "</b>") + "</small></div>"
     + vipTiles(can ? chest : Object.assign({ vipXp: VIP_C.CLAIM[Math.min(st + 1, VIP_C.CLAIM.length) - 1] }, VIP_CHEST[L]))
-    + '<button type="button" class="vw-claim' + (can ? "" : " off") + '" data-vw="claim"' + (can && !VIPW.busy ? "" : " disabled") + ">" + (can ? (VIPW.busy ? "Claiming…" : "Claim") : "Claimed ✓") + "</button>"
+    + '<button type="button" class="vw-claim' + (can ? "" : " off") + '" data-vw="claim"' + (can ? "" : " disabled") + ">" + (can ? "Claim" : "Claimed ✓") + "</button>"
     + '<div class="vw-sm">Claim every day: +100 VIP XP on day 1, rising to +250 a day from day 7. Missing a day starts the streak again.</div></div>';
-  h += '<div class="vw-rib">Get VIP XP</div><div class="vw-card"><div class="vw-buyxp">' + VIP_C.BUY.map(function (a) { return '<button type="button" class="ks-btn" data-vw="xp" data-a="' + a + '"' + (L >= VIP_C.MAX || VIPW.busy ? " disabled" : "") + "><b>+" + fmt(a) + " XP</b><span>" + ico("gems") + fmt(a * VIP_C.GEMS_PER_XP) + "</span></button>"; }).join("")
+  h += '<div class="vw-rib">Get VIP XP</div><div class="vw-card"><div class="vw-buyxp">' + VIP_C.BUY.map(function (a) { return '<button type="button" class="ks-btn" data-vw="xp" data-a="' + a + '"' + (L >= VIP_C.MAX ? " disabled" : "") + "><b>+" + fmt(a) + " XP</b><span>" + ico("gems") + fmt(a * VIP_C.GEMS_PER_XP) + "</span></button>"; }).join("")
     + '</div><div class="vw-sm">' + VIP_C.GEMS_PER_XP + " gems for each VIP XP. Your VIP level never goes down.</div></div>";
   var v = Math.max(1, Math.min(VIP_C.MAX, VIPW.view || L)), newRows = VIP_STORE.filter(function (r) { return r.g.some(function (x) { return x[0] === v; }); });
   h += '<div class="vw-rib war">What each level gives</div><div class="vw-card"><div class="vw-lvnav"><button type="button" data-vw="lv" data-d="-1"' + (v <= 1 ? " disabled" : "") + '>‹</button><div><b>VIP ' + v + "</b><small>"
@@ -27589,7 +27623,7 @@ function vipLevelsHtml(L) {
   return h;
 }
 function vipStoreHtml(L) {
-  var gems = (typeof KSW !== "undefined" && KSW.gems) || 0, end = (vipWeekNow() * 7 + 4) * 86400000, h = "";
+  var gems = vipGemsNow(), end = (vipWeekNow() * 7 + 4) * 86400000, h = "";
   h += '<div class="vw-shead"><span>' + ico("gems") + " <b>" + fmt(gems) + "</b></span><span>VIP " + L + ' · restocks in <b data-vwcd="' + end + '">' + vipCdTxt(end - Date.now()) + "</b></span></div>";
   if (VIPW.note) h += '<div class="vw-note">' + VIPW.note + "</div>";
   var open = VIP_STORE.filter(function (r) { return vipStockOf(r, L) > 0; }), shut = VIP_STORE.filter(function (r) { return !vipStockOf(r, L); }).sort(function (a, b) { return a.g[0][0] - b.g[0][0]; });
@@ -27603,11 +27637,11 @@ function vipStoreHtml(L) {
 }
 function vipBuyHtml() {
   var r = VIP_STORE.filter(function (x) { return x.id === VIPW.pick; })[0]; if (!r) return "";
-  var L = vipLvNow(), sk = vipStockOf(r, L), left = Math.max(0, sk - vipBought(r.id)), gems = (KSW && KSW.gems) || 0, can = r.price ? Math.min(left, Math.floor(gems / r.price)) : left, n = Math.max(1, Math.min(VIPW.qty, Math.max(1, can))), I = evItemInfo(r.item);
+  var L = vipLvNow(), sk = vipStockOf(r, L), left = Math.max(0, sk - vipBought(r.id)), gems = vipGemsNow(), can = r.price ? Math.min(left, Math.floor(gems / r.price)) : left, n = Math.max(1, Math.min(VIPW.qty, Math.max(1, can))), I = evItemInfo(r.item);
   return '<div class="vb-card"><div class="vb-h">' + escapeHtml(I.name) + (r.qty > 1 ? " x" + fmt(r.qty) : "") + '</div><div class="vb-tile">' + evTile(r.item, r.qty) + '</div><div class="vb-sub">' + left + " left this week · you have " + ico("gems") + fmt(gems) + "</div>"
     + (left > 1 ? '<div class="vb-qty"><button type="button" data-vw="q" data-d="-1">−</button><b>' + n + '</b><button type="button" data-vw="q" data-d="1">+</button><button type="button" class="mx" data-vw="q" data-d="max">Max</button></div>' : "")
-    + '<div class="vb-acts"><button type="button" class="ks-btn wp-tan" data-vw="unpick">Cancel</button><button type="button" class="ks-btn" data-vw="buy" data-n="' + n + '"' + (left <= 0 || can <= 0 || VIPW.busy ? " disabled" : "") + ">"
-    + (VIPW.busy ? "Buying…" : r.price ? "Buy · " + ico("gems") + fmt(r.price * n) : "Claim") + "</button></div>" + (r.price && can < Math.min(left, 1) ? '<div class="vb-sub bad">Not enough gems</div>' : "") + "</div>";
+    + '<div class="vb-acts"><button type="button" class="ks-btn wp-tan" data-vw="unpick">Cancel</button><button type="button" class="ks-btn" data-vw="buy" data-n="' + n + '"' + (left <= 0 || can <= 0 ? " disabled" : "") + ">"
+    + (r.price ? "Buy · " + ico("gems") + fmt(r.price * n) : "Claim") + "</button></div>" + (r.price && can < Math.min(left, 1) ? '<div class="vb-sub bad">Not enough gems</div>' : "") + "</div>";
 }
 function vipRender() {
   var w = document.getElementById("vipWin"); if (!w) return; var L = vipLvNow(), pg = w.querySelector(".vw-page"), sc = pg.scrollTop;
@@ -27618,6 +27652,10 @@ function vipRender() {
 function vipErr(e) { var m = String((e && e.message) || e || ""); return /not_enough_gems/.test(m) ? "Not enough gems." : /claimed_today/.test(m) ? "Already claimed today." : /sold out/.test(m) ? "Sold out until Monday." : /vip_locked/.test(m) ? "Your VIP level is too low for that." : /vip_max/.test(m) ? "You're at the top VIP level." : /network|unavailable|internal|deadline/i.test(m) ? "Couldn't reach the server - try again." : m; }
 function vipWallet(r) { if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (r && r.wallet) Object.keys(r.wallet).forEach(function (k) { KSW[k] = r.wallet[k]; });
   if (r && r.vipXp != null) { KSW.vipXp = r.vipXp; game.state.vipLv = vipLevelOf(r.vipXp); } if (r && r.vip) KSW.vip = r.vip; if (r && r.vs) KSW.vs = r.vs; }
+/* v1994: shown at once - pend.on() puts the change on screen, pend.off() takes it off when the answer (or a refusal) comes; one resend on a lost answer */
+function vipRun(fn, data, pend, ok) { pend.on(); try { sfxReward(); } catch (e) {} vipChanged(); vipRender();
+  ksCallSafe(fn, Object.assign({ rq: ksRq() }, data)).then(function (r) { pend.off(); vipWallet(r); ok(r); try { persist(); } catch (e) {} try { render(); } catch (e) {} vipChanged(); vipRender(); },
+    function (e) { pend.off(); VIPW.note = '<span class="bad">' + escapeHtml(vipErr(e)) + "</span>"; vipChanged(); vipRender(); }); }
 function vipCall(fn, data, ok) { if (VIPW.busy) return; VIPW.busy = true; VIPW.note = ""; vipRender();
   KS_BACKEND.call(fn, data).then(function (r) { VIPW.busy = false; vipWallet(r); var t = ok(r) || ""; VIPW.note = t; try { persist(); } catch (e) {} try { render(); } catch (e) {} vipChanged(); vipRender(); },
     function (e) { VIPW.busy = false; VIPW.note = '<span class="bad">' + escapeHtml(vipErr(e)) + "</span>"; vipRender(); }); }
@@ -27629,20 +27667,22 @@ function vipClick(e) {
   if (a === "pick") { var id = b.getAttribute("data-id"), r = VIP_STORE.filter(function (x) { return x.id === id; })[0], L = vipLvNow(); if (!r) return;
     if (!vipStockOf(r, L)) { VIPW.note = "Reach VIP " + r.g[0][0] + " to unlock " + escapeHtml(evItemInfo(r.item).name) + "."; VIPW.pick = null; vipRender(); return; }
     if (vipStockOf(r, L) - vipBought(id) <= 0) { VIPW.note = "Sold out until Monday."; vipRender(); return; } VIPW.pick = id; VIPW.qty = 1; vipRender(); return; }
-  if (a === "q") { var r2 = VIP_STORE.filter(function (x) { return x.id === VIPW.pick; })[0]; if (!r2) return; var lf = vipStockOf(r2, vipLvNow()) - vipBought(r2.id), cn = r2.price ? Math.min(lf, Math.floor(((KSW && KSW.gems) || 0) / r2.price)) : lf, d = b.getAttribute("data-d");
+  if (a === "q") { var r2 = VIP_STORE.filter(function (x) { return x.id === VIPW.pick; })[0]; if (!r2) return; var lf = vipStockOf(r2, vipLvNow()) - vipBought(r2.id), cn = r2.price ? Math.min(lf, Math.floor(vipGemsNow() / r2.price)) : lf, d = b.getAttribute("data-d");
     VIPW.qty = d === "max" ? Math.max(1, cn) : Math.max(1, Math.min(Math.max(1, cn), VIPW.qty + (+d))); vipRender(); return; }
-  if (VIPW.busy) return;
-  if (a === "claim") { vipCall("vipClaim", {}, function (r) { try { sfxReward(); } catch (er) {} rcptGrant(r && r.rcpt, (r && r.items) || {}); var g = Object.assign({}, (r && r.items) || {}, (r && r.wallet) || {});
-    return "+" + ((r && r.add) || 0) + " VIP XP" + (Object.keys(g).length ? " · " + escapeHtml(evGotText(g)) : "") + (r && r.up ? '<br><b class="up">🎉 VIP ' + r.level + " reached!</b>" : ""); }); return; }
-  if (a === "xp") { var amt = +b.getAttribute("data-a"); vipCall("vipBuyXp", { amt: amt }, function (r) { return "+" + fmt(amt) + " VIP XP" + (r && r.up ? '<br><b class="up">🎉 VIP ' + r.level + " reached!</b>" : ""); }); return; }
-  if (a === "buy") { var pid = VIPW.pick, n = +b.getAttribute("data-n") || 1; vipCall("vipBuy", { id: pid, n: n }, function (r) { VIPW.pick = null; try { sfxReward(); } catch (er) {} rcptGrant(r && r.rcpt, (r && r.items) || {});
-    var g = Object.assign({}, (r && r.items) || {}, {}); Object.keys((r && r.wallet) || {}).forEach(function (k) { var row = VIP_STORE.filter(function (x) { return x.id === pid; })[0]; if (row && row.item === k) g[k] = row.qty * n; });
-    return "Bought " + escapeHtml(evGotText(g)); }); return; }
+  if (a === "claim") { if (!vipCanClaim()) return; var L0 = vipLvNow(), st = vipStreakDay(), add = VIP_C.CLAIM[Math.min(st, VIP_C.CLAIM.length) - 1], L1 = vipLevelOf(vipXpNow() + add), ch = VIP_CHEST[L1];
+    VIPW.note = "+" + add + " VIP XP · " + escapeHtml(evGotText(ch)) + (L1 > L0 ? '<br><b class="up">🎉 VIP ' + L1 + " reached!</b>" : "");
+    vipRun("vipClaim", {}, { on: function () { VIPW.pc = { add: add }; }, off: function () { VIPW.pc = null; } }, function (r) { rcptGrant(r && r.rcpt, (r && r.items) || {}); }); return; }
+  if (a === "xp") { var amt = +b.getAttribute("data-a"), cost = amt * VIP_C.GEMS_PER_XP; if (vipGemsNow() < cost) { VIPW.note = '<span class="bad">Not enough gems.</span>'; vipRender(); return; } var Lx = vipLvNow();
+    VIPW.note = "+" + fmt(amt) + " VIP XP" + (vipLevelOf(vipXpNow() + amt) > Lx ? '<br><b class="up">🎉 VIP ' + vipLevelOf(vipXpNow() + amt) + " reached!</b>" : "");
+    vipRun("vipBuyXp", { amt: amt }, { on: function () { VIPW.px += amt; VIPW.pg += cost; }, off: function () { VIPW.px -= amt; VIPW.pg -= cost; } }, function () {}); return; }
+  if (a === "buy") { var pid = VIPW.pick, n = +b.getAttribute("data-n") || 1, row = VIP_STORE.filter(function (x) { return x.id === pid; })[0]; if (!row) return; var c2 = row.price * n, g2 = {}; g2[row.item] = row.qty * n;
+    VIPW.pick = null; VIPW.note = "Bought " + escapeHtml(evGotText(g2));
+    vipRun("vipBuy", { id: pid, n: n }, { on: function () { VIPW.pg += c2; VIPW.pb[pid] = (VIPW.pb[pid] || 0) + n; }, off: function () { VIPW.pg -= c2; VIPW.pb[pid] -= n; } }, function (r) { rcptGrant(r && r.rcpt, (r && r.items) || {}); }); return; }
 }
 /* ---- v1992: the Alliance Tech + Alliance Store window (Alliance panel buttons). Tabs Growth / Economy / Battle (the tech tree: donate food or 10 gems,
    R4 / R5 flag a tech and start research) and Store (alliance coins: Daily tab + Weekly tab). The server decides everything (functions/index.js allyDonate /
    allyTechStart / allyTechFlag / allyTechDone / allyStoreBuy); the alliance's tech doc is listened to (atSync) and its levels go into the game's bonuses. ---- */
-var ATW = { tab: "g", st: "d", busy: false, note: "", pick: null, qty: 1, cdT: 0, sub: null, aid: null, doc: null, doneAsk: 0 };
+var ATW = { tab: "g", st: "d", busy: false, note: "", pick: null, qty: 1, cdT: 0, sub: null, aid: null, doc: null, doneAsk: 0, ov: { pr: {}, coins: 0, ch: 0, gems: 0 }, q: null, sending: false, pb: { d: {}, w: {} } }; /* v1994: ov = donations shown at once; q = taps waiting to go in one request; pb = store buys on their way */
 var AT_ICON = { buildSpeedMult: "🏗️", researchSpeedMult: "📚", trainSpeedMult: "🎯", healSpeedMult: "🏥", gatherBonusMult: "⛏️", marchSpeedMult: "💨", rally: "📣", troopDefHp: "🛡️", none: "🤝" };
 var AT_FX_TXT = { buildSpeedMult: "Construction Speed", researchSpeedMult: "Research Speed", trainSpeedMult: "Training Speed", healSpeedMult: "Healing Speed", gatherBonusMult: "Gathering Yield", marchSpeedMult: "March Speed" };
 function atIcon(t) { return t.fx === "resourceMult" ? { food: "🌾", wood: "🪵", stone: "🪨", gold: "🪙" }[t.tg] : t.fx === "troopAtkMult" ? (t.tg === "all" ? "⚔️" : TROOP_ICON[t.tg]) : AT_ICON[t.fx] || "🔬"; }
@@ -27656,14 +27696,15 @@ function atSync() { /* listen to my alliance's tech doc; its levels go into my b
   if (aid) ATW.sub = cloudDb.doc(allyPath("allytech/" + aid)).onSnapshot(function (sn) { ATW.doc = sn && sn.exists ? sn.data() : null; atApply(); var w = document.getElementById("atWin"); if (w && w.style.display === "flex" && !ATW.busy) atRender(); }, function () {});
 }
 function atApply() { try { game.state.allyTech = ATW.aid ? atLevelsOf(ATW.doc, Date.now()) : {}; } catch (e) {} }
-function atCoins() { return (typeof KSW !== "undefined" && KSW.allyCoins) || 0; }
-function atChancesNow() { var a = (typeof KSW !== "undefined" && KSW.ad) || null, now = Date.now(); if (!a || typeof a.n !== "number") return { n: ATECH_C.HOLD, next: 0 };
-  var k = Math.floor(Math.max(0, now - a.t) / ATECH_C.REFILL_MS), n = Math.min(ATECH_C.HOLD, (a.n | 0) + k); return { n: n, next: n >= ATECH_C.HOLD ? 0 : a.t + (k + 1) * ATECH_C.REFILL_MS }; }
+function atCoins() { return Math.max(0, ((typeof KSW !== "undefined" && KSW.allyCoins) || 0) + (ATW.ov.coins || 0)); }
+function atDocNow() { var d = ATW.doc ? JSON.parse(JSON.stringify(ATW.doc)) : {}; d.pr = d.pr || {}; Object.keys(ATW.ov.pr).forEach(function (k) { d.pr[k] = (d.pr[k] | 0) + ATW.ov.pr[k]; }); return d; } /* the alliance's tech doc + my donations on their way */
+function atChancesNow() { var a = (typeof KSW !== "undefined" && KSW.ad) || null, now = Date.now(); if (!a || typeof a.n !== "number") return { n: Math.max(0, ATECH_C.HOLD - (ATW.ov.ch || 0)), next: 0 };
+  var k = Math.floor(Math.max(0, now - a.t) / ATECH_C.REFILL_MS), n = Math.min(ATECH_C.HOLD, (a.n | 0) + k); return { n: Math.max(0, n - (ATW.ov.ch || 0)), next: n >= ATECH_C.HOLD ? 0 : a.t + (k + 1) * ATECH_C.REFILL_MS }; }
 function atOpen(tab) { var w = document.getElementById("atWin");
   if (!w) { w = document.createElement("div"); w.id = "atWin"; document.body.appendChild(w); w.addEventListener("click", atClick);
     w.appendChild(ksBarEl("Alliance", "", atClose)); var t = document.createElement("div"); t.className = "vw-tabs"; w.appendChild(t); var pg = document.createElement("div"); pg.className = "vw-page"; w.appendChild(pg);
     var sh = document.createElement("div"); sh.id = "atBuy"; w.appendChild(sh); }
-  if (tab) ATW.tab = tab; ATW.note = ""; ATW.pick = null; w.style.display = "flex"; atSync(); atRender(); w.querySelector(".vw-page").scrollTop = 0;
+  if (tab) ATW.tab = tab; ATW.note = ""; ATW.pick = null; w.style.display = "flex"; atSync(); atRender(); w.querySelector(".vw-page").scrollTop = 0; ksWarm(["allyDonate", "allyStoreBuy", "allyTechStart"]); /* v1994 */
   clearInterval(ATW.cdT); ATW.cdT = setInterval(function () { var ww = document.getElementById("atWin"); if (!ww || ww.style.display !== "flex") { clearInterval(ATW.cdT); return; }
     var re = false; [].forEach.call(ww.querySelectorAll("[data-atcd]"), function (e) { var ms = +e.getAttribute("data-atcd") - Date.now(); if (ms <= 0) re = true; else e.textContent = vipCdTxt(ms); }); if (re && !ATW.busy) { atApply(); atRender(); atAskDone(); } }, 1000); }
 function atClose() { var w = document.getElementById("atWin"); if (w) w.style.display = "none"; clearInterval(ATW.cdT); }
@@ -27686,20 +27727,20 @@ function atTechCard(t, s, rank, c) {
   h += '<div class="at-bar"><i style="width:' + Math.min(100, pr / bar * 100).toFixed(1) + '%"></i><span>' + fmt(pr) + " / " + fmt(bar) + "</span></div>";
   if (full) { var ms = atTimerOf(t, nx), busy = !!s.run;
     return h + '<div class="at-sm">Bar full · research takes ' + (ms ? fmtTime(ms / 1000) : "no time") + "</div>" + (rank >= 4 ? '<div class="at-acts"><button type="button" class="ks-btn" data-at="start" data-t="' + t.id + '"' + (busy || ATW.busy ? " disabled" : "") + ">" + (busy ? "Another research is running" : "🔬 Start research") + "</button></div>" : '<div class="at-sm">Waiting for an R4 / R5 to start it</div>') + "</div>"; }
-  var food = atFoodOf(t, nx), haveF = Math.floor((game.state.resources || {}).food || 0), gem = (KSW && KSW.gems) || 0, noCh = c.n < 1;
-  h += '<div class="at-acts"><button type="button" class="ks-btn" data-at="don" data-t="' + t.id + '"' + (noCh || haveF < food || ATW.busy ? " disabled" : "") + ">Donate · " + ico("food") + fmtShort(food) + "</button>"
-    + '<button type="button" class="ks-btn wp-tan" data-at="gem" data-t="' + t.id + '"' + (noCh || gem < ATECH_C.GEMS || ATW.busy ? " disabled" : "") + ">" + ico("gems") + ATECH_C.GEMS + "</button>"
+  var food = atFoodOf(t, nx), haveF = Math.floor((game.state.resources || {}).food || 0), gem = Math.max(0, ((KSW && KSW.gems) || 0) - (ATW.ov.gems || 0)), noCh = c.n < 1;
+  h += '<div class="at-acts"><button type="button" class="ks-btn" data-at="don" data-t="' + t.id + '"' + (noCh || haveF < food ? " disabled" : "") + ">Donate · " + ico("food") + fmtShort(food) + "</button>"
+    + '<button type="button" class="ks-btn wp-tan" data-at="gem" data-t="' + t.id + '"' + (noCh || gem < ATECH_C.GEMS ? " disabled" : "") + ">" + ico("gems") + ATECH_C.GEMS + "</button>"
     + (rank >= 4 ? '<button type="button" class="ks-btn wp-tan at-fl" data-at="flag" data-t="' + (flag ? "" : t.id) + '"' + (ATW.busy ? " disabled" : "") + ' title="Flag: donations here pay +20% coins">' + (flag ? "Unflag" : "⭐") + "</button>" : "") + "</div>";
   return h + '<div class="at-sm">+' + Math.round(ATECH_C.COINS * (flag ? ATECH_C.FLAG : 1)) + " coins a donation" + (flag ? " (flagged +20%)" : "") + "</div></div>";
 }
 function atTreeHtml(br) {
-  var s = atStateOf(ATW.doc, Date.now()), rank = (ALLY.my && ALLY.my.rank) | 0, c = atChancesNow(), h = atHead();
+  var s = atStateOf(atDocNow(), Date.now()), rank = (ALLY.my && ALLY.my.rank) | 0, c = atChancesNow(), h = atHead();
   if (s.run) { var rt = atTechOf(s.run.id); h += '<div class="vw-card at-now">🔬 Researching <b>' + escapeHtml(rt ? rt.name : s.run.id) + " Lv " + (s.run.lv || ((s.lv[s.run.id] | 0) + 1)) + '</b> · <b data-atcd="' + s.run.end + '">' + vipCdTxt(s.run.end - Date.now()) + "</b></div>"; }
   var rows = {}; ALLY_TECH.filter(function (t) { return t.br === br; }).forEach(function (t) { (rows[t.row] = rows[t.row] || []).push(t); });
   Object.keys(rows).sort().forEach(function (r) { h += '<div class="vw-rib' + (r >= 4 ? " war" : "") + '">' + (r === "5" ? "Covenant" : "Row " + r) + '</div><div class="at-grid">' + rows[r].map(function (t) { return atTechCard(t, s, rank, c); }).join("") + "</div>"; });
   return h + '<div class="vw-sm">Donate food (or ' + ATECH_C.GEMS + " gems): 1 chance every 10 minutes, up to " + ATECH_C.HOLD + ". Each donation pays alliance coins for the Store; whoever fills a bar gets +" + ATECH_C.FINISH + ". A full bar: Lv 1 is done at once, higher levels need an R4 / R5 to start the research (one at a time). Every member gets the bonuses while in the alliance.</div>";
 }
-function atBought(tab, id) { var A = (typeof KSW !== "undefined" && KSW.as) || null, d = vipDayNow(), w = vipWeekNow(); if (!A) return 0; return tab === "w" ? (A.w === w ? ((A.bw || {})[id] || 0) : 0) : (A.d === d ? ((A.bd || {})[id] || 0) : 0); }
+function atBought(tab, id) { var A = (typeof KSW !== "undefined" && KSW.as) || null, d = vipDayNow(), w = vipWeekNow(), pb = (ATW.pb[tab] || {})[id] || 0; if (!A) return pb; return pb + (tab === "w" ? (A.w === w ? ((A.bw || {})[id] || 0) : 0) : (A.d === d ? ((A.bd || {})[id] || 0) : 0)); }
 function atRowItem(r) { return r.rot ? r.rot[vipDayNow() % r.rot.length] : r.item; }
 function atStoreHtml() {
   var tab = ATW.st === "w" ? "w" : "d", end = tab === "w" ? (vipWeekNow() * 7 + 4) * 86400000 : (vipDayNow() + 1) * 86400000, h = "";
@@ -27714,7 +27755,7 @@ function atBuyHtml() {
   var it = atRowItem(r), left = Math.max(0, r.stock - atBought(tab, r.id)), co = atCoins(), can = Math.min(left, Math.floor(co / r.price)), n = Math.max(1, Math.min(ATW.qty, Math.max(1, can))), I = evItemInfo(it);
   return '<div class="vb-card"><div class="vb-h">' + escapeHtml(I.name) + (r.qty > 1 ? " x" + fmt(r.qty) : "") + '</div><div class="vb-tile">' + evTile(it, r.qty) + '</div><div class="vb-sub">' + left + " left · you have 🪙 " + fmt(co) + "</div>"
     + (left > 1 ? '<div class="vb-qty"><button type="button" data-at="q" data-d="-1">−</button><b>' + n + '</b><button type="button" data-at="q" data-d="1">+</button><button type="button" class="mx" data-at="q" data-d="max">Max</button></div>' : "")
-    + '<div class="vb-acts"><button type="button" class="ks-btn wp-tan" data-at="unpick">Cancel</button><button type="button" class="ks-btn" data-at="buy" data-n="' + n + '"' + (left <= 0 || can <= 0 || ATW.busy ? " disabled" : "") + ">" + (ATW.busy ? "Buying…" : "Buy · 🪙 " + fmt(r.price * n)) + "</button></div>"
+    + '<div class="vb-acts"><button type="button" class="ks-btn wp-tan" data-at="unpick">Cancel</button><button type="button" class="ks-btn" data-at="buy" data-n="' + n + '"' + (left <= 0 || can <= 0 ? " disabled" : "") + ">" + ("Buy · 🪙 " + fmt(r.price * n)) + "</button></div>"
     + (can < 1 && left > 0 ? '<div class="vb-sub bad">Not enough coins</div>' : "") + "</div>";
 }
 function atRender() {
@@ -27725,6 +27766,29 @@ function atRender() {
   var sh = document.getElementById("atBuy"); sh.innerHTML = ATW.pick ? atBuyHtml() : ""; sh.style.display = ATW.pick ? "flex" : "none";
 }
 function atErr(e) { var m = String((e && e.message) || e || ""); return /no_chances/.test(m) ? "No donations left - one more every 10 minutes." : /not_enough_gems/.test(m) ? "Not enough gems." : /not_enough_coins/.test(m) ? "Not enough coins." : /r4_only/.test(m) ? "Only R4 / R5 can do that." : /busy/.test(m) ? "Another research is already running." : /bar_full/.test(m) ? "That bar is full - an R4 / R5 needs to start the research." : /locked/.test(m) ? "That tech isn't open yet." : /researching/.test(m) ? "That tech is being researched." : /maxed/.test(m) ? "That tech is maxed." : /sold out/.test(m) ? "Sold out - it refills soon." : /not in an alliance/.test(m) ? "Join an alliance first." : /network|unavailable|internal|deadline/i.test(m) ? "Couldn't reach the server - try again." : m; }
+/* v1994: a donation shows at once (the bar, coins, chances and food move on the tap); taps while one is on its way are added up and sent as ONE request */
+function atDonate(id, pay) {
+  var t = atTechOf(id), s = atStateOf(atDocNow(), Date.now()), lv = (s.lv[id] | 0) + 1, food = atFoodOf(t, lv), c = atChancesNow();
+  if (c.n < 1) { ATW.note = '<span class="bad">' + escapeHtml(atErr("no_chances")) + "</span>"; atRender(); return; }
+  if (pay === "food" && ((game.state.resources || {}).food || 0) < food) { ATW.note = '<span class="bad">Not enough food.</span>'; atRender(); return; }
+  if (pay === "gems" && Math.max(0, ((KSW && KSW.gems) || 0) - (ATW.ov.gems || 0)) < ATECH_C.GEMS) { ATW.note = '<span class="bad">Not enough gems.</span>'; atRender(); return; }
+  var bar = id === "cov" ? ATECH_C.COV_BAR : atBarOf(t, lv); if ((s.pr[id] | 0) >= bar) return;
+  var add = Math.round(ATECH_C.COINS * (s.flag === id ? ATECH_C.FLAG : 1)), fills = (s.pr[id] | 0) + 1 >= bar; if (fills) add += ATECH_C.FINISH;
+  ATW.ov.pr[id] = (ATW.ov.pr[id] || 0) + 1; ATW.ov.coins += add; ATW.ov.ch += 1; if (pay === "gems") ATW.ov.gems += ATECH_C.GEMS; else game.state.resources.food = Math.max(0, (game.state.resources.food || 0) - food); /* the game takes the food on the tap */
+  ATW.q = ATW.q || []; var last = ATW.q[ATW.q.length - 1]; if (!last || last.id !== id || last.pay !== pay) { last = { id: id, pay: pay, n: 0, coins: 0, food: 0 }; ATW.q.push(last); } last.n++; last.coins += add; last.food += pay === "food" ? food : 0;
+  ATW.note = "+" + add + " coins" + (fills ? (lv === 1 && id !== "cov" ? '<br><b class="up">🔬 ' + escapeHtml(t.name) + " Lv 1!</b>" : id === "cov" ? "" : "<br>Bar full - an R4 / R5 can start the research.") : "");
+  try { sfxReward(); } catch (e) {} atRender(); atFlush();
+}
+function atFlush() {
+  if (ATW.sending || !ATW.q || !ATW.q.length) return; var q = ATW.q.shift(); ATW.sending = true;
+  var undo = function () { ATW.ov.pr[q.id] = Math.max(0, (ATW.ov.pr[q.id] || 0) - q.n); if (!ATW.ov.pr[q.id]) delete ATW.ov.pr[q.id]; ATW.ov.coins -= q.coins; ATW.ov.ch -= q.n; if (q.pay === "gems") ATW.ov.gems -= q.n * ATECH_C.GEMS; };
+  ksCallSafe("allyDonate", { tech: q.id, pay: q.pay, n: q.n, rq: ksRq(), name: (KS_BACKEND.name || getPlayerName() || "").slice(0, 16) }).then(function (r) { undo();
+    if (r && r.tech) ATW.doc = r.tech; if (r && r.ad) KSW.ad = r.ad; if (r && r.allyCoins != null) KSW.allyCoins = r.allyCoins; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; }
+    if (r && q.pay === "food" && r.n < q.n) game.state.resources.food = (game.state.resources.food || 0) + (q.food - (r.food || 0)); /* the server took fewer (a full bar) - the rest of the food back */
+    atApply(); try { persist(); } catch (e) {} },
+    function (e) { undo(); if (q.pay === "food") game.state.resources.food = (game.state.resources.food || 0) + q.food; ATW.note = '<span class="bad">' + escapeHtml(atErr(e)) + " - not donated.</span>"; })
+    .then(function () { ATW.sending = false; try { render(); } catch (e) {} atRender(); atFlush(); });
+}
 function atCall(fn, data, ok) { if (ATW.busy) return; ATW.busy = true; ATW.note = ""; atRender();
   KS_BACKEND.call(fn, data).then(function (r) { ATW.busy = false; if (r && r.tech) ATW.doc = r.tech; if (r && r.ad) KSW.ad = r.ad; if (r && r.allyCoins != null) KSW.allyCoins = r.allyCoins; if (r && r.as) KSW.as = r.as;
     if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (r && r.wallet) Object.keys(r.wallet).forEach(function (k) { KSW[k] = r.wallet[k]; if (k === "vipXp") game.state.vipLv = vipLevelOf(r.wallet[k]); });
@@ -27739,16 +27803,16 @@ function atClick(e) {
     if (r.stock - atBought(tab, pid) <= 0) { ATW.note = "Sold out - it refills soon."; atRender(); return; } ATW.pick = pid; ATW.qty = 1; atRender(); return; }
   if (a === "q") { var tb = ATW.st === "w" ? "w" : "d", r2 = ALLY_STORE[tb].filter(function (x) { return x.id === ATW.pick; })[0]; if (!r2) return; var lf = r2.stock - atBought(tb, r2.id), cn = Math.min(lf, Math.floor(atCoins() / r2.price)), d = b.getAttribute("data-d");
     ATW.qty = d === "max" ? Math.max(1, cn) : Math.max(1, Math.min(Math.max(1, cn), ATW.qty + (+d))); atRender(); return; }
+  if (a === "don" || a === "gem") { atDonate(id, a === "gem" ? "gems" : "food"); return; }
   if (ATW.busy) return;
-  if (a === "don" || a === "gem") { var t = atTechOf(id), s = atStateOf(ATW.doc, Date.now()), food = atFoodOf(t, (s.lv[id] | 0) + 1);
-    if (a === "don" && ((game.state.resources || {}).food || 0) < food) { ATW.note = '<span class="bad">Not enough food.</span>'; atRender(); return; }
-    atCall("allyDonate", { tech: id, pay: a === "gem" ? "gems" : "food", n: 1, name: (KS_BACKEND.name || getPlayerName() || "").slice(0, 16) }, function (r) {
-      if (r && r.food > 0) { game.state.resources.food = Math.max(0, (game.state.resources.food || 0) - r.food); } /* the game takes the food (resources live in the save) */
-      return "+" + ((r && r.add) || 0) + " coins" + (r && r.up ? '<br><b class="up">🔬 ' + escapeHtml(t.name) + " reached Lv " + r.level + "!</b>" : r && r.filled && id !== "cov" ? "<br>Bar full - an R4 / R5 can start the research." : ""); }); return; }
   if (a === "start") { atCall("allyTechStart", { tech: id }, function (r) { var tt = atTechOf(id); return r && r.tech && r.tech.run ? "Research started: " + escapeHtml(tt.name) : escapeHtml(tt.name) + " levelled up!"; }); return; }
   if (a === "flag") { atCall("allyTechFlag", { tech: id || null }, function () { return id ? "⭐ Flagged - donations there pay +20% coins." : "Flag removed."; }); return; }
-  if (a === "buy") { var tb2 = ATW.st === "w" ? "w" : "d", bid = ATW.pick, n = +b.getAttribute("data-n") || 1, row = ALLY_STORE[tb2].filter(function (x) { return x.id === bid; })[0], it = atRowItem(row);
-    atCall("allyStoreBuy", { tab: tb2, id: bid, n: n }, function (r) { ATW.pick = null; try { sfxReward(); } catch (er) {} rcptGrant(r && r.rcpt, (r && r.items) || {}); var g = {}; g[it] = row.qty * n; return "Bought " + escapeHtml(evGotText(g)); }); return; }
+  if (a === "buy") { var tb2 = ATW.st === "w" ? "w" : "d", bid = ATW.pick, n = +b.getAttribute("data-n") || 1, row = ALLY_STORE[tb2].filter(function (x) { return x.id === bid; })[0], it = atRowItem(row), cost = row.price * n, g = {}; g[it] = row.qty * n;
+    /* v1994: Bought at once (coins and stock reserved); the items arrive with the answer */
+    ATW.pick = null; ATW.note = "Bought " + escapeHtml(evGotText(g)); ATW.ov.coins -= cost; ATW.pb[tb2][bid] = (ATW.pb[tb2][bid] || 0) + n; try { sfxReward(); } catch (er) {} atRender();
+    var un = function () { ATW.ov.coins += cost; ATW.pb[tb2][bid] -= n; };
+    ksCallSafe("allyStoreBuy", { tab: tb2, id: bid, n: n, rq: ksRq() }).then(function (r) { un(); if (r && r.allyCoins != null) KSW.allyCoins = r.allyCoins; if (r && r.as) KSW.as = r.as; if (r && r.wallet) Object.keys(r.wallet).forEach(function (k) { KSW[k] = r.wallet[k]; if (k === "vipXp") game.state.vipLv = vipLevelOf(r.wallet[k]); });
+      rcptGrant(r && r.rcpt, (r && r.items) || {}); try { vipChanged(); } catch (er) {} }, function (e) { un(); ATW.note = '<span class="bad">' + escapeHtml(atErr(e)) + " - not bought.</span>"; }).then(function () { try { render(); } catch (er) {} atRender(); }); return; }
 }
 function tradeTiles(slots, cls) { return '<div class="tr-cargo' + (cls || "") + '">' + (slots || []).map(function (y) { return evTile(y.i, y.n, y.n > 0 ? "" : " got"); }).join("") + "</div>"; }
 function tradeRarBadge(r) { return '<span class="tr-rar" style="background:' + (TRADE_RAR_COL[r] || "#777") + '">' + (TRADE_RAR_NAME[r] || r) + "</span>"; }
