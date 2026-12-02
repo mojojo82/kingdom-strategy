@@ -320,3 +320,58 @@ Two new models, same job as the Bonewake dock and the Titan fountain (our usual 
 For both: don't change the model, its textures or its colours, no restyling. Camera: our usual isometric orthographic camera, 44 degree elevation, same viewing direction as the castle, dock and Titan renders, whole model in frame with a small margin, centred, transparent background, 2000 px wide. Our standard lighting: gentle key light from the lower right, soft fill so no side goes dark, light AO, no cast shadow on the ground. Render on the CPU, not the GPU.
 For each model three versions: (A) NAME-meshy-v1-lit.png with the stables v2 selective line art (outer silhouette about 3 px, roof edges / eaves / ridges / tower outlines / main wall edges and arches about 1.5 px, a dark shade of the local colour at about 80% opacity, no lines on tiles, stone pattern or small props); (B) NAME-meshy-v1-lit-boldlines.png, the same but lines about 3x thicker (silhouette about 9 px, inner edges about 4.5 px, 95% opacity); (C) NAME-meshy-v1-lit-nolines.png. NAME = frostgate for model 1, squarefort for model 2. Save frostgate_meshy_v1.blend and squarefort_meshy_v1.blend, and for each model a preview of A, B and C side by side over olive grass (#8C9B3E).
 ```
+
+## Frost Gate IV + Skull Bastion soft style (ChatGPT, built-in browser, 3 Dec 2026)
+Harley: "difficult decision. i need you to run the soft style over the 'no outline' versions". Two fresh chats (Frost Gate: tab seed; fortress: chat
+"Repaint Fortress Style"). Attached each time: 1) art/originals/skins/<frostgate|squarefort>_meshy/C_white.png (the Codex no-lines render on white,
+1024), 2) mech_test/ref_skin_mecha.png, 3) mech_test/ref_skin_titan.png. Style 1 -> 2 -> 3 in the same chat. Outputs gpt_soft_style1-3.png in each folder.
+
+### Frost Gate - style 1
+```
+I'm making a city skin for my mobile strategy game's world map. Image 1 is my city (a 3D render): a frozen gothic portal castle with two big ice wings. Images 2 and 3 are two of the existing city skins in the game: the art style it has to match.
+
+Repaint my city in EXACTLY the art style of images 2 and 3, so it looks like it was made by the same artist for the same game:
+- same design, same layout, same glowing blue portal arch with the two big ice wings above it, the gothic spire towers, the walls with gold-trimmed arched windows, the pile of skulls, the cracked stone floor, the staircase and the ice crystals around the rocky base as image 1, seen from EXACTLY the same camera angle as image 1 (about 44 degrees from above), the whole thing in frame
+- KEEP THE LIGHT DIRECTION OF IMAGE 1: the key light comes from the lower right (camera side, right), the upper-left faces are in shade and shadows fall to the upper left
+- the painterly, highly detailed, semi-realistic mobile-game render look of images 2 and 3: strong warm key light, deep cool navy / teal shadows, bright rim highlights on the edges, dark crevices between parts
+- materials like images 2 and 3: weathered dark stone with chipped edges, frosted translucent ice, gold trim, a glowing blue portal - not clean plastic
+- keep the city's own colours: dark blue-grey stone, icy cyan-blue wings and crystals, gold trim, glowing blue portal, bone-white skulls; richer and warmer, no flat dull colours
+- no black outlines
+- plain flat solid magenta (#FF00FF) background, nothing else in the picture: no water, no ground outside the rocky base, no shadow outside it, no text
+- square image, 1024x1024
+```
+
+### Skull Bastion (square fortress) - style 1
+```
+I'm making a city skin for my mobile strategy game's world map. Image 1 is my city (a 3D render): a square fortress with blue tiled roofs, gold-trimmed battlements, blue skull banners and a big cannon. Images 2 and 3 are two of the existing city skins in the game: the art style it has to match.
+
+Repaint my city in EXACTLY the art style of images 2 and 3, so it looks like it was made by the same artist for the same game:
+- same design, same layout, same central tower with the open battlement top, the blue tiled roofs, the gold trim and rivets on every block, the blue skull banners, the small wooden doors, the black-and-gold cannon on the right and the square stepped stone base as image 1, seen from EXACTLY the same camera angle as image 1 (about 44 degrees from above, looking at the front corner), the whole thing in frame
+- KEEP THE LIGHT DIRECTION OF IMAGE 1: the key light comes from the lower right (camera side, right), the upper-left faces are in shade and shadows fall to the upper left
+- the painterly, highly detailed, semi-realistic mobile-game render look of images 2 and 3: strong warm key light, deep cool navy / teal shadows, bright rim highlights on the edges, dark crevices between parts
+- materials like images 2 and 3: stone blocks and riveted steel with wear, scratches and chipped edges, gold trim, painted blue tiles and cloth banners - not clean plastic
+- keep the fortress's own colours: grey stone and steel, royal blue roofs and banners, gold trim, dark wood doors, black-and-gold cannon; richer and warmer, no flat dull colours
+- no black outlines
+- plain flat solid magenta (#FF00FF) background, nothing else in the picture: no water, no ground outside the base, no shadow outside it, no text
+- square image, 1024x1024
+```
+
+### Frost Gate - style 2 (same chat)
+```
+Good direction. Now make a second version that is CLEANER and more heroic, closer to image 2: polished stone with only light edge wear (no dirt streaks), crisp bevelled edges catching the light, glossy highlights on the ice and gold, a stronger gold trim, clear glowing ice crystals and wings, the same deep navy/teal shadows and blue portal glow, and the same light direction as image 1 (key light from the lower right, shade on the upper-left faces). Same design, layout, portal, wings, towers, skulls, staircase, crystals, rocky base and camera angle as before. Plain flat solid magenta (#FF00FF) background, square, 1024x1024.
+```
+
+### Skull Bastion - style 2 (same chat)
+```
+Good direction. Now make a second version that is CLEANER and more heroic, closer to image 2: polished stone and painted metal with only light edge wear (no rust, no dirt streaks), crisp bevelled edges catching the light, glossy highlights on the roof tiles, gold and the cannon, a stronger gold trim, the same deep navy/teal shadows, and the same light direction as image 1 (key light from the lower right, shade on the upper-left faces). Same design, layout, central tower, roofs, banners, doors, cannon, stepped base and camera angle as before. Plain flat solid magenta (#FF00FF) background, square, 1024x1024.
+```
+
+### Frost Gate - style 3 soft (same chat)
+```
+Now a third version based on the clean one, with much SOFTER, lower-contrast lighting. Both versions so far look like harsh, strong sunlight hitting the castle. Instead: soft, even, diffuse daylight (like a bright overcast day), a gentle key light from the lower right, shadows that are lighter and softer (soft cool blue-grey, not deep navy or near-black), smaller difference between the lit side and the shadow side, no blown-out bright highlights, only subtle rim light, and colours slightly more muted (soft blue-grey stone, soft icy blue wings and crystals, satin gold, a gentle blue portal glow). Keep the same polish and detail, light edge wear, the same design, layout, portal, wings, towers, skulls, staircase, crystals, rocky base and camera angle. Plain flat solid magenta (#FF00FF) background, square, 1024x1024.
+```
+
+### Skull Bastion - style 3 soft (same chat)
+```
+Now a third version based on the clean one, with much SOFTER, lower-contrast lighting. Both versions so far look like harsh, strong sunlight hitting the fortress. Instead: soft, even, diffuse daylight (like a bright overcast day), a gentle key light from the lower right, shadows that are lighter and softer (soft cool blue-grey, not deep navy or near-black), smaller difference between the lit side and the shadow side, no blown-out bright highlights, only subtle rim light, and colours slightly more muted (soft grey stone and steel, softer royal blue roofs and banners, satin gold, soft gunmetal cannon). Keep the same polish and detail, light edge wear, the same design, layout, central tower, roofs, banners, doors, cannon, stepped base and camera angle. Plain flat solid magenta (#FF00FF) background, square, 1024x1024.
+```
