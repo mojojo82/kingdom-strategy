@@ -11,7 +11,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function seedOldBots() { /* some old bots that must disappear */
   store["envs/test/cities/50_50"] = { owner: "bot_old_1", claimedAt: 1 }; store["envs/test/players/bot_old_1/save/main"] = { isBot: true };
   store["envs/test/alliances/old_1"] = { name: "Old Bots", tag: "OLDB", bot: true, memberCount: 1 }; store["envs/test/alliances/old_1/members/bot_old_1"] = { rank: 5, bot: true };
-  store["envs/test/allyindex/bot_old_1"] = { aid: "old_1", tag: "OLDB", rank: 5 }; store["envs/test/allytags/OLDB"] = { aid: "old_1" }; }
+  store["envs/test/allyindex/bot_old_1"] = { aid: "old_1", tag: "OLDB", rank: 5 }; store["envs/test/allytags/OLDB"] = { aid: "old_1" };
+  store["envs/test/cities/60_60"] = { owner: "bot_load_7", claimedAt: 1, loadBot: true }; } /* the stress-test crowd - must stay */
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], info = {};
   const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2 });
@@ -31,8 +32,8 @@ function seedOldBots() { /* some old bots that must disappear */
   // 1. reset & start
   seedOldBots();
   const t0 = Date.now(); info.reset = await P.evaluate(() => { var st = {}; return botsResetHere(st).then((r) => ({ r: r, msg: st.textContent, terr: !!terrainArr, terrN: terrainN })); }); info.resetMs = Date.now() - t0;
-  const keys = Object.keys(store), botCities = keys.filter((k) => /^envs\/test\/cities\//.test(k) && String(store[k].owner).startsWith("bot_"));
-  info.oldLeft = keys.filter((k) => /old_1|OLDB|cities\/50_50/.test(k));
+  const keys = Object.keys(store), botCities = keys.filter((k) => /^envs\/test\/cities\//.test(k) && String(store[k].owner).startsWith("bot_") && !String(store[k].owner).startsWith("bot_load_"));
+  info.oldLeft = keys.filter((k) => /old_1|OLDB|cities\/50_50/.test(k)); info.loadBotKept = !!store["envs/test/cities/60_60"];
   info.oldGone = !store["envs/test/cities/50_50"] && !store["envs/test/alliances/old_1"] && !store["envs/test/allytags/OLDB"] && !store["envs/test/players/bot_old_1/save/main"];
   info.botCities = botCities.length; info.furnace = botCities.filter((k) => store[k].sk === "seafurnace").length;
   info.cfg = store["envs/test/bots/config"]; info.indexN = ((store["envs/test/bots/index"] || {}).list || []).length;
@@ -82,7 +83,7 @@ function seedOldBots() { /* some old bots that must disappear */
     info.tick = { first: r1.data || r1.error, second: r2.data || r2.error, tiers, applied: store[cfgK].applied, ships: ships.length, shipSample: ships[0] && { on: store[ships[0]].on, at: store[ships[0]].at, r: store[ships[0]].r, slots: store[ships[0]].c.length },
       hardSample: sv && { th: sv.buildings.townhall.level, lv: sv.conquestRoster.map((k) => sv.heroes[k].level), name: sv.botName, sameName: sv.botName === sample.n } };
   }
-  info.pass = !!(info.tick.first && info.tick.first.raised > 0 && info.tick.second && info.tick.second.skipped && info.tick.tiers[1] > 0 && info.tick.tiers[2] > 0 && info.tick.tiers[3] === 0 && info.tick.applied === 2 && info.tick.hardSample && info.tick.hardSample.sameName && info.oldGone && info.allyDocs.length === 3 && info.grids.every((g) => g.onGrid3 && g.touching === g.n) && info.grids.filter((g) => g.sea === g.n).length === 2 && info.grids.filter((g) => g.sea === 0).length === 1
+  info.pass = !!(info.loadBotKept && info.tick.first && info.tick.first.raised > 0 && info.tick.second && info.tick.second.skipped && info.tick.tiers[1] > 0 && info.tick.tiers[2] > 0 && info.tick.tiers[3] === 0 && info.tick.applied === 2 && info.tick.hardSample && info.tick.hardSample.sameName && info.oldGone && info.allyDocs.length === 3 && info.grids.every((g) => g.onGrid3 && g.touching === g.n) && info.grids.filter((g) => g.sea === g.n).length === 2 && info.grids.filter((g) => g.sea === 0).length === 1
     && info.furnace === info.grids.reduce((a, g) => a + g.n, 0) && info.cfg && info.cfg.on && info.indexN === info.botCities && info.opp && info.opp.botId && info.arenaFight.srv && info.raid && info.raid.h && info.raid.h.loot && info.raid.food1 > info.raid.food0);
   info.errors = errs.slice(0, 10); console.log(JSON.stringify(info, null, 1)); await b.close();
 })();

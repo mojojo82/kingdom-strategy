@@ -490,14 +490,15 @@ exports.claimArenaRank = wrap(async (req, uid, R, d) => {
 // Bots are normal bases + saved games (owner "bot_..."), made here from the game's own rules (referee: botTierSave). The admin's game picks the
 // places (it knows the sea / land map) and sends the plan; the server checks them against every base, removes the old bots, writes everything.
 const botsRef = (K, d) => db.doc(K + "bots/" + d), BOT_TIER_DAYS = [0, 20, 40, 60];
+const isLoadBot = (o, v) => String(o).startsWith("bot_load_") || !!(v && v.loadBot); /* dev/load/live_crowd.js stress-test bases - never touched by the server bots */
 async function botsWipe(R, K) { /* every bot base, saved game, bot alliance (members, requests, chat, tag lock, index) and bot ship in this kingdom */
   const cs = await db.collection(K + "cities").get(), ops = [], bots = new Set();
-  cs.docs.forEach((x) => { const o = (x.data() || {}).owner; if (typeof o === "string" && o.startsWith("bot_")) { bots.add(o); ops.push(db.doc(K + "cities/" + x.id)); } });
+  cs.docs.forEach((x) => { const v = x.data() || {}, o = v.owner; if (typeof o === "string" && o.startsWith("bot_") && !isLoadBot(o, v)) { bots.add(o); ops.push(db.doc(K + "cities/" + x.id)); } }); /* the stress-test crowd stays (Harley: "they are kind of their own thing") */
   bots.forEach((o) => { ops.push(db.doc(R + "players/" + o + "/save/main")); ops.push(idxRef(K, o)); });
   const al = await db.collection(K + "alliances").where("bot", "==", true).get();
   for (const a of al.docs) { for (const sub of ["members", "requests", "chat"]) { const q = await db.collection(K + "alliances/" + a.id + "/" + sub).get(); q.docs.forEach((m) => { ops.push(db.doc(K + "alliances/" + a.id + "/" + sub + "/" + m.id)); if (sub === "members") ops.push(idxRef(K, m.id)); }); }
     const tag = (a.data() || {}).tag; if (tag) { const tl = await tagRef(K, tag).get(); if (tl.exists && (tl.data() || {}).aid === a.id) ops.push(tagRef(K, tag)); } ops.push(allyRef(K, a.id)); }
-  const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const o = (x.data() || {}).o; if (typeof o === "string" && o.startsWith("bot_")) ops.push(db.doc(K + "trades/" + x.id)); });
+  const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const o = (x.data() || {}).o; if (typeof o === "string" && o.startsWith("bot_") && !isLoadBot(o)) ops.push(db.doc(K + "trades/" + x.id)); });
   for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach((r) => b.delete(r)); await b.commit(); }
   return { bases: bots.size, alliances: al.docs.length };
 }

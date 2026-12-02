@@ -5076,7 +5076,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
             <div class="dev-sub">
               <div class="dev-sub-header" data-target="devSubSrvBots"><span class="dev-sub-arrow">▸</span> 🤖 Server bots (Easy → Very Hard)</div>
               <div class="dev-sub-body" id="devSubSrvBots" style="display:none;">
-                <div class="dev-tools-hint" style="margin-bottom:6px;">Bots that act like players: on the map (3 bot alliances - 2 in the sea, 1 on land, 20-30 each, Sea Furnace, packed side by side - and 10-15 alone), in the Arena, raidable (a won attack takes 10% of their resources). Easy from the day they start; Medium day 20, Hard day 40, Very Hard day 60. <b>Reset &amp; start removes every bot in this kingdom first.</b></div>
+                <div class="dev-tools-hint" style="margin-bottom:6px;">Bots that act like players: on the map (3 bot alliances - 2 in the sea, 1 on land, 20-30 each, Sea Furnace, packed side by side - and 10-15 alone), in the Arena, raidable (a won attack takes 10% of their resources). Easy from the day they start; Medium day 20, Hard day 40, Very Hard day 60. <b>Reset &amp; start removes every bot in this kingdom first</b> (except the stress-test crowd, bot_load_).</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" id="devSbInfo" style="flex:1;">-</span></div>
                 <div class="dev-tools-row"><button class="dev-btn danger" id="devSbReset">🤖 Reset &amp; start bots in this kingdom</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" id="devSbStatus"></span></div>
@@ -25300,15 +25300,16 @@ function botsPlan() { /* where the bots go: 2 alliances in the sea, 1 on land (2
   return plan;
 }
 function botsFortOf(tileId) { var xy = tileXY(tileId), best = 0, bd = 1e18; for (var i = 0; i < TRADE_C.FORTS; i++) { var f = tradeFort(i); if (!f || f.x < 0) continue; var d = (f.x - xy[0]) * (f.x - xy[0]) + (f.y - xy[1]) * (f.y - xy[1]); if (d < bd) { bd = d; best = i; } } return best; }
+function botIsLoad(o) { return String(o).indexOf("bot_load_") === 0; } /* Harley: the stress-test crowd (dev/load/live_crowd.js) is its own thing - Reset & start leaves it alone */
 function botsLoadAllBases() { /* every base in the kingdom (patch lists), so the plan never lands on a real player */
-  return cloudDb.collection(serverPrefix() + "patches").get().then(function (q) { q.docs.forEach(function (d) { var b = (d.data() || {}).b || {}; Object.keys(b).forEach(function (cid) { var tid = docIdToTileId(cid), o = b[cid] && b[cid].o; if (o && o.indexOf(BOT_OWNER_PREFIX) !== 0) occupiedTileIds[tid] = o; else if (o) delete occupiedTileIds[tid]; }); }); });
+  return cloudDb.collection(serverPrefix() + "patches").get().then(function (q) { q.docs.forEach(function (d) { var b = (d.data() || {}).b || {}; Object.keys(b).forEach(function (cid) { var tid = docIdToTileId(cid), o = b[cid] && b[cid].o; if (o && (o.indexOf(BOT_OWNER_PREFIX) !== 0 || botIsLoad(o))) occupiedTileIds[tid] = o; else if (o) delete occupiedTileIds[tid]; }); }); });
 }
 function botsResetHere(stEl) {
   var st = function (t) { if (stEl) stEl.textContent = t; };
   if (!KS_BACKEND || !KS_BACKEND.isAdmin) { st("Admins only."); return Promise.resolve(null); }
   st("Reading every base in this kingdom…");
   return botsLoadAllBases().then(function () {
-    Object.keys(occupiedTileIds).forEach(function (id) { if (String(occupiedTileIds[id]).indexOf(BOT_OWNER_PREFIX) === 0) delete occupiedTileIds[id]; }); /* the old bots are about to go */
+    Object.keys(occupiedTileIds).forEach(function (id) { var o = String(occupiedTileIds[id]); if (o.indexOf(BOT_OWNER_PREFIX) === 0 && !botIsLoad(o)) delete occupiedTileIds[id]; }); /* the old bots are about to go (the stress-test crowd stays) */
     st("Finding places…"); var plan = botsPlan();
     if (plan.alliances.length < 3) { st("Couldn't find room for all three alliances (" + plan.alliances.length + " placed) - nothing changed."); return null; }
     st("Making " + plan.alliances.reduce(function (a, x) { return a + x.tiles.length; }, 0) + " alliance bots + " + plan.lone.length + " lone bots…");
@@ -35925,7 +35926,7 @@ document.getElementById("devDestroyBotPlayersBtn").onclick = function () {
   setInterval(function () { var p = document.getElementById("devSubSrvBots"); if (p && p.style.display !== "none") info(); }, 2000);
   b.onclick = function () {
     if (typeof terrainArr === "undefined" || !terrainArr || !terrainN) { document.getElementById("devSbStatus").textContent = "Open the World map once first (the sea / land map is needed), then come back."; return; }
-    if (!confirm("Remove EVERY bot in this kingdom and start fresh Easy bots (3 alliances + lone bots)?")) return;
+    if (!confirm("Remove every bot in this kingdom (the stress-test crowd stays) and start fresh Easy bots (3 alliances + lone bots)?")) return;
     b.disabled = true; botsResetHere(document.getElementById("devSbStatus")).then(function () { b.disabled = false; info(); });
   };
 })();
