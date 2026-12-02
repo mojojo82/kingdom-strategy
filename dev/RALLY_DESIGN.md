@@ -1,16 +1,22 @@
-# Rally design (in progress)
+# Rally design
 
-Started 19 Nov 2026 with Harley. Built so far: square-root troop damage (v1724; siege + new siege rewards v1725). See "How rallies are calculated".
+Started 19 Nov 2026 with Harley. Built: square-root troop damage (v1724; siege + new siege rewards v1725); player rallies, garrisons and the hero line (v1988, 3 Dec 2026). See "How rallies are calculated".
 
-## Today
-- The only rallies are Alliance Siege rallies against the boss (`sgRallyBattle`): one Arena-style fight. The leader's 5 heroes, fortress, weapons and cards fight, and every member's troops are pooled into one army. Troop damage is shared by troops sent, and the rest goes to the leader. Up to 15 members.
-- There are no player-vs-player rallies yet; world PvP is one march against one city.
+## Today (v1988, 3 Dec 2026)
+- **Player rallies and garrisons are built (TEST v1988).**
+  - **Rally:** any alliance member taps an enemy city on the World map and picks Rally. They choose a formation (or Reserve troops) and a gather time (1, 5 or 10 min). Alliance members join from Alliance > Rallies & Garrisons, up to 15 players. The rally size is 2,000 + the leader's Command Center rally value + the leader's march size.
+  - **March:** after the gather time it marches from the leader's city at the slowest troop's speed (12 / troop speed per tile, no bonuses), then the server fights it once (`rallyHit` -> referee `pvpRallyFight`).
+  - **Outcome:** a win is one hit on the city (the same as a normal attack win). No battle rewards (Harley: "There are no rewards in worldpvp ... If there is a reward it is tied to build capture not battle outcomes"). Everyone's troops come home minus their share of the losses, and everyone gets a Reports entry.
+  - **Garrison:** tap an ally's city and pick Reinforce. Your troops and that formation's heroes stay in their city until you recall them (or the owner sends them home) and fight every attack on it, solo marches included. Up to 5 garrisons per city, holding up to the owner's rally size in troops.
+  - **Alliance Siege rallies** against the boss are unchanged (`sgRallyBattle`).
+- Code: game `worldRallyBattle` / `lineSide` / `lineCloneKey` / `pvpRallyFight` / `rallyDefParts` and the line in `arenaMakeSim` (`opts.line`); UI `warOpen` / `warPickOpen` (WAR); server `rallyStart` / `rallyJoin` / `rallyCancel` / `rallyOrder` / `rallyHit` / `garrisonSend` / `garrisonRecall` / `garrisonOrder` (functions/index.js), rules in functions/core.js `RALLY`. Tests: dev/tests/rally_server_test.js, dev/tests/rally_e2e.js.
+- Not done yet: the rally isn't drawn on the map while it marches; defenders get no warning or report (world PvP never reduced a defender's troops - garrisons too); bots don't rally or reinforce; the alliance tech Rally Expansion (+rally members) isn't built.
 
 ## How rallies are calculated (the rules - keep this up to date)
-Harley, 19 Nov 2026. This is the agreed maths for rally fights (and world PvP). Built so far: troop damage (v1724), siege uses it + new siege rewards (v1725). The hero line is still design / prototype only.
+Harley, 19 Nov 2026. This is the agreed maths for rally fights (and world PvP). Built: troop damage (v1724), siege uses it + new siege rewards (v1725), the hero line + player rallies + garrisons (v1988).
 
-1. **One fight per rally, using the Arena engine** (no dice, 0.45 s ticks, 120 s time limit in world PvP).
-2. **Hero line:** every participant's heroes queue in join order (the leader can reorder). 5 are on the field; when one is knocked out, the next in line walks in. Defence works the same way (city owner + garrison, join order). *(prototype only)*
+1. **One fight per rally, using the Arena engine** (no dice, 0.45 s ticks). Time limit: **60 s, same as Arena** (Harley, 3 Dec) for rallies and garrisoned cities; a plain 1-vs-1 world PvP fight keeps its 120 s.
+2. **Hero line:** every participant's heroes queue in join order (the leader can reorder). 5 are on the field; when one is knocked out, the next in line walks in. Defence works the same way (city owner + garrison, join order). *(built v1988)*
 3. **From the leader only** (city owner / garrison leader on defence): fortress tech, research / troop tech, gear and stat bonuses (ATK, HP, DEF, skill %), Sword of Power and other items, weapons, cards. They apply to everyone's heroes and troops on that side.
 4. **From every participant:** their heroes (own level, stars, skill levels) and their troops (count, tier, type mix). All troops on a side are pooled into one army.
 5. **Troop damage is square-root (built in v1724, like Kingshot):** a side's troop damage is normal up to **3,000 troops** (`WORLD_PVP_TROOP_SQRT_REF`), then grows with the square root of the side's total troops: 4x the troops = 2x the damage (12,000 troops hit like 6,000; 48,000 like 12,000). Code: `worldPvpAddTroops(..., sqrtRef)`.
@@ -47,12 +53,12 @@ Measured (v1724, `dev/balance/rally_power.js`, same numbers as the prototype): 1
 - Simple, like Kingshot (leader's stats apply to everything), but every participant's heroes actually fight instead of adding one skill.
 - The prototype (`rally_line_proto.js` / `rally_power.js`) already works this way: leader's fortress, bonuses and troop tech for the whole side; each player's own hero levels and troops.
 
-## Still to decide
-1. (Decided: defender uses the same line logic.) Garrison order: join order + city owner can reorder?
-2. Fight length: time limit / defender fortress HP vs a 75-hero line.
-3. A new arrival's skill timer: ready or full.
-4. Whose fortress, weapons and cards count (the leader's today).
-5. Damage credit per player for rewards.
+## Decided 3 Dec 2026 (Harley) - built in v1988
+1. **Garrison order:** "the person who entered first" - the city owner (City Guard) first, then the garrisons in the order they arrived; the city owner can reorder (Alliance > Rallies & Garrisons). The rally line: join order, the leader can reorder.
+2. **Fight length:** "Same as arena" - 60 s.
+3. **A new arrival's skill:** ready, the same as at the start of a fight (heroes whose skill normally starts empty still start empty). Nobody revives in a line fight: a knocked-out hero leaves and the next walks in.
+4. **Whose bonuses count:** "The rally leader or strongest player" - the rally leader's on attack; on defence the strongest player (power in their save) among the city owner and the garrisons.
+5. **Damage credit / rewards:** none - "You are simply trying to kill the opponent. If there is a reward it is tied to build capture not battle outcomes." A win is one hit on the city.
 
 ## Next step
 - Prototype in `dev/balance` only: 15x5 line vs a 5-hero defender, with and without a garrison line; report odds and fight length.

@@ -119,6 +119,10 @@ ${marches}      // ---- v1930: battle reports of marches another player's phone 
       match /bosslb/{per}/p/{pid} { allow read: if signedIn(); allow write: if false; } // v1600 Boss Rush leaderboard (server writes)
       match /siege/{aid} { allow read: if signedIn(); allow write: if false; } // v1623 Alliance Siege (server writes)
       match /siege/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
+      match /rallies/{aid} { allow read: if signedIn(); allow write: if false; } // v1988 player rallies (server writes)
+      match /rallies/{aid}/{sub}/{d} { allow read: if signedIn(); allow write: if false; }
+      match /garrison/{owner} { allow read: if signedIn(); allow write: if false; } // v1988 garrisons in a city (server writes)
+      match /garout/{pid} { allow read: if signedIn(); allow write: if false; } // v1988 where a player's garrison is (server writes)
       match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
       match /bots/{d} { allow read: if signedIn(); allow write: if false; } // v1971 server bots: config + index (server writes)
 `;

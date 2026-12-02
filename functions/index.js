@@ -153,10 +153,10 @@ exports.hitBase = wrap(async (req, uid, R, d) => {
     if (city0.owner === att) throw new C.GameError("failed-precondition", "own_city"); /* (the defender's own game may resolve an offline attacker's march - the server fights it) */
     const owner = String(city0.owner || ""), base = (u) => R + "players/" + u + "/";
     if (!owner) throw new C.GameError("failed-precondition", "owner_unreadable");
-    const [as, aw, os, og] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get()]);
+    const [as, aw, os, og, G] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get(), garrisonFor(R, kingdomRoot(R, d.srv), owner)]);
     if (!as.exists) throw new C.GameError("failed-precondition", "attacker_unreadable");
     if (!os.exists) throw new C.GameError("failed-precondition", "owner_unreadable");
-    fight = Ref.pvpFight(R, as.data(), ((aw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId));
+    fight = Ref.pvpFight(R, as.data(), ((aw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId), G.list.length ? G : null); /* v1988: + the city's garrison */
     if (fight.noMarch) throw new C.GameError("failed-precondition", "no_march");
     if (fight.shield) throw new C.GameError("failed-precondition", "shielded");
     fight.owner = owner; mkey = mid + ":" + (fight.at || 0);
@@ -180,7 +180,7 @@ exports.hitBase = wrap(async (req, uid, R, d) => {
     return out;
   });
 }, { memory: "512MiB", timeoutSeconds: 60 });
-const slimFight = (f) => ({ win: !!f.win, ap: f.ap | 0, dp: f.dp | 0, aLeft: f.aLeft | 0, dLeft: f.dLeft | 0, undefended: !!f.undefended });
+const slimFight = (f) => ({ win: !!f.win, ap: f.ap | 0, dp: f.dp | 0, aLeft: f.aLeft | 0, dLeft: f.dLeft | 0, undefended: !!f.undefended, garrison: f.garrison | 0 });
 
 // Admin only: add or remove gems (testing now, pack purchases later).
 exports.adminGrantGems = wrap(async (req, uid, R, d) => {
@@ -798,6 +798,161 @@ exports.siegeMs = wrap(async (req, uid, R, d) => {
     const out = C.resolveFeatured(m.items, lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw });
     if (Object.keys(out).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🦏 Siege milestone reward", "Lifetime siege damage reached " + m.at.toLocaleString("en-US") + "!", out, "siege", now, "alliance"));
     return { dup: false, items: out, sgLife: life, sgMs: got };
+  });
+});
+
+// ---- v1988 (Harley, 3 Dec 2026): PLAYER RALLIES + GARRISONS (claude/rally-design.md) ----
+// <K>rallies/<aid> { busy: {uid: rid} }
+// <K>rallies/<aid>/r/<rid> { leader, lname, aid, tile, home, owner, oname, members: {uid: name}, order: [uid], armies, heroes, forts, cap, sent, wait, launch, arrive, at, done, res }
+// <K>garrison/<owner> { m: {uid: { n, army, heroes, fort, at, aid }}, order: [uid] }      <K>garout/<uid> { owner, tile, at } (where my garrison is)
+// The rally fight (rallyHit) and a solo attack on a garrisoned city (hitBase) are fought by the referee from everyone's saves. No rewards: a win = one hit.
+const rlRoot = (K, aid) => K + "rallies/" + aid;
+const rlSaveRef = (R, u) => db.doc(R + "players/" + u + "/save/main");
+function rlChat(tx, K, aid, text, now) { tx.set(db.doc(K + "alliances/" + aid + "/chat/" + now + "_rally" + Math.floor(Math.random() * 1e6)), { pid: "system", name: "📣 Rally", text: text.slice(0, 300), ts: now, sys: true }); }
+function rlFort(v) { const f = Math.trunc(+v); return [1, 2, 3].indexOf(f) >= 0 ? f : 0; }
+function rlArmy(d, save, heroes) { /* the troops I send: at home in my latest save, within my march size */
+  const army = sgTroopsCheck(C.sgArmy(d.army), save), n = C.sgArmyTotal(army), mine = C.sgMarchCap(save, heroes);
+  if (n > mine) throw new C.GameError("invalid-argument", "that's more than your march size (" + mine.toLocaleString("en-US") + ")");
+  return { army, n };
+}
+exports.rallyStart = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), now = Date.now(), tile = String(d.tileId || ""); C.rallyTile(tile);
+  if (!d.home) throw new C.GameError("failed-precondition", "no_home");
+  return db.runTransaction(async (tx) => {
+    const me = await sgMember(tx, K, uid), cs = await tx.get(cityRef(R, tile, d.srv)), city = cs.exists ? cs.data() : null;
+    if (!city || !city.owner) throw new C.GameError("not-found", "no_city");
+    const owner = String(city.owner); if (owner === uid) throw new C.GameError("failed-precondition", "own_city");
+    await homeInKingdom(tx, R, uid, d);
+    if (!owner.startsWith("bot_") && await sameAlliance(tx, R, uid, owner, d.srv)) throw new C.GameError("failed-precondition", "ally_city");
+    const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
+    if (busy[uid]) throw new C.GameError("failed-precondition", "your troops are already in a rally");
+    const [sv, os] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlSaveRef(R, owner))]), save = sv.exists ? sv.data() : {}, osave = os.exists ? os.data() : {};
+    if ((+osave.shieldUntil || 0) > now) throw new C.GameError("failed-precondition", "shielded");
+    const heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes), cap = C.sgRallyCap(save, heroes);
+    if (A.n > cap) throw new C.GameError("invalid-argument", "that's more than the rally size (" + cap.toLocaleString("en-US") + ")");
+    const wait = C.rallyWait(d.wait), rid = now + "_" + uid.slice(0, 8), name = lbName(d.name), launch = now + wait * 1000, armies = { [uid]: A.army };
+    const doc = { leader: uid, lname: name, aid: me.aid, tile, home: String(d.home), owner, oname: lbName(d.oname || "a city"), members: { [uid]: name }, order: [], armies,
+      heroes: { [uid]: heroes }, forts: { [uid]: rlFort(d.fort) }, cap, sent: A.n, wait, launch, arrive: launch + C.rallyTravelSec(d.home, tile, armies) * 1000, at: now, done: false };
+    tx.set(db.doc(rlRoot(K, me.aid) + "/r/" + rid), doc);
+    busy[uid] = rid; tx.set(bref, { busy });
+    rlChat(tx, K, me.aid, "📣 " + name + " started a rally on " + doc.oname + " (" + tile + ") - " + Math.round(wait / 60) + " min to join!", now);
+    return { ok: true, rid, launch, arrive: doc.arrive, cap, army: A.army };
+  });
+});
+exports.rallyJoin = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), now = Date.now(), rid = sgId(d.rid);
+  return db.runTransaction(async (tx) => {
+    const me = await sgMember(tx, K, uid), rref = db.doc(rlRoot(K, me.aid) + "/r/" + rid), rs = await tx.get(rref); if (!rs.exists) throw new C.GameError("not-found", "no such rally");
+    const r = rs.data(); if (r.done || now >= r.launch) throw new C.GameError("failed-precondition", "that rally has already marched");
+    if (r.members[uid]) return { ok: true, dup: true };
+    if (Object.keys(r.members).length >= C.RALLY.MAX) throw new C.GameError("resource-exhausted", "that rally is full");
+    const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
+    if (busy[uid]) throw new C.GameError("failed-precondition", "your troops are already in a rally");
+    const sv = await tx.get(rlSaveRef(R, uid)), save = sv.exists ? sv.data() : {}, heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes), room = Math.max(0, (r.cap || 0) - (r.sent || 0));
+    if (A.n > room) throw new C.GameError("resource-exhausted", room > 0 ? "only " + room.toLocaleString("en-US") + " more troops fit in that rally" : "that rally is full");
+    const armies = Object.assign({}, r.armies, { [uid]: A.army });
+    tx.update(rref, { members: Object.assign({}, r.members, { [uid]: lbName(d.name) }), armies, heroes: Object.assign({}, r.heroes, { [uid]: heroes }), forts: Object.assign({}, r.forts || {}, { [uid]: rlFort(d.fort) }),
+      order: C.rallyOrder(r).concat([uid]), sent: (r.sent || 0) + A.n, arrive: r.launch + C.rallyTravelSec(r.home, r.tile, armies) * 1000 });
+    busy[uid] = rid; tx.set(bref, { busy });
+    return { ok: true, army: A.army };
+  });
+});
+exports.rallyCancel = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), now = Date.now(), rid = sgId(d.rid);
+  return db.runTransaction(async (tx) => {
+    const me = await sgMember(tx, K, uid), rref = db.doc(rlRoot(K, me.aid) + "/r/" + rid), rs = await tx.get(rref); if (!rs.exists) throw new C.GameError("not-found", "no such rally");
+    const r = rs.data(); if (r.done) return { ok: true, dup: true };
+    if (r.leader !== uid) throw new C.GameError("permission-denied", "only the rally leader can cancel it");
+    if (now >= r.launch) throw new C.GameError("failed-precondition", "the rally has already marched");
+    const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
+    Object.keys(r.members).forEach((u) => { if (busy[u] === rid) delete busy[u]; }); tx.set(bref, { busy });
+    tx.update(rref, { done: true, cancelled: true, res: null });
+    rlChat(tx, K, me.aid, "📣 " + r.lname + "'s rally on " + r.oname + " was called off - troops are home.", now);
+    return { ok: true };
+  });
+});
+exports.rallyOrder = wrap(async (req, uid, R, d) => { /* the leader sets the hero line (Harley: join order, the rally leader can reorder) */
+  const K = kingdomRoot(R, d.srv), now = Date.now(), rid = sgId(d.rid);
+  return db.runTransaction(async (tx) => {
+    const me = await sgMember(tx, K, uid), rref = db.doc(rlRoot(K, me.aid) + "/r/" + rid), rs = await tx.get(rref); if (!rs.exists) throw new C.GameError("not-found", "no such rally");
+    const r = rs.data(); if (r.done || now >= (r.arrive || 0)) throw new C.GameError("failed-precondition", "too late - the rally is fighting");
+    if (r.leader !== uid) throw new C.GameError("permission-denied", "only the rally leader can change the line");
+    const order = C.rallyOrder(r, d.order); tx.update(rref, { order }); return { ok: true, order };
+  });
+});
+/* the garrison in a city that still counts: members of the owner's alliance right now, with a readable save */
+async function garrisonFor(R, K, owner) {
+  const gs = await db.doc(K + "garrison/" + owner).get(), g = gs.exists ? gs.data() || {} : {}, gm = g.m || {}, ids = Object.keys(gm);
+  if (!ids.length || String(owner).startsWith("bot_")) return { list: [], saves: {}, gears: {}, order: [] };
+  const [oix, ixs] = await Promise.all([db.doc(K + "allyindex/" + owner).get(), Promise.all(ids.map((u) => db.doc(K + "allyindex/" + u).get()))]);
+  const oaid = oix.exists ? oix.data().aid : null, ok = ids.filter((u, i) => oaid && ixs[i].exists && ixs[i].data().aid === oaid);
+  const [svs, gps] = await Promise.all([Promise.all(ok.map((u) => rlSaveRef(R, u).get())), Promise.all(ok.map((u) => gearPubRef(R, u).get()))]), saves = {}, gears = {};
+  ok.forEach((u, i) => { if (svs[i].exists) saves[u] = svs[i].data(); if (gps[i].exists && (gps[i].data() || {}).g) gears[u] = gps[i].data().g; });
+  return { list: ok.filter((u) => saves[u]).map((u) => Object.assign({ uid: u }, gm[u])), saves, gears, order: C.garOrder(g) };
+}
+exports.rallyHit = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), now = Date.now(), rid = sgId(d.rid);
+  if (!Ref.has(R)) throw new C.GameError("failed-precondition", "rallies need the fight referee");
+  const ix = await db.doc(K + "allyindex/" + uid).get(), aid = ix.exists ? ix.data().aid : null; if (!aid) throw new C.GameError("failed-precondition", "not in an alliance");
+  const rref = db.doc(rlRoot(K, aid) + "/r/" + rid), rs = await rref.get(); if (!rs.exists) throw new C.GameError("not-found", "no such rally");
+  const r = rs.data(); if (r.done) return { ok: true, dup: true, res: r.res || null };
+  if (now < (r.arrive || 0)) throw new C.GameError("failed-precondition", "not yet");
+  const cs0 = await cityRef(R, r.tile, d.srv).get(), city0 = cs0.exists ? cs0.data() : null; let res;
+  if (!city0 || city0.owner !== r.owner) res = { win: false, gone: true };
+  else { /* the referee fights it from everyone's saves (outside the transaction - it reads a lot) */
+    const ids = [r.leader].concat(C.rallyOrder(r)), owner = r.owner, G = await garrisonFor(R, K, owner);
+    const [aSv, lw, oSv, oG] = await Promise.all([Promise.all(ids.map((u) => rlSaveRef(R, u).get())), walletRef(R, r.leader).get(), rlSaveRef(R, owner).get(), gearPubRef(R, owner).get()]);
+    const saves = Object.assign({}, G.saves), gears = Object.assign({}, G.gears); ids.forEach((u, i) => { if (aSv[i].exists) saves[u] = aSv[i].data(); });
+    const lg = (lw.data() || {}).govGear; if (lg) gears[r.leader] = lg; else delete gears[r.leader];
+    res = Ref.rallyFight(R, { leader: r.leader, order: C.rallyOrder(r), armies: r.armies, heroes: r.heroes, forts: r.forts || {} }, saves, gears, oSv.exists ? oSv.data() : {}, oG.exists ? (oG.data() || {}).g || null : null, G.list, owner, rid, G.order);
+  }
+  return db.runTransaction(async (tx) => {
+    const r2 = (await tx.get(rref)).data() || {}; if (r2.done) return { ok: true, dup: true, res: r2.res || null };
+    const cs = await tx.get(cityRef(R, r.tile, d.srv)), city = cs.exists ? cs.data() : null, bref = db.doc(rlRoot(K, aid)), bs = await tx.get(bref);
+    const win = !!res.win && !res.shield && !!city && city.owner === r.owner, hit = win ? C.decideHit(city, now) : null, P = hit ? await patchesRead(tx, R, d.srv, [r.tile]) : null;
+    if (hit) { tx.update(cityRef(R, r.tile, d.srv), hit.cityPatch); patchPut(P, r.tile, Object.assign({}, city, hit.cityPatch)); patchesWrite(tx, P); }
+    const busy = Object.assign({}, (bs.exists && bs.data().busy) || {}); Object.keys(r2.members || {}).forEach((u) => { if (busy[u] === rid) delete busy[u]; }); tx.set(bref, { busy });
+    const out = { win, at: now, shield: !!res.shield, gone: !!res.gone, undefended: !!res.undefended, ap: res.ap | 0, dp: res.dp | 0, aLeft: res.aLeft | 0, dLeft: res.dLeft | 0, ticks: res.ticks | 0,
+      used: res.used || null, nA: res.nA | 0, nD: res.nD | 0, losses: res.losses || {}, def: res.def || [], dLead: res.dLead || null, hit: hit ? { before: hit.before, after: hit.after, zeroed: hit.zeroed } : null };
+    tx.update(rref, { done: true, res: out });
+    rlChat(tx, K, aid, "📣 Rally on " + r.oname + ": " + (out.gone ? "the city wasn't there any more - troops are home." : out.shield ? "a Peace Shield went up - no battle." : win ? "Victory! " + (out.undefended ? "Undefended - " : "") + "their base took a hit" + (hit.zeroed ? " and was raided." : " (" + hit.before.toLocaleString("en-US") + " -> " + hit.after.toLocaleString("en-US") + " HP).") : "Defeat."), now);
+    return { ok: true, res: out };
+  });
+}, { memory: "1GiB", timeoutSeconds: 120 });
+exports.garrisonSend = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), now = Date.now(), tile = String(d.tileId || ""); C.rallyTile(tile);
+  return db.runTransaction(async (tx) => {
+    const me = await sgMember(tx, K, uid), cs = await tx.get(cityRef(R, tile, d.srv)), city = cs.exists ? cs.data() : null;
+    if (!city || !city.owner) throw new C.GameError("not-found", "no_city");
+    const owner = String(city.owner); if (owner === uid) throw new C.GameError("failed-precondition", "own_city");
+    const oix = await tx.get(db.doc(K + "allyindex/" + owner)); if (!oix.exists || oix.data().aid !== me.aid) throw new C.GameError("failed-precondition", "you can only reinforce your alliance's cities");
+    await homeInKingdom(tx, R, uid, d);
+    const oref = db.doc(K + "garout/" + uid), os = await tx.get(oref); if (os.exists) throw new C.GameError("failed-precondition", "your troops are already reinforcing a city - recall them first");
+    const gref = db.doc(K + "garrison/" + owner), gs = await tx.get(gref), g = gs.exists ? gs.data() || {} : {}, gm = Object.assign({}, g.m || {});
+    if (Object.keys(gm).length >= C.RALLY.GAR_MAX) throw new C.GameError("resource-exhausted", "that city already has " + C.RALLY.GAR_MAX + " garrisons");
+    const [sv, osv] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlSaveRef(R, owner))]), save = sv.exists ? sv.data() : {}, heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes);
+    const room = Math.max(0, C.sgRallyCap(osv.exists ? osv.data() : {}, []) - C.garTotal(g)); /* a city holds up to its owner's rally size in garrison troops */
+    if (A.n > room) throw new C.GameError("resource-exhausted", room > 0 ? "only " + room.toLocaleString("en-US") + " more troops fit in that city" : "that city's garrison is full");
+    gm[uid] = { n: lbName(d.name), army: A.army, heroes, fort: rlFort(d.fort), at: now, aid: me.aid };
+    tx.set(gref, { m: gm, order: C.garOrder({ m: gm, order: g.order }) }); tx.set(oref, { owner, tile, at: now });
+    return { ok: true, army: A.army, owner };
+  });
+});
+exports.garrisonRecall = wrap(async (req, uid, R, d) => { /* my garrison comes home - or (d.member) the city owner sends someone's garrison home */
+  const K = kingdomRoot(R, d.srv), who = d.member ? String(d.member) : uid; if (!PID_RE.test(who)) throw new C.GameError("invalid-argument", "bad player");
+  return db.runTransaction(async (tx) => {
+    const oref = db.doc(K + "garout/" + who), os = await tx.get(oref); if (!os.exists) return { ok: true, none: true };
+    const owner = os.data().owner; if (who !== uid && owner !== uid) throw new C.GameError("permission-denied", "only the city owner can send a garrison home");
+    const gref = db.doc(K + "garrison/" + owner), gs = await tx.get(gref), g = gs.exists ? gs.data() || {} : {}, gm = Object.assign({}, g.m || {}), had = gm[who] || null;
+    delete gm[who]; tx.set(gref, { m: gm, order: C.garOrder({ m: gm, order: g.order }) }); tx.delete(oref);
+    return { ok: true, army: had ? had.army : null, owner };
+  });
+});
+exports.garrisonOrder = wrap(async (req, uid, R, d) => { /* the city owner sets the garrison line (default: the order they arrived) */
+  const K = kingdomRoot(R, d.srv);
+  return db.runTransaction(async (tx) => {
+    const gref = db.doc(K + "garrison/" + uid), gs = await tx.get(gref); if (!gs.exists) throw new C.GameError("not-found", "no garrison in your city");
+    const order = C.garOrder(gs.data(), d.order); tx.update(gref, { order }); return { ok: true, order };
   });
 });
 

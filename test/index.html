@@ -3166,6 +3166,55 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .mka-side { flex:0 0 70px; display:flex; flex-direction:column; align-items:center; gap:2px; background:none; border:0; padding:0; font-family:'KS Title','Lilita One',sans-serif; font-size:13px; color:#4a2a10; cursor:pointer; }
   .mka-side .ic { width:44px; height:44px; display:flex; align-items:center; justify-content:center; font-size:24px; border-radius:10px; background:#fbefd8; border:2.5px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; }
   .mka-bar .ks-btn { flex:1; height:50px; font-size:24px; }
+  /* v1988: Rallies & Garrisons window + the send-troops box - City > Research look (navy screen, full-screen title bar, cream page in a gold frame, cream
+     cards, cyan / coral ribbons, the standard blue button; tan = secondary) */
+  #warWin { position:fixed; inset:0; z-index:2147482050; display:none; flex-direction:column; overflow-x:clip; background:#0e1a33; color:#4a2a10; padding-top:calc(env(safe-area-inset-top,0px) + 6px); box-sizing:border-box; font-family:var(--bodyfont,system-ui); }
+  #warWin > .ksbar { flex:none; }
+  #warWin .ww-page { flex:1; overflow-y:auto; margin:8px 6px 0; background:#f4d5a7; border:3px solid #e3a43a; border-bottom:0; border-radius:12px 12px 0 0; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; padding:6px 10px calc(env(safe-area-inset-bottom,0px) + 16px); }
+  #warWin .ww-rib, #warPick .wp-rib { display:block; box-sizing:border-box; margin:14px auto 8px; width:74%; text-align:center; padding:5px 0; font-family:'KS Title','Lilita One',sans-serif; font-size:18px; letter-spacing:.02em;
+    clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%); background:#57cfdf; color:#0e3440; }
+  #warWin .ww-rib.war, #warPick .wp-rib.war { background:#d9774f; color:#fff; text-shadow:-1px -1px 0 #5a1f0c, 1px -1px 0 #5a1f0c, -1px 1px 0 #5a1f0c, 1px 1px 0 #5a1f0c, 0 2px 0 #5a1f0c; }
+  #warWin .ww-cap { margin:10px 4px 6px; text-align:center; font-size:12px; font-weight:800; color:#8a6236; }
+  #warWin .ww-card { background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; padding:10px 12px; margin:0 2px 10px; }
+  #warWin .ww-card.won { box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, inset 4px 0 0 #3f9e57; } #warWin .ww-card.lost { box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, inset 4px 0 0 #b8452a; }
+  #warWin .ww-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  #warWin .ww-top b { display:block; font-size:15px; } #warWin .ww-top small, #warWin .ww-p small { display:block; font-size:12px; color:#7a5530; font-weight:600; }
+  #warWin .ww-badge { flex:none; padding:4px 9px; border-radius:8px; font-size:12px; font-weight:900; color:#fff; background:#2f7fbf; white-space:nowrap; }
+  #warWin .ww-badge.s-march { background:#c9862a; } #warWin .ww-badge.s-fight { background:#b8452a; } #warWin .ww-badge.s-off { background:#8a7a66; }
+  #warWin .ww-card.won .ww-badge { background:#3f9e57; } #warWin .ww-card.lost .ww-badge { background:#b8452a; }
+  #warWin .ww-meta { margin:6px 0 4px; font-size:12.5px; font-weight:700; color:#6b4520; }
+  #warWin .ww-line { display:flex; flex-direction:column; gap:4px; margin-top:4px; }
+  #warWin .ww-p { display:flex; align-items:center; gap:8px; padding:5px 6px; border-radius:8px; background:rgba(255,246,220,.55); }
+  #warWin .ww-p .n { flex:none; width:22px; height:22px; border-radius:50%; background:#7a4a18; color:#fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center; }
+  #warWin .ww-p b { font-size:13px; } #warWin .ww-p > b, #warWin .ww-p > small { flex:none; } #warWin .ww-p > small { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #warWin .ww-p .mv { flex:none; display:flex; gap:3px; margin-left:auto; }
+  #warWin .ww-p .mv button { min-width:30px; height:28px; border:2px solid #e3a43a; border-radius:7px; background:#c9ab68; color:#4a3410; font-weight:900; font-size:13px; padding:0 6px; }
+  #warWin .ww-p .mv button:disabled { opacity:.35; } #warWin .ww-p .mv button.home { font-size:11.5px; }
+  #warWin .ww-res { margin-top:6px; font-size:12.5px; font-weight:800; color:#4a2a10; }
+  #warWin .ww-acts { display:flex; gap:8px; justify-content:flex-end; margin-top:8px; } #warWin .ww-acts .ks-btn { padding:7px 16px; font-size:15px; }
+  #warWin .ww-top .ks-btn { padding:6px 12px; font-size:14px; }
+  #warWin .ww-empty { margin:0 4px 8px; padding:10px; border-radius:10px; background:rgba(255,246,220,.6); border:1.5px dashed #c79a5a; font-size:12.5px; font-weight:700; color:#6b4520; text-align:center; }
+  #warWin .ww-note { margin:6px 2px; padding:8px; border-radius:8px; background:#ffe1d6; color:#8a2a10; font-weight:800; font-size:13px; }
+  #warWin .ww-how { margin:14px 4px 0; font-size:12px; line-height:1.45; color:#6b4520; font-weight:600; }
+  html body .wp-tan.ks-btn, html body #warWin .wp-tan.ks-btn { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
+  #warPick { position:fixed; inset:0; z-index:2147482150; display:none; align-items:center; justify-content:center; background:rgba(4,10,22,.62); padding:16px; box-sizing:border-box; }
+  #warPick .wp-card { width:100%; max-width:400px; max-height:calc(100% - 24px); overflow-y:auto; background:#f4d5a7; border:3px solid #e3a43a; border-radius:14px; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; padding:12px 12px 14px; box-sizing:border-box; font-family:var(--bodyfont,system-ui); }
+  #warPick .wp-h { font-family:'KS Title','Lilita One',sans-serif; font-size:22px; text-align:center; color:#4a2a10; letter-spacing:.03em; }
+  #warPick .wp-t { font-weight:800; text-align:center; margin:8px 0; }
+  #warPick .wp-sub { text-align:center; font-size:12.5px; font-weight:700; color:#7a5530; margin-top:2px; }
+  #warPick .wp-forms, #warPick .wp-waits { display:flex; flex-wrap:wrap; gap:6px; }
+  #warPick .wp-forms button, #warPick .wp-waits button { flex:1 1 30%; min-width:0; padding:7px 6px; border:2px solid #e3a43a; border-radius:10px; background:#eecea7; color:#4a2a10; box-shadow:0 0 0 1px #7a4a18; text-align:center; }
+  #warPick .wp-forms button b { display:block; font-size:13px; } #warPick .wp-forms button small { display:block; font-size:12px; margin-top:2px; color:#7a5530; }
+  #warPick .wp-forms button.on, #warPick .wp-waits button.on { background:#2f7fbf; border-color:#a6e1ff; color:#fff; } #warPick .wp-forms button.on small { color:#dcefff; }
+  #warPick .wp-waits button { font-weight:800; font-size:14px; }
+  #warPick .wp-rows { display:flex; flex-direction:column; gap:5px; margin-top:10px; }
+  #warPick .wp-r { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border-radius:9px; background:#eecea7; border:1.5px solid #e3a43a; font-weight:800; font-size:13px; }
+  #warPick .wp-r small { display:block; font-weight:600; font-size:11.5px; color:#7a5530; }
+  #warPick .wp-r input { width:96px; padding:6px; border:1.5px solid #b8894a; border-radius:7px; background:#fff8e8; color:#4a2a10; font-size:15px; font-weight:800; text-align:right; }
+  #warPick .wp-sum { display:flex; align-items:center; justify-content:space-between; margin-top:10px; font-weight:800; font-size:14px; } #warPick .wp-sum .bad, #warPick .wp-note.bad { color:#b8301a; }
+  #warPick .wp-sum .ks-btn { padding:5px 14px; font-size:14px; }
+  #warPick .wp-note { margin-top:10px; font-size:12.5px; font-weight:700; line-height:1.4; color:#6b4520; }
+  #warPick .wp-go { display:flex; gap:10px; margin-top:12px; } #warPick .wp-go .ks-btn { flex:1; padding:9px; font-size:17px; }
   /* v1985 UI refresh (Harley, 2 Dec 2026: "You refresh them yourself") - the screens still in the old brown / dark look, moved to the City > Research parts:
      cream parchment page or pop-up in a gold frame, cream cards with gold frames and dark ink, the standard title bar, City-style tabs, the one button shape
      (blue = action / picked, tan = not picked), round cream close buttons. Item icons never bigger than the Backpack's.
@@ -9062,6 +9111,7 @@ function createGame(opts) {
     ],
     shieldUntil: 0, /* v1592 Peace Shield (Date.now() ms) */
     sgOut: [], /* v1705: troops away in Alliance Siege rallies [{ rid, hid, army, fi, at }] - they come home when the rally hits */
+    warOut: [], /* v1988: troops (and heroes) away in a player rally or a garrison [{ k: "rally"|"gar", rid, aid, tile, owner, oname, army, fi, heroes, at }] */
     guardOn: false, /* v894: City Guard switched on -> attackers must beat it before they can damage the base */
     activeFormation: 0, // index of the currently-selected preset, or null if none chosen
     // ---- Cards (dev-side, prototype system — not part of the final build) ----
@@ -9502,7 +9552,7 @@ function createGame(opts) {
   function formHeldSum(t) { var n = 0; (state.formations || []).forEach(function (f) { if (f && f.held) n += f.held[t] || 0; }); return n; }
   function reserveOf(t) { return Math.max(0, Math.floor(state.troops[t] || 0) - formHeldSum(t)); }
   function reserveAll() { var o = {}; Object.keys(state.troops || {}).forEach(function (t) { var n = reserveOf(t); if (n > 0) o[t] = n; }); return o; }
-  function formOut(idx) { return (state.marches || []).some(function (m) { return m.formIdx === idx && !m.foreign; }); }
+  function formOut(idx) { return (state.marches || []).some(function (m) { return m.formIdx === idx && !m.foreign; }) || (state.warOut || []).some(function (o) { return o.fi === idx; }); } /* v1988: + away in a rally / garrison */
   function tiersOfBase(b) { return Object.keys(TROOP_DEFS).filter(function (k) { return troopBase(k) === b; }).sort(function (x, y) { return troopTierOf(y) - troopTierOf(x); }); }
   function formFill(f, idx) { /* top f.held up to f.troops from the Reserve: exact troop first, then the same type's best other tier */
     if (formOut(idx)) return;
@@ -12887,6 +12937,7 @@ function createGame(opts) {
     state.guardOn = saved.guardOn === true; /* v894 */
     state.shieldUntil = isFinite(+saved.shieldUntil) ? Math.max(0, +saved.shieldUntil) : 0; /* v1592 */
     state.sgOut = Array.isArray(saved.sgOut) ? saved.sgOut.filter(function (o) { return o && o.rid && o.army; }) : []; /* v1705 */
+    state.warOut = Array.isArray(saved.warOut) ? saved.warOut.filter(function (o) { return o && o.army && (o.k === "gar" || o.rid); }) : []; /* v1988 */
     if (saved.rcpt && typeof saved.rcpt === "object") { state.rcpt = {}; var rcNow = Date.now(); Object.keys(saved.rcpt).forEach(function (k) { var t = +saved.rcpt[k] || 0; if (rcNow - t < 30 * 86400000) state.rcpt[k] = t; }); } /* v1968: delivery receipts already added (30 days) */
     if (saved.gaC && typeof saved.gaC === "object") state.gaC = saved.gaC; if (saved.gaL && typeof saved.gaL === "object") state.gaL = saved.gaL; if (Array.isArray(saved.gq)) state.gq = saved.gq.slice(0, 60); /* v1714: activity-gem counts were never loaded back - after every reload the Daily login gift showed Claim again (the server had already paid it) */
     if (saved.ev && typeof saved.ev === "object") { var sev = saved.ev; state.ev = { tok: Math.max(0, Math.floor(+sev.tok || 0)), w: sev.w | 0, pts: Math.max(0, +sev.pts || 0), ms: Array.isArray(sev.ms) ? sev.ms : [], ck: (sev.ck && typeof sev.ck === "object") ? sev.ck : {},
@@ -15557,7 +15608,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1987";
+var KS_BUILD = "v1988";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -26804,7 +26855,7 @@ function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, s
 /* v1969 (Dot's code review): World PvP is refereed by the server too. Before a base takes a hit, the server re-fights the attack here, from the attacker's
    SAVED march (its troops, heroes, fortress) against the defender's saved City Guard, with the same seed as the game - so a faked win on a phone no longer
    burns anybody's base. Run by functions/referee.js (pvpFight). Returns { win, at (the march's arrival time), ... } or { noMarch } / { shield }. */
-function pvpCityFight(atkSave, atkGear, defSave, defGear, ownerId, mid, tileId, nowMs) {
+function pvpCityFight(atkSave, atkGear, defSave, defGear, ownerId, mid, tileId, nowMs, gar) { /* v1988: gar = { list: [garrisons], saves, gears } - a garrisoned city fights as a hero line */
   var a = Object.assign({}, atkSave || {}), o = Object.assign({}, defSave || {});
   if (atkGear) a.govGear = atkGear; else delete a.govGear;
   if (defGear) o.govGear = defGear; else if (!o.isBot) delete o.govGear; /* bots keep their own gear (fetchDefenderFormation does the same) */
@@ -26816,12 +26867,303 @@ function pvpCityFight(atkSave, atkGear, defSave, defGear, ownerId, mid, tileId, 
   army = asim.fitArmyToCap(army, asim.marchCapacity(hk)); /* never more than the march cap (sendMarch caps it the same way) */
   var at = +sm.arriveAt || 0;
   if ((+o.shieldUntil || 0) > nowMs) return { win: false, shield: true, at: at };
+  if (gar && gar.list && gar.list.length) { /* v1988: the city has a garrison - one Arena-style fight against the owner + every garrison (hero line) */
+    var sv0 = {}, gs0 = {}; sv0["__att"] = a; Object.keys(gar.saves || {}).forEach(function (u) { sv0[u] = gar.saves[u]; }); Object.keys(gar.gears || {}).forEach(function (u) { gs0[u] = gar.gears[u]; }); if (atkGear) gs0["__att"] = atkGear;
+    var rf = pvpRallyFight({ leader: "__att", order: [], armies: { __att: army }, heroes: { __att: hk }, forts: { __att: fortTypeOk(sm.fort) ? sm.fort : 0 } }, sv0, gs0, defSave, defGear, gar.list, ownerId, String(mid) + "|" + tileId + "|" + ownerId, nowMs, gar.order);
+    if (rf.undefended) return { win: true, undefended: true, at: at, ap: 0, dp: 0, aLeft: 0, dLeft: 0, heroes: hk, defHeroes: [] };
+    return { win: !!rf.win, at: at, ap: rf.ap | 0, dp: rf.dp | 0, aLeft: rf.aLeft | 0, dLeft: rf.dLeft | 0, ticks: rf.ticks | 0, heroes: hk, defHeroes: [], garrison: (rf.def || []).length, line: true }; }
   var d = defenderFromSave(o, { cityGuard: true });
   if (d.undefended) return { win: true, undefended: true, at: at, ap: 0, dp: 0, aLeft: 0, dLeft: 0, heroes: hk, defHeroes: [] };
   var m = { id: sm.id, army: army, tileId: tileId, action: "attack", heroKeys: hk, heroKey: hk[0] || null }; if (fortTypeOk(sm.fort)) m.fort = sm.fort;
   var r = worldPvpBattle(m, d, ownerId, { atkSim: asim, atkBaseHp: arenaBaseHpPlayer });
   return { win: !!r.win, at: at, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0), aLeft: Math.round(r.atkHpLeft || 0), dLeft: Math.round(r.defHpLeft || 0), ticks: r.ticks | 0, heroes: hk, defHeroes: (d.heroKeys || []).slice() };
 }
+/* ---- v1988 (Harley, 3 Dec 2026): PLAYER RALLIES + GARRISONS (claude/rally-design.md). One Arena-style fight (60 s, same as Arena): every participant's
+   heroes queue in a line (5 on the field, the next walks in when one is knocked out, nobody revives), every participant's troops are pooled into one army
+   per side (square-root troop damage), and tech / gear / fortress / weapons / cards come from that side's leader - the rally leader on attack, the strongest
+   defender (city owner or a garrison player) on defence. No rewards for the battle: a win is one hit on the city, like a normal attack. ---- */
+var RALLY_MAX_PLAYERS = 15, RALLY_WAITS = [60, 300, 600], GARRISON_MAX_PLAYERS = 5; /* functions/core.js RALLY */
+function lineHeroTables() { var T = [HERO_DEFS];
+  [typeof HERO_ANIMS !== "undefined" ? HERO_ANIMS : null, typeof HERO_COMBAT_FX !== "undefined" ? HERO_COMBAT_FX : null, typeof HERO_CHARGE !== "undefined" ? HERO_CHARGE : null,
+   typeof HERO_HOP !== "undefined" ? HERO_HOP : null, typeof HERO_ATK2 !== "undefined" ? HERO_ATK2 : null, typeof AEGIS_R !== "undefined" ? AEGIS_R : null,
+   typeof SPELL_COLS !== "undefined" ? SPELL_COLS : null, typeof HERO_TRIM !== "undefined" ? HERO_TRIM : null, typeof TOM_KNOCK_BY !== "undefined" ? TOM_KNOCK_BY : null].forEach(function (t) { if (t) T.push(t); });
+  Object.keys(COMBAT_TIMING).forEach(function (k) { var v = COMBAT_TIMING[k]; if (v && typeof v === "object" && !Array.isArray(v)) T.push(v); });
+  return T; }
+/* the same hero can be in several players' teams: participant n's copy is "<hero>__<tag>". Hidden (non-enumerable) copies of the hero's tables, so lists of
+   heroes never show them and nothing is saved. */
+function lineCloneKey(k, tag) {
+  var ck = k + "__" + tag, has = function (T, x) { return Object.prototype.hasOwnProperty.call(T, x); };
+  if (has(HERO_DEFS, ck)) return ck;
+  var put = function (T, from, to) { if (T && has(T, from) && !has(T, to)) Object.defineProperty(T, to, { value: T[from], enumerable: false, configurable: true, writable: true }); };
+  lineHeroTables().forEach(function (T) { put(T, k, ck); });
+  if (typeof HERO_ANIMS !== "undefined" && HERO_ANIMS) Object.keys(HERO_ANIMS).forEach(function (a) { if (a.indexOf(k + "_") === 0) put(HERO_ANIMS, a, ck + a.slice(k.length)); });
+  return ck;
+}
+function linePool(parts) { var a = {}; (parts || []).forEach(function (p) { Object.keys(p.army || {}).forEach(function (t) { var n = Math.floor(+p.army[t] || 0); if (TROOP_DEFS[t] && n > 0) a[t] = (a[t] || 0) + n; }); }); return a; }
+/* one side of a rally fight. parts = participants in LINE order ({ sim, keys, army, fort }); parts[li] = the side's leader (default the first): their tech,
+   gear, fortress, Esper and bonuses count for everyone; each participant's heroes fight at their own level / stars / skills (with their own team's passives,
+   as if they were fighting alone). */
+function lineSide(parts, isP, tag, baseHp, wallLevel, enemyArmy, li) {
+  li = li > 0 && li < parts.length ? li : 0;
+  var L = parts[li], LS = L.sim.state, esper = LS.equippedEsper || null, fortM = fortTypeOk(L.fort) ? fortMapAs(LS.fortressTech, L.fort) : (LS.fortressTech || {});
+  var bn = bonusOf(L.sim), th = LS.buildings.townhall.level;
+  var ok = function (S, k) { return !!(HERO_DEFS[k] && HERO_DEFS[k].conquestSkills && S.heroes && S.heroes[k] && S.heroes[k].owned); };
+  var lk = (L.keys || []).filter(function (k, i, a) { return ok(LS, k) && a.indexOf(k) === i; }).slice(0, MAX_FORMATION_HEROES);
+  var st = arenaSideStats(lk, LS.heroes, th, baseHp, isP, esper, fortM, undefined, bn), all = [], heroSets = ["attackers", "actives", "limits", "supports"];
+  heroSets.forEach(function (f) { st[f] = []; }); if (st.heroHp) st.heroHp = [];
+  parts.forEach(function (p, i) { /* the leader's heroes keep their own keys; everyone else's are copies, in line order */
+    var S = p.sim.state, ks = (p.keys || []).filter(function (k, j, a) { return ok(S, k) && a.indexOf(k) === j; }).slice(0, MAX_FORMATION_HEROES); if (!ks.length) return;
+    var cks = i === li ? ks : ks.map(function (k) { return lineCloneKey(k, tag + i); }), hs = {}; cks.forEach(function (ck, j) { hs[ck] = S.heroes[ks[j]]; });
+    var s2 = arenaSideStats(cks, hs, th, baseHp, isP, esper, fortM, undefined, bn);
+    heroSets.forEach(function (f) { st[f] = st[f].concat(s2[f] || []); });
+    if (st.heroHp && s2.heroHp) st.heroHp = st.heroHp.concat(s2.heroHp);
+    all = all.concat(cks); });
+  var army = linePool(parts); worldPvpAddTroops(st, army, enemyArmy, lk, L.sim, wallLevel || 0, WORLD_PVP_TROOP_SQRT_REF);
+  return { st: st, queue: all.slice(MAX_FORMATION_HEROES), keys: all, army: army, lead: lk };
+}
+function worldRallyBattle(atkParts, defParts, seedStr, wallLevel, dLead) {
+  var aArmy = linePool(atkParts), dArmy = linePool(defParts), dli = dLead > 0 && dLead < defParts.length ? dLead : 0;
+  var A = lineSide(atkParts, true, "a", arenaBaseHpPlayer, 0, dArmy, 0), D = lineSide(defParts, false, "d", arenaBaseHpAi, wallLevel, aArmy, dli), aL = atkParts[0], dL = defParts[dli], AS = aL.sim.state;
+  var kit = function (p, bnA) { var S = p.sim.state, m = {}; (S.equippedWeapons || []).forEach(function (id) { if (S.weaponLevels && S.weaponLevels[id] > 0) m[id] = S.weaponLevels[id]; }); return botWeaponsToSim(m, bnA); };
+  var ak = kit(aL, A.st.bnA), dk = kit(dL, D.st.bnA);
+  var sim = arenaMakeSim(A.st, D.st, { rng: worldPvpSeededRng(seedStr), critSeed: seedStr, playerCannon: true, aiCannon: true, maxTicks: ARENA_MAX_TICKS,
+    dmgRamp: equippedDmgRamp(AS), regen: equippedRegen(AS), summonCall: equippedSummonCall(AS), cardMods: cardModsFrom(AS),
+    weapons: ak.specs, aiWeapons: dk.specs, shieldPct: ak.shieldPct, aiShieldPct: dk.shieldPct, salvoP: ak.salvo, salvoA: dk.salvo, line: { P: A.queue, A: D.queue } });
+  var winner = sim.runToEnd(), atkMax = A.st.maxHp, defMax = D.st.maxHp;
+  var aFrac = atkMax > 0 ? 1 - sim.playerHp / atkMax : 0, dFrac = defMax > 0 ? 1 - sim.aiHp / defMax : 0;
+  var aR = aFrac * LOSS_FACTOR * (1 - aL.sim.lossReductionAmt()) * (1 - aL.sim.heroLeadLossReduction(A.lead)), dR = dFrac * LOSS_FACTOR * (1 - dL.sim.lossReductionAmt()) * (1 - dL.sim.heroLeadLossReduction(D.lead));
+  var lossOf = function (army, r) { var o = {}; Object.keys(army || {}).forEach(function (t) { var n = Math.min(Math.floor(+army[t] || 0), Math.round((+army[t] || 0) * r)); if (TROOP_DEFS[t] && n > 0) o[t] = n; }); return o; };
+  return { win: winner === "player", draw: winner === "draw", ap: Math.round(atkMax), dp: Math.round(defMax), aLeft: Math.max(0, Math.round(sim.playerHp)), dLeft: Math.max(0, Math.round(sim.aiHp)), ticks: sim.tick,
+    used: sim.lineUsed(), nA: A.keys.length, nD: D.keys.length, aArmy: aArmy, dArmy: dArmy,
+    aLoss: atkParts.map(function (p) { return lossOf(p.army, aR); }), dLoss: defParts.map(function (p) { return lossOf(p.army, dR); }) };
+}
+/* the defending side, in line order: the city owner (their City Guard, if it's on) first, then the garrisons in the order they arrived (Harley: "the person
+   who entered first") - or the order the city owner set (gOrder). The strongest player (power in their save) leads: their bonuses count for the whole side. */
+function rallyDefParts(defSave, defGear, ownerId, garrison, saves, gears, gOrder) {
+  var o = Object.assign({}, defSave || {}); if (defGear) o.govGear = defGear; else if (!o.isBot) delete o.govGear;
+  var d = defenderFromSave(o, { cityGuard: true }), parts = [], pw = function (sv) { return +((sv || {}).power) || botPowerOf(sv || {}); };
+  if (!d.undefended && (Object.keys(d.army || {}).length || (d.heroKeys || []).length)) parts.push({ uid: ownerId, sim: d.sim, keys: d.heroKeys || [], army: d.army || {}, fort: d.fort || 0, pw: pw(o) });
+  var go = Array.isArray(gOrder) ? gOrder : [], gi = function (g) { var i = go.indexOf(g.uid); return i < 0 ? 1e9 : i; };
+  (garrison || []).slice().sort(function (a, b) { return gi(a) - gi(b) || (a.at || 0) - (b.at || 0); }).forEach(function (g) { if (!g || !g.uid || !saves[g.uid]) return;
+    var sv = Object.assign({}, saves[g.uid]); if (gears && gears[g.uid]) sv.govGear = gears[g.uid]; else if (!sv.isBot) delete sv.govGear;
+    var sim = createGame({ mapSize: 3, seed: 1 }); sim.loadState(sv); var army = {}; Object.keys(g.army || {}).forEach(function (t) { var n = Math.floor(+g.army[t] || 0); if (TROOP_DEFS[t] && n > 0) army[t] = n; });
+    parts.push({ uid: g.uid, sim: sim, keys: (g.heroes || []).slice(0, MAX_FORMATION_HEROES), army: army, fort: fortTypeOk(+g.fort) ? +g.fort : 0, pw: pw(sv) }); });
+  var best = 0; parts.forEach(function (p, i) { if (p.pw > parts[best].pw) best = i; }); /* the strongest defender's bonuses count (Harley: "the rally leader or strongest player") */
+  var ws = d.sim && d.sim.state.buildings && d.sim.state.buildings.wall ? d.sim.state.buildings.wall.level || 0 : 0;
+  return { parts: parts, wall: ws, lead: best };
+}
+/* server referee (functions/referee.js rallyFight): rally = { leader, order: [uid], armies: {uid: army}, heroes: {uid: [keys]}, forts: {uid: 1|2|3} };
+   saves / gears: {uid: ...} (gear only matters for a side's leader); garrison: [{ uid, army, heroes, fort, at }]. */
+function pvpRallyFight(rally, saves, gears, defSave, defGear, garrison, ownerId, seed, nowMs, gOrder) {
+  rally = rally || {}; saves = saves || {}; gears = gears || {};
+  if ((+(defSave || {}).shieldUntil || 0) > nowMs) return { win: false, shield: true };
+  var lead = String(rally.leader || ""), arm = rally.armies || {}, order = [lead].concat((rally.order || []).filter(function (u, i, a) { return u !== lead && arm[u] && a.indexOf(u) === i; }));
+  Object.keys(arm).forEach(function (u) { if (order.indexOf(u) < 0) order.push(u); });
+  var atk = order.filter(function (u) { return saves[u]; }).map(function (u) { var sv = Object.assign({}, saves[u]); if (u === lead && gears[u]) sv.govGear = gears[u]; else delete sv.govGear;
+    var sim = createGame({ mapSize: 3, seed: 1 }); sim.loadState(sv); var f = +((rally.forts || {})[u]);
+    return { uid: u, sim: sim, keys: ((rally.heroes || {})[u] || []).slice(0, MAX_FORMATION_HEROES), army: arm[u] || {}, fort: fortTypeOk(f) ? f : 0 }; });
+  if (!atk.length || atk[0].uid !== lead) return { win: false, noLeader: true };
+  var D = rallyDefParts(defSave, defGear, ownerId, garrison, saves, gears, gOrder);
+  if (!D.parts.length) return { win: true, undefended: true, ap: 0, dp: 0, aLeft: 0, dLeft: 0, losses: {}, nA: 0, nD: 0 };
+  var r = worldRallyBattle(atk, D.parts, "rally|" + seed, D.wall, D.lead), losses = {}; atk.forEach(function (p, i) { losses[p.uid] = r.aLoss[i]; });
+  return { win: r.win, ap: r.ap, dp: r.dp, aLeft: r.aLeft, dLeft: r.dLeft, ticks: r.ticks, used: r.used, nA: r.nA, nD: r.nD, losses: losses, aArmy: r.aArmy, dArmy: r.dArmy,
+    atk: atk.map(function (p) { return p.uid; }), def: D.parts.map(function (p) { return p.uid; }), dLead: D.parts[D.lead].uid };
+}
+/* ---- v1988: rallies + garrisons - the game side. Data lives on the server (functions/index.js rally* / garrison*): <K>rallies/<aid>/r/<rid>,
+   <K>garrison/<owner>, <K>garout/<uid>. Troops (and their formation's heroes) leave the city while they are in a rally or a garrison (state.warOut) and come
+   home when the rally has fought (minus that player's losses) or the garrison is recalled. ---- */
+var WAR = { aid: null, rsub: null, rallies: [], osub: null, out: null, gsub: null, myGar: null, gCache: {}, pick: null, busy: false, note: "", resolving: {}, chk: {}, seen: {} };
+var WAR_FOREIGN_MS = 20000; /* functions/core.js RALLY.FOREIGN_MS - members fight a landed rally if the leader's game hasn't within 20 s */
+function warOn() { return !!(cloudDb && PLAYER_ID && typeof ALLY !== "undefined" && ALLY.my); }
+function warSync() {
+  var aid = warOn() ? ALLY.my.aid : null;
+  if (aid !== WAR.aid) { if (WAR.rsub) { try { WAR.rsub(); } catch (e) {} } WAR.rsub = null; WAR.rallies = []; WAR.aid = aid;
+    if (aid) WAR.rsub = cloudDb.collection(allyPath("rallies/" + aid + "/r")).orderBy("at", "desc").limit(20).onSnapshot(function (q) {
+      WAR.rallies = q.docs.filter(function (d) { return d.exists; }).map(function (d) { var o = d.data(); o.id = d.id; return o; }); warRefresh(); }, function () {}); }
+  if (cloudDb && PLAYER_ID && !WAR.osub) {
+    WAR.osub = cloudDb.doc(allyPath("garout/" + PLAYER_ID)).onSnapshot(function (sn) { WAR.out = sn && sn.exists ? sn.data() : null; WAR.outReady = true; warRefresh(); }, function () {});
+    WAR.gsub = cloudDb.doc(allyPath("garrison/" + PLAYER_ID)).onSnapshot(function (sn) { WAR.myGar = sn && sn.exists ? sn.data() : null; warRefresh(); try { renderTileInfo(); } catch (e) {} }, function () {});
+  }
+}
+function warRefresh() { var w = document.getElementById("warWin"); if (w && w.style.display !== "none") warRender(); var p = document.getElementById("warPick"); if (p && p.style.display !== "none") warPickRender(); }
+function warGarOf(owner) { /* a city's garrison doc (cached 30 s) - for the tile card */
+  if (!cloudDb || !owner) return null; if (owner === PLAYER_ID) return WAR.myGar; var c = WAR.gCache[owner];
+  if (!c || Date.now() - c.at > 30000) { WAR.gCache[owner] = { at: Date.now(), d: c ? c.d : null };
+    cloudDb.doc(allyPath("garrison/" + owner)).get().then(function (sn) { WAR.gCache[owner] = { at: Date.now(), d: sn && sn.exists ? sn.data() : null }; try { renderTileInfo(); } catch (e) {} }, function () {}); }
+  return WAR.gCache[owner].d;
+}
+function warGarIds(g) { var m = (g && g.m) || {}, ids = Object.keys(m).sort(function (a, b) { return (m[a].at || 0) - (m[b].at || 0); }), o = (g && g.order || []).filter(function (u) { return ids.indexOf(u) >= 0; });
+  ids.forEach(function (u) { if (o.indexOf(u) < 0) o.push(u); }); return o; } /* functions/core.js garOrder */
+function warGarTroops(g) { var m = (g && g.m) || {}; return Object.keys(m).reduce(function (s, u) { return s + Object.keys(m[u].army || {}).reduce(function (t, k) { return t + (m[u].army[k] || 0); }, 0); }, 0); }
+function warGarRows(owner) { var g = warGarOf(owner), n = warGarIds(g).length; return n ? [["Garrison", n + (n === 1 ? " player · " : " players · ") + fmt(warGarTroops(g)) + " troops"]] : []; } /* tile card */
+function warArmyN(a) { return Object.keys(a || {}).reduce(function (s, k) { return s + (a[k] || 0); }, 0); }
+function warOrderOf(r) { var ids = Object.keys((r && r.members) || {}).filter(function (u) { return u !== r.leader; }), o = (r.order || []).filter(function (u) { return ids.indexOf(u) >= 0; });
+  ids.forEach(function (u) { if (o.indexOf(u) < 0) o.push(u); }); return o; } /* functions/core.js rallyOrder */
+function warStage(r, now) { return r.done ? (r.cancelled ? "off" : "done") : now < r.launch ? "gather" : now < (r.arrive || r.launch) ? "march" : "fight"; }
+function warMine() { return (game.state.warOut || []).filter(function (o) { return o.k === "rally"; })[0] || null; }
+function warMyGarOut() { return (game.state.warOut || []).filter(function (o) { return o.k === "gar"; })[0] || null; }
+var WAR_ERR = { own_city: "That's your own city.", ally_city: "That's an ally's city.", shielded: "That city is protected by a Peace Shield.", no_city: "There's no city there any more.", no_home: "Your city isn't placed yet.",
+  other_kingdom: "That city is in another kingdom." };
+function warErr(e) { var m = (e && e.message) || ""; return WAR_ERR[m] || m || "Couldn't reach the server"; }
+function warCall(name, data) { return KS_BACKEND.call(name, Object.assign({ name: (typeof getPlayerName === "function" ? getPlayerName() : "") || "" }, data || {})); }
+/* ---- sending troops: the box (start a rally / join one / reinforce an ally) ---- */
+function warPickForms() { var out = []; (game.state.formations || []).forEach(function (f, i) { if (f && !f.guard && !game.formOut(i)) out.push(i); }); return out; }
+function warPickHeroes() { var P = WAR.pick, f = P && P.fi >= 0 ? game.state.formations[P.fi] : null; return f ? (f.heroKeys || []).filter(function (k) { var h = game.state.heroes[k]; return HERO_DEFS[k] && h && h.owned && !h.busy; }).slice(0, 5) : []; }
+function warPickHave() { var P = WAR.pick, S = game.state, o = {}; if (!P) return o;
+  if (P.fi >= 0) { var f = S.formations[P.fi], h = (f && f.held) || {}; Object.keys(h).forEach(function (k) { var n = Math.min(Math.floor(h[k] || 0), Math.floor(S.troops[k] || 0)); if (n > 0 && TROOP_DEFS[k]) o[k] = n; }); }
+  else { var r = game.reserveAll(); Object.keys(r).forEach(function (k) { if (TROOP_DEFS[k] && r[k] > 0) o[k] = Math.floor(r[k]); }); }
+  return o; }
+function warPickRally() { var P = WAR.pick; return P && P.rid ? WAR.rallies.filter(function (x) { return x.id === P.rid; })[0] || null : null; }
+function warPickRoom() { var P = WAR.pick; if (!P) return 0; var hk = warPickHeroes(), mine = game.marchCapacity(hk);
+  if (P.mode === "start") return Math.min(mine, sgRallyCapFor(hk));
+  if (P.mode === "join") { var r = warPickRally(); return Math.min(mine, r ? Math.max(0, (r.cap || 0) - (r.sent || 0)) : 0); }
+  return mine; }
+function warPickTotal() { var P = WAR.pick, t = 0; Object.keys((P && P.n) || {}).forEach(function (k) { t += P.n[k] || 0; }); return t; }
+function warPickFill() { var P = WAR.pick; if (!P) return; P.n = game.fitArmyToCap(Object.assign({}, warPickHave()), warPickRoom()); warPickRender(); }
+function warPickOpen(mode, o) { if (!warOn()) { miniToast("Join an alliance first"); return; }
+  if (mode !== "gar" && warMine()) { miniToast("Your troops are already in a rally"); return; }
+  if (mode === "gar" && warMyGarOut()) { miniToast("Your troops are already reinforcing a city"); return; }
+  WAR.pick = Object.assign({ mode: mode, fi: -1, n: {}, wait: 300 }, o || {}); WAR.note = "";
+  var fs = warPickForms(); for (var i = 0; i < fs.length; i++) { WAR.pick.fi = fs[i]; if (Object.keys(warPickHave()).length) break; WAR.pick.fi = -1; }
+  var el = document.getElementById("warPick"); if (!el) { el = document.createElement("div"); el.id = "warPick"; document.body.appendChild(el); el.addEventListener("click", warPickClick); el.addEventListener("input", warPickInput); }
+  el.style.display = "flex"; warPickFill(); }
+function warPickClose() { WAR.pick = null; var el = document.getElementById("warPick"); if (el) el.style.display = "none"; }
+function warPickRender() {
+  var el = document.getElementById("warPick"), P = WAR.pick; if (!el || !P) return;
+  if (document.activeElement && document.activeElement.tagName === "INPUT" && el.contains(document.activeElement)) { var tot = el.querySelector("[data-wpt]"); if (tot) tot.innerHTML = warPickSum(); var go0 = el.querySelector("[data-wpgo]"); if (go0) go0.disabled = warPickBad(); return; }
+  var S = game.state, have = warPickHave(), hk = warPickHeroes(), r = P.mode === "join" ? warPickRally() : null;
+  if (P.mode === "join" && (!r || r.done || Date.now() >= r.launch)) { el.innerHTML = '<div class="wp-card"><div class="wp-t">That rally has already marched.</div><div class="wp-go"><button type="button" class="ks-btn wp-tan" data-wpx="1">Close</button></div></div>'; return; }
+  var title = P.mode === "start" ? "START A RALLY" : P.mode === "join" ? "JOIN RALLY" : "REINFORCE";
+  var h = '<div class="wp-card"><div class="wp-h">' + title + '</div><div class="wp-sub">' + (P.mode === "join" ? escapeHtml(r.lname || "") + "'s rally on " + escapeHtml(r.oname || "a city") : (P.mode === "start" ? "Target: " : "City: ") + escapeHtml(P.oname || "a city") + " (" + escapeHtml(P.tile || "") + ")") + "</div>";
+  h += '<div class="wp-rib">Formation</div><div class="wp-forms">' + warPickForms().map(function (i) { var f = S.formations[i], ic = (f.heroKeys || []).filter(function (k) { return HERO_DEFS[k]; }).map(function (k) { return HERO_DEFS[k].icon; }).join(" ");
+      return '<button type="button" data-wpf="' + i + '" class="' + (P.fi === i ? "on" : "") + '"><b>' + escapeHtml(f.name || "Formation " + (i + 1)) + "</b><small>" + (ic || "no heroes") + "</small></button>"; }).join("")
+    + '<button type="button" data-wpf="-1" class="' + (P.fi === -1 ? "on" : "") + '"><b>Reserve</b><small>troops only</small></button></div>';
+  var ks = Object.keys(have).sort(function (a, b) { return troopTier(b) - troopTier(a) || a.localeCompare(b); });
+  h += ks.length ? '<div class="wp-rows">' + ks.map(function (k) { return '<label class="wp-r"><span>' + escapeHtml(troopLabel(k)) + "<small>" + have[k].toLocaleString("en-US") + ' at home</small></span><input type="number" inputmode="numeric" min="0" max="' + have[k] + '" data-wpn="' + k + '" value="' + (P.n[k] || 0) + '"></label>'; }).join("") + "</div>"
+    : '<div class="wp-note">No troops at home in ' + (P.fi >= 0 ? "this formation" : "the Reserve") + ".</div>";
+  h += '<div class="wp-sum"><span data-wpt>' + warPickSum() + '</span><button type="button" class="ks-btn wp-tan" data-wpmax="1">Max</button></div>';
+  if (P.mode === "start") h += '<div class="wp-rib war">Gather Time</div><div class="wp-waits">' + RALLY_WAITS.map(function (w) { return '<button type="button" data-wpw="' + w + '" class="' + (P.wait === w ? "on" : "") + '">' + (w / 60) + " min</button>"; }).join("") + "</div>";
+  h += '<div class="wp-note">' + (hk.length ? (P.mode === "start" ? "Your heroes lead the rally and your bonuses count for everyone. " : "Your heroes join the hero line. ") : "No heroes: pick a formation to send heroes too. ")
+    + (P.mode === "start" ? "Rally size " + sgRallyCapFor(hk).toLocaleString("en-US") + " · up to " + RALLY_MAX_PLAYERS + " players." : P.mode === "join" ? "Room left " + Math.max(0, (r.cap || 0) - (r.sent || 0)).toLocaleString("en-US") + "." : "Your troops stay in their city until you recall them, and fight every attack on it.") + "</div>";
+  if (WAR.note) h += '<div class="wp-note bad">' + escapeHtml(WAR.note) + "</div>";
+  h += '<div class="wp-go"><button type="button" class="ks-btn wp-tan" data-wpx="1">Cancel</button><button type="button" class="ks-btn" data-wpgo="1"' + (warPickBad() ? " disabled" : "") + ">" + (P.mode === "start" ? "Start Rally" : P.mode === "join" ? "Join" : "Send") + "</button></div></div>";
+  el.innerHTML = h;
+}
+function warPickSum() { var t = warPickTotal(), room = warPickRoom(); return "Sending <b" + (t > room ? ' class="bad"' : "") + ">" + t.toLocaleString("en-US") + "</b> / " + room.toLocaleString("en-US"); }
+function warPickBad() { var t = warPickTotal(); return WAR.busy || !(t > 0) || t > warPickRoom(); }
+function warPickInput(ev) { var t = ev.target, k = t && t.getAttribute("data-wpn"); if (!k || !WAR.pick) return; var have = warPickHave(); WAR.pick.n[k] = Math.max(0, Math.min(have[k] || 0, Math.floor(+t.value || 0))); warPickRender(); }
+function warPickClick(ev) { var b = ev.target.closest ? ev.target.closest("button") : null, P = WAR.pick; if (ev.target.id === "warPick") { warPickClose(); return; } if (!b || !P) return;
+  if (b.hasAttribute("data-wpx")) { warPickClose(); return; }
+  if (b.hasAttribute("data-wpf")) { P.fi = +b.getAttribute("data-wpf"); P.n = {}; warPickFill(); return; }
+  if (b.hasAttribute("data-wpw")) { P.wait = +b.getAttribute("data-wpw"); warPickRender(); return; }
+  if (b.hasAttribute("data-wpmax")) { warPickFill(); return; }
+  if (b.hasAttribute("data-wpgo")) warPickSend(); }
+function warPickSend() {
+  var P = WAR.pick; if (!P || warPickBad()) return; var have = warPickHave(), army = {}; Object.keys(P.n).forEach(function (k) { var n = Math.min(have[k] || 0, Math.floor(P.n[k] || 0)); if (n > 0) army[k] = n; });
+  var fi = P.fi, hk = warPickHeroes(), f = fi >= 0 ? game.state.formations[fi] : null, fort = f ? formationFortType(f, game.state.fortressTech) : 0;
+  var fn = P.mode === "start" ? "rallyStart" : P.mode === "join" ? "rallyJoin" : "garrisonSend", data = { army: army, heroes: hk, fort: fort };
+  if (P.mode === "join") data.rid = P.rid; else { data.tileId = P.tile; data.oname = P.oname || ""; } if (P.mode === "start") data.wait = P.wait;
+  WAR.busy = true; WAR.note = ""; warPickRender();
+  sgSaveFirst().then(function () { return warCall(fn, data); }).then(function (res) {
+    var sent = (res && res.army) || army, S = game.state; WAR.busy = false;
+    Object.keys(sent).forEach(function (k) { S.troops[k] = Math.max(0, (S.troops[k] || 0) - sent[k]); if (f && f.held) f.held[k] = Math.max(0, (f.held[k] || 0) - sent[k]); });
+    hk.forEach(function (k) { if (S.heroes[k]) S.heroes[k].busy = true; });
+    var r = P.mode === "join" ? warPickRally() : null;
+    S.warOut.push({ k: P.mode === "gar" ? "gar" : "rally", rid: res.rid || P.rid || null, aid: WAR.aid, tile: P.mode === "join" && r ? r.tile : P.tile, owner: P.mode === "gar" ? res.owner : (r ? r.owner : P.owner || null), oname: P.mode === "join" && r ? r.oname : P.oname || "",
+      army: sent, fi: fi, heroes: hk, at: Date.now() });
+    warPickClose(); try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); renderTileInfo(); } catch (e) {}
+    miniToast(P.mode === "start" ? "📣 Rally started - your alliance has " + Math.round(P.wait / 60) + " min to join" : P.mode === "join" ? "⚔️ Troops sent to the rally" : "🛡️ Reinforcements on their way");
+    if (P.mode !== "gar") warOpen();
+  }, function (e) { WAR.busy = false; WAR.note = warErr(e); warPickRender(); });
+}
+/* troops (and their heroes) come home; losses = what the rally lost of mine */
+function warBack(o, losses) { var S = game.state, i = S.warOut.indexOf(o); if (i < 0) return; S.warOut.splice(i, 1);
+  var f = o.fi >= 0 ? S.formations[o.fi] : null, lost = 0;
+  Object.keys(o.army || {}).forEach(function (k) { if (!TROOP_DEFS[k]) return; var l = Math.min(o.army[k], Math.max(0, Math.floor(((losses || {})[k]) || 0))), n = o.army[k] - l; lost += l;
+    S.troops[k] = (S.troops[k] || 0) + n; if (f) { f.held = f.held || {}; f.held[k] = (f.held[k] || 0) + n; } });
+  (o.heroes || []).forEach(function (k) { var h = S.heroes[k]; if (h && !(S.marches || []).some(function (m) { return (m.heroKeys || []).indexOf(k) >= 0; })) h.busy = false; });
+  if (f) f.homeAt = Date.now(); try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} return lost; }
+function warReport(o, r) { /* a Reports entry for my part of a rally */
+  var st = game.state, res = r.res || {}, lose = (res.losses || {})[PLAYER_ID] || {};
+  st.battleReports.unshift({ id: st.nextBattleReportId++, kind: "rally", time: res.at || Date.now(), tileId: r.tile, tileType: "city", homeTileId: st.homeTileId, win: !!res.win, atkPower: res.ap || 0, defPower: res.dp || 0,
+    atkHpLeft: res.aLeft || 0, defHpLeft: res.dLeft || 0, attackerArmy: Object.assign({}, o.army), defenderArmy: {}, attackerLosses: lose, defenderLosses: {}, loot: {}, heroKeys: (o.heroes || []).slice(), defName: r.oname || null,
+    baseHit: res.hit ? res.hit.before - res.hit.after : 0, baseHpLeft: res.hit ? res.hit.after : null, baseZeroed: !!(res.hit && res.hit.zeroed),
+    note: "📣 Rally (" + Object.keys(r.members || {}).length + " players, led by " + (r.lname || "?") + ") · heroes in line: " + (res.nA || 0) + " vs " + (res.nD || 0) + (res.def && res.def.length > 1 ? " · " + (res.def.length - 1) + " garrison" + (res.def.length > 2 ? "s" : "") + " defended" : "")
+      + (res.gone ? " · the city had moved - no battle" : res.shield ? " · a Peace Shield went up - no battle" : res.undefended ? " · the city was undefended" : "") });
+  if (st.battleReports.length > BATTLE_REPORTS_MAX) st.battleReports.length = BATTLE_REPORTS_MAX;
+}
+function warTick() {
+  warSync(); var now = Date.now(), S = game.state; if (!S || !S.warOut) return;
+  WAR.rallies.forEach(function (r) { if (r.done || r.cancelled || now < (r.arrive || 0) || WAR.resolving[r.id] || !r.members || !r.members[PLAYER_ID]) return;
+    if (r.leader !== PLAYER_ID && now < r.arrive + WAR_FOREIGN_MS) return; /* the leader's game fights it first; anyone in it can, after 20 s */
+    WAR.resolving[r.id] = 1; warCall("rallyHit", { rid: r.id }).then(function () {}, function (e) { try { console.warn("rallyHit", e && e.message); } catch (x) {} setTimeout(function () { delete WAR.resolving[r.id]; }, 8000); }); });
+  S.warOut.slice().forEach(function (o) {
+    if (o.k === "gar") { if (WAR.outReady && !WAR.out && now - o.at > 15000) { warBack(o, null); miniToast("🛡️ Your reinforcements came home"); } return; } /* recalled, or sent home by the city owner */
+    var r = WAR.rallies.filter(function (x) { return x.id === o.rid; })[0];
+    if (r && (r.done || r.cancelled)) { var lost = warBack(o, r.res ? (r.res.losses || {})[PLAYER_ID] : null);
+      if (r.res) { warReport(o, r); miniToast("📣 Rally " + (r.res.win ? "won" : "lost") + (lost ? " · " + fmt(lost) + " troops lost" : "") + " · troops home"); } else miniToast("📣 Rally called off · troops home"); return; }
+    if (now - o.at > 6 * 3600000) { warBack(o, null); return; } /* safety net */
+    if (r || !cloudDb || !o.aid || !o.rid || (WAR.chk[o.rid] && now - WAR.chk[o.rid] < 15000)) return; WAR.chk[o.rid] = now; /* not in the live list: look it up */
+    cloudDb.doc(allyPath("rallies/" + o.aid + "/r/" + o.rid)).get().then(function (sn) { var d = sn && sn.exists ? sn.data() : null; if (!d) { warBack(o, null); return; }
+      if (d.done) { d.id = o.rid; var lost = warBack(o, d.res ? (d.res.losses || {})[PLAYER_ID] : null); if (d.res) warReport(o, d); } }, function () {});
+  });
+  var w = document.getElementById("warWin"); if (w && w.style.display !== "none" && !(w.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) warRender();
+}
+setInterval(function () { try { warTick(); } catch (e) {} }, 1000);
+/* ---- the Rallies window (Alliance > Rallies & Garrisons) ---- */
+function warOpen() { var w = document.getElementById("warWin"); if (!w) { w = document.createElement("div"); w.id = "warWin"; document.body.appendChild(w); w.addEventListener("click", warClick); }
+  w.style.display = "flex"; WAR.note = ""; warRender(); }
+function warClose() { var w = document.getElementById("warWin"); if (w) w.style.display = "none"; }
+function warClock(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+function warRallyCard(r, now) {
+  var stg = warStage(r, now), me = PLAYER_ID, lead = r.leader === me, mem = !!(r.members || {})[me], ids = [r.leader].concat(warOrderOf(r)), res = r.res || {};
+  var badge = stg === "gather" ? "Gathering · " + warClock(r.launch - now) : stg === "march" ? "Marching · " + warClock(r.arrive - now) : stg === "fight" ? "Fighting…" : stg === "off" ? "Called off" : res.win ? "Victory" : "Defeat";
+  var h = '<div class="ww-card' + (stg === "done" ? (res.win ? " won" : " lost") : "") + '"><div class="ww-top"><div><b>' + escapeHtml(r.lname || "?") + "'s rally</b><small>on " + escapeHtml(r.oname || "a city") + " (" + escapeHtml(r.tile || "") + ")</small></div><span class=\"ww-badge s-" + stg + '">' + badge + "</span></div>";
+  h += '<div class="ww-meta">' + ids.length + " / " + RALLY_MAX_PLAYERS + " players · " + (r.sent || 0).toLocaleString("en-US") + " / " + (r.cap || 0).toLocaleString("en-US") + " troops</div>";
+  h += '<div class="ww-line">' + ids.map(function (u, i) { var hs = ((r.heroes || {})[u] || []).filter(function (k) { return HERO_DEFS[k]; }).map(function (k) { return HERO_DEFS[k].icon; }).join(""), canMove = lead && i > 0 && (stg === "gather" || stg === "march");
+      return '<div class="ww-p"><span class="n">' + (i + 1) + "</span><b>" + escapeHtml((r.members || {})[u] || "?") + (u === r.leader ? " · leader" : "") + (u === me ? " (you)" : "") + "</b><small>" + (hs || "no heroes") + " · " + warArmyN((r.armies || {})[u]).toLocaleString("en-US") + "</small>"
+        + (canMove ? '<span class="mv"><button type="button" data-wru="' + escapeHtml(r.id) + "|" + escapeHtml(u) + '"' + (i <= 1 ? " disabled" : "") + '>▲</button><button type="button" data-wrd="' + escapeHtml(r.id) + "|" + escapeHtml(u) + '"' + (i >= ids.length - 1 ? " disabled" : "") + ">▼</button></span>" : "") + "</div>"; }).join("") + "</div>";
+  if (stg === "done") h += '<div class="ww-res">' + (res.gone ? "The city had moved - no battle." : res.shield ? "A Peace Shield went up - no battle." : (res.win ? (res.undefended ? "Undefended - " : "") + (res.hit ? "their base took a hit (" + fmt(res.hit.before) + " → " + fmt(res.hit.after) + " HP)" + (res.hit.zeroed ? " and was raided" : "") : "won") : "Defeated")
+    + " · heroes " + (res.nA || 0) + " vs " + (res.nD || 0) + (res.def && res.def.length > 1 ? " · " + (res.def.length - 1) + " garrison" + (res.def.length > 2 ? "s" : "") : "")) + "</div>";
+  var acts = "";
+  if (stg === "gather" && !mem && !warMine() && ids.length < RALLY_MAX_PLAYERS && (r.sent || 0) < (r.cap || 0)) acts += '<button type="button" class="ks-btn" data-wjoin="' + escapeHtml(r.id) + '">Join</button>';
+  if (stg === "gather" && lead) acts += '<button type="button" class="ks-btn wp-tan" data-wcan="' + escapeHtml(r.id) + '">Call Off</button>';
+  if (acts) h += '<div class="ww-acts">' + acts + "</div>";
+  return h + "</div>";
+}
+function warRender() {
+  var w = document.getElementById("warWin"); if (!w) return; var now = Date.now();
+  if (!w.querySelector(":scope > .ksbar")) { w.innerHTML = ""; w.appendChild(ksBarEl("RALLIES", "", warClose)); var pg = document.createElement("div"); pg.className = "ww-page"; w.appendChild(pg); }
+  var pg = w.querySelector(".ww-page"), h = "";
+  if (!warOn()) { pg.innerHTML = '<div class="ww-card"><b>Join an alliance to rally.</b><div class="ww-meta">Rallies and garrisons are alliance actions.</div></div>'; return; }
+  if (WAR.note) h += '<div class="ww-note">' + escapeHtml(WAR.note) + "</div>";
+  var live = WAR.rallies.filter(function (r) { return !r.done; }), past = WAR.rallies.filter(function (r) { return r.done && !r.cancelled && now - ((r.res && r.res.at) || r.at) < 3 * 3600000; }).slice(0, 5);
+  h += '<div class="ww-rib">Rallies</div>';
+  h += live.length ? live.map(function (r) { return warRallyCard(r, now); }).join("") : '<div class="ww-empty">No rallies right now. Tap an enemy city on the World map and choose Rally.</div>';
+  if (past.length) h += '<div class="ww-cap">Recent results</div>' + past.map(function (r) { return warRallyCard(r, now); }).join("");
+  var go = WAR.out, mg = warMyGarOut();
+  h += '<div class="ww-rib war">Reinforcements</div>';
+  h += go || mg ? '<div class="ww-card"><div class="ww-top"><div><b>Guarding ' + escapeHtml((mg && mg.oname) || (go && fetchOwnerProfile(go.owner) || {}).name || "an ally") + "'s city</b><small>" + escapeHtml((go && go.tile) || (mg && mg.tile) || "") + " · " + warArmyN(mg && mg.army).toLocaleString("en-US") + ' troops</small></div><button type="button" class="ks-btn wp-tan" data-wrec="1">Recall</button></div></div>'
+    : '<div class="ww-empty">Tap an ally\'s city on the World map and choose Reinforce. Your troops (and heroes) stay there and fight every attack on it.</div>';
+  var g = WAR.myGar, gids = warGarIds(g);
+  h += '<div class="ww-rib">My City\'s Garrison</div>';
+  h += gids.length ? '<div class="ww-card"><div class="ww-meta">' + gids.length + " / " + GARRISON_MAX_PLAYERS + " garrisons · " + warGarTroops(g).toLocaleString("en-US") + ' troops · your City Guard fights first, then the line below</div><div class="ww-line">'
+      + gids.map(function (u, i) { var m = g.m[u], hs = (m.heroes || []).filter(function (k) { return HERO_DEFS[k]; }).map(function (k) { return HERO_DEFS[k].icon; }).join("");
+        return '<div class="ww-p"><span class="n">' + (i + 1) + "</span><b>" + escapeHtml(m.n || "?") + "</b><small>" + (hs || "no heroes") + " · " + warArmyN(m.army).toLocaleString("en-US") + '</small><span class="mv"><button type="button" data-wgu="' + escapeHtml(u) + '"' + (i === 0 ? " disabled" : "") + '>▲</button><button type="button" data-wgd="' + escapeHtml(u) + '"' + (i >= gids.length - 1 ? " disabled" : "") + '>▼</button><button type="button" class="home" data-wgh="' + escapeHtml(u) + '">Send home</button></span></div>'; }).join("") + "</div></div>"
+    : '<div class="ww-empty">No garrison. Alliance members can reinforce your city from the World map.</div>';
+  h += '<div class="ww-how">How rallies work: everyone\'s troops fight as one army and everyone\'s heroes queue in a line - 5 on the field, the next walks in when one is knocked out. The leader\'s bonuses, fortress, weapons and cards count for the whole rally (on defence: the strongest defender\'s). One fight, 60 s, like Arena. A win is one hit on the city.</div>';
+  if (pg.getAttribute("data-h") !== h) { pg.setAttribute("data-h", h); pg.innerHTML = h; }
+}
+function warMove(list, u, d) { var a = list.slice(), i = a.indexOf(u), j = i + d; if (i < 0 || j < 0 || j >= a.length) return null; a[i] = a[j]; a[j] = u; return a; }
+function warClick(ev) { var b = ev.target.closest ? ev.target.closest("button") : null; if (!b || b.disabled) return; var a;
+  var after = function (p, ok) { p.then(function (r) { WAR.note = ""; if (ok) ok(r); warRender(); }, function (e) { WAR.note = warErr(e); warRender(); }); };
+  if ((a = b.getAttribute("data-wjoin"))) { warPickOpen("join", { rid: a }); return; }
+  if ((a = b.getAttribute("data-wcan"))) { if (confirm("Call off the rally? Everyone's troops come home.")) after(warCall("rallyCancel", { rid: a })); return; }
+  if ((a = b.getAttribute("data-wru") || b.getAttribute("data-wrd"))) { var pr = a.split("|"), r = WAR.rallies.filter(function (x) { return x.id === pr[0]; })[0]; if (!r) return;
+    var o = warMove(warOrderOf(r), pr[1], b.hasAttribute("data-wru") ? -1 : 1); if (o) after(warCall("rallyOrder", { rid: r.id, order: o })); return; }
+  if (b.hasAttribute("data-wrec")) { after(warCall("garrisonRecall", {}), function (res) { var mg = warMyGarOut(); if (mg) warBack(mg, null); miniToast("🛡️ Reinforcements recalled"); }); return; }
+  if ((a = b.getAttribute("data-wgu") || b.getAttribute("data-wgd"))) { var go = warMove(warGarIds(WAR.myGar), a, b.hasAttribute("data-wgu") ? -1 : 1); if (go) after(warCall("garrisonOrder", { order: go })); return; }
+  if ((a = b.getAttribute("data-wgh"))) { if (confirm("Send " + (((WAR.myGar || {}).m || {})[a] || {}).n + "'s garrison home?")) after(warCall("garrisonRecall", { member: a })); return; } }
 function tradeTiles(slots, cls) { return '<div class="tr-cargo' + (cls || "") + '">' + (slots || []).map(function (y) { return evTile(y.i, y.n, y.n > 0 ? "" : " got"); }).join("") + "</div>"; }
 function tradeRarBadge(r) { return '<span class="tr-rar" style="background:' + (TRADE_RAR_COL[r] || "#777") + '">' + (TRADE_RAR_NAME[r] || r) + "</span>"; }
 function tradeRender() {
@@ -38159,8 +38501,9 @@ function renderEmptyTileInfo(el, tile) {
     var av = getAvatar(), tr = 0; for (var tk in game.state.troops) tr += game.state.troops[tk] || 0;
     el.innerHTML = ticHtml({ id: tile.id, theme: "royal", portrait: av ? '<img src="' + av + '" alt="">' : "👑", name: (ALLY.my ? "[" + ALLY.my.tag + "] " : "") + getPlayerName(), sub: "Your City",
       stats: [["Power", fmt(game.governorPower())], ["Town Hall", "Lv " + game.state.buildings.townhall.level], ["Troops at home", fmt(Math.round(tr))]].concat(baseHpStatRows(tile.id), game.shieldLeftSec() > 0 ? [["Peace Shield", "🛡️ " + fmtTime(game.shieldLeftSec())]] : [], [["City Guard", game.state.guardOn ? "🛡️ On" : "Off — attacks hit the base"]]) }) +
-      '<button class="tic-btn" id="ticEnterCity">🏰 Enter City</button>' + myBaseHpButtons();
+      '<button class="tic-btn" id="ticEnterCity">🏰 Enter City</button>' + myBaseHpButtons() + (warOn() ? '<button class="tic-btn" id="ticGarr">🛡️ Garrison' + (warGarIds(WAR.myGar).length ? " · " + warGarIds(WAR.myGar).length : "") + '</button>' : ''); /* v1988 */
     document.getElementById("ticEnterCity").onclick = function () { selectedTile = null; renderTileInfo(); setScreen("city"); };
+    var tgb = document.getElementById("ticGarr"); if (tgb) tgb.onclick = warOpen;
     var bx = document.getElementById("ticExtinguish"); if (bx) bx.onclick = extinguishMyBase;
     var br = document.getElementById("ticRepair"); if (br) br.onclick = repairMyBase;
     return;
@@ -38169,8 +38512,10 @@ function renderEmptyTileInfo(el, tile) {
     lastCityAttackTile = null;
     var aOwner = occupiedTileIds[tile.id], aProf = fetchOwnerProfile(aOwner) || {}, am = ALLY.members[aOwner] || {}, aHp = baseHpNow(tile.id);
     el.innerHTML = ticHtml({ id: tile.id, theme: "teal", portrait: aProf.avatar ? '<img src="' + aProf.avatar + '" alt="">' : "🤝", name: "[" + ALLY.my.tag + "] " + (am.name || aProf.name || "Ally"), sub: "Alliance member · " + (ALLY_RANK_LABEL[am.rank] || ""),
-      stats: [["Power", fmt(am.power || 0)]].concat(baseHpStatRows(tile.id)) }) + (aHp.burning ? '<button class="tic-btn" id="ticAllyExt">🧯 Put out their fire · free</button>' : '');
+      stats: [["Power", fmt(am.power || 0)]].concat(baseHpStatRows(tile.id), warGarRows(aOwner)) }) + (aHp.burning ? '<button class="tic-btn" id="ticAllyExt">🧯 Put out their fire · free</button>' : '')
+      + (warMyGarOut() && warMyGarOut().owner === aOwner ? '<button class="tic-btn" id="ticReinf">↩️ Recall your reinforcements</button>' : '<button class="tic-btn" id="ticReinf">🛡️ Reinforce</button>'); /* v1988 */
     var axb = document.getElementById("ticAllyExt"); if (axb) axb.onclick = function () { extinguishAllyBase(tile.id); };
+    document.getElementById("ticReinf").onclick = function () { if (warMyGarOut() && warMyGarOut().owner === aOwner) { warOpen(); return; } warPickOpen("gar", { tile: tile.id, owner: aOwner, oname: am.name || aProf.name || "Ally" }); };
     return;
   }
   if (isTileOccupied(tile.id)) {
@@ -38182,8 +38527,9 @@ function renderEmptyTileInfo(el, tile) {
       '<div class="ti-stats"><span title="Town Hall level">🏛️ TH ' + stats.townhallLevel + '</span><span title="Power">' + POWER_ICON_HTML + ' ' + fmt(stats.power) + '</span><span title="Heroes">👤 ' + stats.heroCount + '</span><span title="Troops">🪖 ' + fmt(stats.troopsTotal) + '</span></div>';
     var sameCity = (lastCityAttackTile === tile.id && document.getElementById("armyform"));
     if (!sameCity) {
-      el.innerHTML = '<div id="tileinfoHeader"></div><div class="armyform" id="armyform"></div>' +
+      el.innerHTML = '<div id="tileinfoHeader"></div>' + (warOn() ? '<button class="tic-btn" id="ticRally">📣 Rally with your alliance</button>' : '') + '<div class="armyform" id="armyform"></div>' + /* v1988: Rally above the attack buttons so it shows without scrolling */
         '<button id="copyToSimBtn" class="secondary" title="Copy this city to the PvP Simulator" style="margin-top:4px;font-size:10.5px;">🧪 Copy to PvP Sim</button><span class="sub" id="copyToSimStatus" style="margin-left:8px;"></span>';
+      var rlb = document.getElementById("ticRally"); if (rlb) rlb.onclick = function () { var pf = fetchOwnerProfile(ownerId) || {}; warPickOpen("start", { tile: tile.id, owner: ownerId, oname: (allyTagOf(ownerId) ? "[" + allyTagOf(ownerId) + "] " : "") + (pf.name || "a city") }); };
       currentFormationButtons = buildFormationAttackForm(tile);
       lastCityAttackTile = tile.id;
       var copyBtn = document.getElementById("copyToSimBtn");
@@ -38193,7 +38539,7 @@ function renderEmptyTileInfo(el, tile) {
     document.getElementById("tileinfoHeader").innerHTML = ticHtml({ id: tile.id, theme: "teal", portrait: prof.avatar ? '<img src="' + prof.avatar + '" alt="">' : (prof.bot ? "🛡️" : "👤"),
       name: (allyTagOf(ownerId) ? "[" + allyTagOf(ownerId) + "] " : "") + (prof.name || (prof.loading ? "Loading…" : "Unknown Lord")), sub: prof.bot ? "Raider Stronghold" : "Player City",
       stats: (!stats || stats.loading) ? [["Power", "…"]] : stats.error ? [["Stats", "unavailable"]] :
-        [["Power", fmt(stats.power)], ["Town Hall", "Lv " + stats.townhallLevel], ["Heroes", stats.heroCount], ["Troops", fmt(stats.troopsTotal)]].concat(baseHpStatRows(tile.id)) });
+        [["Power", fmt(stats.power)], ["Town Hall", "Lv " + stats.townhallLevel], ["Heroes", stats.heroCount], ["Troops", fmt(stats.troopsTotal)]].concat(baseHpStatRows(tile.id), warGarRows(ownerId)) });
     return;
   }
   if (isTileTooCloseToCity(tile.id)) {
@@ -39451,7 +39797,7 @@ function allyOf(pid) { return pid && ALLY.index[pid] ? ALLY.index[pid] : null; }
 function allyTagOf(pid) { var a = allyOf(pid); return a ? a.tag : ""; }
 function isAlly(pid) { return !!(pid && ALLY.my && pid !== PLAYER_ID && ALLY.index[pid] && ALLY.index[pid].aid === ALLY.my.aid); }
 function myRank() { return ALLY.my ? (ALLY.members[PLAYER_ID] ? ALLY.members[PLAYER_ID].rank : ALLY.my.rank) : 0; }
-function allyNotify() { try { sgSync(); } catch (e) {} try { renderAlliancePanel(); } catch (e) {} try { var ce = document.getElementById("chatMessages"); if ((appScreen === "more" && appSub === "chat") || (ce && ce.offsetParent)) renderWorldChat(); } catch (e) {} try { renderTileInfo(); } catch (e) {} try { renderVisibleTiles(); } catch (e) {} try { renderAllyProfileLine(); } catch (e) {} }
+function allyNotify() { try { sgSync(); } catch (e) {} try { warSync(); } catch (e) {} /* v1988 */ try { renderAlliancePanel(); } catch (e) {} try { var ce = document.getElementById("chatMessages"); if ((appScreen === "more" && appSub === "chat") || (ce && ce.offsetParent)) renderWorldChat(); } catch (e) {} try { renderTileInfo(); } catch (e) {} try { renderVisibleTiles(); } catch (e) {} try { renderAllyProfileLine(); } catch (e) {} }
 var allySyncStarted = false;
 function startAllianceSync() {
   if (allySyncStarted || !cloudDb || !PLAYER_ID) return; allySyncStarted = true;
@@ -39585,6 +39931,8 @@ function renderAlliancePanel() {
   var a = ALLY.alliance || {}, me = myRank(), mids = Object.keys(ALLY.members);
   h += '<div class="al-card"><div class="al-title">[' + escapeHtml(ALLY.my.tag) + '] ' + escapeHtml(a.name || "") + '</div><div class="al-sub">' + mids.length + '/' + ALLY_MAX_MEMBERS + ' members · you are ' + (ALLY_RANK_LABEL[me] || "R" + me) + '</div></div>';
   h += '<button class="al-btn sg-albtn" onclick="evWinOpen(\'sg\')">🦏 Alliance Siege' + (sgActive() ? ' · <b>LIVE NOW</b>' : sgNext() ? ' · next ' + sgWhenLocal(sgNext().start) : '') + '</button>'; /* v1623 */
+  var wLive = (typeof WAR !== "undefined" ? WAR.rallies : []).filter(function (r) { return !r.done; }).length;
+  h += '<button class="al-btn sg-albtn" onclick="warOpen()">📣 Rallies &amp; Garrisons' + (wLive ? ' · <b>' + wLive + ' active</b>' : '') + '</button>'; /* v1988 */
   if (me >= 4) {
     var mode = a.joinMode || "approval";
     h += '<div class="al-card"><div class="al-h">Joining</div><div class="al-row"><select id="alMode"><option value="open"' + (mode === "open" ? " selected" : "") + '>Open — anyone can join</option><option value="approval"' + (mode === "approval" ? " selected" : "") + '>Approval — R4/R5 accept</option><option value="closed"' + (mode === "closed" ? " selected" : "") + '>Closed</option></select></div>' +
@@ -41578,23 +41926,23 @@ fsEnsure(FORTRESS_SKINS[0]); /* v1931: the starting skin is the fallback in many
   st2.textContent = "@media (max-width:900px){" +
     "html body #heroTitleBar, html body .ksbar{height:48px!important}" +
     "html body #heroTitleBar .htb-m, html body .ksbar .m{background:" + U2("tb2_middle") + " 0 0/100% 100% repeat-x!important}" +
-    "html body #heroTitleBar .htb-l, html body #screenBar .ksbar .l, html body #evWin > .ksbar .l, html body .mka > .ksbar .l, html body #forgePanel > .ksbar .l{width:130px!important;background:" + U2("tb2_cap_long_left") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #heroTitleBar .htb-r, html body #screenBar .ksbar .r, html body #evWin > .ksbar .r, html body .mka > .ksbar .r, html body #forgePanel > .ksbar .r{width:130px!important;background:" + U2("tb2_cap_long_right") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #heroTitleBar .htb-l, html body #screenBar .ksbar .l, html body #evWin > .ksbar .l, html body .mka > .ksbar .l, html body #forgePanel > .ksbar .l, html body #warWin > .ksbar .l{width:130px!important;background:" + U2("tb2_cap_long_left") + " 0 0/100% 100% no-repeat!important}" +
+    "html body #heroTitleBar .htb-r, html body #screenBar .ksbar .r, html body #evWin > .ksbar .r, html body .mka > .ksbar .r, html body #forgePanel > .ksbar .r, html body #warWin > .ksbar .r{width:130px!important;background:" + U2("tb2_cap_long_right") + " 0 0/100% 100% no-repeat!important}" +
     "html body #techTabs .ksbar .l, html body #troopsModeContent > .ksbar .l, html body #trWin .ksbar .l, html body #buildingsModeContent > .ksbar .l{width:60px!important;background:" + U2("tb2_cap_short_left") + " 0 0/100% 100% no-repeat!important}" +
     "html body #techTabs .ksbar .r, html body #troopsModeContent > .ksbar .r, html body #trWin .ksbar .r, html body #buildingsModeContent > .ksbar .r{width:60px!important;background:" + U2("tb2_cap_short_right") + " 0 0/100% 100% no-repeat!important}" +
-    "html body #screenBar .ksbar, html body #evWin > .ksbar, html body .mka > .ksbar, html body #forgePanel > .ksbar{display:flex!important;margin:0 -61px!important}" + /* fix: since v1796 the More-screen bar was hidden (its display rule lost specificity) */
+    "html body #screenBar .ksbar, html body #evWin > .ksbar, html body .mka > .ksbar, html body #forgePanel > .ksbar, html body #warWin > .ksbar{display:flex!important;margin:0 -61px!important}" + /* fix: since v1796 the More-screen bar was hidden (its display rule lost specificity) */
     /* back button = octagon + arrow */
     "html body #heroTitleBar .htb-back, html body .ksbar .bk{top:50%!important;width:46px!important;height:47px!important;transform:translateY(-50%);background:" + U2("tb2_octagon") + " 0 0/100% 100% no-repeat!important;border-radius:0!important}" +
     "html body #heroTitleBar .htb-back::after, html body .ksbar .bk::after{content:'';position:absolute;left:12px;top:11px;width:20px;height:25px;background:" + U2("tb_arrow") + " 0 0/100% 100% no-repeat}" +
     "html body #heroTitleBar .htb-back:active, html body .ksbar .bk:active{filter:brightness(1.25);background-color:transparent!important}" +
-    "html body #heroTitleBar .htb-back, html body #screenBar .ksbar .bk, html body #evWin > .ksbar .bk, html body .mka > .ksbar .bk, html body #forgePanel > .ksbar .bk{left:100px!important}" + /* v1815: past the pointed end so its tip shows */
+    "html body #heroTitleBar .htb-back, html body #screenBar .ksbar .bk, html body #evWin > .ksbar .bk, html body .mka > .ksbar .bk, html body #forgePanel > .ksbar .bk, html body #warWin > .ksbar .bk{left:100px!important}" + /* v1815: past the pointed end so its tip shows */
     "html body #techTabs .ksbar .bk, html body #troopsModeContent > .ksbar .bk, html body #trWin .ksbar .bk, html body #buildingsModeContent > .ksbar .bk{left:29px!important}" +
     "html body[data-screen=city] #researchModeContent:not(#z), html body[data-screen=city] #troopsModeContent:not(#z){overflow:visible!important}" +
     "html body #heroTitleBar .htb-gear{right:100px!important;top:50%!important;width:46px!important;height:47px!important;transform:translateY(-50%);background:" + U2("tb2_octagon") + " 0 0/100% 100% no-repeat!important}" +
     "html body #heroTitleBar .htb-gear::after{content:'';position:absolute;left:8px;top:8px;width:30px;height:31px;background:" + U2("tb2_gear") + " 0 0/100% 100% no-repeat}" +
-    "html body #heroTitleBar .htb-t, html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t, html body #forgePanel > .ksbar .t{left:158px!important}" +
+    "html body #heroTitleBar .htb-t, html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t, html body #forgePanel > .ksbar .t, html body #warWin > .ksbar .t{left:158px!important}" +
     "html body #techTabs .ksbar .t, html body #troopsModeContent > .ksbar .t, html body #trWin .ksbar .t, html body #buildingsModeContent > .ksbar .t{left:87px!important;right:20px!important}" +
-    "html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t, html body #forgePanel > .ksbar .t{right:110px!important}" +
+    "html body #screenBar .ksbar .t, html body #evWin > .ksbar .t, html body .mka > .ksbar .t, html body #forgePanel > .ksbar .t, html body #warWin > .ksbar .t{right:110px!important}" +
     "}";
   document.head.appendChild(st2);
   function fit() { var b = document.getElementById("heroTitleBar"); if (!b) return; var tt = b.querySelector(".htb-t"); if (tt) tt.textContent = t("Heroes"); if (!b.offsetParent) return; b.style.marginLeft = b.style.width = ""; var r = b.getBoundingClientRect(); b.style.marginLeft = (-r.left - 55) + "px"; b.style.width = (window.innerWidth + 110) + "px"; /* v1814: long caps run off both edges */ }
@@ -43587,6 +43935,18 @@ function arenaMakeSim(playerStats, aiStats, opts) {
   var koCfg = game.heroKoCfg;
   function mkHeroHp(st, oppRefA) { if (!st.heroHp) return null; var o = { list: st.heroHp.map(function (h) { var lf = (st.limits || []).filter(function (L) { return L.key === h.id; })[0]; return { refA: oppRefA || 0, id: h.id, infantry: h.infantry, float: !!(HERO_DEFS[h.id] && HERO_DEFS[h.id].floats), max: h.max, def: h.def || 0, dodge: h.dodge || 0, blockMelee: h.blockMelee || 0, rt: h.rt != null ? h.rt : 1, runL: h.runL || null, hp: h.max, ko: false, reviveT: 0, kos: 0, d: 0, reach: false, lim: 0, limMax: lf ? lf.fill : 0, limTaken: lf ? lf.taken : 0, limOnHit: lf ? lf.onHit : false, limKeep: lf ? lf.keep : false, limVal: lf ? lf.value : 0, limSwing: lf ? lf.swing : 1 }; }), by: {} }; o.list.forEach(function (e) { o.by[e.id] = e; }); return o; }
   var pHH = mkHeroHp(playerStats, aRefA), aHH = mkHeroHp(aiStats, pRefA);
+  /* v1988 (Harley): rallies + garrisons - the HERO LINE (claude/rally-design.md). opts.line = { P: [...], A: [...] } = the hero ids waiting in line on each side
+     (every participant's heroes are in that side's list; the first 5 start on the field). Nobody revives: a knocked-out hero leaves and the next in line walks in
+     from home with full HP and the skill timer of a fresh fight start ("starts with its skill ready"). */
+  var lineQ = opts.line ? { P: (opts.line.P || []).slice(), A: (opts.line.A || []).slice(), usedP: 0, usedA: 0 } : null;
+  if (lineQ) [[pHH, lineQ.P, "P"], [aHH, lineQ.A, "A"]].forEach(function (L) { if (!L[0]) return; L[0].list.forEach(function (e) {
+    if (L[1].indexOf(e.id) >= 0) { e.ko = true; e.hp = 0; e.reviveT = 1e9; e.bench = true; e.koTick = -1; } else if (!e.droid) lineQ["used" + L[2]]++; }); });
+  function lineStep(hh) { var sd = hh === pHH ? "P" : "A", q = lineQ[sd], st = sd === "P" ? playerStats : aiStats, cdm = sd === "P" ? playerCd : aiCd;
+    hh.list.forEach(function (e) { if (e.ko && e.droid) { e.dead = true; return; } if (!e.ko || e.bench || e.out || e.droid) return;
+      e.out = true; e.reviveT = 1e9; var nk = q.shift(), n = nk ? hh.by[nk] : null; if (!n) return;
+      n.bench = false; n.ko = false; n.hp = n.max; n.reviveT = 0; n.d = 0; n.koTick = undefined; n.reach = false; if (e.runL) n.runL = e.runL;
+      (st.actives || []).forEach(function (a) { if (a.key === nk) cdm[a.key] = shared ? (skillStartsFull(a.key) ? a.cooldown : dtS) : 1; });
+      lineQ["used" + sd]++; }); }
   // v969: both sides act at the same moment. A hero knocked out during this tick still makes this tick's attacks / skills (from where he stood,
   // with the limit bar he had) - it no longer matters which side's hits are worked out first. isKo = "was already down when this tick began".
   var staggerSeed = String(opts.critSeed || 'arena'), staggerMemo = {}; /* v969: each attacker's first-swing offset depends only on the battle seed + who he is (droids by number), not on which side he is on */
@@ -43601,7 +43961,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
   function isStunned(hh, id) { var e = hh && hh.by[id]; return !!(e && !e.ko && e.stunT > tick); } /* v1726: Fear - a stunned hero can't move or attack and his skill timer stands still */
   function koMark(e) { e.koTick = tick; e.koD = e.d; e.koLim = e.lim; e.sh = 0; }
   function withKoPos(me, fn) { if (!me || !(me.ko && me.koTick === tick)) return fn(); var d0 = me.d; me.d = me.koD; try { return fn(); } finally { me.d = d0; } }
-  function tickRevive(hh) { if (!hh) return; hh.list.forEach(function (e) { if (e.ko && e.droid) { e.dead = true; return; } if (e.ko) { e.reviveT -= dtS; if (e.reviveT <= 0) { e.ko = false; e.reviveT = 0; e.hp = e.max; } } }); }
+  function tickRevive(hh) { if (!hh) return; if (lineQ) { lineStep(hh); return; } hh.list.forEach(function (e) { if (e.ko && e.droid) { e.dead = true; return; } if (e.ko) { e.reviveT -= dtS; if (e.reviveT <= 0) { e.ko = false; e.reviveT = 0; e.hp = e.max; } } }); }
   function heroInfo(hh) { return hh ? hh.list.filter(function (e) { return !e.droid; }).map(function (e) { return { id: e.id, hp: e.hp, max: e.max, ko: e.ko, infantry: e.infantry, reviveT: e.reviveT, d: e.d, reach: e.reach, lim: e.limMax ? e.lim / e.limMax : null, sh: e.sh > 0.5 && e.shMax ? e.sh / e.shMax : 0 /* v1670 Blade Aegis left */, dg: e.dodges || 0, bk: e.blocks || 0, ga: e.guards || 0, kn: e.knocks || 0, lt: e.leapTo != null && Math.abs(e.leapTo - e.d) > 1e-4 ? e.leapTo : null, ll: e.leapTo != null, kb: e.knBy || null, inc: e.inc != null ? e.inc : null, dv: e.air ? { t: e.diveTgt, at: e.diveAt - tick } : null }; }) : null; } /* v1514: dv = Caelum in the air (target id or 'fort', ticks to impact) */ /* v1503: dg = dodges so far (visual only - Shadow Step after-image) */
   function heroHitTaken(e) { if (e.limMax && !e.ko) e.lim = Math.min(e.limMax, e.lim + e.limTaken); if (e.ko && !e.limKeep) e.lim = 0; } /* v1609: Pressure Build keeps its steam through a KO */ /* v954: every hit a hero takes fills his limit bar (Death Strike), a KO empties it - same as Conquest */
   // Applies `dmg` (already after armor) to the first standing infantry heroes; returns what is left over for the fortress.
@@ -44275,6 +44635,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
     return { info: info, done: done, winner: winner };
   };
   sim.runToEnd = function () { var r; do { r = sim.step(); } while (!r.done); return r.winner; };
+  sim.lineUsed = function () { return lineQ ? { P: lineQ.usedP, A: lineQ.usedA, leftP: lineQ.P.length, leftA: lineQ.A.length } : null; }; /* v1988: heroes that got onto the field */
   return sim;
 }
 // Resolves the player's real equipped weapons (state.equippedWeapons +

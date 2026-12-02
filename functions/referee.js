@@ -14,7 +14,7 @@ function engine(R) {
     TextEncoder, TextDecoder, URL, atob: (s) => Buffer.from(String(s), "base64").toString("binary"), btoa: (s) => Buffer.from(String(s), "binary").toString("base64") };
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: file, timeout: 60000 });
-  if (typeof ctx.tradeRaidFight !== "function" || typeof ctx.pvpCityFight !== "function" || typeof ctx.arenaFightCheck !== "function" || typeof ctx.worldPvpBattle !== "function") throw new Error("fight engine incomplete (" + file + ")");
+  if (typeof ctx.tradeRaidFight !== "function" || typeof ctx.pvpCityFight !== "function" || typeof ctx.arenaFightCheck !== "function" || typeof ctx.worldPvpBattle !== "function" || typeof ctx.pvpRallyFight !== "function") throw new Error("fight engine incomplete (" + file + ")");
   ctx.__loadMs = Date.now() - t0;
   return (cache[R] = ctx);
 }
@@ -26,9 +26,14 @@ function raidFight(R, raiderSave, raiderGear, ownerSave, ownerGear, ownerId, see
   return plain(r);
 }
 /* v1969: a World PvP attack on a city: the attacker's save (the march mid to tileId in it) + their gear, the defender's save + gear. Returns { win, at, ... } */
-function pvpFight(R, atkSave, atkGear, defSave, defGear, ownerId, mid, tileId) {
+function pvpFight(R, atkSave, atkGear, defSave, defGear, ownerId, mid, tileId, gar) { /* v1988: gar = the city's garrison { list, saves, gears, order } */
   const E = engine(R);
-  return plain(E.pvpCityFight(plain(atkSave) || {}, plain(atkGear), plain(defSave) || {}, plain(defGear), String(ownerId), String(mid), String(tileId), Date.now()));
+  return plain(E.pvpCityFight(plain(atkSave) || {}, plain(atkGear), plain(defSave) || {}, plain(defGear), String(ownerId), String(mid), String(tileId), Date.now(), plain(gar)));
+}
+/* v1988: a player rally on a city: rally { leader, order, armies, heroes, forts }, everyone's saves / gears, the owner's save + gear, the garrison list + line order */
+function rallyFight(R, rally, saves, gears, defSave, defGear, garrison, ownerId, seed, gOrder) {
+  const E = engine(R);
+  return plain(E.pvpRallyFight(plain(rally), plain(saves) || {}, plain(gears) || {}, plain(defSave) || {}, plain(defGear), plain(garrison) || [], String(ownerId), String(seed), Date.now(), plain(gOrder) || []));
 }
 /* v1970: an Arena fight (opp = the ticket's opponent) or a Boss Rush fight (opp = null) from the player's save + gear, the server's seed, the phone's
    arena size and the live-event settings. Returns { winner: "player" | "ai" | "draw" | "none", dealt, lv, ... } */
@@ -42,4 +47,4 @@ function botOpp(R, save, owner) { return plain(engine(R).botArenaOpp(plain(save)
 function botPower(R, save) { return engine(R).botPowerOf(plain(save)) | 0; }
 function botName(R, i, used) { return String(engine(R).botGamerName(used)); } /* v1973: natural player-style names */
 const has = (R) => !!ENGINES[R]; /* does this environment have a fight referee? (TEST yes; LIVE when a refereed feature goes live) */
-module.exports = { engine, raidFight, pvpFight, arenaFight, botSave, botOpp, botPower, botName, has };
+module.exports = { engine, raidFight, pvpFight, rallyFight, arenaFight, botSave, botOpp, botPower, botName, has };

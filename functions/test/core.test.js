@@ -261,6 +261,18 @@ t("v1596 popup deals in the shop config", () => {
   const sh = C.normalizeShop({ popups: [{ pack: "starter", hero: "caelum", value: "800%", end: 2e12 }] }, ["starter"]); assert.strictEqual(sh.popups[0].hero, "caelum"); assert.strictEqual(sh.popups[0].pop, true);
   assert.throws(() => C.normalizeShop({ popups: [{ pack: "nope" }] }, ["starter"]), /unknown pack/); assert.deepStrictEqual(C.normalizeShop({}, []).popups, []);
 });
+t("v1988 rallies: travel time, line order, garrison order", () => {
+  assert.strictEqual(C.rallyTravelSec("10,10", "40,25", { a: { infantry: 5, cavalry_t4: 3 } }), 60, "30 tiles at infantry speed 6 = 60 s");
+  assert.strictEqual(C.rallyTravelSec("10,10", "11,10", { a: { cavalry: 5 } }), C.RALLY.MIN_TRAVEL, "never under the minimum");
+  assert.strictEqual(C.rallyWait(60), 60); assert.strictEqual(C.rallyWait(7), 300, "unknown wait -> 5 min");
+  const r = { leader: "L", members: { L: 1, a: 1, b: 1, c: 1 }, order: ["c", "a"] };
+  assert.deepStrictEqual(C.rallyOrder(r), ["c", "a", "b"], "the leader's order, then anyone missing in join order");
+  assert.deepStrictEqual(C.rallyOrder(r, ["b", "a", "c"]), ["b", "a", "c"]); assert.throws(() => C.rallyOrder(r, ["a", "b"]), /every member/);
+  assert.deepStrictEqual(C.garOrder({ m: { x: { at: 3 }, y: { at: 1 }, z: { at: 2 } } }), ["y", "z", "x"], "garrison line = arrival order");
+  assert.deepStrictEqual(C.garOrder({ m: { x: { at: 3 }, y: { at: 1 } }, order: ["x"] }), ["x", "y"]);
+  assert.strictEqual(C.garTotal({ m: { x: { army: { infantry: 5, archer: 2 } }, y: { army: { cavalry: 3 } } } }), 10);
+  assert.deepStrictEqual(C.rallyHeroes(["kessa", "bad!", "kessa", "lyra", "tom"], { heroes: { kessa: { owned: true }, lyra: { owned: true }, tom: { owned: false } } }), ["kessa", "lyra"]);
+});
 t("v1987 kaiju: hpGrow keeps decimals, level 100 at ~1 billion total damage", () => {
   const L = C.normalizeLiveops({}); assert.strictEqual(L.br.hpGrow, 12.6); assert.strictEqual(L.br.hp1, 1000); assert.strictEqual(L.br.dmgGrow, 8);
   assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: "12.6" } }).br.hpGrow, 12.6); assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: 12.345 } }).br.hpGrow, 12.35);
