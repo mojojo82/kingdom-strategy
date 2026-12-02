@@ -964,7 +964,7 @@ exports.tradeRaid = wrap(async (req, uid, R, d) => {
     const [ss, ws, ai] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid))]);
     const ship = ss.exists ? ss.data() : null, ax = ai.exists ? ai.data() || {} : {};
     const ally = !!(ship && ship.o !== uid && await sameAlliance(tx, R, uid, ship.o, d.srv));
-    const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, fight.win === true, ally, Date.now(), Math.random);
+    const wd = ws.data() || {}, r = C.decideTradeRaid(ship, wd.trade, { uid, name: tradeName(d), tag: ax.tag || "" }, fight.win === true, ally, Date.now(), Math.random, fight); /* v1986: fight kept for the reports */
     const pay = tradePay(tx, R, uid, wd, C.tradeTotals(r.took), "trade_raid", id);
     tx.update(sref, r.shipPatch); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
     return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "trade_raid"), entry: r.entry, fight: { win: fight.win, ap: fight.ap, dp: fight.dp, aLeft: fight.aLeft, dLeft: fight.dLeft } }; });

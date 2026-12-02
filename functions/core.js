@@ -997,7 +997,7 @@ function decideGearReset(wallet, piece) {
    voucher or 200 gems. Other players (other alliances or no alliance) can raid a ship on the road: an instant hero fight (World PvP without troops,
    fought on the raider's game); a win takes a random 10-40% of every cargo slot. A ship can be raided successfully at most twice; a raider gets 4
    successful raids a day. Stingy first (Harley): every amount here is a starting point. Player state: wallet.trade; ships: <kingdom>trades/<id>. */
-const TRADE = { SHIPS_DAY: 4, ON_ROAD: 2, TRIP_MS: 3 * 3600 * 1000, RAIDS_DAY: 4, RAIDS_PER_SHIP: 2, STEAL_MIN: 0.10, STEAL_MAX: 0.40, REROLL_GEMS: 200, FORTS: 16, HIST: 20 };
+const TRADE = { SHIPS_DAY: 4, ON_ROAD: 2, TRIP_MS: 3 * 3600 * 1000, RAIDS_DAY: 4, RAIDS_PER_SHIP: 2, STEAL_MIN: 0.10, STEAL_MAX: 0.40, REROLL_GEMS: 200, FORTS: 16, HIST: 15 }; /* v1986 (Harley): History keeps 15 reports "to start off" */
 const TRADE_RAR = ["c", "r", "e", "l"]; /* Common, Rare, Epic, Legendary */
 const TRADE_SLOTS = { c: 3, r: 4, e: 5, l: 6 };
 /* rarity odds by how many times this ship was rerolled (Kingshot's table made gentler - stingy - and without its guaranteed Legendary) */
@@ -1075,8 +1075,16 @@ function decideTradeSend(t, from, me, id, now, rng) {
   return { trade: s, ship };
 }
 function tradeTotals(slots) { const o = {}; (slots || []).forEach((x) => { if (x && x.n > 0) o[x.i] = (o[x.i] || 0) + x.n; }); return o; }
-/* a raid on someone else's ship; win = the raider's game fought the ship's owner (World PvP rules, heroes only) */
-function decideTradeRaid(ship, t, raider, win, ally, now, rng) {
+/* v1986: what a History battle report needs from the server's raid fight (functions/referee.js raidFight): both sides' hero power and HP left, the heroes
+   with their levels, armor - cleaned, so a History entry stays small */
+function tradeFightRec(f) {
+  if (!f || typeof f !== "object") return null;
+  const n = (v) => Math.max(0, Math.round(+v || 0)), ar = (v) => Math.round(Math.max(0, Math.min(0.95, +v || 0)) * 100) / 100;
+  const hs = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((x) => (Array.isArray(x) ? [String(x[0] || ""), Math.max(0, Math.min(999, Math.round(+x[1] || 0)))] : [String(x || ""), 0])).filter((x) => /^[a-z0-9_]{1,40}$/.test(x[0]));
+  return { ap: n(f.ap), dp: n(f.dp), al: n(f.aLeft), dl: n(f.dLeft), ah: hs(f.ah || f.heroes), dh: hs(f.dh || f.defHeroes), ar: ar(f.ar), dr: ar(f.dr) };
+}
+/* a raid on someone else's ship; win = the raider's game fought the ship's owner (World PvP rules, heroes only); fight = the server's fight (v1986: kept for the reports) */
+function decideTradeRaid(ship, t, raider, win, ally, now, rng, fight) {
   const s = tradeState(t, now);
   if (!ship) throw new GameError("not-found", "no_ship");
   if (ship.o === raider.uid) throw new GameError("failed-precondition", "own_ship");
@@ -1086,7 +1094,9 @@ function decideTradeRaid(ship, t, raider, win, ally, now, rng) {
   if (rd.some((x) => x && x.u === raider.uid)) throw new GameError("failed-precondition", "tried");
   if ((ship.rn | 0) >= TRADE.RAIDS_PER_SHIP) throw new GameError("failed-precondition", "raided_out");
   if (win && s.raids >= TRADE.RAIDS_DAY) throw new GameError("failed-precondition", "no_raids_left");
+  const f = tradeFightRec(fight), c0 = (ship.c || []).filter((x) => x && x.n > 0).map((x) => ({ i: x.i, n: x.n }));
   const e = { u: raider.uid, n: String(raider.name || "").slice(0, 16), at: String(raider.tag || "").slice(0, 6), t: now, w: !!win }, patch = { rd };
+  if (f) e.f = f; /* v1986: the ship's owner gets the full report when it arrives */
   let took = [];
   if (win) {
     const p = TRADE.STEAL_MIN + rng() * (TRADE.STEAL_MAX - TRADE.STEAL_MIN);
@@ -1094,7 +1104,8 @@ function decideTradeRaid(ship, t, raider, win, ally, now, rng) {
     e.p = Math.round(p * 100); e.took = took; patch.c = c; patch.rn = (ship.rn | 0) + 1; s.raids++;
   }
   rd.push(e);
-  s.h.unshift({ t: now, k: "raid", w: !!win, on: ship.on || "", r: ship.r, took }); s.h = s.h.slice(0, TRADE.HIST);
+  const he = { t: now, k: "raid", w: !!win, on: ship.on || "", o: String(ship.o || "").slice(0, 64), ot: String(ship.at || "").slice(0, 6), r: ship.r, took, p: e.p || 0, c0 };
+  if (f) he.f = f; s.h.unshift(he); s.h = s.h.slice(0, TRADE.HIST); /* v1986: + owner, tag, % taken, the cargo before, the fight */
   return { trade: s, shipPatch: patch, took, entry: e };
 }
 function decideTradeClaim(ship, t, uid, id, now) {
@@ -1103,7 +1114,8 @@ function decideTradeClaim(ship, t, uid, id, now) {
   if (ship.o !== uid) throw new GameError("permission-denied", "not_yours");
   if (now < ship.t1) throw new GameError("failed-precondition", "not_arrived");
   const got = (ship.c || []).filter((x) => x && x.n > 0).map((x) => ({ i: x.i, n: x.n }));
-  s.h.unshift({ t: now, k: "claim", r: ship.r, got, raids: (ship.rd || []).map((x) => ({ n: x.n, at: x.at, w: x.w, p: x.p || 0 })) }); s.h = s.h.slice(0, TRADE.HIST);
+  s.h.unshift({ t: now, k: "claim", r: ship.r, got, raids: (ship.rd || []).map((x) => { const q = { u: String(x.u || "").slice(0, 64), n: x.n, at: x.at, t: x.t || 0, w: x.w, p: x.p || 0, took: Array.isArray(x.took) ? x.took : [] }; if (x.f) q.f = x.f; return q; }),
+    c0: (ship.c0 || []).filter((x) => x && x.n > 0).map((x) => ({ i: x.i, n: x.n })) }); s.h = s.h.slice(0, TRADE.HIST); /* v1986: each raid's fight + what it took, and the cargo it set off with */
   return { trade: s, items: tradeTotals(got), got };
 }
 

@@ -477,6 +477,11 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
   assert.throws(() => C.decideTradeClaim(s2, tr, "b", "s0", ship.t1), /not_yours/);
   const cl = C.decideTradeClaim(s2, s3.trade, "a", "s0", ship.t1); assert.deepStrictEqual(cl.items, C.tradeTotals(s2.c)); assert.ok(!cl.trade.out.some((x) => x.id === "s0"));
   assert.strictEqual(cl.trade.h[0].k, "claim"); assert.strictEqual(cl.trade.h[0].raids.length, 2);
+  /* v1986: History keeps 15 reports, each raid with the server's fight (cleaned) for the full battle report */
+  const fr = C.decideTradeRaid(ship, null, { uid: "z", name: "Zed", tag: "ZZ" }, true, false, now + 5, rng, { ap: 9000, dp: 4000, aLeft: 5000.6, dLeft: 0, ah: [["gareth", 40], ["<b>", 9]], dh: [["lyra", 7]], ar: 2, dr: 0.12 });
+  assert.deepStrictEqual(fr.trade.h[0].f, { ap: 9000, dp: 4000, al: 5001, dl: 0, ah: [["gareth", 40]], dh: [["lyra", 7]], ar: 0.95, dr: 0.12 });
+  assert.strictEqual(fr.entry.f.ap, 9000); assert.strictEqual(fr.trade.h[0].o, ship.o); assert.ok(fr.trade.h[0].c0.length > 0);
+  let ht = null; for (let i = 0; i < 20; i++) ht = C.decideTradeRaid(Object.assign({}, ship, { rd: [], rn: 0 }), ht, { uid: "q" + i }, false, false, now + 5, rng).trade; assert.strictEqual(ht.h.length, 15);
   assert.deepStrictEqual(C.TRADE_WALLET_ITEMS.filter((k) => C.ITEMS[k].kind === "wallet"), C.TRADE_WALLET_ITEMS);
 });
 

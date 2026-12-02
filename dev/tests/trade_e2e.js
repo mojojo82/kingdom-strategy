@@ -53,6 +53,10 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   await A.click('#trWin [data-tr="send"]'); info.sent = await until(A, () => KSW.trade && KSW.trade.sent === 1 && Object.keys(TRD.ships).length === 1);
   const shipId = await A.evaluate(() => Object.keys(TRD.ships)[0]); info.shipId = shipId; info.shipDoc = store["envs/test/trades/" + shipId] ? { r: store["envs/test/trades/" + shipId].r, slots: store["envs/test/trades/" + shipId].c.length, f: store["envs/test/trades/" + shipId].f, to: store["envs/test/trades/" + shipId].to, on: store["envs/test/trades/" + shipId].on } : null;
   await A.waitForTimeout(800); await A.screenshot({ path: path.join(OUT, "2_alice_sent.png") });
+  /* v1986: the sent ship stays in its slot in the middle of the river (not at the bottom) */
+  await A.evaluate(() => { TRD.pop = null; tradeRender(); }); await A.waitForTimeout(1200); await A.screenshot({ path: path.join(OUT, "2b_alice_slot.png") });
+  info.mySlot = await A.evaluate((id) => { const cv = document.getElementById("trCv"), H = cv.parentNode.clientHeight, W = cv.parentNode.clientWidth, L = Math.max(56, Math.min(84, W * 0.2, H * 0.12)), row = Math.round((70 + L * 0.5 + H - L * 0.5 - 34) / 2);
+    const h = TRD.hits.filter((q) => q.id === id)[0], sl = TRD.hits.filter((q) => q.slot); return { shipCy: h ? Math.round((h.y0 + h.y1) / 2) : null, rowCy: row, freeSlots: sl.length, slotCy: sl[0] ? Math.round((sl[0].y0 + sl[0].y1) / 2) : null }; }, shipId);
   // world map: the ship between two forts
   await A.evaluate(() => tradeClose());
   info.map = await A.evaluate(() => { const l = tradeMarchList(Date.now()); if (!l.length) return { ships: 0 }; const m = l[0], t = mapTileById(game.state.map, m.tileId), h = m._home; setMapZoom(1.4);
@@ -71,6 +75,11 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
     await B.waitForTimeout(2500); }
   if (info.bobRaidBtn) { await B.click('#trWin [data-tr="raid"]'); await B.waitForTimeout(300); info.raidNote1 = await B.evaluate(() => TRD.note); info.raided = await until(B, () => !!TRD.res, null, 30000); info.raid = await B.evaluate(() => TRD.res); info.raidNote = await B.evaluate(() => TRD.note); }
   await B.waitForTimeout(500); await B.screenshot({ path: path.join(OUT, "5_bob_raid.png") });
+  /* v1986: History -> tap the raid -> its full battle report */
+  await B.evaluate(() => { TRD.res = null; TRD.pop = "hist"; tradeRender(); }); await B.waitForTimeout(500); await B.screenshot({ path: path.join(OUT, "5b_bob_history.png") });
+  await B.click('#trWin [data-tr="rep"][data-i="0"]'); await B.waitForTimeout(800); await B.screenshot({ path: path.join(OUT, "5c_bob_report.png") });
+  info.bobReport = await B.evaluate(() => { const el = document.getElementById("repFull"); return { open: document.body.classList.contains("repfull-open"), title: (el.querySelector(".ksbar .t") || {}).textContent, cols: el.querySelectorAll(".rf-cols").length, heroes: el.querySelectorAll(".rf-wp").length, tiles: el.querySelectorAll(".rf-tiles .evw-tile").length, fight: KSW.trade.h[0].f || null, z: getComputedStyle(el).zIndex }; });
+  await B.evaluate(() => tradeRepClose());
   info.shipAfterRaid = store["envs/test/trades/" + shipId] ? { rn: store["envs/test/trades/" + shipId].rn, rd: (store["envs/test/trades/" + shipId].rd || []).length } : null;
   info.bobEssenceBefore = info.raid && info.raid.took ? info.raid.took.essence || 0 : 0;
   // the ship arrives (moved forward 3 h in the store), Alice's game claims it
@@ -96,5 +105,8 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   info.aliceWallet = { arcsteel: store[aw].arcsteel || 0, tradeVoucher: store[aw].tradeVoucher || 0, gems: store[aw].gems || 0 };
   await A.waitForTimeout(600); await A.screenshot({ path: path.join(OUT, "6_alice_claimed.png") });
   await A.click('#trWin [data-tr="hist"]'); await A.waitForTimeout(400); await A.screenshot({ path: path.join(OUT, "7_alice_history.png") });
+  await A.click('#trWin [data-tr="rep"][data-i="0"]'); await A.waitForTimeout(800); await A.screenshot({ path: path.join(OUT, "8_alice_report.png") });
+  info.aliceReport = await A.evaluate(() => { const el = document.getElementById("repFull"); return { title: (el.querySelector(".ksbar .t") || {}).textContent, banners: Array.from(el.querySelectorAll(".rf-ban b")).map((x) => x.textContent), cols: el.querySelectorAll(".rf-cols").length, tiles: el.querySelectorAll(".rf-tiles .evw-tile").length }; });
+  await A.evaluate(() => { const b = document.querySelector("#repFull .ksbar .bk"); if (b) b.click(); }); info.aliceReportClosed = await A.evaluate(() => !document.body.classList.contains("repfull-open"));
   info.errors = errs.slice(0, 8); console.log(JSON.stringify(info, null, 1)); await b.close();
 })();
