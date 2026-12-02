@@ -3196,6 +3196,13 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #warWin .ww-empty { margin:0 4px 8px; padding:10px; border-radius:10px; background:rgba(255,246,220,.6); border:1.5px dashed #c79a5a; font-size:12.5px; font-weight:700; color:#6b4520; text-align:center; }
   #warWin .ww-note { margin:6px 2px; padding:8px; border-radius:8px; background:#ffe1d6; color:#8a2a10; font-weight:800; font-size:13px; }
   #warWin .ww-how { margin:14px 4px 0; font-size:12px; line-height:1.45; color:#6b4520; font-weight:600; }
+  #warWin .ww-card.ww-inc { box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, inset 4px 0 0 #b8452a; }
+  #warAlert { position:absolute; left:12px; top:60px; z-index:40; max-width:calc(100% - 100px); padding:6px 12px 7px; border:2px solid #ffd977; border-radius:12px; background:linear-gradient(#d9473a,#a82a1f); text-align:left;
+    box-shadow:0 0 0 1.5px #5a1408, 0 3px 10px rgba(0,0,0,.45); color:#fff; font-family:'KS Title','Lilita One',sans-serif; letter-spacing:.02em; -webkit-text-stroke:.1em #5a1408; paint-order:stroke fill;
+    animation:warAlertPulse 1.2s ease-in-out infinite; cursor:pointer; } /* v1989: left of the right-hand icon column */
+  #warAlert b { display:block; font-weight:400; font-size:17px; line-height:1.15; } #warAlert span { display:block; font-size:13px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @keyframes warAlertPulse { 50% { box-shadow:0 0 0 1.5px #5a1408, 0 0 16px 4px rgba(255,80,60,.7); } }
+  body:not([data-screen="world"]) #warAlert { display:none !important; }
   html body .wp-tan.ks-btn, html body #warWin .wp-tan.ks-btn { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
   #warPick { position:fixed; inset:0; z-index:2147482150; display:none; align-items:center; justify-content:center; background:rgba(4,10,22,.62); padding:16px; box-sizing:border-box; }
   #warPick .wp-card { width:100%; max-width:400px; max-height:calc(100% - 24px); overflow-y:auto; background:#f4d5a7; border:3px solid #e3a43a; border-radius:14px; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; padding:12px 12px 14px; box-sizing:border-box; font-family:var(--bodyfont,system-ui); }
@@ -9112,6 +9119,7 @@ function createGame(opts) {
     shieldUntil: 0, /* v1592 Peace Shield (Date.now() ms) */
     sgOut: [], /* v1705: troops away in Alliance Siege rallies [{ rid, hid, army, fi, at }] - they come home when the rally hits */
     warOut: [], /* v1988: troops (and heroes) away in a player rally or a garrison [{ k: "rally"|"gar", rid, aid, tile, owner, oname, army, fi, heroes, at }] */
+    warDef: [], /* v1989: rallies on my city already turned into a defence report (rally ids) */
     guardOn: false, /* v894: City Guard switched on -> attackers must beat it before they can damage the base */
     activeFormation: 0, // index of the currently-selected preset, or null if none chosen
     // ---- Cards (dev-side, prototype system — not part of the final build) ----
@@ -12938,6 +12946,7 @@ function createGame(opts) {
     state.shieldUntil = isFinite(+saved.shieldUntil) ? Math.max(0, +saved.shieldUntil) : 0; /* v1592 */
     state.sgOut = Array.isArray(saved.sgOut) ? saved.sgOut.filter(function (o) { return o && o.rid && o.army; }) : []; /* v1705 */
     state.warOut = Array.isArray(saved.warOut) ? saved.warOut.filter(function (o) { return o && o.army && (o.k === "gar" || o.rid); }) : []; /* v1988 */
+    state.warDef = Array.isArray(saved.warDef) ? saved.warDef.filter(function (x) { return typeof x === "string"; }).slice(-60) : []; /* v1989 */
     if (saved.rcpt && typeof saved.rcpt === "object") { state.rcpt = {}; var rcNow = Date.now(); Object.keys(saved.rcpt).forEach(function (k) { var t = +saved.rcpt[k] || 0; if (rcNow - t < 30 * 86400000) state.rcpt[k] = t; }); } /* v1968: delivery receipts already added (30 days) */
     if (saved.gaC && typeof saved.gaC === "object") state.gaC = saved.gaC; if (saved.gaL && typeof saved.gaL === "object") state.gaL = saved.gaL; if (Array.isArray(saved.gq)) state.gq = saved.gq.slice(0, 60); /* v1714: activity-gem counts were never loaded back - after every reload the Daily login gift showed Claim again (the server had already paid it) */
     if (saved.ev && typeof saved.ev === "object") { var sev = saved.ev; state.ev = { tok: Math.max(0, Math.floor(+sev.tok || 0)), w: sev.w | 0, pts: Math.max(0, +sev.pts || 0), ms: Array.isArray(sev.ms) ? sev.ms : [], ck: (sev.ck && typeof sev.ck === "object") ? sev.ck : {},
@@ -15608,7 +15617,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1988";
+var KS_BUILD = "v1989";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24503,7 +24512,7 @@ function updateMarchMarkers(manual) {
   /* v1320 audit: this ran its whole body every frame even with NOTHING on the sea (own + foreign + stress all empty) - measured ~16% of a
      phone-speed core on the world map. With no ships anywhere the frame does only this check; one last normal pass still runs right after the
      last ship goes home, so markers / routes / the GL layer are cleaned up exactly as before. */
-  var anyShips = game.state.marches.length > 0 || stressMarches.length > 0 || tradeAnyOnMap();
+  var anyShips = game.state.marches.length > 0 || stressMarches.length > 0 || tradeAnyOnMap() || rallyAnyOnMap(); /* v1989 */
   if (!anyShips) { var _t0 = vnow(); for (var _wk in worldMarches) { var _wr = worldMarches[_wk]; if (_wr && _wr.ownerId !== PLAYER_ID && _t0 < _wr.returnAt) { anyShips = true; break; } } }
   var fortGuns = []; try { if (march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) fortGuns = fortGunsList(tilePxZ() + gapPxZ()).concat(monster3dList(tilePxZ() + gapPxZ())); } catch (e) {} /* v1890; v1938: 3D monsters */
   var walk3d = []; try { if (mapWalkOn && march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) walk3d = mapWalkersFrame(); } catch (e) { console.warn("map walkers:", e && e.message); } /* v1902 */
@@ -24537,7 +24546,7 @@ function updateMarchMarkers(manual) {
     var gIso = mapIso ? isoGeom() : null, geoK = tilePxZ().toFixed(4) + "|" + (gIso ? gIso.offX + "," + gIso.offY : "f"), geoF = (marchGeo._f = (marchGeo._f || 0) + 1);
     var rej = pview && sview ? { x0: Math.min(pview.x0, sview.x0), y0: Math.min(pview.y0, sview.y0), x1: Math.max(pview.x1, sview.x1), y1: Math.max(pview.y1, sview.y1) } : null;
     if (home) {
-      var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow()), tradeMarchList(vnow())); /* v1254: + stress-test ships; v1965: + trade ships */
+      var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow()), tradeMarchList(vnow()), rallyMarchList(vnow())); /* v1254: + stress-test ships; v1965: + trade ships; v1989: + rallies */
       var stOn = 0, stStrips = 0, vL = vpEl ? vpEl.scrollLeft : 0, vT = vpEl ? vpEl.scrollTop : 0, vR = vL + (vpEl ? vpEl.clientWidth : 0), vB = vT + (vpEl ? vpEl.clientHeight : 0); marchStat.loaded = allMarches.length; /* v1952: Map perf panel numbers */
       allMarches.forEach(function (m) {
         var hm0 = m._home || home, g = marchGeo[m.id];
@@ -26965,14 +26974,14 @@ function pvpRallyFight(rally, saves, gears, defSave, defGear, garrison, ownerId,
   if (!atk.length || atk[0].uid !== lead) return { win: false, noLeader: true };
   var D = rallyDefParts(defSave, defGear, ownerId, garrison, saves, gears, gOrder);
   if (!D.parts.length) return { win: true, undefended: true, ap: 0, dp: 0, aLeft: 0, dLeft: 0, losses: {}, nA: 0, nD: 0 };
-  var r = worldRallyBattle(atk, D.parts, "rally|" + seed, D.wall, D.lead), losses = {}; atk.forEach(function (p, i) { losses[p.uid] = r.aLoss[i]; });
-  return { win: r.win, ap: r.ap, dp: r.dp, aLeft: r.aLeft, dLeft: r.dLeft, ticks: r.ticks, used: r.used, nA: r.nA, nD: r.nD, losses: losses, aArmy: r.aArmy, dArmy: r.dArmy,
+  var r = worldRallyBattle(atk, D.parts, "rally|" + seed, D.wall, D.lead), losses = {}, dLosses = {}; atk.forEach(function (p, i) { losses[p.uid] = r.aLoss[i]; }); D.parts.forEach(function (p, i) { dLosses[p.uid] = r.dLoss[i]; });
+  return { win: r.win, ap: r.ap, dp: r.dp, aLeft: r.aLeft, dLeft: r.dLeft, ticks: r.ticks, used: r.used, nA: r.nA, nD: r.nD, losses: losses, dLosses: dLosses, aArmy: r.aArmy, dArmy: r.dArmy,
     atk: atk.map(function (p) { return p.uid; }), def: D.parts.map(function (p) { return p.uid; }), dLead: D.parts[D.lead].uid };
 }
 /* ---- v1988: rallies + garrisons - the game side. Data lives on the server (functions/index.js rally* / garrison*): <K>rallies/<aid>/r/<rid>,
    <K>garrison/<owner>, <K>garout/<uid>. Troops (and their formation's heroes) leave the city while they are in a rally or a garrison (state.warOut) and come
    home when the rally has fought (minus that player's losses) or the garrison is recalled. ---- */
-var WAR = { aid: null, rsub: null, rallies: [], osub: null, out: null, gsub: null, myGar: null, gCache: {}, pick: null, busy: false, note: "", resolving: {}, chk: {}, seen: {} };
+var WAR = { aid: null, rsub: null, rallies: [], osub: null, out: null, gsub: null, myGar: null, isub: null, inc: {}, gCache: {}, pick: null, busy: false, note: "", resolving: {}, chk: {}, seen: {} };
 var WAR_FOREIGN_MS = 20000; /* functions/core.js RALLY.FOREIGN_MS - members fight a landed rally if the leader's game hasn't within 20 s */
 function warOn() { return !!(cloudDb && PLAYER_ID && typeof ALLY !== "undefined" && ALLY.my); }
 function warSync() {
@@ -26983,6 +26992,7 @@ function warSync() {
   if (cloudDb && PLAYER_ID && !WAR.osub) {
     WAR.osub = cloudDb.doc(allyPath("garout/" + PLAYER_ID)).onSnapshot(function (sn) { WAR.out = sn && sn.exists ? sn.data() : null; WAR.outReady = true; warRefresh(); }, function () {});
     WAR.gsub = cloudDb.doc(allyPath("garrison/" + PLAYER_ID)).onSnapshot(function (sn) { WAR.myGar = sn && sn.exists ? sn.data() : null; warRefresh(); try { renderTileInfo(); } catch (e) {} }, function () {});
+    WAR.isub = cloudDb.doc(allyPath("incoming/" + PLAYER_ID)).onSnapshot(function (sn) { WAR.inc = (sn && sn.exists && sn.data().r) || {}; warRefresh(); try { warAlertRender(); } catch (e) {} }, function () {}); /* v1989: rallies heading for my city */
   }
 }
 function warRefresh() { var w = document.getElementById("warWin"); if (w && w.style.display !== "none") warRender(); var p = document.getElementById("warPick"); if (p && p.style.display !== "none") warPickRender(); }
@@ -27062,7 +27072,7 @@ function warPickSend() {
   var P = WAR.pick; if (!P || warPickBad()) return; var have = warPickHave(), army = {}; Object.keys(P.n).forEach(function (k) { var n = Math.min(have[k] || 0, Math.floor(P.n[k] || 0)); if (n > 0) army[k] = n; });
   var fi = P.fi, hk = warPickHeroes(), f = fi >= 0 ? game.state.formations[fi] : null, fort = f ? formationFortType(f, game.state.fortressTech) : 0;
   var fn = P.mode === "start" ? "rallyStart" : P.mode === "join" ? "rallyJoin" : "garrisonSend", data = { army: army, heroes: hk, fort: fort };
-  if (P.mode === "join") data.rid = P.rid; else { data.tileId = P.tile; data.oname = P.oname || ""; } if (P.mode === "start") data.wait = P.wait;
+  if (P.mode === "join") data.rid = P.rid; else { data.tileId = P.tile; data.oname = P.oname || ""; } if (P.mode === "start") { data.wait = P.wait; data.skin = f ? formationMarchSkin(f) : "voidspire"; } /* v1989: the rally's ship on the map */
   WAR.busy = true; WAR.note = ""; warPickRender();
   sgSaveFirst().then(function () { return warCall(fn, data); }).then(function (res) {
     var sent = (res && res.army) || army, S = game.state; WAR.busy = false;
@@ -27092,6 +27102,54 @@ function warReport(o, r) { /* a Reports entry for my part of a rally */
       + (res.gone ? " · the city had moved - no battle" : res.shield ? " · a Peace Shield went up - no battle" : res.undefended ? " · the city was undefended" : "") });
   if (st.battleReports.length > BATTLE_REPORTS_MAX) st.battleReports.length = BATTLE_REPORTS_MAX;
 }
+/* ---- v1989: the rally on the map + the defender's warning ---- */
+function rallyMapItems() { /* my alliance's rallies + rallies heading for my city (the defender's view), one entry per rally */
+  var out = {}, mine = {}; WAR.rallies.forEach(function (r) { if (!r.cancelled && r.home && r.tile) { out[r.id] = { r: r, foe: false }; mine[r.id] = 1; } });
+  Object.keys(WAR.inc || {}).forEach(function (rid) { var e = WAR.inc[rid]; if (e && e.home && e.tile && !mine[rid]) out[rid] = { r: e, foe: true }; });
+  return out; }
+function rallyStatusAt(r, t) { var trav = Math.max(1, ((r.arrive || 0) - (r.launch || 0))), resAt = r.res && r.res.at ? r.res.at : null;
+  if (!r.launch || t < r.launch) return null;
+  if (t < r.arrive) return { st: "outbound", trav: trav };
+  if (!r.done || !resAt || t < resAt + 4000) return { st: "acting", trav: trav };
+  if (t < resAt + 4000 + trav) return { st: "returning", trav: trav, ret: resAt + 4000 + trav };
+  return null; }
+function rallyAnyOnMap() { var t = Date.now(), M = rallyMapItems(); for (var k in M) if (rallyStatusAt(M[k].r, t)) return true; return false; }
+function rallyMarchList(t) {
+  var out = [], M = rallyMapItems(), off = (t || vnow()) - Date.now(); if (!game.state.map) return out; /* server times are real ms; the map runs on vnow() */
+  Object.keys(M).forEach(function (rid) { var r = M[rid].r, s = rallyStatusAt(r, Date.now()); if (!s) return;
+    var home = mapTileById(game.state.map, r.home); if (!home) return; var h0 = 0; for (var i = 0; i < rid.length; i++) h0 = (h0 * 31 + rid.charCodeAt(i)) % 9973;
+    out.push({ id: "rl_" + rid, _sid: 5000 + h0, foreign: M[rid].foe, skin: r.skin || "voidspire", ownerName: (r.tag ? "[" + r.tag + "] " : "") + (r.lname || "?") + "'s rally", status: s.st,
+      arriveAt: r.arrive + off, travelSec: s.trav / 1000, returnAt: s.ret ? s.ret + off : null, actionEnd: null, tileId: r.tile, action: "attack", _home: home }); });
+  return out; }
+function warCenterOnRally(rid) { /* the map to a rally: its ship while it sails, else the leader's city */
+  var m = rallyMarchList(vnow()).filter(function (x) { return x.id === "rl_" + rid; })[0], vp = document.getElementById("mapviewport"); worldMapKeep = null;
+  if (!m || !vp || m.status !== "outbound") { var it = rallyMapItems()[rid]; if (it && it.r) { try { centerMapOnTile(m && m.status !== "outbound" ? it.r.tile : it.r.home); } catch (e) {} } return; }
+  var a = tileCenterPx(m._home), xy = tileXY(m.tileId), b = tileCenterPx({ x: xy[0], y: xy[1] }), t = clamp01((vnow() - (m.arriveAt - m.travelSec * 1000)) / (m.travelSec * 1000));
+  vp.scrollTo({ left: Math.max(0, a.x + (b.x - a.x) * t - vp.clientWidth / 2), top: Math.max(0, a.y + (b.y - a.y) * t - vp.clientHeight / 2), behavior: "smooth" }); }
+function warIncLive() { var t = Date.now(), out = []; Object.keys(WAR.inc || {}).forEach(function (rid) { var e = WAR.inc[rid]; if (e && !e.done && t < (e.arrive || 0) + 120000) out.push(Object.assign({ id: rid }, e)); });
+  return out.sort(function (a, b) { return (a.arrive || 0) - (b.arrive || 0); }); }
+function warAlertRender() { /* a red banner on the World map while a rally is coming for my city */
+  var wrap = document.getElementById("mapviewportWrap"); if (!wrap) return; var el = document.getElementById("warAlert"), L = warIncLive(), t = Date.now();
+  if (!L.length) { if (el) el.style.display = "none"; return; }
+  if (!el) { el = document.createElement("button"); el.type = "button"; el.id = "warAlert"; wrap.appendChild(el); el.onclick = function () { var x = warIncLive()[0]; if (x && x.launch <= Date.now()) { warCenterOnRally(x.id); return; } warOpen(); }; } /* sailing: show me the ship; forming: the Rallies window */
+  var e = L[0], g = t < e.launch, txt = "<b>⚠️ " + (g ? "Rally forming" : t < e.arrive ? "Rally incoming" : "Under attack!") + (g ? " · marches in " + warClock(e.launch - t) : t < e.arrive ? " · " + warClock(e.arrive - t) : "") + "</b><span>"
+    + (e.tag ? "[" + escapeHtml(e.tag) + "] " : "") + escapeHtml(e.lname || "?") + ((e.n || 1) > 1 ? " +" + ((e.n || 1) - 1) + " player" + ((e.n || 1) > 2 ? "s" : "") : "") + " · " + fmt(e.sent || 0) + " troops" + (L.length > 1 ? " · " + L.length + " rallies" : "") + "</span>";
+  if (el._h !== txt) { el._h = txt; el.innerHTML = txt; } el.style.display = "";
+  if (!WAR.seenInc) WAR.seenInc = {}; if (!WAR.seenInc[e.id]) { WAR.seenInc[e.id] = 1; try { miniToast("⚠️ A rally is coming for your city - open Rallies & Garrisons"); } catch (x) {} }
+}
+function warDefReports() { /* one Reports entry per rally that hit my city */
+  var S = game.state; if (!S || !WAR.inc) return; S.warDef = Array.isArray(S.warDef) ? S.warDef : []; var add = false;
+  Object.keys(WAR.inc).forEach(function (rid) { var e = WAR.inc[rid], r = e && e.res; if (!e || !e.done || !r || S.warDef.indexOf(rid) >= 0) return; S.warDef.push(rid); add = true;
+    var mine = (r.losses || {})[PLAYER_ID] || {}, def = r.def || [];
+    S.battleReports.unshift({ id: S.nextBattleReportId++, kind: "rallydef", time: r.at || Date.now(), tileId: S.homeTileId, tileType: "city", homeTileId: S.homeTileId, win: !r.win, atkPower: r.ap || 0, defPower: r.dp || 0,
+      atkHpLeft: r.aLeft || 0, defHpLeft: r.dLeft || 0, attackerArmy: {}, defenderArmy: Object.assign({}, r.dArmy || {}), attackerLosses: {}, defenderLosses: mine, loot: {}, heroKeys: [], defName: (e.tag ? "[" + e.tag + "] " : "") + (e.lname || "?") + "'s rally",
+      baseHit: r.hit ? r.hit.before - r.hit.after : 0, baseHpLeft: r.hit ? r.hit.after : null, baseZeroed: !!(r.hit && r.hit.zeroed),
+      note: "🛡️ Defence against " + (e.tag ? "[" + e.tag + "] " : "") + (e.lname || "?") + "'s rally (" + (e.n || 1) + " players) · " + (r.win ? "your city took a hit" + (r.hit && r.hit.zeroed ? " and was raided" : "") : "your city held")
+        + " · heroes " + (r.nA || 0) + " vs " + (r.nD || 0) + (def.length > 1 ? " · " + (def.length - (def.indexOf(PLAYER_ID) >= 0 ? 1 : 0)) + " garrison" + (def.length > 2 ? "s" : "") + " helped" : "") + (r.undefended ? " · your city was undefended" : "") });
+    try { miniToast(r.win ? "💥 A rally hit your city" : "🛡️ Your city held against a rally"); } catch (x) {} });
+  if (S.warDef.length > 60) S.warDef = S.warDef.slice(-60);
+  if (add) { if (S.battleReports.length > BATTLE_REPORTS_MAX) S.battleReports.length = BATTLE_REPORTS_MAX; persist(); try { render(); } catch (e) {} }
+}
 function warTick() {
   warSync(); var now = Date.now(), S = game.state; if (!S || !S.warOut) return;
   WAR.rallies.forEach(function (r) { if (r.done || r.cancelled || now < (r.arrive || 0) || WAR.resolving[r.id] || !r.members || !r.members[PLAYER_ID]) return;
@@ -27109,7 +27167,7 @@ function warTick() {
   });
   var w = document.getElementById("warWin"); if (w && w.style.display !== "none" && !(w.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) warRender();
 }
-setInterval(function () { try { warTick(); } catch (e) {} }, 1000);
+setInterval(function () { try { warTick(); } catch (e) {} try { warAlertRender(); } catch (e) {} try { warDefReports(); } catch (e) {} }, 1000);
 /* ---- the Rallies window (Alliance > Rallies & Garrisons) ---- */
 function warOpen() { var w = document.getElementById("warWin"); if (!w) { w = document.createElement("div"); w.id = "warWin"; document.body.appendChild(w); w.addEventListener("click", warClick); }
   w.style.display = "flex"; WAR.note = ""; warRender(); }
@@ -27135,8 +27193,12 @@ function warRender() {
   var w = document.getElementById("warWin"); if (!w) return; var now = Date.now();
   if (!w.querySelector(":scope > .ksbar")) { w.innerHTML = ""; w.appendChild(ksBarEl("RALLIES", "", warClose)); var pg = document.createElement("div"); pg.className = "ww-page"; w.appendChild(pg); }
   var pg = w.querySelector(".ww-page"), h = "";
-  if (!warOn()) { pg.innerHTML = '<div class="ww-card"><b>Join an alliance to rally.</b><div class="ww-meta">Rallies and garrisons are alliance actions.</div></div>'; return; }
   if (WAR.note) h += '<div class="ww-note">' + escapeHtml(WAR.note) + "</div>";
+  var inc = warIncLive(); /* v1989: rallies coming for my city (shown even without an alliance) */
+  if (inc.length) { h += '<div class="ww-rib war">Incoming!</div>' + inc.map(function (e) { var g = now < e.launch, gn = warGarIds(WAR.myGar).length;
+      return '<div class="ww-card ww-inc"><div class="ww-top"><div><b>' + (e.tag ? "[" + escapeHtml(e.tag) + "] " : "") + escapeHtml(e.lname || "?") + "'s rally</b><small>from " + escapeHtml(e.home || "") + " · " + (e.n || 1) + " player" + ((e.n || 1) > 1 ? "s" : "") + " · " + fmt(e.sent || 0) + ' troops</small></div><span class="ww-badge s-' + (g ? "gather" : now < e.arrive ? "march" : "fight") + '">' + (g ? "Forming · " + warClock(e.launch - now) : now < e.arrive ? "Arrives · " + warClock(e.arrive - now) : "Fighting…") + "</span></div>"
+        + '<div class="ww-meta">Your defence: City Guard ' + (game.state.guardOn ? "on" : "<b>OFF</b> - switch it on in Formations") + " · garrison " + gn + " / " + GARRISON_MAX_PLAYERS + (gn ? " (" + fmt(warGarTroops(WAR.myGar)) + " troops)" : " - ask your alliance to reinforce you") + "</div></div>"; }).join(""); }
+  if (!warOn()) { h += '<div class="ww-card"><b>Join an alliance to rally.</b><div class="ww-meta">Rallies and garrisons are alliance actions - and only alliance members can reinforce your city.</div></div>'; if (pg.getAttribute("data-h") !== h) { pg.setAttribute("data-h", h); pg.innerHTML = h; } return; }
   var live = WAR.rallies.filter(function (r) { return !r.done; }), past = WAR.rallies.filter(function (r) { return r.done && !r.cancelled && now - ((r.res && r.res.at) || r.at) < 3 * 3600000; }).slice(0, 5);
   h += '<div class="ww-rib">Rallies</div>';
   h += live.length ? live.map(function (r) { return warRallyCard(r, now); }).join("") : '<div class="ww-empty">No rallies right now. Tap an enemy city on the World map and choose Rally.</div>';

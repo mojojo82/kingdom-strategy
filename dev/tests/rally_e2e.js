@@ -68,7 +68,21 @@ const troopsAt = (P) => P.evaluate(() => Object.keys(game.state.troops).reduce((
   const rid = await A.evaluate(() => WAR.rallies.filter((r) => !r.done)[0].id), rp = Object.keys(store).filter((k) => k.indexOf("/rallies/") >= 0 && k.endsWith(rid))[0];
   await until(A, () => WAR.rallies.some((r) => !r.done && Object.keys(r.members).length === 2)); await A.evaluate(() => warRender()); await A.screenshot({ path: path.join(OUT, "6_alice_two_players.png") });
   const midA = await troopsAt(A), midB = await troopsAt(B); ok(midA < tA && midB < tB, "troops left both cities (" + tA + " -> " + midA + ", " + tB + " -> " + midB + ")");
-  /* fast-forward the gather + march; Alice's game asks the server to fight it */
+  /* v1989: Carl (the target) is warned - a red banner on his World map and an Incoming card */
+  const ip = Object.keys(store).filter((k) => k.endsWith("/incoming/" + carl.pid))[0];
+  ok(!!ip && await until(Cc, () => !!document.getElementById("warAlert") && document.getElementById("warAlert").style.display !== "none"), "Carl sees the warning banner");
+  ok(await Cc.evaluate(() => /Rally forming/.test(document.getElementById("warAlert").textContent) && /\+1 player/.test(document.getElementById("warAlert").textContent)), "banner: forming, leader +1 player (" + await Cc.evaluate(() => document.getElementById("warAlert").textContent) + ")");
+  await Cc.screenshot({ path: path.join(OUT, "6b_carl_warning.png") });
+  await Cc.evaluate(() => document.getElementById("warAlert").click()); await Cc.waitForTimeout(700);
+  ok(await Cc.evaluate(() => !!document.querySelector("#warWin .ww-inc")), "Carl's Rallies window shows the incoming rally"); await Cc.screenshot({ path: path.join(OUT, "6c_carl_incoming.png") }); await Cc.evaluate(() => warClose());
+  /* the gather is over: the rally sails across the map (Alice's and Carl's maps) */
+  const sail = Date.now() + 300000; /* a real-speed march (~2 s a tile) so the ship stays on screen for the pictures */ store[rp].launch = Date.now() - 1000; store[rp].arrive = sail; store[ip].r[rid].launch = Date.now() - 1000; store[ip].r[rid].arrive = sail; await poke(A); await poke(Cc);
+  ok(await until(A, () => rallyMarchList(vnow()).some((m) => m.status === "outbound" && !m.foreign)), "Alice's map has the rally ship on its way");
+  ok(await until(Cc, () => rallyMarchList(vnow()).some((m) => m.status === "outbound" && m.foreign)), "Carl's map has the enemy rally ship coming");
+  await A.evaluate((c) => { warClose(); selectedTile = null; renderTileInfo(); centerMapOnTile(c.home); }, carl); await sleep(4000); await A.bringToFront(); await A.evaluate(() => { var m = rallyMarchList(vnow())[0]; if (m) warCenterOnRally(m.id.slice(3)); }); await sleep(3000); await A.evaluate(() => { var m = rallyMarchList(vnow())[0]; if (m) warCenterOnRally(m.id.slice(3)); }); await sleep(4000);
+  await A.screenshot({ path: path.join(OUT, "6d_alice_rally_sailing.png") });
+  await Cc.bringToFront(); await Cc.evaluate(() => document.getElementById("warAlert").click()); await sleep(3000); await Cc.evaluate(() => document.getElementById("warAlert").click()); await sleep(4000); await Cc.screenshot({ path: path.join(OUT, "6e_carl_rally_coming.png") }); /* the banner takes him to the ship */
+  /* fast-forward the march; Alice's game asks the server to fight it */
   store[rp].launch = Date.now() - 3000; store[rp].arrive = Date.now() - 2000; await poke(A); await poke(B);
   ok(await until(A, () => WAR.rallies.some((r) => r.done && r.res) && game.state.warOut.length === 0, null, 40000), "the server fought the rally; Alice's troops came home");
   ok(await until(B, () => game.state.warOut.length === 0, null, 40000), "Bob's troops came home");
@@ -77,6 +91,7 @@ const troopsAt = (P) => P.evaluate(() => Object.keys(game.state.troops).reduce((
   ok(Math.abs(endA - (tA - lostA)) <= 1, "Alice has her troops minus her losses (" + endA + " = " + tA + " - " + lostA + ")");
   ok(await A.evaluate(() => !game.state.heroes.gareth.busy && !game.formOut(0)), "heroes and formation free again");
   ok(await A.evaluate(() => game.state.battleReports[0] && game.state.battleReports[0].kind === "rally"), "Alice got a rally report");
+  ok(await until(Cc, () => game.state.battleReports.some((r) => r.kind === "rallydef")), "Carl got a defence report"); ok(await Cc.evaluate(() => !document.getElementById("warAlert") || document.getElementById("warAlert").style.display === "none"), "Carl's banner is gone after the fight");
   await A.evaluate(() => warRender()); await A.waitForTimeout(500); await A.screenshot({ path: path.join(OUT, "7_alice_result.png") });
   /* garrison: Bob reinforces Alice's city; Alice sees him and sends him home */
   await B.evaluate(() => warClose());

@@ -24,6 +24,8 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
   ok(!!(await go("rallyJoin", "memb0002", { rid, army: T(400), heroes: heroes("memb0002"), name: "M2" })).data, "member 2 joined");
   ok(/no such rally/.test((await go("rallyJoin", "targ0001", { rid, army: T(10) })).error.message), "another alliance can't join (it only sees its own rallies)");
   ok(JSON.stringify(store[rp].order) === JSON.stringify(["memb0001", "memb0002"]), "line = join order");
+  const inc0 = (store[R + "incoming/targ0001"] || {}).r || {}; ok(inc0[rid] && inc0[rid].n === 3 && inc0[rid].home === home.lead0001 && inc0[rid].tag === "A1", "the target's warning: 3 players, from the leader's city (v1989)");
+  ok(Object.keys(store).some((k) => k.indexOf("alliances/B1/chat/") >= 0 && /gathering a rally/.test(store[k].text)), "the target's alliance chat was warned");
   ok(/only the rally leader/.test((await go("rallyOrder", "memb0001", { rid, order: ["memb0002", "memb0001"] })).error.message), "only the leader reorders");
   ok(JSON.stringify((await go("rallyOrder", "lead0001", { rid, order: ["memb0002", "memb0001"] })).data.order) === JSON.stringify(["memb0002", "memb0001"]), "leader reordered the line");
   ok((await go("rallyHit", "memb0001", { rid })).error.message === "not yet", "can't fight before it arrives");
@@ -42,10 +44,12 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
   ok(res && (res.win ? after.hp < before.hp && res.hit : after.hp === before.hp && !res.hit), "a win hits the city once, a loss doesn't (" + before.hp + " -> " + after.hp + ")");
   ok(!(store[R + "rallies/A1"].busy || {}).lead0001, "troops free for a new rally");
   ok((await go("rallyHit", "lead0001", { rid })).data.dup === true, "fought only once");
+  const inc1 = ((store[R + "incoming/targ0001"] || {}).r || {})[rid]; ok(inc1 && inc1.done && inc1.res && inc1.res.def.indexOf("defd0001") >= 0 && inc1.res.losses && inc1.res.losses.targ0001, "the target's report: result, defenders, their losses");
   /* ---- cancel ---- */
   const s2 = await go("rallyStart", "memb0001", { home: home.memb0001, tileId: home.defd0001, army: T(100), heroes: heroes("memb0001"), wait: 300 });
   ok(/only the rally leader/.test((await go("rallyCancel", "lead0001", { rid: s2.data.rid })).error.message), "only the leader cancels");
   ok((await go("rallyCancel", "memb0001", { rid: s2.data.rid })).data.ok && store[R + "rallies/A1/r/" + s2.data.rid].cancelled, "leader cancelled the rally");
+  ok(!((store[R + "incoming/defd0001"] || {}).r || {})[s2.data.rid], "a called-off rally leaves no warning");
   /* ---- garrison order / recall / a solo hit on the garrisoned city ---- */
   ok(!!(await go("garrisonSend", "garr0001", { home: home.garr0001, tileId: home.ally0002, army: T(300), heroes: heroes("garr0001") })).data, "garrison in an ally's city (A1)");
   ok(!!(await go("garrisonSend", "memb0002", { home: home.memb0002, tileId: home.ally0002, army: T(300), heroes: heroes("memb0002") })).data, "second garrison in the same city");

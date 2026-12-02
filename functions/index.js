@@ -810,6 +810,16 @@ const rlRoot = (K, aid) => K + "rallies/" + aid;
 const rlSaveRef = (R, u) => db.doc(R + "players/" + u + "/save/main");
 function rlChat(tx, K, aid, text, now) { tx.set(db.doc(K + "alliances/" + aid + "/chat/" + now + "_rally" + Math.floor(Math.random() * 1e6)), { pid: "system", name: "📣 Rally", text: text.slice(0, 300), ts: now, sys: true }); }
 function rlFort(v) { const f = Math.trunc(+v); return [1, 2, 3].indexOf(f) >= 0 ? f : 0; }
+/* v1989: the defender's warning - <K>incoming/<owner> { r: { rid: { aid, tag, lname, home, tile, skin, launch, arrive, n, sent, at, done?, res? } } }, kept 6 h. Bots get none. */
+const rlIncRef = (K, owner) => db.doc(K + "incoming/" + owner);
+function rlIncPut(tx, K, owner, incSnap, rid, entry, now) {
+  if (!owner || String(owner).startsWith("bot_")) return;
+  const cur = (incSnap && incSnap.exists && incSnap.data().r) || {}, r = {};
+  Object.keys(cur).forEach((k) => { const e = cur[k]; if (e && now - (e.at || 0) < 6 * 3600000) r[k] = e; });
+  if (entry === null) delete r[rid]; else r[rid] = Object.assign({}, r[rid] || {}, entry);
+  tx.set(rlIncRef(K, owner), { r });
+}
+function rlDefChat(tx, K, defAid, text, now) { if (defAid) tx.set(db.doc(K + "alliances/" + defAid + "/chat/" + now + "_rdef" + Math.floor(Math.random() * 1e6)), { pid: "system", name: "⚠️ Under attack", text: text.slice(0, 300), ts: now, sys: true }); }
 function rlArmy(d, save, heroes) { /* the troops I send: at home in my latest save, within my march size */
   const army = sgTroopsCheck(C.sgArmy(d.army), save), n = C.sgArmyTotal(army), mine = C.sgMarchCap(save, heroes);
   if (n > mine) throw new C.GameError("invalid-argument", "that's more than your march size (" + mine.toLocaleString("en-US") + ")");
@@ -826,16 +836,19 @@ exports.rallyStart = wrap(async (req, uid, R, d) => {
     if (!owner.startsWith("bot_") && await sameAlliance(tx, R, uid, owner, d.srv)) throw new C.GameError("failed-precondition", "ally_city");
     const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
     if (busy[uid]) throw new C.GameError("failed-precondition", "your troops are already in a rally");
-    const [sv, os] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlSaveRef(R, owner))]), save = sv.exists ? sv.data() : {}, osave = os.exists ? os.data() : {};
+    const [sv, os, oix, inc] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlSaveRef(R, owner)), tx.get(db.doc(K + "allyindex/" + owner)), tx.get(rlIncRef(K, owner))]), save = sv.exists ? sv.data() : {}, osave = os.exists ? os.data() : {};
     if ((+osave.shieldUntil || 0) > now) throw new C.GameError("failed-precondition", "shielded");
     const heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes), cap = C.sgRallyCap(save, heroes);
     if (A.n > cap) throw new C.GameError("invalid-argument", "that's more than the rally size (" + cap.toLocaleString("en-US") + ")");
     const wait = C.rallyWait(d.wait), rid = now + "_" + uid.slice(0, 8), name = lbName(d.name), launch = now + wait * 1000, armies = { [uid]: A.army };
     const doc = { leader: uid, lname: name, aid: me.aid, tile, home: String(d.home), owner, oname: lbName(d.oname || "a city"), members: { [uid]: name }, order: [], armies,
-      heroes: { [uid]: heroes }, forts: { [uid]: rlFort(d.fort) }, cap, sent: A.n, wait, launch, arrive: launch + C.rallyTravelSec(d.home, tile, armies) * 1000, at: now, done: false };
+      heroes: { [uid]: heroes }, forts: { [uid]: rlFort(d.fort) }, cap, sent: A.n, wait, launch, arrive: launch + C.rallyTravelSec(d.home, tile, armies) * 1000, at: now, done: false,
+      skin: /^[a-z0-9_]{1,24}$/.test(String(d.skin || "")) ? String(d.skin) : "voidspire", tag: String(me.tag || "").slice(0, 4) };
     tx.set(db.doc(rlRoot(K, me.aid) + "/r/" + rid), doc);
     busy[uid] = rid; tx.set(bref, { busy });
     rlChat(tx, K, me.aid, "📣 " + name + " started a rally on " + doc.oname + " (" + tile + ") - " + Math.round(wait / 60) + " min to join!", now);
+    rlIncPut(tx, K, owner, inc, rid, { aid: me.aid, tag: doc.tag, lname: name, home: doc.home, tile, skin: doc.skin, launch, arrive: doc.arrive, n: 1, sent: A.n, at: now }, now); /* v1989: the defender's warning */
+    const defAid = oix.exists ? oix.data().aid : null; if (defAid) rlDefChat(tx, K, defAid, "⚠️ " + (doc.tag ? "[" + doc.tag + "] " : "") + name + " is gathering a rally against " + doc.oname + "'s city (" + tile + ") - it marches in " + Math.round(wait / 60) + " min. Reinforce them!", now);
     return { ok: true, rid, launch, arrive: doc.arrive, cap, army: A.army };
   });
 });
@@ -848,11 +861,12 @@ exports.rallyJoin = wrap(async (req, uid, R, d) => {
     if (Object.keys(r.members).length >= C.RALLY.MAX) throw new C.GameError("resource-exhausted", "that rally is full");
     const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
     if (busy[uid]) throw new C.GameError("failed-precondition", "your troops are already in a rally");
-    const sv = await tx.get(rlSaveRef(R, uid)), save = sv.exists ? sv.data() : {}, heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes), room = Math.max(0, (r.cap || 0) - (r.sent || 0));
+    const [sv, inc] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlIncRef(K, r.owner))]), save = sv.exists ? sv.data() : {}, heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes), room = Math.max(0, (r.cap || 0) - (r.sent || 0));
     if (A.n > room) throw new C.GameError("resource-exhausted", room > 0 ? "only " + room.toLocaleString("en-US") + " more troops fit in that rally" : "that rally is full");
-    const armies = Object.assign({}, r.armies, { [uid]: A.army });
+    const armies = Object.assign({}, r.armies, { [uid]: A.army }), arrive = r.launch + C.rallyTravelSec(r.home, r.tile, armies) * 1000;
     tx.update(rref, { members: Object.assign({}, r.members, { [uid]: lbName(d.name) }), armies, heroes: Object.assign({}, r.heroes, { [uid]: heroes }), forts: Object.assign({}, r.forts || {}, { [uid]: rlFort(d.fort) }),
-      order: C.rallyOrder(r).concat([uid]), sent: (r.sent || 0) + A.n, arrive: r.launch + C.rallyTravelSec(r.home, r.tile, armies) * 1000 });
+      order: C.rallyOrder(r).concat([uid]), sent: (r.sent || 0) + A.n, arrive });
+    rlIncPut(tx, K, r.owner, inc, rid, { n: Object.keys(r.members).length + 1, sent: (r.sent || 0) + A.n, arrive }, now);
     busy[uid] = rid; tx.set(bref, { busy });
     return { ok: true, army: A.army };
   });
@@ -864,9 +878,9 @@ exports.rallyCancel = wrap(async (req, uid, R, d) => {
     const r = rs.data(); if (r.done) return { ok: true, dup: true };
     if (r.leader !== uid) throw new C.GameError("permission-denied", "only the rally leader can cancel it");
     if (now >= r.launch) throw new C.GameError("failed-precondition", "the rally has already marched");
-    const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
+    const bref = db.doc(rlRoot(K, me.aid)), [bs, inc] = await Promise.all([tx.get(bref), tx.get(rlIncRef(K, r.owner))]), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
     Object.keys(r.members).forEach((u) => { if (busy[u] === rid) delete busy[u]; }); tx.set(bref, { busy });
-    tx.update(rref, { done: true, cancelled: true, res: null });
+    tx.update(rref, { done: true, cancelled: true, res: null }); rlIncPut(tx, K, r.owner, inc, rid, null, now);
     rlChat(tx, K, me.aid, "📣 " + r.lname + "'s rally on " + r.oname + " was called off - troops are home.", now);
     return { ok: true };
   });
@@ -908,13 +922,16 @@ exports.rallyHit = wrap(async (req, uid, R, d) => {
   }
   return db.runTransaction(async (tx) => {
     const r2 = (await tx.get(rref)).data() || {}; if (r2.done) return { ok: true, dup: true, res: r2.res || null };
-    const cs = await tx.get(cityRef(R, r.tile, d.srv)), city = cs.exists ? cs.data() : null, bref = db.doc(rlRoot(K, aid)), bs = await tx.get(bref);
+    const cs = await tx.get(cityRef(R, r.tile, d.srv)), city = cs.exists ? cs.data() : null, bref = db.doc(rlRoot(K, aid)), [bs, inc, oix] = await Promise.all([tx.get(bref), tx.get(rlIncRef(K, r.owner)), tx.get(db.doc(K + "allyindex/" + r.owner))]);
     const win = !!res.win && !res.shield && !!city && city.owner === r.owner, hit = win ? C.decideHit(city, now) : null, P = hit ? await patchesRead(tx, R, d.srv, [r.tile]) : null;
     if (hit) { tx.update(cityRef(R, r.tile, d.srv), hit.cityPatch); patchPut(P, r.tile, Object.assign({}, city, hit.cityPatch)); patchesWrite(tx, P); }
     const busy = Object.assign({}, (bs.exists && bs.data().busy) || {}); Object.keys(r2.members || {}).forEach((u) => { if (busy[u] === rid) delete busy[u]; }); tx.set(bref, { busy });
     const out = { win, at: now, shield: !!res.shield, gone: !!res.gone, undefended: !!res.undefended, ap: res.ap | 0, dp: res.dp | 0, aLeft: res.aLeft | 0, dLeft: res.dLeft | 0, ticks: res.ticks | 0,
       used: res.used || null, nA: res.nA | 0, nD: res.nD | 0, losses: res.losses || {}, def: res.def || [], dLead: res.dLead || null, hit: hit ? { before: hit.before, after: hit.after, zeroed: hit.zeroed } : null };
     tx.update(rref, { done: true, res: out });
+    rlIncPut(tx, K, r.owner, inc, rid, { done: true, res: { win: out.win, at: now, ap: out.ap, dp: out.dp, aLeft: out.aLeft, dLeft: out.dLeft, nA: out.nA, nD: out.nD, gone: out.gone, shield: out.shield, undefended: out.undefended, def: out.def, hit: out.hit,
+      losses: res.dLosses || {}, dArmy: res.dArmy || {} } }, now); /* v1989: the defender's report (losses are shown, not taken - world PvP never takes a defender's troops) */
+    const defAid = oix.exists ? oix.data().aid : null; if (defAid && !out.gone) rlDefChat(tx, K, defAid, (win ? "💥 " + r.oname + "'s city was hit by " + (r.tag ? "[" + r.tag + "] " : "") + r.lname + "'s rally" + (hit && hit.zeroed ? " and raided." : ".") : "🛡️ " + r.oname + "'s city held against " + (r.tag ? "[" + r.tag + "] " : "") + r.lname + "'s rally!"), now);
     rlChat(tx, K, aid, "📣 Rally on " + r.oname + ": " + (out.gone ? "the city wasn't there any more - troops are home." : out.shield ? "a Peace Shield went up - no battle." : win ? "Victory! " + (out.undefended ? "Undefended - " : "") + "their base took a hit" + (hit.zeroed ? " and was raided." : " (" + hit.before.toLocaleString("en-US") + " -> " + hit.after.toLocaleString("en-US") + " HP).") : "Defeat."), now);
     return { ok: true, res: out };
   });
