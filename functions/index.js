@@ -153,10 +153,10 @@ exports.hitBase = wrap(async (req, uid, R, d) => {
     if (city0.owner === att) throw new C.GameError("failed-precondition", "own_city"); /* (the defender's own game may resolve an offline attacker's march - the server fights it) */
     const owner = String(city0.owner || ""), base = (u) => R + "players/" + u + "/";
     if (!owner) throw new C.GameError("failed-precondition", "owner_unreadable");
-    const [as, aw, os, og, G] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get(), garrisonFor(R, kingdomRoot(R, d.srv), owner)]);
+    const [as, aw, os, og, G, ov] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get(), garrisonFor(R, kingdomRoot(R, d.srv), owner), vipLevels(R, [owner])]);
     if (!as.exists) throw new C.GameError("failed-precondition", "attacker_unreadable");
     if (!os.exists) throw new C.GameError("failed-precondition", "owner_unreadable");
-    fight = Ref.pvpFight(R, as.data(), ((aw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId), G.list.length ? G : null); /* v1988: + the city's garrison */
+    fight = Ref.pvpFight(R, vipOn(as.data(), vipFromWallet(aw)), ((aw.data() || {}).govGear) || null, vipOn(os.data(), ov[owner]), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId), G.list.length ? G : null); /* v1988: + the city's garrison; v1991: + real VIP levels */
     if (fight.noMarch) throw new C.GameError("failed-precondition", "no_march");
     if (fight.shield) throw new C.GameError("failed-precondition", "shielded");
     fight.owner = owner; mkey = mid + ":" + (fight.at || 0);
@@ -900,8 +900,8 @@ async function garrisonFor(R, K, owner) {
   if (!ids.length || String(owner).startsWith("bot_")) return { list: [], saves: {}, gears: {}, order: [] };
   const [oix, ixs] = await Promise.all([db.doc(K + "allyindex/" + owner).get(), Promise.all(ids.map((u) => db.doc(K + "allyindex/" + u).get()))]);
   const oaid = oix.exists ? oix.data().aid : null, ok = ids.filter((u, i) => oaid && ixs[i].exists && ixs[i].data().aid === oaid);
-  const [svs, gps] = await Promise.all([Promise.all(ok.map((u) => rlSaveRef(R, u).get())), Promise.all(ok.map((u) => gearPubRef(R, u).get()))]), saves = {}, gears = {};
-  ok.forEach((u, i) => { if (svs[i].exists) saves[u] = svs[i].data(); if (gps[i].exists && (gps[i].data() || {}).g) gears[u] = gps[i].data().g; });
+  const [svs, gps, vps] = await Promise.all([Promise.all(ok.map((u) => rlSaveRef(R, u).get())), Promise.all(ok.map((u) => gearPubRef(R, u).get())), vipLevels(R, ok)]), saves = {}, gears = {};
+  ok.forEach((u, i) => { if (svs[i].exists) saves[u] = vipOn(svs[i].data(), vps[u]); if (gps[i].exists && (gps[i].data() || {}).g) gears[u] = gps[i].data().g; }); /* v1991: + real VIP levels */
   return { list: ok.filter((u) => saves[u]).map((u) => Object.assign({ uid: u }, gm[u])), saves, gears, order: C.garOrder(g) };
 }
 exports.rallyHit = wrap(async (req, uid, R, d) => {
@@ -915,10 +915,10 @@ exports.rallyHit = wrap(async (req, uid, R, d) => {
   if (!city0 || city0.owner !== r.owner) res = { win: false, gone: true };
   else { /* the referee fights it from everyone's saves (outside the transaction - it reads a lot) */
     const ids = [r.leader].concat(C.rallyOrder(r)), owner = r.owner, G = await garrisonFor(R, K, owner);
-    const [aSv, lw, oSv, oG] = await Promise.all([Promise.all(ids.map((u) => rlSaveRef(R, u).get())), walletRef(R, r.leader).get(), rlSaveRef(R, owner).get(), gearPubRef(R, owner).get()]);
-    const saves = Object.assign({}, G.saves), gears = Object.assign({}, G.gears); ids.forEach((u, i) => { if (aSv[i].exists) saves[u] = aSv[i].data(); });
+    const [aSv, lw, oSv, oG, vl] = await Promise.all([Promise.all(ids.map((u) => rlSaveRef(R, u).get())), walletRef(R, r.leader).get(), rlSaveRef(R, owner).get(), gearPubRef(R, owner).get(), vipLevels(R, ids.concat([owner]))]);
+    const saves = Object.assign({}, G.saves), gears = Object.assign({}, G.gears); ids.forEach((u, i) => { if (aSv[i].exists) saves[u] = vipOn(aSv[i].data(), u === r.leader ? vipFromWallet(lw) : vl[u]); }); /* v1991: + real VIP levels */
     const lg = (lw.data() || {}).govGear; if (lg) gears[r.leader] = lg; else delete gears[r.leader];
-    res = Ref.rallyFight(R, { leader: r.leader, order: C.rallyOrder(r), armies: r.armies, heroes: r.heroes, forts: r.forts || {} }, saves, gears, oSv.exists ? oSv.data() : {}, oG.exists ? (oG.data() || {}).g || null : null, G.list, owner, rid, G.order);
+    res = Ref.rallyFight(R, { leader: r.leader, order: C.rallyOrder(r), armies: r.armies, heroes: r.heroes, forts: r.forts || {} }, saves, gears, oSv.exists ? vipOn(oSv.data(), vl[owner]) : {}, oG.exists ? (oG.data() || {}).g || null : null, G.list, owner, rid, G.order);
   }
   return db.runTransaction(async (tx) => {
     const r2 = (await tx.get(rref)).data() || {}; if (r2.done) return { ok: true, dup: true, res: r2.res || null };
@@ -1024,6 +1024,7 @@ exports.claimMail = wrap(async (req, uid, R, d) => {
       else ledger(tx, R, uid, x.id, x.qty, null, "mail", ref.id);
     });
     if (walletPatch) tx.set(walletRef(R, uid), walletPatch, { merge: true });
+    if (walletPatch && walletPatch.vipXp != null) tx.set(vipPubRef(R, uid), { v: C.vipLevel(walletPatch.vipXp), t: Date.now() }); /* v1991: VIP XP by mail */
     tx.update(ref, r.patch);
     return { dup: false, id: ref.id, items: r.list, gems, claimedAt: r.patch.claimedAt };
   });
@@ -1313,6 +1314,40 @@ exports.buyHeroShop = wrap(async (req, uid, R, d) => {
     ledger(tx, R, uid, "gems", -r.cost, r.gems, "hero_shop", String(d.id || "")); Object.keys(r.items).forEach((id) => { if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, r.items[id], null, "hero_shop", String(d.id || "")); });
     tx.set(walletRef(R, uid), { gems: r.gems, hs: r.hs }, { merge: true }); return { gems: r.gems, items: r.items, hs: r.hs, left: r.left, rcpt: receipt(tx, R, uid, r.items, "hero_shop") }; }); /* v1968: receipt */
 });
+/* ---- v1991: VIP (rules: C.VIP, C.decideVip*). wallet.vipXp = VIP XP (the level comes from it), wallet.vip = { st: login streak, cd: last claim day },
+   wallet.vs = { w: week, b: { row: bought } } (the VIP store this week). pub/vip = { v: level } - public, so fights against you use your real VIP level. */
+const vipPubRef = (R, uid) => db.doc(R + "players/" + uid + "/pub/vip");
+function vipPay(tx, R, uid, wd, items, reason, ref) { /* server-held items into the wallet, the rest back to the game (with a receipt) */
+  const patch = {}, save = {};
+  Object.keys(items || {}).forEach((id) => { const n = Math.floor(items[id]); if (!(n > 0)) return;
+    if (C.WALLET_ITEMS.indexOf(id) >= 0 && id !== "gems") { const bal = Math.max(0, Math.floor(wd[id] || 0)) + n; patch[id] = bal; wd[id] = bal; ledger(tx, R, uid, id, n, bal, reason, ref); }
+    else { save[id] = n; if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, n, null, reason, ref); } });
+  return { patch, save };
+}
+exports.vipClaim = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, r = C.decideVipClaim(wd.vip, wd.vipXp, Date.now());
+  ledger(tx, R, uid, "vipXp", r.add, r.xp, "vip_daily", "day" + r.vip.cd);
+  const pay = vipPay(tx, R, uid, wd, r.items, "vip_chest", "VIP" + r.level);
+  tx.set(walletRef(R, uid), Object.assign({ vip: r.vip, vipXp: r.xp }, pay.patch), { merge: true }); tx.set(vipPubRef(R, uid), { v: r.level, t: Date.now() });
+  return { vip: r.vip, vipXp: r.xp, add: r.add, level: r.level, up: r.up, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "vip_chest") };
+}));
+exports.vipBuy = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, id = String(d.id || "").slice(0, 20), r = C.decideVipBuy(wd.vs, wd.vipXp, id, d.n, wd.gems || 0, Date.now());
+  if (r.cost > 0) ledger(tx, R, uid, "gems", -r.cost, r.gems, "vip_store", id);
+  const pay = vipPay(tx, R, uid, wd, r.items, "vip_store", id);
+  tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, vs: r.vs }, pay.patch), { merge: true });
+  return { gems: r.gems, vs: r.vs, left: r.left, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "vip_store") };
+}));
+exports.vipBuyXp = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, r = C.decideVipXpBuy(wd.vipXp, d.amt, wd.gems || 0);
+  ledger(tx, R, uid, "gems", -r.cost, r.gems, "vip_xp", String(d.amt)); ledger(tx, R, uid, "vipXp", r.xp - Math.max(0, Math.floor(+wd.vipXp || 0)), r.xp, "vip_xp", "gems");
+  tx.set(walletRef(R, uid), { gems: r.gems, vipXp: r.xp }, { merge: true }); tx.set(vipPubRef(R, uid), { v: r.level, t: Date.now() });
+  return { gems: r.gems, vipXp: r.xp, level: r.level, up: r.up };
+}));
+/* a save going into a fight gets its owner's real VIP level (never the save's own copy); bots keep theirs (the server made them) */
+const vipOn = (save, lv) => { if (!save || save.isBot) return save; return Object.assign({}, save, { vipLv: Math.max(1, Math.min(C.VIP.MAX, lv | 0 || 1)) }); };
+const vipFromWallet = (w) => C.vipLevel(((w && w.data && w.data()) || {}).vipXp);
+async function vipLevels(R, ids) { const ds = await Promise.all(ids.map((u) => vipPubRef(R, u).get())), o = {}; ids.forEach((u, i) => { o[u] = ds[i].exists ? (ds[i].data() || {}).v | 0 || 1 : 1; }); return o; }
 /* v1635: TEST game only - "Unlock for testing" a card (or the Season Pass premium) without a payment. Refused on LIVE. */
 exports.testGrant = wrap(async (req, uid, R, d) => {
   if (R !== "envs/test/") throw new C.GameError("permission-denied", "TEST game only"); const grant = String(d.grant || ""); if (!grant || C.PACK_GRANTS.indexOf(grant) < 0) throw new C.GameError("invalid-argument", "bad grant");

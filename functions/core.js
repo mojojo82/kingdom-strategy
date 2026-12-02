@@ -485,6 +485,60 @@ function decideHeroShop(rec, HS, id, n, gems, lo, now) {
   cur.b[id] = (cur.b[id] || 0) + n; const items = evRealItems({ [x.item]: x.qty * n }, lo);
   return { hs: cur, cost, gems: (gems || 0) - cost, items, left: x.stock - cur.b[id] };
 }
+/* ---- v1991: VIP levels + the VIP store (Harley 3 Dec: "Both, VIP first", perks "as planned, but no 4th march"; claude/alliance-tech-vip-plan.md
+   Part 2, claude/stores-draft.md). VIP 1-12 from VIP XP (wallet.vipXp), permanent - no VIP time. Everyone starts at VIP 1. Free XP: a daily claim that grows
+   with the login streak (100 -> 250 a day); paid: 2 gems per XP. The daily claim also gives the VIP chest of your level. The VIP store sells for gems, with a
+   weekly stock per player that grows with your VIP level (rows of g = [[from VIP, +stock], ...]). Keep VIP / VIP_CHEST / VIP_STORE the same in test/index.html. ---- */
+const VIP = { MAX: 12, XP: [0, 0, 2500, 7500, 20000, 50000, 90000, 150000, 250000, 600000, 1200000, 2400000, 4800000], CLAIM: [100, 125, 150, 175, 200, 225, 250], GEMS_PER_XP: 2, BUY: [100, 1000, 10000] };
+const VIP_CHEST = [null, { conquest_books: 2 }, { conquest_books: 2, item_ufrag_rare: 1 }, { conquest_books: 2, item_ufrag_epic: 1 }, { conquest_books: 5, item_ufrag_epic: 1 },
+  { conquest_books: 10, item_ufrag_epic: 1 }, { conquest_books: 10, item_ufrag_epic: 2 }, { conquest_books: 10, item_ufrag_legendary: 1 }, { conquest_books: 20, item_ufrag_legendary: 1 },
+  { conquest_books: 20, item_ufrag_legendary: 2 }, { conquest_books: 30, item_ufrag_legendary: 2 }, { conquest_books: 30, item_ufrag_legendary: 3 }, { conquest_books: 30, item_ufrag_legendary: 3, item_chest_eq_2: 3 }];
+const VIP_STORE = [
+  { id: "gift", item: "item_supply_10000", qty: 1, price: 0, g: [[1, 1]] }, { id: "g5m", item: "speedup_general_5m", qty: 1, price: 30, g: [[1, 30], [3, 30], [6, 30]] },
+  { id: "g1h", item: "speedup_general_1h", qty: 1, price: 350, g: [[1, 5], [2, 10], [5, 15], [8, 20]] }, { id: "g3h", item: "speedup_general_3h", qty: 1, price: 1000, g: [[4, 2], [9, 2]] },
+  { id: "g8h", item: "speedup_general_8h", qty: 1, price: 2500, g: [[6, 2], [10, 2]] }, { id: "g24h", item: "speedup_general_24h", qty: 1, price: 7000, g: [[12, 1]] },
+  { id: "st10", item: "item_stamina_10", qty: 1, price: 100, g: [[1, 7]] }, { id: "st50", item: "item_stamina_50", qty: 1, price: 400, g: [[3, 2], [7, 2]] },
+  { id: "tpadv", item: "item_tp_advanced", qty: 1, price: 1600, g: [[2, 1], [8, 1]] }, { id: "sh8", item: "item_shield_8h", qty: 1, price: 1500, g: [[2, 1], [7, 1]] },
+  { id: "sh24", item: "item_shield_24h", qty: 1, price: 3500, g: [[6, 1]] }, { id: "sh3d", item: "item_shield_3d", qty: 1, price: 8000, g: [[11, 1]] },
+  { id: "march", item: "item_march_speed", qty: 1, price: 150, g: [[1, 5], [6, 5]] }, { id: "recall", item: "item_march_recall", qty: 1, price: 150, g: [[3, 3], [8, 3]] },
+  { id: "ufr", item: "item_ufrag_rare", qty: 1, price: 20, g: [[1, 14]] }, { id: "ufe", item: "item_ufrag_epic", qty: 1, price: 40, g: [[3, 7]] },
+  { id: "ufl", item: "item_ufrag_legendary", qty: 1, price: 80, g: [[6, 3], [10, 4]] }, { id: "hchest", item: "item_chest_hero", qty: 1, price: 500, g: [[9, 1], [12, 1]] },
+  { id: "valor", item: "valor", qty: 1000, price: 400, g: [[1, 10], [5, 10]] }, { id: "books", item: "conquest_books", qty: 10, price: 200, g: [[1, 14], [5, 14]] },
+  { id: "tix", item: "weapon_tickets", qty: 1, price: 50, g: [[1, 10]] }, { id: "wselh", item: "item_chest_weapon", qty: 1, price: 625, g: [[4, 1]] },
+  { id: "wsel", item: "item_chest_weapon", qty: 1, price: 1250, g: [[8, 2]] }, { id: "arc", item: "arcsteel", qty: 250, price: 500, g: [[6, 4], [9, 6]] },
+  { id: "greset", item: "gearReset", qty: 1, price: 5000, g: [[10, 1]] }, { id: "eq2", item: "item_chest_eq_2", qty: 1, price: 300, g: [[2, 10], [5, 10]] },
+  { id: "eq3", item: "item_chest_eq_3", qty: 1, price: 750, g: [[5, 3], [9, 4]] }, { id: "eq4", item: "item_chest_eq_4", qty: 1, price: 4000, g: [[10, 1], [12, 1]] },
+  { id: "cr1", item: "item_custom_1", qty: 1, price: 50, g: [[1, 50]] }, { id: "cr2", item: "item_custom_2", qty: 1, price: 400, g: [[4, 10]] },
+  { id: "cr3", item: "item_custom_3", qty: 1, price: 3000, g: [[8, 3]] }, { id: "essh", item: "essence", qty: 10, price: 200, g: [[1, 5]] },
+  { id: "ess", item: "essence", qty: 10, price: 400, g: [[3, 10], [5, 10], [8, 25]] }, { id: "ess50", item: "essence", qty: 50, price: 2000, g: [[10, 5], [12, 5]] }];
+const WALLET_ITEMS = Object.keys(ITEMS).filter((k) => k[0] !== "_" && ITEMS[k].kind === "wallet"); /* held by the server (gems, Arcsteel, Gear Reset, vouchers, VIP XP) */
+function vipLevel(xp) { xp = Math.max(0, +xp || 0); let L = 1; for (let i = 2; i <= VIP.MAX; i++) if (xp >= VIP.XP[i]) L = i; return L; }
+function vipStock(row, L) { return ((row && row.g) || []).reduce((a, x) => a + (L >= x[0] ? x[1] : 0), 0); }
+const vipWeek = (now) => Math.floor((utcDay(now) + 3) / 7); /* Monday 00:00 UTC, like the Hero Shop */
+/* the daily claim: XP by the login streak (missing a day starts again at day 1) + the VIP chest of the level after the XP */
+function decideVipClaim(vip, xp, now) {
+  const day = utcDay(now), v = Object.assign({ st: 0, cd: -1 }, vip || {}), x0 = Math.max(0, Math.floor(+xp || 0));
+  if (v.cd === day) throw new GameError("failed-precondition", "claimed_today");
+  const st = v.cd === day - 1 ? Math.min(9999, (v.st | 0) + 1) : 1, add = VIP.CLAIM[Math.min(st, VIP.CLAIM.length) - 1], nx = x0 + add, L = vipLevel(nx);
+  return { vip: { st, cd: day }, xp: nx, add, level: L, up: L > vipLevel(x0), items: Object.assign({}, VIP_CHEST[L]) };
+}
+/* rec = wallet.vs { w: week, b: { row id: bought this week } } */
+function decideVipBuy(rec, xp, id, n, gems, now) {
+  const x = VIP_STORE.find((r) => r.id === id); if (!x) throw new GameError("not-found", "no such item");
+  n = Math.trunc(+n || 1); if (!(n >= 1 && n <= 100)) throw new GameError("invalid-argument", "bad amount");
+  const L = vipLevel(xp), stock = vipStock(x, L); if (!stock) throw new GameError("failed-precondition", "vip_locked", { need: x.g[0][0] });
+  const w = vipWeek(now), cur = rec && rec.w === w ? { w, b: Object.assign({}, rec.b || {}) } : { w, b: {} };
+  if ((cur.b[id] || 0) + n > stock) throw new GameError("resource-exhausted", "sold out for this week", { left: stock - (cur.b[id] || 0) });
+  const cost = x.price * n; if ((gems || 0) < cost) throw new GameError("failed-precondition", "not_enough_gems", { gems: gems || 0, cost });
+  cur.b[id] = (cur.b[id] || 0) + n;
+  return { vs: cur, cost, gems: (gems || 0) - cost, items: { [x.item]: x.qty * n }, left: stock - cur.b[id], level: L };
+}
+function decideVipXpBuy(xp, amt, gems) {
+  amt = Math.trunc(+amt || 0); if (VIP.BUY.indexOf(amt) < 0) throw new GameError("invalid-argument", "bad amount");
+  const x0 = Math.max(0, Math.floor(+xp || 0)); if (vipLevel(x0) >= VIP.MAX) throw new GameError("failed-precondition", "vip_max");
+  const cost = amt * VIP.GEMS_PER_XP; if ((gems || 0) < cost) throw new GameError("failed-precondition", "not_enough_gems", { gems: gems || 0, cost });
+  return { xp: x0 + amt, cost, gems: (gems || 0) - cost, level: vipLevel(x0 + amt), up: vipLevel(x0 + amt) > vipLevel(x0) };
+}
 /* v1629: gems in the starting event rewards (Harley: lack of gems, rewards should be groups) - added on top of each default reward, so most become groups.
    An admin-saved event keeps what was saved; "Load the starting numbers" in the admin page brings these in. */
 const LIVE_GEMS_PATCH = {"fhw": [50, 100, 150, 250, 400], "arena": [10, 20, 30, 50], "rankD": [200, 150, 100, 60, 40, 20], "rankW": [1000, 700, 500, 300, 200, 100], "ff": [50, 100, 200, 300, 500], "br": [50, 100, 200, 300, 500], "brRank": [1000, 700, 400, 250, 150, 50], "npChest": [100, 100, 150, 150, 200, 200, 300, 200, 200, 250, 250, 300, 300, 500], "csTask": 50, "csFin": 600, "spFree": {"5": 50, "10": 50, "15": 50, "20": 50, "25": 50, "30": 50}, "spPrem": 200, "sgR": [300, 200, 150, 100, 50], "sgM": [50, 50, 100, 100, 150, 200, 250, 300, 400, 500, 600, 1000], "sgA": [50, 100, 150, 200, 300, 500]};
@@ -1235,5 +1289,5 @@ function sgPending(h) { return Object.keys((h && h.busy) || {}).length; }
 function sgClaimState(h, now) { if (!h || now < h.end) return "early"; return sgPending(h) > 0 && now < h.end + SG_SETTLE_MS ? "counting" : "open"; }
 function sgHitTooLate(h, now) { return !!h && now > (h.end || 0) + SG_SETTLE_MS; }
 
-module.exports = { RALLY, rallyTile, rallyTravelSec, rallyWait, rallyHeroes, rallyOrder, garOrder, garTotal, botArenaOpp, baseName, BOT_SHIP_CHANCE, botHash, botShipPlan, BOT_TIER_MIX, botTierTarget, botUnlocked, BOT_STASH_FULL_MS, BOT_RAID_SHARE, botStashAt, decideBotLoot, DAILY_TASK_NEED, dailyTaskDone, SG_SETTLE_MS, sgPending, sgClaimState, sgHitTooLate, ALLY_MAX, ALLY_MODES, allyName, allyTag, allyPlayerName, allyCheckCreate, allyCheckJoin, allyCheckOfficer, allyCheckAccept, allyCheckKick, allyCheckRank, allyCheckTransfer, allyCheckLeave, allySettings, TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
+module.exports = { VIP, VIP_CHEST, VIP_STORE, WALLET_ITEMS, vipLevel, vipStock, vipWeek, decideVipClaim, decideVipBuy, decideVipXpBuy, RALLY, rallyTile, rallyTravelSec, rallyWait, rallyHeroes, rallyOrder, garOrder, garTotal, botArenaOpp, baseName, BOT_SHIP_CHANCE, botHash, botShipPlan, BOT_TIER_MIX, botTierTarget, botUnlocked, BOT_STASH_FULL_MS, BOT_RAID_SHARE, botStashAt, decideBotLoot, DAILY_TASK_NEED, dailyTaskDone, SG_SETTLE_MS, sgPending, sgClaimState, sgHitTooLate, ALLY_MAX, ALLY_MODES, allyName, allyTag, allyPlayerName, allyCheckCreate, allyCheckJoin, allyCheckOfficer, allyCheckAccept, allyCheckKick, allyCheckRank, allyCheckTransfer, allyCheckLeave, allySettings, TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
   decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };

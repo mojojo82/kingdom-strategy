@@ -261,6 +261,40 @@ t("v1596 popup deals in the shop config", () => {
   const sh = C.normalizeShop({ popups: [{ pack: "starter", hero: "caelum", value: "800%", end: 2e12 }] }, ["starter"]); assert.strictEqual(sh.popups[0].hero, "caelum"); assert.strictEqual(sh.popups[0].pop, true);
   assert.throws(() => C.normalizeShop({ popups: [{ pack: "nope" }] }, ["starter"]), /unknown pack/); assert.deepStrictEqual(C.normalizeShop({}, []).popups, []);
 });
+t("v1991 VIP: levels, daily claim streak, store stock by level, buying XP; the game's tables match the server's", () => {
+  assert.strictEqual(C.vipLevel(0), 1); assert.strictEqual(C.vipLevel(2499), 1); assert.strictEqual(C.vipLevel(2500), 2); assert.strictEqual(C.vipLevel(4800000), 12); assert.strictEqual(C.vipLevel(9e9), 12);
+  const D = 86400000, d0 = 20000 * D + 3600e3;
+  const c1 = C.decideVipClaim(null, 0, d0); assert.strictEqual(c1.add, 100); assert.strictEqual(c1.vip.st, 1); assert.deepStrictEqual(c1.items, { conquest_books: 2 });
+  assert.throws(() => C.decideVipClaim(c1.vip, c1.xp, d0 + 1000), /claimed_today/);
+  let v = c1.vip, xp = c1.xp; for (let i = 1; i < 9; i++) { const c = C.decideVipClaim(v, xp, d0 + i * D); v = c.vip; xp = c.xp; }
+  assert.strictEqual(v.st, 9); assert.strictEqual(xp, 100 + 125 + 150 + 175 + 200 + 225 + 250 + 250 + 250, "streak rises to 250 and stays");
+  const miss = C.decideVipClaim(v, xp, d0 + 11 * D); assert.strictEqual(miss.vip.st, 1); assert.strictEqual(miss.add, 100, "a missed day starts the streak again");
+  const up = C.decideVipClaim(null, 2450, d0); assert.strictEqual(up.level, 2); assert.strictEqual(up.up, true); assert.deepStrictEqual(up.items, { conquest_books: 2, item_ufrag_rare: 1 }, "the chest of the new level");
+  /* store: stock grows with the level, weekly, gems checked */
+  const g1h = C.VIP_STORE.find((r) => r.id === "g1h"); assert.strictEqual(C.vipStock(g1h, 1), 5); assert.strictEqual(C.vipStock(g1h, 5), 30); assert.strictEqual(C.vipStock(g1h, 12), 50);
+  assert.throws(() => C.decideVipBuy(null, 0, "g8h", 1, 1e6, d0), /vip_locked/);
+  const b1 = C.decideVipBuy(null, 0, "g1h", 5, 10000, d0); assert.strictEqual(b1.cost, 1750); assert.strictEqual(b1.gems, 8250); assert.strictEqual(b1.left, 0); assert.deepStrictEqual(b1.items, { speedup_general_1h: 5 });
+  assert.throws(() => C.decideVipBuy(b1.vs, 0, "g1h", 1, 10000, d0), /sold out/);
+  assert.strictEqual(C.decideVipBuy(b1.vs, 2500, "g1h", 10, 1e6, d0).left, 0, "VIP 2 adds 10 more this week");
+  assert.strictEqual(C.decideVipBuy(b1.vs, 0, "g1h", 1, 1e6, d0 + 7 * D).left, 4, "next week it refills");
+  assert.throws(() => C.decideVipBuy(null, 0, "valor", 1, 399, d0), /not_enough_gems/);
+  assert.strictEqual(C.decideVipBuy(null, 0, "gift", 1, 0, d0).cost, 0, "the weekly gift is free");
+  assert.deepStrictEqual(C.decideVipBuy(null, 90000, "arc", 2, 1e6, d0).items, { arcsteel: 500 });
+  assert.ok(C.WALLET_ITEMS.indexOf("arcsteel") >= 0 && C.WALLET_ITEMS.indexOf("gearReset") >= 0 && C.WALLET_ITEMS.indexOf("vipXp") >= 0);
+  C.VIP_STORE.forEach((r) => assert.ok(C.ITEMS[r.item], "store item exists: " + r.item));
+  Object.values(C.VIP_CHEST).forEach((c) => Object.keys(c || {}).forEach((k) => assert.ok(C.ITEMS[k], "chest item exists: " + k)));
+  /* the draft's totals (claude/stores-draft.md): buying everything at VIP 1 = 15,180 gems, 50 Essence */
+  const all = (L) => C.VIP_STORE.reduce((a, r) => a + r.price * C.vipStock(r, L), 0), ess = (L) => C.VIP_STORE.filter((r) => r.item === "essence").reduce((a, r) => a + r.qty * C.vipStock(r, L), 0);
+  assert.strictEqual(all(1), 15180); assert.strictEqual(ess(1), 50); assert.strictEqual(ess(12), 1000);
+  /* buying XP */
+  const x = C.decideVipXpBuy(0, 1000, 5000); assert.strictEqual(x.cost, 2000); assert.strictEqual(x.xp, 1000);
+  assert.throws(() => C.decideVipXpBuy(0, 999, 1e6), /bad amount/); assert.throws(() => C.decideVipXpBuy(0, 10000, 100), /not_enough_gems/); assert.throws(() => C.decideVipXpBuy(4800000, 100, 1e6), /vip_max/);
+  /* the game's copies */
+  const G = fs.readFileSync(path.join(__dirname, "../../test/index.html"), "utf8"), grab = (name) => { const m = new RegExp("var " + name + " = ([\\s\\S]*?);\\n").exec(G); return Function("return " + m[1])(); };
+  const gv = grab("VIP_C"); assert.deepStrictEqual(gv.XP, C.VIP.XP); assert.deepStrictEqual(gv.CLAIM, C.VIP.CLAIM); assert.strictEqual(gv.GEMS_PER_XP, C.VIP.GEMS_PER_XP); assert.deepStrictEqual(gv.BUY, C.VIP.BUY);
+  assert.deepStrictEqual(grab("VIP_CHEST"), C.VIP_CHEST); assert.deepStrictEqual(grab("VIP_STORE"), C.VIP_STORE);
+});
+
 t("v1988 rallies: travel time, line order, garrison order", () => {
   assert.strictEqual(C.rallyTravelSec("10,10", "40,25", { a: { infantry: 5, cavalry_t4: 3 } }), 60, "30 tiles at infantry speed 6 = 60 s");
   assert.strictEqual(C.rallyTravelSec("10,10", "11,10", { a: { cavalry: 5 } }), C.RALLY.MIN_TRAVEL, "never under the minimum");
