@@ -5,3 +5,4 @@ like the Royal Castle's) in three line versions (prompt in dev/skins/PROMPTS.md)
 - squarefort-meshy-v1-lit.png = A (stables v2 lines), -lit-boldlines.png = B, -lit-nolines.png = C; -preview.png = A/B/C over olive grass.
 - squarefort_A_game600.webp / squarefort_C_game600.webp: trimmed, 600 px wide, for map mockups.
 - Harley: "its between a and c". Mockups next to the Field Sentinel at scale 1.0 and 1.3: map_mockup_*.png.
+- gpt_style.png = Harley's ChatGPT version (3 Dec, on black) -> gpt_style_keyed.png (dev/skins/key_black.py T 4, holes off: its pure-black shadows are inside the model) -> gpt_game600.webp. Mockup with A, C, ChatGPT and the Field Sentinel at scale 1.3: map_mockup_4way_scale1.3.png.
