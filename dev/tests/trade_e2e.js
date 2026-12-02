@@ -44,7 +44,7 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
     info.errors = errs.slice(0, 8); console.log(JSON.stringify(info, null, 1)); await b.close(); return;
   } info.tradeOnA = await A.evaluate(() => tradeOn()); info.dockA = await A.evaluate(() => !!document.querySelector('#ksEvDock [data-ek="trade"]'));
   // Alice: open, wait for the roll, reroll once (free), send
-  await A.evaluate(() => { tradeOpen(); TRD.tab = "mine"; tradeEnsureRoll(); tradeRender(); });
+  await A.evaluate(() => { tradeOpen(); TRD.tab = "mine"; TRD.pop = "sail"; tradeEnsureRoll(); tradeRender(); }); /* v1979: the Set Sail pop-up (a slot tapped) */
   info.rolled = await until(A, () => !!(KSW.trade && KSW.trade.roll));
   await A.screenshot({ path: path.join(OUT, "1_alice_myships.png") });
   const roll0 = await A.evaluate(() => JSON.stringify(KSW.trade.roll));
@@ -62,7 +62,7 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   // Bob: sees it, raids it
   await B.evaluate(() => { tradeOpen(); });
   info.bobSees = await until(B, (id) => !!TRD.ships[id], shipId);
-  await B.evaluate((id) => { TRD.sel = id; tradeRender(); }, shipId); await B.waitForTimeout(600);
+  await B.evaluate((id) => { TRD.sel = id; TRD.pop = "ship"; tradeRender(); }, shipId); await B.waitForTimeout(600); /* v1979: the ship's pop-up card */
   await B.screenshot({ path: path.join(OUT, "4_bob_river.png") });
   info.bobRaidBtn = await B.evaluate(() => !!document.querySelector('#trWin [data-tr="raid"]'));
   info.bobHeroes = await B.evaluate(() => tradeAttacker().heroKeys);
@@ -95,6 +95,6 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
   info.aliceEssence = [ess0, await A.evaluate(() => game.state.training.essence || 0)];
   info.aliceWallet = { arcsteel: store[aw].arcsteel || 0, tradeVoucher: store[aw].tradeVoucher || 0, gems: store[aw].gems || 0 };
   await A.waitForTimeout(600); await A.screenshot({ path: path.join(OUT, "6_alice_claimed.png") });
-  await A.click('#trWin [data-tr="tab"][data-t="hist"]'); await A.waitForTimeout(400); await A.screenshot({ path: path.join(OUT, "7_alice_history.png") });
+  await A.click('#trWin [data-tr="hist"]'); await A.waitForTimeout(400); await A.screenshot({ path: path.join(OUT, "7_alice_history.png") });
   info.errors = errs.slice(0, 8); console.log(JSON.stringify(info, null, 1)); await b.close();
 })();

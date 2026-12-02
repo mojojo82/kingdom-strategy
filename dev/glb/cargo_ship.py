@@ -15,8 +15,11 @@ RARITY = {  # container colours
 }
 HULL, HULL_LO, DECK = (150, 146, 128), (118, 52, 44), (104, 106, 98)
 CREAM, ROOF, WINDOW, FUNNEL, FUNNEL_TOP = (226, 220, 204), (196, 196, 190), (44, 58, 74), (78, 78, 80), (34, 34, 36)
+BOAT, MAST, WINCH = (236, 112, 40), (60, 62, 66), (70, 74, 78)   # v1979 details: lifeboats, mast, bow winches
 
 D = 0.20   # deck height above the keel
+LEN = 0.66  # v1979 (Harley, 2 Dec 2026: the trade boats "should be redesigned to be smaller/shorter (not so long)"): the hull's length vs the first version (x -1..1); width and height stay
+BAYS = 4    # container bays along the deck (was 5)
 
 
 def shade(c, k): return tuple(max(0, min(255, round(v * k))) for v in c)
@@ -50,7 +53,7 @@ def outline(scale_z, bow_x, stern_x):
         # stretch the bow / stern ends toward this level's own tip
         if x < -0.35: x = -0.35 + (x + 0.35) * (bow_x + 0.35) / (-1.0 + 0.35)
         if x > 0.80: x = 0.80 + (x - 0.80) * (stern_x - 0.80) / (0.98 - 0.80)
-        out.append((x, z * scale_z))
+        out.append((x * LEN, z * scale_z))
     return out
 
 
@@ -81,21 +84,33 @@ def build(cont):
         a, b = ring[i], ring[(i + 1) % len(ring)]
         if a == b: continue
         m.tri((0.0, D, 0.0), (a[0], D, a[1]), (b[0], D, b[1]), DECK, (0, 1, 0))
-    # containers: 5 bays x 2 rows, each stack 2 tiers (the top tier a hair smaller, so the stack reads as boxes on boxes)
-    L, gap, x = 0.205, 0.02, -0.60
-    for bay in range(5):
+    # containers: BAYS bays x 2 rows, each stack 2 tiers (the top tier a hair smaller, so the stack reads as boxes on boxes)
+    x0c, x1c = -0.60 * LEN, 0.56 * LEN - 0.02      # the container deck, between the bow and the bridge
+    gap = 0.02; L = (x1c - x0c - gap * (BAYS - 1)) / BAYS; x = x0c
+    for bay in range(BAYS):
         for row, (z0, z1) in enumerate(((0.008, 0.158), (-0.158, -0.008))):
             k = 1.0 + 0.07 * (((bay * 2 + row) * 37 % 5) - 2) / 2   # a little variety between stacks
             base = shade(cont, k)
             for tier, (y0, y1, inset) in enumerate(((D, D + 0.065, 0.0), (D + 0.065, D + 0.128, 0.006))):
                 m.box(x + inset, x + L - inset, y0, y1, z0 + inset, z1 - inset, shade(base, 1.12), base, shade(base, 0.8))
+            for r in range(1, 4):   # v1979: ribs across the top of each stack, so the boxes read as containers from above
+                rx = x + L * r / 4
+                m.box(rx - 0.006, rx + 0.006, D + 0.128, D + 0.134, z0 + 0.012, z1 - 0.012, shade(base, 0.78), shade(base, 0.7), shade(base, 0.7))
         x += L + gap
     # bridge at the back: block, wheelhouse (wider: bridge wings) with dark windows at the front, funnel
-    m.box(0.60, 0.90, D, D + 0.15, -0.17, 0.17, ROOF, CREAM, shade(CREAM, 0.9))
-    m.box(0.62, 0.88, D + 0.095, D + 0.12, -0.173, 0.173, CREAM, WINDOW, WINDOW)          # a row of cabin windows down both sides
-    m.box(0.61, 0.73, D + 0.15, D + 0.21, -0.205, 0.205, ROOF, WINDOW, shade(CREAM, 0.9), front=WINDOW)   # wheelhouse: windows all round
-    m.box(0.603, 0.737, D + 0.21, D + 0.222, -0.212, 0.212, ROOF, shade(ROOF, 0.85), shade(ROOF, 0.8))  # its roof, a little wider
-    m.box(0.79, 0.88, D + 0.15, D + 0.275, -0.05, 0.05, FUNNEL_TOP, FUNNEL, shade(FUNNEL, 0.85))
+    fx0 = -0.80 * LEN        # v1979: a raised forecastle deck at the bow with two winches
+    m.box(fx0, -0.64 * LEN, D, D + 0.03, -0.11, 0.11, shade(DECK, 1.15), shade(HULL, 0.9), shade(HULL, 0.85))
+    for zz in (-0.06, 0.06): m.box(fx0 + 0.03, fx0 + 0.07, D + 0.03, D + 0.06, zz - 0.022, zz + 0.022, shade(WINCH, 1.2), WINCH, shade(WINCH, 0.8))
+    sx = 0.98 * LEN - 0.90   # the bridge sits at the (new) stern, same size as before
+    m.box(0.60 + sx, 0.90 + sx, D, D + 0.15, -0.17, 0.17, ROOF, CREAM, shade(CREAM, 0.9))
+    m.box(0.62 + sx, 0.88 + sx, D + 0.095, D + 0.12, -0.173, 0.173, CREAM, WINDOW, WINDOW)          # a row of cabin windows down both sides
+    m.box(0.61 + sx, 0.73 + sx, D + 0.15, D + 0.21, -0.205, 0.205, ROOF, WINDOW, shade(CREAM, 0.9), front=WINDOW)   # wheelhouse: windows all round
+    m.box(0.603 + sx, 0.737 + sx, D + 0.21, D + 0.222, -0.212, 0.212, ROOF, shade(ROOF, 0.85), shade(ROOF, 0.8))  # its roof, a little wider
+    m.box(0.79 + sx, 0.88 + sx, D + 0.15, D + 0.275, -0.05, 0.05, FUNNEL_TOP, FUNNEL, shade(FUNNEL, 0.85))
+    for zz in (-1, 1):       # v1979: an orange lifeboat on each side of the bridge
+        m.box(0.70 + sx, 0.86 + sx, D + 0.15, D + 0.19, zz * 0.13 - 0.03, zz * 0.13 + 0.03, shade(BOAT, 1.1), BOAT, shade(BOAT, 0.8))
+    m.box(0.655 + sx, 0.675 + sx, D + 0.222, D + 0.33, -0.01, 0.01, MAST, MAST, MAST)                 # mast on the wheelhouse roof
+    m.box(0.655 + sx, 0.675 + sx, D + 0.30, D + 0.312, -0.07, 0.07, MAST, MAST, MAST)                 # its radar bar
     return m
 
 

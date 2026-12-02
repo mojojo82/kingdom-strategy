@@ -1,4 +1,4 @@
-/* v1975 Trade Route "Others' Ships": up to 5 ships on the river, 🔄 Refresh rolls a different set, and ships / name labels never overlap.
+/* (v1979: replaced by dev/tests/trade_screen_e2e.js - the screen was redesigned) v1975 Trade Route "Others' Ships": up to 5 ships on the river, 🔄 Refresh rolls a different set, and ships / name labels never overlap.
    One player on the local stand-ins (fakefb + functions via fnrunner); other players' / bots' ships are put straight into the store.
    Headless phone 430x932 @3x, NOT a phone. GAME=path/to/index.html runs an older copy (for a before shot).
    node dev/tests/trade_refresh_e2e.js OUTDIR */
