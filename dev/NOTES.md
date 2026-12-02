@@ -7759,5 +7759,8 @@ Harley: "We discussed making level 100, 1 billion dmg required to get there. Tha
 - Milestones get harder: Lv35 needs 441K (was 159K), Lv50 needs 2.65M (was 530K). Lv5 / 10 / 20 barely change.
 - Server (functions/core.js): LIVE_BR_DEFAULT.hpGrow 12.6; normalizeBR keeps 2 decimals for hpGrow / dmgGrow (whole numbers before - 12.6 would have saved as 12). Admin number boxes take decimals (step any).
 - The Alliance Siege boss borrows the kaiju's rules unless its own boss settings say otherwise, so it uses +12.6% too.
-- The TEST server's saved Boss Rush settings (config/liveops) still say +8% until they are saved again from the admin console with 12.6.
+- The TEST server has no saved Boss Rush override, so the new default applies straight away (checked after the deploy in the TEST game: hpGrow 12.6, 1,004,446,211 damage = level 100). Nothing was saved in the admin console.
 - Tests (headless, NOT a phone): functions npm test (new v1987 test: decimals kept, ~1B to level 100), dev/tests/kaiju_curve.js (the game's kaijuLevel with the defaults + a Boss Test fight, no page errors).
+
+## Dev only — alliance tech + VIP levels plan draft (3 Dec 2026)
+Harley: Kingshot's alliance tech and VIP levels translated to our game. Numbers: dev/balance/alliance_vip_draft.py (prints every table). Plan: Overlord project claude/alliance-tech-vip-plan.md. Nothing in the game yet.
