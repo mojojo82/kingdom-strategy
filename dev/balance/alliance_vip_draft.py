@@ -56,14 +56,16 @@ def fmt(n): return f"{n:,.0f}"
 
 
 def tech_tables():
-    out = ["### The tree (22 techs, 103 levels, plus Covenant)", "",
-           "| Branch | Tech | Levels | Each level | Full | Our effect (already in the game) | Opens when | Donate | Kingshot twin |", "|---|---|---|---|---|---|---|---|---|"]
+    out = [f"### The tree ({len(TECH)} techs, {sum(t[2] for t in TECH)} levels, plus Covenant)", "",
+           "| Branch | Tech | Levels | Each level | Full | Bonus in the game today | Opens when | Donate | Kingshot twin |", "|---|---|---|---|---|---|---|---|---|"]
     for br, name, lv, eff, typ, d, par, res, ks in TECH:
         import re
         m = re.match(r"([+-])(\d+)(%?) (.*)", eff)
         full = f"{m.group(1)}{int(m.group(2)) * lv}{m.group(3)} {m.group(4)}" if m else eff
-        out.append(f"| {br} | {name} | {lv} | {eff} | {full} | {typ} | {('row ' + str(d) + ': ' + par + ' at the same level') if par else 'row 1: open from the start'} | {res} | {ks} |")
-    out.append(f"| {COVENANT[0]} | {COVENANT[1]} | endless | - | - | {COVENANT[2]} | all of Battle row 4 at level 1 | food | {COVENANT[3]} |")
+        if "member" in full and lv > 1: full = full.replace("member", "members")
+        have = "empty slot, never used (" + typ.split(" ")[0] + ")" if "hook" in typ else "exists, unused since v794 (" + typ.split(" ")[0] + ")" if "unused" in typ else "Alliance Siege rally cap (admin, 15)" if "maxRally" in typ else "yes (" + typ + ")"
+        out.append(f"| {br} | {name} | {lv} | {eff} | {full} | {have} | {('row ' + str(d) + ': ' + par + ' at the same level') if par else 'row 1: open from the start'} | {res} | {ks} |")
+    out.append(f"| {COVENANT[0]} | {COVENANT[1]} | endless | - | - | no bonus: {COVENANT[2]} | all of Battle row 4 at level 1 | food | {COVENANT[3]} |")
     out += ["", "### Bars and timers (donations to fill a level, then the research timer)", "", "| Row | Lv 1 | Lv 2 | Lv 3 | Lv 4 | Lv 5 | Timers |", "|---|---|---|---|---|---|---|"]
     for d in (1, 2, 3, 4):
         out.append(f"| {d} | " + " | ".join(fmt(bar(d, l)) for l in range(1, 6)) + " | " + ", ".join(("instant" if timer(d, l) == 0 else f"{timer(d, l):g} h") for l in range(1, 6)) + " |")
