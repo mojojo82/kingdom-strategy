@@ -39,7 +39,7 @@ ok - v1969 Alliance Siege: claims wait for the last rallies, then lock
 ok - v1970 daily task gems need the task done in the saved game today (Arena: + 3 server fight tickets)
 34 tests passed
 server engine v1970 statements 3979 script 21792913 -> 4809755 bytes -> functions/engine/test.js
-referee ok - engine v1970 loaded in 166 ms; raid {"win":false,"ap":2314,"dp":2699,"aLeft":1346,"dLeft":1731,"ticks":266,"heroes":["gareth","lyra"],"defHeroes":["gareth","lyra"]} pvp {"win":true,"at":1234,"ap":14960,"dp":3261,"aLeft":14597,"dLeft":0,"ticks":21,"heroes":["gareth","lyra"],"defHeroes":["gareth","lyra"]} arena {"winner":"ai","ticks":38,"playerHp":0,"aiHp":5940,"dealt":454,"kaiju":false,"lv":0} boss 22010
+referee ok - engine v1970 loaded in 167 ms; raid {"win":false,"ap":2314,"dp":2699,"aLeft":1346,"dLeft":1731,"ticks":266,"heroes":["gareth","lyra"],"defHeroes":["gareth","lyra"]} pvp {"win":true,"at":1234,"ap":14960,"dp":3261,"aLeft":14597,"dLeft":0,"ticks":21,"heroes":["gareth","lyra"],"defHeroes":["gareth","lyra"]} arena {"winner":"player","ticks":53,"playerHp":3213,"aiHp":0,"dealt":6333,"kaiju":false,"lv":0} boss 22010
 firestore.rules written, admins: 1
 == emulator tests
 npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
@@ -62,7 +62,7 @@ npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and con
 [33m[1m⚠ [22m[39m [1m[33mfunctions: [39m[22mpackage.json indicates an outdated version of firebase-functions. Please upgrade using [1mnpm install --save firebase-functions@latest[22m in your functions directory.
 [33m[1m⚠ [22m[39m [1m[33mfunctions: [39m[22mPlease note that there will be breaking changes when you upgrade.
 [32m[1m✔  functions:[22m[39m Using node@22 from host.
-Serving at port 8856
+Serving at port 8844
 
 [32m[1m✔  functions:[22m[39m Loaded functions definitions from source: claimLevel, extinguishBase, repairBase, extinguishAllyBase, hitBase, adminGrantGems, adminSetWallet, adminCardCatalog, adminImportSave, relocateCity, claimCity, releaseCity, setCitySkin, adminRebuildPatches, adminDeliverPurchase, claimTopup, claimDaily, adminMarkPurchase, fightTicket, arenaScore, claimArenaRank, bossScore, claimBossRank, siegeSchedule, siegeCancel, siegeRally, siegeJoin, siegeHit, siegeClaim, siegeMs, touch, adminSendMail, claimMail, gearUpgrade, gearReset, ackReceipts, tradeRoll, tradeReroll, tradeSend, tradeRaid, tradeClaim, allyCreate, allyJoin, allyAccept, allyDecline, allyKick, allySetRank, allyTransfer, allySettings, allyLeave, adminMaintenance, adminCatalog, adminSaveLiveops, adminSaveEvents, claimEvent, buyHeroShop, testGrant, claimGemAct, claimEv, adminSaveShop, adminSavePack, adminDeletePack, adminFindPlayers, adminPlayerInfo, onSaveWriteLive, onSaveWriteTest, adminFlagged, adminSecOverview, adminSecAction, adminSecConfig, adminSecAudit.
 [32m[1m✔  functions[us-central1-claimLevel]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/demo-kingdom/us-central1/claimLevel).
@@ -137,553 +137,798 @@ Serving at port 8856
 [32m[1m✔  functions[us-central1-adminSecConfig]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/demo-kingdom/us-central1/adminSecConfig).
 [32m[1m✔  functions[us-central1-adminSecAudit]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/demo-kingdom/us-central1/adminSecAudit).
 [36m[1mi [22m[39m Running script: [1mnode ci/integration.test.js && echo == end-to-end game test && node ci/e2e.test.js[22m
-[2026-12-02T00:53:35.823Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddf6 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:18.903Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3620b error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L149, false for 'update' @ L149
 ok   - own save: write ok, someone else's save: denied
-[2026-12-02T00:53:35.837Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddf7 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:18.919Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3620c error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L149, false for 'update' @ L149
 ok   - wallet: players cannot write their own or read others'
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 183.820437ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 171.934529ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.666272ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.654019ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[90m> [39m anti-cheat flag envs/test/ 5nTCUwafICQk49O2rxhcduInYMVe ["Conquest +160 levels (1 to 161) in 2s; the game needs at least 1159s","gold +999,999,900 in 2s (limit 106,505)"] 
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 90.106046ms
-[2026-12-02T00:53:38.480Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddf9 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[90m> [39m anti-cheat flag envs/test/ L5IlEeI3PIqyF6MCSoR3vCmjJQcA ["Conquest +160 levels (1 to 161) in 2s; the game needs at least 1159s","gold +999,999,900 in 2s (limit 106,505)"] 
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 100.066909ms
+[2026-12-02T00:59:21.562Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3620e error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L168, false for 'update' @ L168
 ok   - anti-cheat: an impossible save jump is flagged (admins can read it, the player can't read or erase it, the save is untouched)
-[2026-12-02T00:53:38.515Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddfb error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:21.592Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36210 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L149, false for 'update' @ L149
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 8.186688ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 9.759335ms
 ok   - guest (anonymous) accounts can't write or use the server
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 201.146229ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 189.597454ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 13.217899ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 12.588638ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 9.518425ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 9.191407ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 9.616651ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 10.082128ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 13.973566ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 16.573523ms
 ok   - level gems: next level only, once each, not faster than the game allows
-[2026-12-02T00:53:43.636Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddfd error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:26.602Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36212 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L182, evaluation error at L184:28 for 'update' @ L184, false for 'create' @ L182
-[2026-12-02T00:53:43.652Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddfe error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:26.620Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36213 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L182, evaluation error at L184:28 for 'update' @ L184, false for 'create' @ L182
-[2026-12-02T00:53:43.669Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddff error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:26.644Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36214 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L184:28 for 'update' @ L184, false for 'update' @ L184
-[2026-12-02T00:53:43.677Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde00 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:26.653Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36215 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L187:28 for 'delete' @ L187, false for 'delete' @ L187
 ok   - cities: claim own tile ok; HP fields, other players' cities: denied
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 3.816013ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 4.056269ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 3.05538ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.530496ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 7.511024ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 7.370663ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 433.594301ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 431.511259ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 27.512856ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 28.875884ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 8.04255ms
-[2026-12-02T00:53:44.959Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fddfc error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 10.347963ms
+[2026-12-02T00:59:27.841Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36211 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L184:28 for 'update' @ L184, false for 'update' @ L184
-[2026-12-02T00:53:44.972Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde03 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T00:59:27.853Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36218 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L184:28 for 'update' @ L184, false for 'update' @ L184
 ok   - hits: server only, no hitting yourself, 30s cooldown per target
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 7.644593ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 5.777298ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 16.736571ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 14.204731ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 23.341035ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 20.763138ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 13.903501ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 13.812392ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 43.71446ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 32.24363ms
 ok   - v1969: World PvP is refereed by the server - no march, no hit; a lost fight hits nothing; each march hits once (Dot's review)
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-extinguishBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 210.512828ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 201.1823ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-extinguishBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 15.581526ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 14.603038ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-extinguishBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 15.494115ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 15.162718ms
 ok   - putting out my fire costs 100 gems (server-side)
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-repairBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-repairBase" in 202.534054ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-repairBase" in 187.091303ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminGrantGems"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminGrantGems" in 188.836164ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminGrantGems" in 178.72257ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminGrantGems"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminGrantGems" in 20.709174ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminGrantGems" in 21.542451ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-repairBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-repairBase" in 28.905668ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-repairBase" in 33.929758ms
 ok   - repair needs gems; admin grant works; non-admin grant denied
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyCreate"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allyCreate" in 212.645274ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyCreate" in 224.088908ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allySettings"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allySettings" in 192.702591ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allySettings" in 185.445687ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyJoin"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allyJoin" in 207.410439ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyJoin" in 199.252577ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 36.245632ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 35.857932ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 33.170188ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 37.514614ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-extinguishAllyBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishAllyBase" in 213.439381ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishAllyBase" in 202.855796ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-extinguishAllyBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishAllyBase" in 19.085627ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishAllyBase" in 18.231861ms
 ok   - alliances: no friendly fire; allies put out fires for free
-[2026-12-02T00:54:22.920Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde02 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:05.040Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36217 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L218, false for 'update' @ L218
-[2026-12-02T00:54:22.925Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde01 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:05.045Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36216 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'update' @ L218
-[2026-12-02T00:54:22.938Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde05 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:05.060Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3621a error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L207:28 for 'update' @ L207, false for 'update' @ L208, false for 'update' @ L217, false for 'update' @ L207, false for 'update' @ L208, false for 'update' @ L217
-[2026-12-02T00:54:22.955Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde06 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:05.079Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3621b error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'update' @ L207, false for 'update' @ L208, false for 'update' @ L217
-[2026-12-02T00:54:22.962Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde07 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:05.087Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3621c error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'update' @ L204
-[2026-12-02T00:54:22.973Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde08 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:05.102Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3621d error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L208, false for 'create' @ L217, evaluation error at L207:28 for 'update' @ L207, false for 'update' @ L208, false for 'update' @ L217, false for 'create' @ L208, false for 'create' @ L217
-[2026-12-02T00:54:22.999Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde0a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:05.132Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3621f error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L213:28 for 'create' @ L213, false for 'create' @ L217, false for 'update' @ L215, false for 'update' @ L217, false for 'create' @ L213, false for 'create' @ L217
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyKick"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allyKick" in 192.144727ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyKick" in 183.389716ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allySetRank"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allySetRank" in 197.67303ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allySetRank" in 190.998253ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyAccept"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allyAccept" in 184.845411ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyAccept" in 180.282161ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allySetRank"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allySetRank" in 24.595106ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allySetRank" in 26.272195ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyKick"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allyKick" in 11.55025ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyKick" in 14.424932ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allySetRank"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allySetRank" in 14.448528ms
-[2026-12-02T00:54:25.787Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde09 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-allySetRank" in 16.307009ms
+[2026-12-02T01:00:07.605Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3621e error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L223, evaluation error at L224:28 for 'update' @ L224, false for 'create' @ L223
-[2026-12-02T00:54:25.795Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde0b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:07.616Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36220 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L223, evaluation error at L224:28 for 'update' @ L224, false for 'create' @ L223
-[2026-12-02T00:54:25.813Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde0d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:07.636Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36222 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L224:28 for 'update' @ L224, false for 'update' @ L224
-[2026-12-02T00:54:25.823Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde0e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:07.646Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36223 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L224:28 for 'update' @ L224, false for 'update' @ L224
-[2026-12-02T00:54:25.842Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde0f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:07.659Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36224 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L224:28 for 'update' @ L224, false for 'update' @ L224
-[2026-12-02T00:54:25.863Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde11 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:07.681Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36226 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L224:28 for 'update' @ L224, false for 'update' @ L224
-[2026-12-02T00:54:25.868Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde10 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:07.686Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36225 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L227:28 for 'delete' @ L227, false for 'delete' @ L227
 ok   - v1967: alliance + march records belong to their owners (Dot's review)
-[2026-12-02T00:54:25.878Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde0c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:07.697Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36221 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L187:28 for 'delete' @ L187, false for 'delete' @ L187
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-relocateCity"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 207.342301ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 209.481607ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-relocateCity"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 15.683673ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 13.39247ms
 ok   - teleport keeps damage; deleting a damaged city client-side is denied
-[2026-12-02T00:54:26.872Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde13 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:08.601Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36228 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L247, evaluation error at L249:30 for 'update' @ L249, false for 'create' @ L247
-[2026-12-02T00:54:26.882Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde14 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:08.610Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36229 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L249:30 for 'update' @ L249, false for 'update' @ L249
-[2026-12-02T00:54:26.927Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde12 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:08.664Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36227 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L283, false for 'update' @ L283
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyCreate"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-allyCreate" in 37.478652ms
-[2026-12-02T00:54:26.986Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde17 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyCreate" in 48.154897ms
+[2026-12-02T01:00:08.740Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3622c error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L265, false for 'update' @ L265
-[2026-12-02T00:54:26.992Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde18 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:08.746Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3622d error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L301, false for 'update' @ L301
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 33.40935ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 36.681341ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 19.882635ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 23.235148ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 3.057846ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 1.625494ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-relocateCity"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 18.757058ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 18.951717ms
 ok   - v1080: a second kingdom (servers/server1) has the same rules; server actions stay in it; borders closed
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 200.468895ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 197.122256ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 13.935675ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 12.932283ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 33.283232ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 41.35621ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-relocateCity"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 22.638441ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 24.921586ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-setCitySkin"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-setCitySkin" in 202.758261ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-setCitySkin" in 190.709692ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-releaseCity"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-releaseCity" in 190.16088ms
-[2026-12-02T00:54:29.838Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde19 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-releaseCity" in 180.851668ms
+[2026-12-02T01:00:11.374Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3622e error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L301, false for 'update' @ L301
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminRebuildPatches"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminRebuildPatches" in 197.788891ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminRebuildPatches" in 190.621223ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminRebuildPatches"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminRebuildPatches" in 12.094786ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminRebuildPatches" in 13.637319ms
 ok   - v1081: bases by patch - the server keeps patches/<px>_<py> in step (claim, hit, teleport, skin, give up), players can only read them
-[2026-12-02T00:54:30.787Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde1a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:12.216Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3622f error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L193, false for 'update' @ L196
-[2026-12-02T00:54:30.799Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde1b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:12.227Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36230 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L193, false for 'update' @ L196
-[2026-12-02T00:54:30.805Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde1c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:12.232Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36231 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'update' @ L196
 ok   - world chat: post as yourself only, max 500 chars, no edits
-[2026-12-02T00:54:30.811Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde1d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:12.239Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36232 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L200, false for 'update' @ L200
-[2026-12-02T00:54:30.827Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde1f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:12.254Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36234 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L201, false for 'update' @ L201
 ok   - painted map: admin only
-[2026-12-02T00:54:30.858Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde20 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:12.283Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36235 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L149, false for 'update' @ L149
 ok   - ledger: every gem change is recorded by the server, readable only by the player and admins
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 176.734325ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 167.936843ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 32.470571ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 34.482222ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 19.786632ms
-[2026-12-02T00:54:31.836Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde21 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 21.115449ms
+[2026-12-02T01:00:13.154Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36236 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L154, false for 'update' @ L154
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 17.409781ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 17.222857ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminMarkPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminMarkPurchase" in 191.071781ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminMarkPurchase" in 177.860009ms
 ok   - purchases: delivered once per receipt, recorded, only admin can deliver/mark
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 197.401498ms
-[2026-12-02T00:54:33.685Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde22 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 187.024266ms
+[2026-12-02T01:00:14.780Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36237 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L149, false for 'update' @ L149
 ok   - account dates: server writes created/last seen; players can't edit them
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSendMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 180.814885ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 174.448205ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSendMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 2.255821ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 2.425994ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSendMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 21.409205ms
-[2026-12-02T00:54:34.625Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde23 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 19.948315ms
+[2026-12-02T01:00:15.615Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36238 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L149, false for 'update' @ L149
-[2026-12-02T00:54:34.630Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde24 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:15.621Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36239 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'update' @ L149
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 199.397927ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 204.063163ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 11.675822ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 13.811669ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 14.619748ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 15.540314ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminPlayerInfo"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 194.2786ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 185.362783ms
 ok   - mail: admin sends any items; player claims once; each item recorded; players can't fake mail
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminFindPlayers"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 190.490502ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 192.762734ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminFindPlayers"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 12.824136ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 13.478216ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminFindPlayers"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 8.644353ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 9.376609ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminPlayerInfo"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 11.404166ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 11.985413ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminCatalog"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminCatalog" in 188.583623ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminCatalog" in 184.008717ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSendMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 15.774383ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 16.414764ms
 ok   - admin lookups: search by id/name, info, catalog; mail to all; non-admins refused
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSendMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 8.28473ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 9.38884ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 15.64224ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 16.489189ms
 ok   - message-only mail (v939): no items, claiming just marks it read
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSavePack"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 178.112416ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 166.632523ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSavePack"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 27.993321ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 29.598035ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSavePack"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 16.717569ms
-[2026-12-02T00:54:39.348Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde25 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 17.676807ms
+[2026-12-02T01:00:19.822Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3623a error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L164, false for 'update' @ L164
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveShop"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 181.075276ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 167.689377ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveShop"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 18.51711ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 18.151518ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveShop"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 24.157355ms
-[2026-12-02T00:54:40.305Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde26 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 24.265065ms
+[2026-12-02T01:00:20.659Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3623b error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L163, false for 'update' @ L163
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminCatalog"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminCatalog" in 22.337883ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminCatalog" in 23.446419ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 33.709007ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 36.291853ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 18.085828ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 20.505794ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 13.900412ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 14.66998ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 22.136945ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 25.203437ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 14.910337ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 16.053266ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveShop"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 19.235781ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveShop" in 18.65655ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 28.222462ms
-[2026-12-02T00:54:40.515Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde27 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 18.163037ms
+[2026-12-02T01:00:20.870Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3623c error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L149, false for 'update' @ L149
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSavePack"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 18.857378ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSavePack" in 19.156843ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeliverPurchase"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 19.733473ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeliverPurchase" in 19.519335ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimTopup"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimTopup" in 221.253702ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimTopup" in 213.424667ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimTopup"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimTopup" in 14.546514ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimTopup" in 13.964238ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimTopup"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimTopup" in 14.257033ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimTopup" in 16.708597ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeletePack"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeletePack" in 8.843578ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeletePack" in 8.554593ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminDeletePack"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeletePack" in 207.268404ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminDeletePack" in 205.418553ms
 ok   - shop (v943): packs + tiers + tabs made by admins only; players read them; delivery = gems + other items by mail; buy limits
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveEvents"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveEvents" in 179.462466ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveEvents" in 183.527448ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveEvents"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveEvents" in 28.271692ms
-[2026-12-02T00:54:43.398Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde28 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveEvents" in 17.292931ms
+[2026-12-02T01:00:23.431Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3623d error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L163, false for 'update' @ L163
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 14.396199ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 15.96439ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 9.683287ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 12.024416ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimEvent"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 209.179328ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 207.825883ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimEvent"
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.504773ms
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 40.577682ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 3.074631ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 41.620429ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimEvent"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 17.197926ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 20.977814ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimEvent"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 17.503607ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 19.599083ms
 ok   - events (v946): admins make events; claims checked against the saved power and the player's own window
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminMaintenance"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 183.945676ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 178.263574ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminMaintenance"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 20.303411ms
-[2026-12-02T00:54:45.360Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde29 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 20.634358ms
+[2026-12-02T01:00:25.197Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3623e error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L163, false for 'update' @ L163
-[2026-12-02T00:54:45.367Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde2a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:25.206Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e3623f error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L149:27 for 'create' @ L149, evaluation error at L149:27 for 'update' @ L149, false for 'update' @ L149
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 7.458333ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 7.957661ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimMail"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 7.048001ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 11.989653ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminFindPlayers"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 16.593636ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 26.526078ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 3.555722ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 3.841303ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminMaintenance"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 14.018666ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 23.998759ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminMaintenance"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 9.041579ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 8.964868ms
 ok   - maintenance (v942): admin switch; players locked out of saves and server calls; admins and the other env unaffected
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteLive"
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteLive" in 187.022356ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteLive" in 179.567612ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.882397ms
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 218.833143ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 4.693395ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 207.967025ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecOverview"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecOverview" in 178.974168ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecOverview" in 176.025326ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.590542ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 3.972854ms
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 21.667222ms
-[2026-12-02T00:54:58.330Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde2c error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 21.814386ms
+[2026-12-02T01:00:38.187Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36241 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L149:27 for 'create' @ L149, evaluation error at L149:27 for 'update' @ L149, false for 'update' @ L149
-[2026-12-02T00:54:58.340Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde2d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[2026-12-02T01:00:38.200Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36242 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L170, false for 'update' @ L170
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 9.910734ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 11.558079ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 15.415771ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 16.906608ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 6.733173ms
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 12.282316ms
-[2026-12-02T00:55:14.404Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde2e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 7.862365ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 11.449195ms
+[2026-12-02T01:00:54.267Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36243 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L149:27 for 'create' @ L149, evaluation error at L149:27 for 'update' @ L149, false for 'update' @ L149
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 11.121524ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 11.082272ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[90m> [39m anti-cheat flag envs/test/ 1yhSLDi24uxTJkeZxLkiS7U0ugN2 ["gold +8,999,999,900 in 18s (limit 109,726)"] 
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 18.829275ms
+[90m> [39m anti-cheat flag envs/test/ 4TlB5DCIYxuuG4LVH9rfU2kLGaiO ["gold +8,999,999,900 in 18s (limit 109,727)"] 
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 20.406957ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecOverview"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecOverview" in 20.862166ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecOverview" in 24.514109ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.108378ms
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 23.756436ms
-[2026-12-02T00:55:16.989Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde2f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.346702ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 27.007674ms
+[2026-12-02T01:00:56.861Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36244 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 evaluation error at L149:27 for 'create' @ L149, evaluation error at L149:27 for 'update' @ L149, false for 'update' @ L149
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAudit"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAudit" in 189.951602ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAudit" in 179.762209ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecConfig"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecConfig" in 181.317204ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecConfig" in 169.739852ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 6.715127ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 7.465937ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[90m> [39m anti-cheat flag envs/test/ SCcFkw2PzptqAeoq83xK8eLWa7TX ["gold +8,999,999,900 in 2s (limit 104,926)"] REVERTED
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 15.299395ms
+[90m> [39m anti-cheat flag envs/test/ iLM9Dty8rxAUV4NOjcSGk31U0bOB ["gold +8,999,999,900 in 2s (limit 104,926)"] REVERTED
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 19.337761ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 1.354338ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 1.717921ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecConfig"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecConfig" in 10.136286ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecConfig" in 11.181225ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 9.537042ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 13.221055ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimEvent"
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.018688ms
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 11.944811ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 2.013415ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimEvent" in 13.426612ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 10.410114ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 10.429037ms
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecAction"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 2.603119ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecAction" in 2.777468ms
 ok   - security panel (v995): suspend / ban lock saves + server calls, the player sees their own notice, rollback restores the pre-flag save, auto-rollback, restrict
-[2026-12-02T00:55:37.389Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde31 error. Code: 7 Message: 7 PERMISSION_DENIED: 
-evaluation error at L149:27 for 'create' @ L149, evaluation error at L149:27 for 'update' @ L149, false for 'update' @ L149
-FAIL - v1970: Arena wins and Boss Rush damage are refereed by the server - fight tickets, the server's own re-count (Dot's review #5) 
-       FirebaseError: 7 PERMISSION_DENIED: 
-evaluation error at L149:27 for 'create' @ L149, evaluation error at L149:27 for 'update' @ L149, false for 'update' @ L149
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 6.345835ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-arenaScore"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-arenaScore" in 174.654571ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-fightTicket"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-fightTicket" in 192.337204ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-fightTicket"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-fightTicket" in 17.898004ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-arenaScore"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-arenaScore" in 259.631108ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-arenaScore"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-arenaScore" in 7.912087ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-fightTicket"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-fightTicket" in 17.595765ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-arenaScore"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-arenaScore" in 17.321154ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimDaily"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimDaily" in 184.515637ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimDaily"
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 3.006283ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimDaily" in 22.095536ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimDaily"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimDaily" in 11.259789ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-fightTicket"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-fightTicket" in 16.675391ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimDaily"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimDaily" in 18.224598ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveLiveops"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveLiveops" in 195.263486ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-fightTicket"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-fightTicket" in 26.530496ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-bossScore"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-bossScore" in 421.267797ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-fightTicket"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-fightTicket" in 31.105166ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-fightTicket"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-fightTicket" in 14.363302ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSaveLiveops"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSaveLiveops" in 24.530377ms
+ok   - v1970: Arena wins and Boss Rush damage are refereed by the server - fight tickets, the server's own re-count (Dot's review #5)
 [36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
 [90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
-[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 18.472128ms
-[2026-12-02T00:55:37.417Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x854fde2b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 17.33208ms
+[2026-12-02T01:01:32.362Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x57e36240 error. Code: 7 Message: 7 PERMISSION_DENIED: 
 false for 'create' @ L20, false for 'update' @ L20
 ok   - live env is separate from test env
 
-28 passed, 1 failed
-[33m[1m⚠ [22m[39m Script exited unsuccessfully (code 1)
+29 passed, 0 failed
+== end-to-end game test
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 27.807635ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 7.655079ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 69.008855ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 39.304547ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 4.951504ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 37.2007ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 16.559683ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 11.123308ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 18.958697ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 8.283504ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 78.452764ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 8.182503ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 35.694993ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 22.70627ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 8.682651ms
+ok   - both players signed in with a home city
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 16.32847ms
+ok   - world chat between players
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 1.813086ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 23.485531ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 9.033162ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimLevel"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimLevel" in 17.685867ms
+ok   - level gems paid by the server
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyCreate"
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyCreate" in 2.49564ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyCreate"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyCreate" in 55.879872ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyJoin"
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyJoin" in 8.395476ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyJoin"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyJoin" in 61.773452ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 18.925436ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyAccept"
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyAccept" in 2.267498ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-allyAccept"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-allyAccept" in 63.746816ms
+ok   - alliance: create, join, accept
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 15.843198ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 10.921428ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 3.67166ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 62.744849ms
+ok   - no friendly fire; allies put fires out for free
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 5.252441ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 82.479261ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 18.466129ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-touch"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-touch" in 42.87233ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 3.956291ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimCity"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimCity" in 46.656191ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 8.62519ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 29.07544ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 14.949934ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 1.807161ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 47.44896ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 19.792353ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-hitBase"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-hitBase" in 120.900546ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-extinguishBase"
+[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 3.026545ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-extinguishBase"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-extinguishBase" in 59.906474ms
+ok   - enemy hit burns the base; owner pays 100 gems to put it out
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-relocateCity"
+ok   - teleport moves the city (server-side)
+[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 3.849717ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-relocateCity"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-relocateCity" in 53.615637ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 20.21819ms
+ok   - progress saves to the cloud shortly after an action
+ok   - cheats are refused: own wallet, other player's save, painting the map
+ok   - dev tools hidden for normal players
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 23.198812ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminCatalog"
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminCatalog" in 5.010318ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminCatalog"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminCatalog" in 79.803124ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminMaintenance"
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 4.954995ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminMaintenance"
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminCatalog"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecOverview"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecOverview" in 6.318755ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSecOverview"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminMaintenance" in 25.632499ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSecOverview" in 48.830222ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminCatalog" in 77.812095ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 28.861607ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminFindPlayers"
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 4.334887ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminFindPlayers"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminFindPlayers" in 26.042979ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminPlayerInfo"
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 4.069662ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminPlayerInfo"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 50.264591ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSendMail"
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 4.11848ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminSendMail"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminSendMail" in 43.801185ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminPlayerInfo"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 28.759265ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimMail"
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 5.599749ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-claimMail"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 15.260641ms
+[36m[1mi  functions:[22m[39m Finished "us-central1-claimMail" in 58.692841ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 16.843897ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 14.949355ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminPlayerInfo"
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 3.859012ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-adminPlayerInfo"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-adminPlayerInfo" in 34.084508ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-onSaveWriteTest"
+[36m[1mi  functions:[22m[39m Finished "us-central1-onSaveWriteTest" in 9.912123ms
+ok   - admin website: sign in, find player, send mail; player claims it in the game
+ok   - no permission errors or page errors during play
+
+12 passed, 0 failed
+[32m[1m✔ [22m[39m Script exited successfully (code 0)
 [36m[1mi  emulators:[22m[39m Shutting down emulators.
 [36m[1mi  functions:[22m[39m Stopping Functions Emulator
 [36m[1mi  firestore:[22m[39m Stopping Firestore Emulator
@@ -692,5 +937,3 @@ ok   - live env is separate from test env
 [36m[1mi  tasks:[22m[39m Stopping Cloud Tasks Emulator
 [36m[1mi  hub:[22m[39m Stopping emulator hub
 [36m[1mi  logging:[22m[39m Stopping Logging Emulator
-
-[1m[31mError:[39m[22m Script "[1mnode ci/integration.test.js && echo == end-to-end game test && node ci/e2e.test.js[22m" exited with code 1
