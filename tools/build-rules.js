@@ -124,6 +124,7 @@ ${marches}      // ---- v1930: battle reports of marches another player's phone 
       match /garrison/{owner} { allow read: if signedIn(); allow write: if false; } // v1988 garrisons in a city (server writes)
       match /garout/{pid} { allow read: if signedIn(); allow write: if false; } // v1988 where a player's garrison is (server writes)
       match /incoming/{owner} { allow read: if isMe(owner) || isAdmin(); allow write: if false; } // v1989 rallies heading for my city (server writes)
+      match /allytech/{aid} { allow read: if signedIn(); allow write: if false; } // v1992 alliance tech (server writes)
       match /trades/{d} { allow read: if signedIn(); allow write: if false; } // v1965 merchant trade ships (server writes)
       match /bots/{d} { allow read: if signedIn(); allow write: if false; } // v1971 server bots: config + index (server writes)
 `;

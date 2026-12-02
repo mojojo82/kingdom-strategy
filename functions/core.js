@@ -539,6 +539,123 @@ function decideVipXpBuy(xp, amt, gems) {
   const cost = amt * VIP.GEMS_PER_XP; if ((gems || 0) < cost) throw new GameError("failed-precondition", "not_enough_gems", { gems: gems || 0, cost });
   return { xp: x0 + amt, cost, gems: (gems || 0) - cost, level: vipLevel(x0 + amt), up: vipLevel(x0 + amt) > vipLevel(x0) };
 }
+/* ---- v1992: alliance tech + the alliance (guild) store (Harley 3 Dec: "Both, VIP first" -> this is the second half; donations "Kingshots way. Use the
+   rss that is the easiest to obtain currently" = food; claude/alliance-tech-vip-plan.md Part 1, claude/stores-draft.md). Members donate food (or 10 gems)
+   to a tech: 1 donation chance every 10 min, hold 25; each donation pays alliance coins (30, 36 on the tech R4 / R5 flagged) and fills the tech's bar; whoever
+   fills a bar gets +500. A full bar: level 1 finishes at once, higher levels need R4 / R5 to start a research timer (one at a time). Every member gets the
+   bonuses while in the alliance. Coins are the player's own (kept if they leave) and buy from the alliance store (Daily tab + Weekly tab).
+   Keep ALLY_TECH / ATECH_C / ALLY_STORE the same in test/index.html (a core test checks). ---- */
+const ATECH_C = { REFILL_MS: 600000, HOLD: 25, COINS: 30, FLAG: 1.2, FINISH: 500, FOOD: 500, GEMS: 10, BAR: [0, 300, 600, 1200, 2400], STEP: 0.2,
+  TIMER_H: [0, 0, 1, 1.5, 2, 2.5], TIMER_ROW: [0, 1, 1, 1.5, 2], COV_BAR: 2400 };
+/* id, branch (g growth / e economy / b battle), row 1-4, levels, effect, per level, target, parent */
+const ALLY_TECH = [
+  { id: "tools1", br: "g", row: 1, max: 5, fx: "buildSpeedMult", per: 0.01, name: "Adaptive Tools I" },
+  { id: "mech1", br: "g", row: 2, max: 5, fx: "researchSpeedMult", per: 0.01, par: "tools1", name: "Mechanisms I" },
+  { id: "train1", br: "g", row: 2, max: 5, fx: "trainSpeedMult", per: 0.01, par: "tools1", name: "Advanced Training I" },
+  { id: "tools2", br: "g", row: 3, max: 5, fx: "buildSpeedMult", per: 0.01, par: "mech1", name: "Adaptive Tools II" },
+  { id: "mech2", br: "g", row: 3, max: 5, fx: "researchSpeedMult", per: 0.01, par: "tools2", name: "Mechanisms II" },
+  { id: "train2", br: "g", row: 3, max: 5, fx: "trainSpeedMult", per: 0.01, par: "train1", name: "Advanced Training II" },
+  { id: "aid", br: "g", row: 4, max: 5, fx: "healSpeedMult", per: 0.04, par: "train2", name: "First Aid" },
+  { id: "gath1", br: "e", row: 1, max: 5, fx: "gatherBonusMult", per: 0.01, name: "Gathering I" },
+  { id: "food", br: "e", row: 2, max: 5, fx: "resourceMult", tg: "food", per: 0.02, par: "gath1", name: "Food Production" },
+  { id: "wood", br: "e", row: 2, max: 5, fx: "resourceMult", tg: "wood", per: 0.02, par: "gath1", name: "Wood Production" },
+  { id: "stone", br: "e", row: 3, max: 5, fx: "resourceMult", tg: "stone", per: 0.02, par: "food", name: "Stone Production" },
+  { id: "gold", br: "e", row: 3, max: 5, fx: "resourceMult", tg: "gold", per: 0.02, par: "wood", name: "Gold Production" },
+  { id: "gath2", br: "e", row: 4, max: 5, fx: "gatherBonusMult", per: 0.01, par: "stone", name: "Gathering II" },
+  { id: "rapid", br: "b", row: 1, max: 5, fx: "marchSpeedMult", per: 0.01, name: "Rapid Deployment" },
+  { id: "rally1", br: "b", row: 1, max: 3, fx: "rally", per: 1, name: "Rally Expansion I" },
+  { id: "inf", br: "b", row: 2, max: 5, fx: "troopAtkMult", tg: "infantry", per: 0.01, par: "rally1", name: "Infantry Attack" },
+  { id: "cas", br: "b", row: 2, max: 5, fx: "troopAtkMult", tg: "archer", per: 0.01, par: "rally1", name: "Caster Attack" },
+  { id: "rng", br: "b", row: 2, max: 5, fx: "troopAtkMult", tg: "cavalry", per: 0.01, par: "rally1", name: "Ranged Attack" },
+  { id: "rally2", br: "b", row: 3, max: 3, fx: "rally", per: 1, par: "inf", name: "Rally Expansion II" },
+  { id: "squad", br: "b", row: 3, max: 5, fx: "troopAtkMult", tg: "all", per: 0.01, par: "cas", name: "Squads' Attack" },
+  { id: "guard", br: "b", row: 4, max: 5, fx: "troopDefHp", tg: "all", per: 0.01, par: "squad", name: "Squads' Guard" },
+  { id: "rally3", br: "b", row: 4, max: 4, fx: "rally", per: 1, par: "rally2", name: "Rally Expansion III" },
+  { id: "cov", br: "b", row: 5, max: 0, fx: "none", per: 0, name: "Covenant" }];
+const ALLY_STORE = {
+  d: [ { id: "c5", item: "speedup_construction_5m", qty: 1, price: 70, stock: 2 }, { id: "r5", item: "speedup_research_5m", qty: 1, price: 70, stock: 2 },
+    { id: "t5", item: "speedup_training_5m", qty: 1, price: 70, stock: 2 }, { id: "h5", item: "speedup_healing_5m", qty: 1, price: 70, stock: 2 },
+    { id: "s1h", rot: ["speedup_construction_1h", "speedup_research_1h", "speedup_training_1h", "speedup_healing_1h"], qty: 1, price: 450, stock: 1 },
+    { id: "tp", rot: ["item_tp_random", "item_tp_alliance"], qty: 1, price: 800, stock: 1 } ],
+  w: [ { id: "ess", item: "essence", qty: 20, price: 600, stock: 28 }, { id: "vip", item: "vipXp", qty: 100, price: 600, stock: 5 },
+    { id: "c1h", item: "speedup_construction_1h", qty: 1, price: 900, stock: 7 }, { id: "r1h", item: "speedup_research_1h", qty: 1, price: 900, stock: 7 },
+    { id: "t1h", item: "speedup_training_1h", qty: 1, price: 900, stock: 7 }, { id: "h1h", item: "speedup_healing_1h", qty: 1, price: 900, stock: 7 },
+    { id: "c8h", item: "speedup_construction_8h", qty: 1, price: 6000, stock: 3 }, { id: "r8h", item: "speedup_research_8h", qty: 1, price: 6000, stock: 3 },
+    { id: "t8h", item: "speedup_training_8h", qty: 1, price: 6000, stock: 3 }, { id: "h8h", item: "speedup_healing_8h", qty: 1, price: 6000, stock: 2 },
+    { id: "sh8", item: "item_shield_8h", qty: 1, price: 5000, stock: 5 }, { id: "sh24", item: "item_shield_24h", qty: 1, price: 9000, stock: 1 },
+    { id: "sh3d", item: "item_shield_3d", qty: 1, price: 18000, stock: 2 }, { id: "tpadv", item: "item_tp_advanced", qty: 1, price: 6000, stock: 1 },
+    { id: "ufe", item: "item_ufrag_epic", qty: 1, price: 1000, stock: 10 }, { id: "ufl", item: "item_ufrag_legendary", qty: 1, price: 2500, stock: 2 },
+    { id: "st10", item: "item_stamina_10", qty: 1, price: 150, stock: 14 }, { id: "arc", item: "arcsteel", qty: 100, price: 400, stock: 20 },
+    { id: "march", item: "item_march_speed", qty: 1, price: 300, stock: 5 }, { id: "recall", item: "item_march_recall", qty: 1, price: 300, stock: 3 },
+    { id: "sup10k", item: "item_supply_10000", qty: 1, price: 1500, stock: 7 }, { id: "sup100k", item: "item_supply_100000", qty: 1, price: 10000, stock: 2 },
+    { id: "cr2", item: "item_custom_2", qty: 1, price: 4000, stock: 5 } ] };
+const atTech = (id) => ALLY_TECH.find((t) => t.id === id) || null;
+function atBar(t, lv) { return t.id === "cov" ? ATECH_C.COV_BAR : Math.round(ATECH_C.BAR[t.row] * (1 + ATECH_C.STEP * (lv - 1))); } /* donations to fill level lv */
+function atTimerMs(t, lv) { return t.id === "cov" ? 0 : Math.round(ATECH_C.TIMER_H[lv] * ATECH_C.TIMER_ROW[t.row] * 3600000); }
+function atFood(t, lv) { return ATECH_C.FOOD * (t.id === "cov" ? 5 : Math.min(5, Math.max(1, lv))); } /* food a donation costs: 500 x the level being researched (Covenant 2,500) */
+/* an alliance's tech doc with a finished research counted (no write needed to see it) */
+function atState(doc, now) {
+  const s = { lv: Object.assign({}, (doc && doc.lv) || {}), pr: Object.assign({}, (doc && doc.pr) || {}), run: (doc && doc.run) || null, flag: (doc && doc.flag) || null, cov: (doc && doc.cov) | 0, done: false };
+  if (s.run && s.run.end <= now && atTech(s.run.id)) { s.lv[s.run.id] = (s.lv[s.run.id] | 0) + 1; s.pr[s.run.id] = 0; s.run = null; s.done = true; }
+  return s;
+}
+/* can this tech's next level take donations? null = yes, else the reason */
+function atBlock(s, t) {
+  if (!t) return "no_tech";
+  if (t.id === "cov") return ALLY_TECH.filter((x) => x.br === "b" && x.row === 4).every((x) => (s.lv[x.id] | 0) >= 1) ? null : "locked";
+  const lv = s.lv[t.id] | 0; if (lv >= t.max) return "maxed";
+  if (t.par && (s.lv[t.par] | 0) < lv + 1) return "locked";
+  if (s.run && s.run.id === t.id) return "researching";
+  if ((s.pr[t.id] | 0) >= atBar(t, lv + 1)) return "bar_full";
+  return null;
+}
+function atChances(ad, now) { /* { n, t } -> chances now, and the stored form */
+  const a = ad && typeof ad.n === "number" ? ad : { n: ATECH_C.HOLD, t: now }, k = Math.floor(Math.max(0, now - (a.t || now)) / ATECH_C.REFILL_MS), n = Math.min(ATECH_C.HOLD, (a.n | 0) + k);
+  return { n, t: n >= ATECH_C.HOLD ? now : (a.t || now) + k * ATECH_C.REFILL_MS };
+}
+/* n donations to tech id. pay "food" (the game takes the food; the server checked the save has it) or "gems" (10 each, server-held) */
+function decideAllyDonate(doc, ad, coins, gems, id, n, pay, now) {
+  const s = atState(doc, now), t = atTech(id), why = atBlock(s, t); if (why) throw new GameError("failed-precondition", why);
+  const ch = atChances(ad, now); if (ch.n < 1) throw new GameError("resource-exhausted", "no_chances");
+  const lv = (s.lv[id] | 0) + 1, bar = atBar(t, lv), room = bar - (s.pr[id] | 0);
+  n = Math.max(1, Math.min(Math.trunc(+n || 1), ch.n, room, 25));
+  let g = gems | 0; if (pay === "gems") { if (g < n * ATECH_C.GEMS) throw new GameError("failed-precondition", "not_enough_gems"); g -= n * ATECH_C.GEMS; } else if (pay !== "food") throw new GameError("invalid-argument", "bad_pay");
+  s.pr[id] = (s.pr[id] | 0) + n; let add = Math.round(n * ATECH_C.COINS * (s.flag === id ? ATECH_C.FLAG : 1)), filled = false, up = false;
+  if (s.pr[id] >= bar) { filled = true; add += ATECH_C.FINISH;
+    if (id === "cov") { s.pr[id] = 0; s.cov++; }
+    else if (!atTimerMs(t, lv)) { s.lv[id] = lv; s.pr[id] = 0; up = true; } } /* level 1: no timer - done at once */
+  return { tech: { lv: s.lv, pr: s.pr, run: s.run, flag: s.flag, cov: s.cov, at: now }, ad: { n: ch.n - n, t: ch.t }, coins: (coins | 0) + add, add, gems: g, n, food: pay === "food" ? n * atFood(t, lv) : 0, filled, up, level: lv };
+}
+function decideAllyTechStart(doc, rank, id, now) {
+  if ((rank | 0) < 4) throw new GameError("permission-denied", "r4_only");
+  const s = atState(doc, now), t = atTech(id); if (!t || t.id === "cov") throw new GameError("invalid-argument", "no_tech");
+  if (s.run) throw new GameError("failed-precondition", "busy");
+  const lv = (s.lv[id] | 0) + 1; if (lv > t.max) throw new GameError("failed-precondition", "maxed");
+  if ((s.pr[id] | 0) < atBar(t, lv)) throw new GameError("failed-precondition", "bar_not_full");
+  const ms = atTimerMs(t, lv); if (!ms) { s.lv[id] = lv; s.pr[id] = 0; } else s.run = { id, end: now + ms, lv };
+  return { tech: { lv: s.lv, pr: s.pr, run: s.run, flag: s.flag, cov: s.cov, at: now } };
+}
+function decideAllyTechFlag(doc, rank, id, now) {
+  if ((rank | 0) < 4) throw new GameError("permission-denied", "r4_only");
+  const s = atState(doc, now); if (id && !atTech(id)) throw new GameError("invalid-argument", "no_tech");
+  return { tech: { lv: s.lv, pr: s.pr, run: s.run, flag: id || null, cov: s.cov, at: now } };
+}
+/* the rally size bonus of an alliance (Rally Expansion I-III) */
+function atRallyBonus(doc, now) { const s = atState(doc, now); return ALLY_TECH.filter((t) => t.fx === "rally").reduce((a, t) => a + (s.lv[t.id] | 0) * t.per, 0); }
+/* the levels a save gets in a fight (bonuses only - finished research counted) */
+function atLevels(doc, now) { const s = atState(doc, now), o = {}; Object.keys(s.lv).forEach((k) => { if (s.lv[k] > 0 && atTech(k)) o[k] = s.lv[k] | 0; }); return o; }
+/* store: rec = wallet.as { d: day, w: week, bd: {}, bw: {} } */
+function atStoreItem(row, day) { return row.rot ? row.rot[day % row.rot.length] : row.item; }
+function decideAllyStoreBuy(rec, coins, tab, id, n, now) {
+  const list = ALLY_STORE[tab === "w" ? "w" : "d"], x = list.find((r) => r.id === id); if (!x) throw new GameError("not-found", "no such item");
+  n = Math.trunc(+n || 1); if (!(n >= 1 && n <= 100)) throw new GameError("invalid-argument", "bad amount");
+  const day = utcDay(now), w = Math.floor((day + 3) / 7), r = Object.assign({}, rec || {});
+  const cur = { d: day, w, bd: r.d === day ? Object.assign({}, r.bd || {}) : {}, bw: r.w === w ? Object.assign({}, r.bw || {}) : {} }, B = tab === "w" ? cur.bw : cur.bd;
+  if ((B[id] || 0) + n > x.stock) throw new GameError("resource-exhausted", tab === "w" ? "sold out for this week" : "sold out for today", { left: x.stock - (B[id] || 0) });
+  const cost = x.price * n; if ((coins | 0) < cost) throw new GameError("failed-precondition", "not_enough_coins", { coins: coins | 0, cost });
+  B[id] = (B[id] || 0) + n; const item = atStoreItem(x, day);
+  return { as: cur, cost, coins: (coins | 0) - cost, items: { [item]: x.qty * n }, left: x.stock - B[id] };
+}
 /* v1629: gems in the starting event rewards (Harley: lack of gems, rewards should be groups) - added on top of each default reward, so most become groups.
    An admin-saved event keeps what was saved; "Load the starting numbers" in the admin page brings these in. */
 const LIVE_GEMS_PATCH = {"fhw": [50, 100, 150, 250, 400], "arena": [10, 20, 30, 50], "rankD": [200, 150, 100, 60, 40, 20], "rankW": [1000, 700, 500, 300, 200, 100], "ff": [50, 100, 200, 300, 500], "br": [50, 100, 200, 300, 500], "brRank": [1000, 700, 400, 250, 150, 50], "npChest": [100, 100, 150, 150, 200, 200, 300, 200, 200, 250, 250, 300, 300, 500], "csTask": 50, "csFin": 600, "spFree": {"5": 50, "10": 50, "15": 50, "20": 50, "25": 50, "30": 50}, "spPrem": 200, "sgR": [300, 200, 150, 100, 50], "sgM": [50, 50, 100, 100, 150, 200, 250, 300, 400, 500, 600, 1000], "sgA": [50, 100, 150, 200, 300, 500]};
@@ -1289,5 +1406,5 @@ function sgPending(h) { return Object.keys((h && h.busy) || {}).length; }
 function sgClaimState(h, now) { if (!h || now < h.end) return "early"; return sgPending(h) > 0 && now < h.end + SG_SETTLE_MS ? "counting" : "open"; }
 function sgHitTooLate(h, now) { return !!h && now > (h.end || 0) + SG_SETTLE_MS; }
 
-module.exports = { VIP, VIP_CHEST, VIP_STORE, WALLET_ITEMS, vipLevel, vipStock, vipWeek, decideVipClaim, decideVipBuy, decideVipXpBuy, RALLY, rallyTile, rallyTravelSec, rallyWait, rallyHeroes, rallyOrder, garOrder, garTotal, botArenaOpp, baseName, BOT_SHIP_CHANCE, botHash, botShipPlan, BOT_TIER_MIX, botTierTarget, botUnlocked, BOT_STASH_FULL_MS, BOT_RAID_SHARE, botStashAt, decideBotLoot, DAILY_TASK_NEED, dailyTaskDone, SG_SETTLE_MS, sgPending, sgClaimState, sgHitTooLate, ALLY_MAX, ALLY_MODES, allyName, allyTag, allyPlayerName, allyCheckCreate, allyCheckJoin, allyCheckOfficer, allyCheckAccept, allyCheckKick, allyCheckRank, allyCheckTransfer, allyCheckLeave, allySettings, TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
+module.exports = { ATECH_C, ALLY_TECH, ALLY_STORE, atTech, atBar, atTimerMs, atFood, atState, atBlock, atChances, decideAllyDonate, decideAllyTechStart, decideAllyTechFlag, atRallyBonus, atLevels, atStoreItem, decideAllyStoreBuy, VIP, VIP_CHEST, VIP_STORE, WALLET_ITEMS, vipLevel, vipStock, vipWeek, decideVipClaim, decideVipBuy, decideVipXpBuy, RALLY, rallyTile, rallyTravelSec, rallyWait, rallyHeroes, rallyOrder, garOrder, garTotal, botArenaOpp, baseName, BOT_SHIP_CHANCE, botHash, botShipPlan, BOT_TIER_MIX, botTierTarget, botUnlocked, BOT_STASH_FULL_MS, BOT_RAID_SHARE, botStashAt, decideBotLoot, DAILY_TASK_NEED, dailyTaskDone, SG_SETTLE_MS, sgPending, sgClaimState, sgHitTooLate, ALLY_MAX, ALLY_MODES, allyName, allyTag, allyPlayerName, allyCheckCreate, allyCheckJoin, allyCheckOfficer, allyCheckAccept, allyCheckKick, allyCheckRank, allyCheckTransfer, allyCheckLeave, allySettings, TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
   decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };

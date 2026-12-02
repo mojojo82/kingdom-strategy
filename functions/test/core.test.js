@@ -261,6 +261,50 @@ t("v1596 popup deals in the shop config", () => {
   const sh = C.normalizeShop({ popups: [{ pack: "starter", hero: "caelum", value: "800%", end: 2e12 }] }, ["starter"]); assert.strictEqual(sh.popups[0].hero, "caelum"); assert.strictEqual(sh.popups[0].pop, true);
   assert.throws(() => C.normalizeShop({ popups: [{ pack: "nope" }] }, ["starter"]), /unknown pack/); assert.deepStrictEqual(C.normalizeShop({}, []).popups, []);
 });
+t("v1992 alliance tech + store: chances, bars, coins, flag, level 1 at once, R4 start, timers, Covenant, rally size; the game's tables match", () => {
+  const D = 86400000, now = 20000 * D + 3600e3, T = C.atTech;
+  assert.strictEqual(C.ALLY_TECH.filter((t) => t.id !== "cov").length, 22); assert.strictEqual(C.ALLY_TECH.filter((t) => t.id !== "cov").reduce((a, t) => a + t.max, 0), 105);
+  assert.strictEqual(C.atBar(T("tools1"), 1), 300); assert.strictEqual(C.atBar(T("tools1"), 5), 540); assert.strictEqual(C.atBar(T("aid"), 5), 4320);
+  assert.strictEqual(C.atTimerMs(T("tools1"), 1), 0); assert.strictEqual(C.atTimerMs(T("tools1"), 2), 3600e3); assert.strictEqual(C.atTimerMs(T("aid"), 5), 5 * 3600e3);
+  assert.strictEqual(C.atFood(T("tools1"), 3), 1500); assert.strictEqual(C.atFood(T("cov"), 1), 2500);
+  /* chances: start full, 1 back every 10 min, hold 25 */
+  assert.deepStrictEqual(C.atChances(null, now), { n: 25, t: now }); assert.strictEqual(C.atChances({ n: 0, t: now }, now + 25 * 60e3).n, 2); assert.strictEqual(C.atChances({ n: 0, t: now }, now + 9 * 3600e3).n, 25);
+  /* donations: coins, the flag, locked techs, the bar */
+  const d1 = C.decideAllyDonate(null, null, 0, 0, "tools1", 1, "food", now); assert.strictEqual(d1.add, 30); assert.strictEqual(d1.food, 500); assert.strictEqual(d1.ad.n, 24); assert.strictEqual(d1.tech.pr.tools1, 1);
+  assert.throws(() => C.decideAllyDonate(null, null, 0, 0, "mech1", 1, "food", now), /locked/);
+  assert.throws(() => C.decideAllyDonate(null, { n: 0, t: now }, 0, 0, "tools1", 1, "food", now), /no_chances/);
+  assert.throws(() => C.decideAllyDonate(null, null, 0, 5, "tools1", 1, "gems", now), /not_enough_gems/);
+  const g = C.decideAllyDonate({ flag: "tools1" }, null, 100, 50, "tools1", 3, "gems", now); assert.strictEqual(g.gems, 20); assert.strictEqual(g.add, 108, "flagged +20%"); assert.strictEqual(g.coins, 208); assert.strictEqual(g.food, 0);
+  /* filling level 1 finishes it at once, +500 */
+  const f1 = C.decideAllyDonate({ pr: { tools1: 299 } }, null, 0, 0, "tools1", 5, "food", now); assert.strictEqual(f1.n, 1, "never more than the bar needs"); assert.ok(f1.up && f1.filled); assert.strictEqual(f1.add, 530); assert.strictEqual(f1.tech.lv.tools1, 1); assert.strictEqual(f1.tech.pr.tools1, 0);
+  /* level 2: the bar fills, R4 starts the timer, it counts once the time is up */
+  const doc = { lv: { tools1: 1 }, pr: { tools1: 359 } }, f2 = C.decideAllyDonate(doc, null, 0, 0, "tools1", 1, "food", now); assert.ok(f2.filled && !f2.up); assert.strictEqual(f2.tech.lv.tools1, 1);
+  assert.throws(() => C.decideAllyDonate(f2.tech, null, 0, 0, "tools1", 1, "food", now), /bar_full/);
+  assert.throws(() => C.decideAllyTechStart(f2.tech, 3, "tools1", now), /r4_only/);
+  const st = C.decideAllyTechStart(f2.tech, 4, "tools1", now); assert.strictEqual(st.tech.run.end, now + 3600e3); assert.throws(() => C.decideAllyTechStart(st.tech, 5, "tools1", now), /busy/);
+  assert.throws(() => C.decideAllyDonate(st.tech, null, 0, 0, "tools1", 1, "food", now), /researching/);
+  assert.strictEqual(C.atState(st.tech, now + 3599e3).lv.tools1, 1); const af = C.atState(st.tech, now + 3600e3); assert.strictEqual(af.lv.tools1, 2); assert.ok(af.done && !af.run);
+  assert.deepStrictEqual(C.atLevels(st.tech, now + 3600e3), { tools1: 2 });
+  /* a child opens when its parent has the same level */
+  assert.strictEqual(C.atBlock(C.atState({ lv: { tools1: 1 } }, now), T("mech1")), null); assert.strictEqual(C.atBlock(C.atState({ lv: { tools1: 1, mech1: 1 } }, now), T("mech1")), "locked");
+  /* Covenant: needs Battle row 4 at Lv 1, endless rounds */
+  assert.throws(() => C.decideAllyDonate(null, null, 0, 0, "cov", 1, "food", now), /locked/);
+  const cv = C.decideAllyDonate({ lv: { guard: 1, rally3: 1 }, pr: { cov: 2399 } }, null, 0, 0, "cov", 1, "food", now); assert.strictEqual(cv.tech.cov, 1); assert.strictEqual(cv.tech.pr.cov, 0); assert.strictEqual(cv.add, 530); assert.strictEqual(cv.food, 2500);
+  assert.strictEqual(C.atRallyBonus({ lv: { rally1: 3, rally2: 3, rally3: 4 } }, now), 10, "15 -> 25 members");
+  assert.throws(() => C.decideAllyTechFlag(null, 2, "tools1", now), /r4_only/); assert.strictEqual(C.decideAllyTechFlag(null, 4, "tools1", now).tech.flag, "tools1");
+  /* store */
+  const b = C.decideAllyStoreBuy(null, 5000, "w", "ess", 3, now); assert.strictEqual(b.cost, 1800); assert.deepStrictEqual(b.items, { essence: 60 }); assert.strictEqual(b.left, 25);
+  assert.throws(() => C.decideAllyStoreBuy(b.as, 99999, "d", "c5", 3, now), /sold out for today/); assert.throws(() => C.decideAllyStoreBuy(null, 10, "w", "ess", 1, now), /not_enough_coins/);
+  const s1 = C.decideAllyStoreBuy(null, 9999, "d", "s1h", 1, now), s2 = C.decideAllyStoreBuy(null, 9999, "d", "s1h", 1, now + D); assert.notDeepStrictEqual(s1.items, s2.items, "the 1 h speedup of the day changes");
+  assert.strictEqual(C.decideAllyStoreBuy(C.decideAllyStoreBuy(null, 9999, "d", "c5", 2, now).as, 9999, "d", "c5", 1, now + D).left, 1, "daily stock refills");
+  assert.deepStrictEqual(C.decideAllyStoreBuy(null, 9999, "w", "vip", 1, now).items, { vipXp: 100 });
+  ["d", "w"].forEach((tb) => C.ALLY_STORE[tb].forEach((r) => (r.rot || [r.item]).forEach((it) => assert.ok(C.ITEMS[it], "store item exists: " + it))));
+  assert.ok(C.WALLET_ITEMS.indexOf("allyCoins") >= 0);
+  /* the game's copies */
+  const G = fs.readFileSync(path.join(__dirname, "../../test/index.html"), "utf8"), grab = (name) => { const m = new RegExp("var " + name + " = ([\\s\\S]*?);\\n").exec(G); return Function("return " + m[1])(); };
+  assert.deepStrictEqual(grab("ATECH_C"), C.ATECH_C); assert.deepStrictEqual(grab("ALLY_TECH"), C.ALLY_TECH); assert.deepStrictEqual(grab("ALLY_STORE"), C.ALLY_STORE);
+});
+
 t("v1991 VIP: levels, daily claim streak, store stock by level, buying XP; the game's tables match the server's", () => {
   assert.strictEqual(C.vipLevel(0), 1); assert.strictEqual(C.vipLevel(2499), 1); assert.strictEqual(C.vipLevel(2500), 2); assert.strictEqual(C.vipLevel(4800000), 12); assert.strictEqual(C.vipLevel(9e9), 12);
   const D = 86400000, d0 = 20000 * D + 3600e3;

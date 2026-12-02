@@ -1,0 +1,51 @@
+/* v1992 alliance tech + alliance store end to end on the local stand-ins (fakefb + the real functions/index.js via fnrunner). Headless phone 430x932 @3x,
+   NOT a phone. Alice makes an alliance (R5): the Alliance panel buttons, Growth tab, a food donation (food taken, coins in), flag, Lv 1 at once (the bonus
+   reaches her game), Battle tab, the Store (weekly Essence, daily tab). Screenshots of each step.  node dev/tests/allytech_e2e.js OUTDIR */
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
+const { chromium } = require(process.env.PW_PATH || "playwright");
+const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "."; fs.mkdirSync(OUT, { recursive: true });
+const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], info = {};
+  const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); });
+  await ctx.exposeFunction("__fbcall", call);
+  await ctx.route(/mojojo82\.github\.io/, require(path.join(ROOT, "dev/tests/siteroute.js"))(G));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const P = await ctx.newPage(); P.on("pageerror", (e) => errs.push(e.message)); P.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
+  await P.fill("#ksE", "at" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
+  await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Alice"); await P.click("#ksGo"); await P.waitForTimeout(6000);
+  await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); setScreen("world"); }); await P.waitForTimeout(2000);
+  const notify = async () => { await P.evaluate(() => window.__fbNotify && window.__fbNotify()); await sleep(700); };
+  const uid = await P.evaluate(() => PLAYER_ID), wk = "envs/test/players/" + uid + "/wallet/main";
+  info.build = await P.evaluate(() => KS_BUILD);
+  info.create = await P.evaluate(() => createAlliance("Wolves", "WLF")); await sleep(800); await notify();
+  for (let i = 0; i < 20 && !(await P.evaluate(() => !!(ALLY.my && ALLY.my.aid))); i++) await notify();
+  info.aid = await P.evaluate(() => ALLY.my && ALLY.my.aid);
+  await P.evaluate(() => { game.state.resources.food = 50000; setScreen("more", "alliance"); }); await P.waitForTimeout(900); await P.screenshot({ path: path.join(OUT, "1_panel.png") });
+  await P.evaluate(() => atOpen("g")); await P.waitForTimeout(800); await P.screenshot({ path: path.join(OUT, "2_growth.png") });
+  info.before = await P.evaluate(() => ({ food: game.state.resources.food, build: +game.buildSpeedMult().toFixed(3) }));
+  await P.click('#atWin [data-at="don"][data-t="tools1"]'); await P.waitForTimeout(1200); await notify();
+  info.don = await P.evaluate(() => ({ food: game.state.resources.food, coins: KSW.allyCoins, note: (document.querySelector("#atWin .vw-note") || {}).textContent }));
+  await P.click('#atWin [data-at="flag"][data-t="tools1"]'); await P.waitForTimeout(1000); await notify(); await P.screenshot({ path: path.join(OUT, "3_donated_flagged.png") });
+  store["envs/test/allytech/" + info.aid].pr.tools1 = 299; await notify();
+  await P.click('#atWin [data-at="don"][data-t="tools1"]'); await P.waitForTimeout(1200); await notify(); await P.screenshot({ path: path.join(OUT, "4_level1.png") });
+  info.lv1 = await P.evaluate(() => ({ lv: (game.state.allyTech || {}).tools1, build: +game.buildSpeedMult().toFixed(3), coins: KSW.allyCoins, note: (document.querySelector("#atWin .vw-note") || {}).textContent }));
+  store["envs/test/allytech/" + info.aid].pr.tools1 = 360; await notify(); await P.evaluate(() => atRender()); await P.waitForTimeout(300);
+  await P.click('#atWin [data-at="start"][data-t="tools1"]'); await P.waitForTimeout(1200); await notify(); await P.screenshot({ path: path.join(OUT, "5_researching.png") });
+  info.run = store["envs/test/allytech/" + info.aid].run;
+  await P.click('#atWin [data-at="tab"][data-t="b"]'); await P.waitForTimeout(600); await P.screenshot({ path: path.join(OUT, "6_battle.png") });
+  store[wk] = Object.assign({}, store[wk], { allyCoins: 20000 }); await notify();
+  await P.click('#atWin [data-at="tab"][data-t="s"]'); await P.waitForTimeout(600); await P.click('#atWin [data-at="st"][data-s="w"]'); await P.waitForTimeout(400); await P.screenshot({ path: path.join(OUT, "7_store_weekly.png") });
+  const ess0 = await P.evaluate(() => game.state.training.essence || 0);
+  await P.click('#atWin [data-at="pick"][data-id="ess"]'); await P.waitForTimeout(300); await P.click('#atBuy [data-at="q"][data-d="max"]'); await P.waitForTimeout(300); await P.screenshot({ path: path.join(OUT, "8_buy_sheet.png") });
+  await P.click('#atBuy [data-at="buy"]'); await P.waitForTimeout(1500); await notify();
+  info.store = await P.evaluate((e0) => ({ essence: (game.state.training.essence || 0) - e0, coins: KSW.allyCoins, note: (document.querySelector("#atWin .vw-note") || {}).textContent }), ess0);
+  await P.click('#atWin [data-at="st"][data-s="d"]'); await P.waitForTimeout(400); await P.screenshot({ path: path.join(OUT, "9_store_daily.png") });
+  await P.evaluate(() => atClose()); await P.evaluate(() => renderAlliancePanel()); await P.waitForTimeout(300); await P.screenshot({ path: path.join(OUT, "10_panel_after.png") });
+  info.errors = errs.slice(0, 8); console.log(JSON.stringify(info, null, 1)); await b.close();
+})();

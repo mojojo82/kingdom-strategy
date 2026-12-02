@@ -153,10 +153,10 @@ exports.hitBase = wrap(async (req, uid, R, d) => {
     if (city0.owner === att) throw new C.GameError("failed-precondition", "own_city"); /* (the defender's own game may resolve an offline attacker's march - the server fights it) */
     const owner = String(city0.owner || ""), base = (u) => R + "players/" + u + "/";
     if (!owner) throw new C.GameError("failed-precondition", "owner_unreadable");
-    const [as, aw, os, og, G, ov] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get(), garrisonFor(R, kingdomRoot(R, d.srv), owner), vipLevels(R, [owner])]);
+    const [as, aw, os, og, G, ov, atl] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get(), garrisonFor(R, kingdomRoot(R, d.srv), owner), vipLevels(R, [owner]), atFor(R, kingdomRoot(R, d.srv), [att, owner])]);
     if (!as.exists) throw new C.GameError("failed-precondition", "attacker_unreadable");
     if (!os.exists) throw new C.GameError("failed-precondition", "owner_unreadable");
-    fight = Ref.pvpFight(R, vipOn(as.data(), vipFromWallet(aw)), ((aw.data() || {}).govGear) || null, vipOn(os.data(), ov[owner]), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId), G.list.length ? G : null); /* v1988: + the city's garrison; v1991: + real VIP levels */
+    fight = Ref.pvpFight(R, atOn(vipOn(as.data(), vipFromWallet(aw)), atl[att]), ((aw.data() || {}).govGear) || null, atOn(vipOn(os.data(), ov[owner]), atl[owner]), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId), G.list.length ? G : null); /* v1988: + the city's garrison; v1991: + real VIP levels */
     if (fight.noMarch) throw new C.GameError("failed-precondition", "no_march");
     if (fight.shield) throw new C.GameError("failed-precondition", "shielded");
     fight.owner = owner; mkey = mid + ":" + (fight.at || 0);
@@ -836,14 +836,14 @@ exports.rallyStart = wrap(async (req, uid, R, d) => {
     if (!owner.startsWith("bot_") && await sameAlliance(tx, R, uid, owner, d.srv)) throw new C.GameError("failed-precondition", "ally_city");
     const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
     if (busy[uid]) throw new C.GameError("failed-precondition", "your troops are already in a rally");
-    const [sv, os, oix, inc] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlSaveRef(R, owner)), tx.get(db.doc(K + "allyindex/" + owner)), tx.get(rlIncRef(K, owner))]), save = sv.exists ? sv.data() : {}, osave = os.exists ? os.data() : {};
+    const [sv, os, oix, inc, ats] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlSaveRef(R, owner)), tx.get(db.doc(K + "allyindex/" + owner)), tx.get(rlIncRef(K, owner)), tx.get(atRef(K, me.aid))]), save = sv.exists ? sv.data() : {}, osave = os.exists ? os.data() : {};
     if ((+osave.shieldUntil || 0) > now) throw new C.GameError("failed-precondition", "shielded");
     const heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes), cap = C.sgRallyCap(save, heroes);
     if (A.n > cap) throw new C.GameError("invalid-argument", "that's more than the rally size (" + cap.toLocaleString("en-US") + ")");
     const wait = C.rallyWait(d.wait), rid = now + "_" + uid.slice(0, 8), name = lbName(d.name), launch = now + wait * 1000, armies = { [uid]: A.army };
     const doc = { leader: uid, lname: name, aid: me.aid, tile, home: String(d.home), owner, oname: lbName(d.oname || "a city"), members: { [uid]: name }, order: [], armies,
       heroes: { [uid]: heroes }, forts: { [uid]: rlFort(d.fort) }, cap, sent: A.n, wait, launch, arrive: launch + C.rallyTravelSec(d.home, tile, armies) * 1000, at: now, done: false,
-      skin: /^[a-z0-9_]{1,24}$/.test(String(d.skin || "")) ? String(d.skin) : "voidspire", tag: String(me.tag || "").slice(0, 4) };
+      skin: /^[a-z0-9_]{1,24}$/.test(String(d.skin || "")) ? String(d.skin) : "voidspire", tag: String(me.tag || "").slice(0, 4), maxP: C.RALLY.MAX + C.atRallyBonus(ats.exists ? ats.data() : null, now) }; /* v1992: + Rally Expansion */
     tx.set(db.doc(rlRoot(K, me.aid) + "/r/" + rid), doc);
     busy[uid] = rid; tx.set(bref, { busy });
     rlChat(tx, K, me.aid, "📣 " + name + " started a rally on " + doc.oname + " (" + tile + ") - " + Math.round(wait / 60) + " min to join!", now);
@@ -858,7 +858,7 @@ exports.rallyJoin = wrap(async (req, uid, R, d) => {
     const me = await sgMember(tx, K, uid), rref = db.doc(rlRoot(K, me.aid) + "/r/" + rid), rs = await tx.get(rref); if (!rs.exists) throw new C.GameError("not-found", "no such rally");
     const r = rs.data(); if (r.done || now >= r.launch) throw new C.GameError("failed-precondition", "that rally has already marched");
     if (r.members[uid]) return { ok: true, dup: true };
-    if (Object.keys(r.members).length >= C.RALLY.MAX) throw new C.GameError("resource-exhausted", "that rally is full");
+    if (Object.keys(r.members).length >= (r.maxP || C.RALLY.MAX)) throw new C.GameError("resource-exhausted", "that rally is full"); /* v1992: maxP = 15 + Rally Expansion */
     const bref = db.doc(rlRoot(K, me.aid)), bs = await tx.get(bref), busy = Object.assign({}, (bs.exists && bs.data().busy) || {});
     if (busy[uid]) throw new C.GameError("failed-precondition", "your troops are already in a rally");
     const [sv, inc] = await Promise.all([tx.get(rlSaveRef(R, uid)), tx.get(rlIncRef(K, r.owner))]), save = sv.exists ? sv.data() : {}, heroes = C.rallyHeroes(d.heroes, save), A = rlArmy(d, save, heroes), room = Math.max(0, (r.cap || 0) - (r.sent || 0));
@@ -900,8 +900,9 @@ async function garrisonFor(R, K, owner) {
   if (!ids.length || String(owner).startsWith("bot_")) return { list: [], saves: {}, gears: {}, order: [] };
   const [oix, ixs] = await Promise.all([db.doc(K + "allyindex/" + owner).get(), Promise.all(ids.map((u) => db.doc(K + "allyindex/" + u).get()))]);
   const oaid = oix.exists ? oix.data().aid : null, ok = ids.filter((u, i) => oaid && ixs[i].exists && ixs[i].data().aid === oaid);
-  const [svs, gps, vps] = await Promise.all([Promise.all(ok.map((u) => rlSaveRef(R, u).get())), Promise.all(ok.map((u) => gearPubRef(R, u).get())), vipLevels(R, ok)]), saves = {}, gears = {};
-  ok.forEach((u, i) => { if (svs[i].exists) saves[u] = vipOn(svs[i].data(), vps[u]); if (gps[i].exists && (gps[i].data() || {}).g) gears[u] = gps[i].data().g; }); /* v1991: + real VIP levels */
+  const [svs, gps, vps, ats] = await Promise.all([Promise.all(ok.map((u) => rlSaveRef(R, u).get())), Promise.all(ok.map((u) => gearPubRef(R, u).get())), vipLevels(R, ok), oaid ? atRef(K, oaid).get() : null]), saves = {}, gears = {};
+  const atl = C.atLevels(ats && ats.exists ? ats.data() : null, Date.now()); /* v1992: they are all in the owner's alliance */
+  ok.forEach((u, i) => { if (svs[i].exists) saves[u] = atOn(vipOn(svs[i].data(), vps[u]), atl); if (gps[i].exists && (gps[i].data() || {}).g) gears[u] = gps[i].data().g; }); /* v1991: + real VIP levels */
   return { list: ok.filter((u) => saves[u]).map((u) => Object.assign({ uid: u }, gm[u])), saves, gears, order: C.garOrder(g) };
 }
 exports.rallyHit = wrap(async (req, uid, R, d) => {
@@ -915,10 +916,10 @@ exports.rallyHit = wrap(async (req, uid, R, d) => {
   if (!city0 || city0.owner !== r.owner) res = { win: false, gone: true };
   else { /* the referee fights it from everyone's saves (outside the transaction - it reads a lot) */
     const ids = [r.leader].concat(C.rallyOrder(r)), owner = r.owner, G = await garrisonFor(R, K, owner);
-    const [aSv, lw, oSv, oG, vl] = await Promise.all([Promise.all(ids.map((u) => rlSaveRef(R, u).get())), walletRef(R, r.leader).get(), rlSaveRef(R, owner).get(), gearPubRef(R, owner).get(), vipLevels(R, ids.concat([owner]))]);
-    const saves = Object.assign({}, G.saves), gears = Object.assign({}, G.gears); ids.forEach((u, i) => { if (aSv[i].exists) saves[u] = vipOn(aSv[i].data(), u === r.leader ? vipFromWallet(lw) : vl[u]); }); /* v1991: + real VIP levels */
+    const [aSv, lw, oSv, oG, vl, atl] = await Promise.all([Promise.all(ids.map((u) => rlSaveRef(R, u).get())), walletRef(R, r.leader).get(), rlSaveRef(R, owner).get(), gearPubRef(R, owner).get(), vipLevels(R, ids.concat([owner])), atFor(R, K, [r.leader, owner])]);
+    const saves = Object.assign({}, G.saves), gears = Object.assign({}, G.gears); ids.forEach((u, i) => { if (aSv[i].exists) saves[u] = atOn(vipOn(aSv[i].data(), u === r.leader ? vipFromWallet(lw) : vl[u]), atl[r.leader]); }); /* v1991: + real VIP levels; v1992: + the rally's alliance tech */
     const lg = (lw.data() || {}).govGear; if (lg) gears[r.leader] = lg; else delete gears[r.leader];
-    res = Ref.rallyFight(R, { leader: r.leader, order: C.rallyOrder(r), armies: r.armies, heroes: r.heroes, forts: r.forts || {} }, saves, gears, oSv.exists ? vipOn(oSv.data(), vl[owner]) : {}, oG.exists ? (oG.data() || {}).g || null : null, G.list, owner, rid, G.order);
+    res = Ref.rallyFight(R, { leader: r.leader, order: C.rallyOrder(r), armies: r.armies, heroes: r.heroes, forts: r.forts || {} }, saves, gears, oSv.exists ? atOn(vipOn(oSv.data(), vl[owner]), atl[owner]) : {}, oG.exists ? (oG.data() || {}).g || null : null, G.list, owner, rid, G.order);
   }
   return db.runTransaction(async (tx) => {
     const r2 = (await tx.get(rref)).data() || {}; if (r2.done) return { ok: true, dup: true, res: r2.res || null };
@@ -1348,6 +1349,58 @@ exports.vipBuyXp = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) =
 const vipOn = (save, lv) => { if (!save || save.isBot) return save; return Object.assign({}, save, { vipLv: Math.max(1, Math.min(C.VIP.MAX, lv | 0 || 1)) }); };
 const vipFromWallet = (w) => C.vipLevel(((w && w.data && w.data()) || {}).vipXp);
 async function vipLevels(R, ids) { const ds = await Promise.all(ids.map((u) => vipPubRef(R, u).get())), o = {}; ids.forEach((u, i) => { o[u] = ds[i].exists ? (ds[i].data() || {}).v | 0 || 1 : 1; }); return o; }
+// ---- v1992: alliance tech + the alliance store (rules: C.ATECH_C / ALLY_TECH / ALLY_STORE / decideAlly*). <K>allytech/<aid> = { lv: { tech: level },
+// pr: { tech: donations into the next level }, run: { id, end, lv } | null, flag, cov, at }; wallet.allyCoins (the player's own coins), wallet.ad = { n, t }
+// (donation chances: 1 every 10 min, hold 25), wallet.as = { d, w, bd, bw } (alliance store buys today / this week). Food donations: the game takes the food
+// (resources live in the save, like the rest of the economy); the server limits the chances and pays the coins.
+const atRef = (K, aid) => db.doc(K + "allytech/" + aid);
+async function atMe(tx, K, uid) { const ix = await tx.get(db.doc(K + "allyindex/" + uid)), x = ix.exists ? ix.data() || {} : {}; if (!x.aid) throw new C.GameError("failed-precondition", "not in an alliance"); return x; }
+exports.allyDonate = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), id = String(d.tech || "").slice(0, 20), pay = d.pay === "gems" ? "gems" : "food";
+  return db.runTransaction(async (tx) => {
+    const me = await atMe(tx, K, uid), [ts, ws] = await Promise.all([tx.get(atRef(K, me.aid)), tx.get(walletRef(R, uid))]), wd = ws.data() || {}, now = Date.now();
+    const r = C.decideAllyDonate(ts.exists ? ts.data() : null, wd.ad, wd.allyCoins, wd.gems || 0, id, d.n, pay, now);
+    tx.set(atRef(K, me.aid), r.tech);
+    const patch = { ad: r.ad, allyCoins: r.coins }; if (pay === "gems") { patch.gems = r.gems; ledger(tx, R, uid, "gems", -(r.n * C.ATECH_C.GEMS), r.gems, "ally_donate", id); }
+    ledger(tx, R, uid, "allyCoins", r.add, r.coins, "ally_donate", id);
+    tx.set(walletRef(R, uid), patch, { merge: true });
+    if (r.filled && !r.up && id !== "cov") rlChat(tx, K, me.aid, "🔬 " + lbName(d.name) + " filled " + C.atTech(id).name + " Lv " + r.level + " - an R4 / R5 can start the research.", now);
+    if (r.up) rlChat(tx, K, me.aid, "🔬 " + C.atTech(id).name + " reached Lv " + r.level + "!", now);
+    return { tech: r.tech, ad: r.ad, allyCoins: r.coins, add: r.add, n: r.n, food: r.food, gems: pay === "gems" ? r.gems : undefined, filled: r.filled, up: r.up, level: r.level };
+  });
+});
+exports.allyTechStart = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), id = String(d.tech || "").slice(0, 20);
+  return db.runTransaction(async (tx) => { const me = await atMe(tx, K, uid), ts = await tx.get(atRef(K, me.aid)), now = Date.now(), r = C.decideAllyTechStart(ts.exists ? ts.data() : null, me.rank, id, now);
+    tx.set(atRef(K, me.aid), r.tech); rlChat(tx, K, me.aid, "🔬 Research started: " + C.atTech(id).name + (r.tech.run ? " Lv " + r.tech.run.lv : ""), now); return { tech: r.tech }; });
+});
+exports.allyTechFlag = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), id = d.tech ? String(d.tech).slice(0, 20) : null;
+  return db.runTransaction(async (tx) => { const me = await atMe(tx, K, uid), ts = await tx.get(atRef(K, me.aid)), r = C.decideAllyTechFlag(ts.exists ? ts.data() : null, me.rank, id, Date.now()); tx.set(atRef(K, me.aid), r.tech); return { tech: r.tech }; });
+});
+exports.allyTechDone = wrap(async (req, uid, R, d) => { /* a finished research is written down (anyone in the alliance can ask; the game counts it anyway) */
+  const K = kingdomRoot(R, d.srv);
+  return db.runTransaction(async (tx) => { const me = await atMe(tx, K, uid), ts = await tx.get(atRef(K, me.aid)), now = Date.now(), s = C.atState(ts.exists ? ts.data() : null, now);
+    if (s.done) { tx.set(atRef(K, me.aid), { lv: s.lv, pr: s.pr, run: null, flag: s.flag, cov: s.cov, at: now }); } return { done: s.done, tech: { lv: s.lv, pr: s.pr, run: s.run, flag: s.flag, cov: s.cov } }; });
+});
+exports.allyStoreBuy = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), tab = d.tab === "w" ? "w" : "d", id = String(d.id || "").slice(0, 20);
+  return db.runTransaction(async (tx) => { await atMe(tx, K, uid); const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, r = C.decideAllyStoreBuy(wd.as, wd.allyCoins, tab, id, d.n, Date.now());
+    ledger(tx, R, uid, "allyCoins", -r.cost, r.coins, "ally_store", tab + ":" + id);
+    const pay = vipPay(tx, R, uid, wd, r.items, "ally_store", tab + ":" + id);
+    tx.set(walletRef(R, uid), Object.assign({ allyCoins: r.coins, as: r.as }, pay.patch), { merge: true });
+    if (pay.patch.vipXp != null) tx.set(vipPubRef(R, uid), { v: C.vipLevel(pay.patch.vipXp), t: Date.now() }); /* VIP XP from the alliance store */
+    return { allyCoins: r.coins, as: r.as, left: r.left, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "ally_store") }; });
+});
+/* the alliance tech of each player (by their alliance, from the server) - a save going into a fight gets these, never its own copy */
+async function atFor(R, K, uids) {
+  const ix = await Promise.all(uids.map((u) => db.doc(K + "allyindex/" + u).get())), aids = {}, o = {};
+  uids.forEach((u, i) => { const a = ix[i].exists ? (ix[i].data() || {}).aid : null; if (a) aids[a] = 1; o[u] = a; });
+  const ids = Object.keys(aids), ds = await Promise.all(ids.map((a) => atRef(K, a).get())), lv = {}, now = Date.now();
+  ids.forEach((a, i) => { lv[a] = C.atLevels(ds[i].exists ? ds[i].data() : null, now); });
+  uids.forEach((u) => { o[u] = o[u] ? lv[o[u]] : {}; }); return o;
+}
+const atOn = (save, levels) => { if (!save || save.isBot) return save; return Object.assign({}, save, { allyTech: levels || {} }); };
 /* v1635: TEST game only - "Unlock for testing" a card (or the Season Pass premium) without a payment. Refused on LIVE. */
 exports.testGrant = wrap(async (req, uid, R, d) => {
   if (R !== "envs/test/") throw new C.GameError("permission-denied", "TEST game only"); const grant = String(d.grant || ""); if (!grant || C.PACK_GRANTS.indexOf(grant) < 0) throw new C.GameError("invalid-argument", "bad grant");
