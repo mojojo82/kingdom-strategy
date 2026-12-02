@@ -15901,7 +15901,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1996";
+var KS_BUILD = "v1997";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -47823,6 +47823,39 @@ if (mapMode === "world") startMarchAnim();
   }, { passive: false });
   document.addEventListener("contextmenu", function (e) { if (!isEditable(e.target)) e.preventDefault(); });
   document.addEventListener("dragstart", function (e) { if (e.target && e.target.tagName === "IMG") e.preventDefault(); });
+})();
+
+/* v1997 TEST-only freeze check (Harley 3 Dec: the Alliance tech window "is unresponsive or stuck" - "its like something is blocking my clicks temporarily
+   then works, then doesnt work, repeat cycle"; it doesn't happen on the test machines). While the Alliance window is open - or after any freeze over 1 s -
+   a small line at the bottom says how long the game froze, which of the game's own jobs took the time, how many clicks were lost and what was under them.
+   Times only, nothing sent anywhere. Remove once the cause is found. */
+(function () {
+  if (typeof document === "undefined" || typeof location === "undefined" || !/\/test\//.test(location.pathname)) return;
+  var LW = window.KS_LAG = { fz: [], fn: {}, lost: 0, lostOn: "", down: null, rebuilds: 0, t0: Date.now() };
+  var names = ["render", "renderVisibleTiles", "renderTileInfo", "renderAlliancePanel", "allyNotify", "atRender", "atSync", "atApply", "persist", "cloudSyncNow", "evWinRender", "ksEvRender", "ksShopRender",
+    "tradeChanged", "tradeRender", "vipChanged", "vipRender", "renderArena", "sgSync", "sgRefresh", "warSync", "warRender", "renderGovGear", "renderGovGearSlots", "ksMailRender", "startMarchAnim",
+    "renderStats", "ksClaimLoop", "gemsShown", "evPaySync", "dailyServerSync", "renderDailyTasks", "updateDailyBadge", "nearBasesSave", "allyRefreshMyMemberInfo", "botsSubscribe", "ksEvDockUpdate"];
+  names.forEach(function (n) { var f = window[n]; if (typeof f !== "function" || f.__lw) return;
+    var w = function () { var a = performance.now(); try { return f.apply(this, arguments); } finally { var d = performance.now() - a, r = LW.fn[n] || (LW.fn[n] = { n: 0, ms: 0, max: 0, win: 0 }); r.n++; r.ms += d; r.win += d; if (d > r.max) r.max = d; } };
+    w.__lw = true; try { window[n] = w; } catch (e) {} });
+  var blame = function () { var top = Object.keys(LW.fn).map(function (k) { return [k, LW.fn[k].win]; }).filter(function (x) { return x[1] > 30; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2);
+    Object.keys(LW.fn).forEach(function (k) { LW.fn[k].win = 0; }); return top.map(function (x) { return x[0] + " " + Math.round(x[1]) + "ms"; }).join(", ") || "something outside the game's own jobs"; };
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.duration < 120) return; LW.fz.push({ at: Date.now(), ms: Math.round(e.duration), by: blame() }); if (LW.fz.length > 30) LW.fz.shift(); show(); }); }).observe({ type: "longtask", buffered: false }); } catch (e) {}
+  setInterval(function () { Object.keys(LW.fn).forEach(function (k) { LW.fn[k].win = 0; }); }, 1500); /* "win" = time in the last moment before a freeze */
+  /* a click inside the Alliance window whose press and release didn't end in a click = lost */
+  document.addEventListener("pointerdown", function (e) { var aw = document.getElementById("atWin"); if (!aw || aw.style.display !== "flex") return; var el = document.elementFromPoint(e.clientX, e.clientY);
+    LW.down = { t: Date.now(), el: el, inWin: !!(el && aw.contains(el)), what: el ? (el.id ? "#" + el.id : (el.className && el.className.baseVal == null ? "." + String(el.className).split(" ")[0] : el.tagName)) : "nothing" };
+    if (!LW.down.inWin) { LW.lost++; LW.lostOn = "covered by " + LW.down.what; show(); } }, true);
+  document.addEventListener("click", function () { LW.down = null; }, true);
+  document.addEventListener("pointerup", function () { var d = LW.down; if (!d || !d.inWin) return; setTimeout(function () { if (LW.down === d) { LW.lost++; LW.lostOn = d.el && !d.el.isConnected ? "the button was redrawn mid-click" : "no click after the press (" + d.what + ")"; LW.down = null; show(); } }, 600); }, true);
+  var watchAt = function () { var aw = document.getElementById("atWin"), pg = aw && aw.querySelector(".vw-page"); if (!pg || pg.__lw) return; pg.__lw = true; try { new MutationObserver(function () { LW.rebuilds++; }).observe(pg, { childList: true }); } catch (e) {} };
+  function show() { var aw = document.getElementById("atWin"), open = aw && aw.style.display === "flex", big = LW.fz.some(function (f) { return f.ms > 1000 && Date.now() - f.at < 60000; });
+    var el = document.getElementById("ksLag"); if (!open && !big) { if (el) el.style.display = "none"; return; }
+    if (!el) { el = document.createElement("div"); el.id = "ksLag"; el.style.cssText = "position:fixed;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:2147483450;background:rgba(40,8,8,.9);color:#ffe4c9;font:600 11px/1.35 system-ui,sans-serif;padding:5px 8px;border-radius:8px;pointer-events:none;white-space:normal"; document.body.appendChild(el); }
+    el.style.display = "block"; watchAt();
+    var rec = LW.fz.filter(function (f) { return Date.now() - f.at < 60000; }), worst = rec.slice().sort(function (a, b) { return b.ms - a.ms; })[0];
+    el.textContent = "⏱ Freeze check (TEST): " + (rec.length ? rec.length + " freezes in the last minute, longest " + (worst.ms / 1000).toFixed(1) + " s (busy in: " + worst.by + ")" : "no freezes") + " · lost clicks: " + LW.lost + (LW.lostOn ? " (last: " + LW.lostOn + ")" : "") + " · window redraws: " + LW.rebuilds + " · " + KS_BUILD; }
+  setInterval(show, 1000);
 })();
 </script>
 </body>
