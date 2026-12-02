@@ -1,0 +1,7 @@
+# Frost Gate (Meshy) - 3 Dec 2026
+Harley's Meshy model Meshy_AI_Frozen_Gothic_Fortress_Portal_20261119_image-to-3d-texture (1).glb (130 MB, in his Downloads - too big for git) ->
+Codex render with our usual base lighting (44 deg iso camera, key light lower right, soft fill, light AO, CPU) in three line versions
+(prompt in dev/skins/PROMPTS.md). The .blend (frostgate_meshy_v1.blend, 191 MB) stays in the Codex outputs folder on Harley's PC.
+- frostgate-meshy-v1-lit.png = A (stables v2 lines), -lit-boldlines.png = B, -lit-nolines.png = C; -preview.png = A/B/C over olive grass.
+- frostgate_A_game600.webp / frostgate_C_game600.webp: trimmed, 600 px wide, for map mockups.
+- Harley: "its between a and c". Mockups (dev/skins/mock_skin_map.js, scale 1.3 like the other Frost Gates, next to the Field Sentinel): map_mockup_*.png.
