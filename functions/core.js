@@ -1289,6 +1289,7 @@ function tradeFightRec(f) {
   const hs = (a) => (Array.isArray(a) ? a : []).slice(0, 5).map((x) => (Array.isArray(x) ? [String(x[0] || ""), Math.max(0, Math.min(999, Math.round(+x[1] || 0)))] : [String(x || ""), 0])).filter((x) => /^[a-z0-9_]{1,40}$/.test(x[0]));
   const o = { ap: n(f.ap), dp: n(f.dp), al: n(f.aLeft), dl: n(f.dLeft), ah: hs(f.ah || f.heroes), dh: hs(f.dh || f.defHeroes), ar: ar(f.ar), dr: ar(f.dr) };
   const ai = tradeInfoRec(f.ai), di = tradeInfoRec(f.di); if (ai) o.ai = ai; if (di) o.di = di; /* v1990: each side's power snapshot, like a World PvP report */
+  if (f.arena) o.v = 2; /* v1993: fought as a real Arena fight (older raids: the World PvP fight without troops) */
   return o;
 }
 /* v1990 (Harley: "the actual battle report data (like world pvp reports)"): the fight's power snapshot of one side (the engine's repSideSnap - power and its

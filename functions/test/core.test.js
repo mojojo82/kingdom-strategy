@@ -586,6 +586,7 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
   const inf = C.decideTradeRaid(ship, null, { uid: "x" }, true, false, now + 5, rng, { ap: 1, dp: 1, ai: { pw: 123456.7, pb: { heroes: 50, evil: 9 }, heroes: [["kessa", 70, 12], ["<i>", 1, 1]], weapons: [["railgun", 30]], cards: ["<b>Keen Edge</b>"], equip: [[1, 2, 3.33, 4, 5, 6, 7]], gear: { troop: 5, "x y": 2 }, esper: "volt", bonus: { atk: 12.345 }, junk: "x".repeat(9999) } }).trade.w[0].f;
   assert.strictEqual(inf.ai.pw, 123457); assert.strictEqual(inf.ai.pb.evil, undefined); assert.deepStrictEqual(inf.ai.heroes, [["kessa", 70, 12]]); assert.strictEqual(inf.ai.cards[0], "bKeen Edge/b"); assert.strictEqual(inf.ai.equip[0].length, 6);
   assert.deepStrictEqual(inf.ai.gear, { troop: 5 }); assert.strictEqual(inf.ai.bonus.atk, 12.3); assert.strictEqual(inf.ai.junk, undefined); assert.strictEqual(inf.di, undefined);
+  assert.strictEqual(C.decideTradeRaid(ship, null, { uid: "w" }, true, false, now + 5, rng, { ap: 1, dp: 1, arena: true }).trade.w[0].f.v, 2, "v1993: an Arena fight is marked"); assert.strictEqual(inf.v, undefined);
   assert.deepStrictEqual(C.TRADE_WALLET_ITEMS.filter((k) => C.ITEMS[k].kind === "wallet"), C.TRADE_WALLET_ITEMS);
 });
 

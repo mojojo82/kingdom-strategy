@@ -15897,7 +15897,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1992";
+var KS_BUILD = "v1993";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27141,15 +27141,30 @@ function tradeRaid(x) { /* v1966: the server fights the raid (tradeRaidFight on 
    the game only shows the result. World PvP rules without troops: the raider's formation heroes vs the owner's City Guard (or best formation) heroes; no dice
    (seeded by ship + raider), so the same two saves always give the same result. gear = each side's Overlord Gear (server-held) or null. */
 function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed) {
-  var a = Object.assign({}, raiderSave || {}), o = Object.assign({}, ownerSave || {}); if (raiderGear) a.govGear = raiderGear; else delete a.govGear; if (ownerGear) o.govGear = ownerGear; else delete o.govGear;
-  var asim = createGame({ mapSize: 3, seed: 1 }); asim.loadState(a);
-  var me = tradeAttackerOf(asim.state); if (!me.heroKeys.length) return { win: false, noHeroes: true, ap: 0, dp: 0 };
-  var d = defenderFromSave(o, { cityGuard: true }); if (!d || d.undefended || !(d.heroKeys || []).length) d = defenderFromSave(o); d.army = {};
-  var march = { id: String(seed), tileId: "trade", army: {}, heroKeys: me.heroKeys }; if (me.fort) march.fort = me.fort;
-  var r = worldPvpBattle(march, d, ownerId, { atkSim: asim, atkBaseHp: arenaBaseHpPlayer, seed: String(seed) });
-  var lvA = function (k) { var h = asim.state.heroes && asim.state.heroes[k]; return [k, (h && h.level) | 0]; }, lvD = function (k) { var h = o.heroes && o.heroes[k]; return [k, (h && h.level) | 0]; };
-  return { win: !!r.win, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0), aLeft: Math.round(r.atkHpLeft || 0), dLeft: Math.round(r.defHpLeft || 0), ticks: r.ticks | 0, heroes: me.heroKeys.slice(), defHeroes: (d.heroKeys || []).slice(),
-    ah: me.heroKeys.map(lvA), dh: (d.heroKeys || []).map(lvD), ar: +r.atkArmor || 0, dr: +r.defArmor || 0, ai: r.atkInfo || null, di: r.defInfo || null }; /* v1986: hero levels + armor for the History battle reports; v1990: + both sides' power snapshot (World PvP report) */
+  /* v1993 (Harley 3 Dec: "Literally the same fight model, but minus troops or aka identical to an arena battle"): the raid IS an Arena fight - the Arena's
+     own sim builder (arenaBuildSim) with the raider as the player side (their active formation's heroes and fortress) and the ship owner as the Arena
+     opponent (their City Guard heroes, real bonuses incl. equipment and Overlord Gear, weapons, esper, fortress). Arena HP (x0.3), the 60 s limit, no Wall
+     armor, Arena run distances on a fixed 400 x 220 field. Until v1992 it was the World PvP fight without troops (full HP, 120 s, the owner's Wall armor). */
+  var a = Object.assign({}, raiderSave || {}), o = Object.assign({}, ownerSave || {}); if (raiderGear) a.govGear = raiderGear; else delete a.govGear; if (ownerGear) o.govGear = ownerGear; else if (!o.isBot) delete o.govGear;
+  var d = defenderFromSave(o, { cityGuard: true }); if (!d || d.undefended || !(d.heroKeys || []).length) d = defenderFromSave(o);
+  var dsim = d.sim, dst = dsim.state, dKeys = (d.heroKeys || []).filter(function (k) { return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills; }).slice(0, MAX_FORMATION_HEROES);
+  var dFort = d.fort ? fortMapAs(dst.fortressTech, d.fort) : (dst.fortressTech || {}), dWl = {}; (dst.equippedWeapons || []).forEach(function (id) { if (dst.weaponLevels && dst.weaponLevels[id] > 0) dWl[id] = dst.weaponLevels[id]; });
+  var dHeroes = {}; dKeys.forEach(function (k) { if (dst.heroes && dst.heroes[k]) dHeroes[k] = JSON.parse(JSON.stringify(dst.heroes[k])); });
+  var opp = { id: String(ownerId || ""), name: o.botName || "Merchant", townhallLevel: (dst.buildings && dst.buildings.townhall && dst.buildings.townhall.level) || 1, roster: dKeys, heroes: dHeroes,
+    bonus: bonusOf(dsim), weapons: dWl, esper: dst.equippedEsper || null, fortressTech: dFort, points: 1000 };
+  var keepG = game, keepO = arenaOpponent, keepE = Object.assign({}, equipBonus), keepA = [arenaAnim.playerRoster, arenaAnim.aiRoster, arenaAnim.aiFortressSkin];
+  try {
+    game = createGame({ mapSize: 3, seed: 1 }); game.loadState(a); /* the raider is "my" game for the fight (their equipment bonus is the one in use), like arenaFightCheck */
+    var me = tradeAttackerOf(game.state); if (!me.heroKeys.length) return { win: false, noHeroes: true, ap: 0, dp: 0 };
+    var hk = me.heroKeys.slice(0, MAX_FORMATION_HEROES), aFort = me.fort ? fortMapAs(game.state.fortressTech, me.fort) : myArenaFortMap();
+    arenaOpponent = arenaOppReady(opp);
+    var B = arenaBuildSim(400, 220, String(seed), { roster: hk, fortMap: aFort }), r = null, n = 0;
+    while (n++ < 20000) { r = B.sim.step(); if (r.done) break; }
+    var info = (r && r.info) || {}, lvA = function (k) { var h = game.state.heroes && game.state.heroes[k]; return [k, (h && h.level) | 0]; }, lvD = function (k) { var h = dst.heroes && dst.heroes[k]; return [k, (h && h.level) | 0]; };
+    return { win: !!(r && r.done && r.winner === "player"), arena: true, ap: Math.round(B.playerStats.maxHp || 0), dp: Math.round(B.aiStats.maxHp || 0), aLeft: Math.max(0, Math.round(info.playerHp || 0)), dLeft: Math.max(0, Math.round(info.aiHp || 0)), ticks: n,
+      heroes: hk.slice(), defHeroes: dKeys.slice(), ah: hk.map(lvA), dh: dKeys.map(lvD), ar: +B.playerStats.armor || 0, dr: +B.aiStats.armor || 0,
+      ai: repSideSnap(game, hk, game.state.equippedEsper || null, aFort, 0), di: repSideSnap(dsim, dKeys, dst.equippedEsper || null, dFort, 0) }; /* v1986 / v1990: report data (heroes + levels, armor, both sides' power snapshot) */
+  } finally { game = keepG; arenaOpponent = keepO; setEquipBonus(keepE); arenaAnim.playerRoster = keepA[0]; arenaAnim.aiRoster = keepA[1]; arenaAnim.aiFortressSkin = keepA[2]; }
 }
 /* v1969 (Dot's code review): World PvP is refereed by the server too. Before a base takes a hit, the server re-fights the attack here, from the attacker's
    SAVED march (its troops, heroes, fortress) against the defender's saved City Guard, with the same seed as the game - so a faked win on a phone no longer
@@ -27763,7 +27778,7 @@ function tradePopShip(x, now, t) { /* someone else's ship: owner, rarity, cargo,
   var h = tradePopHead('Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
     + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⚓</div><div><b>' + (x.at ? "[" + escapeHtml(x.at) + "] " : "") + escapeHtml(x.on || "A merchant") + '</b><span class="pw">⚡ ' + fmtShort(x.pw || 0) + "</span><span>" + (x.th ? "Town Hall " + x.th + " · " : "") + "Raided " + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span></div></div>" + tradeShipPic(x.r) + "</div>" + tradeTiles(x.c);
   if (TRD.res && TRD.res.id === x.id) h += tradeResHtml(TRD.res);
-  else h += why ? '<div class="tr-why">' + why + "</div>" : '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button></div><div class="tr-sub">An instant hero fight (no troops) with your active formation against their defence heroes, fought on the server. Win = take 10-40% of the cargo.</div>';
+  else h += why ? '<div class="tr-why">' + why + "</div>" : '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button></div><div class="tr-sub">An Arena fight (no troops): your active formation against their City Guard heroes, fought on the server. Win = take 10-40% of the cargo.</div>';
   return h;
 }
 function tradePopMine(x, now) { /* my own ship on the road */
@@ -27825,11 +27840,14 @@ function tradeRepOther(uid, name, tag) { var pf = uid ? fetchOwnerProfile(uid) :
 function tradeBatHtml(e) { /* v1990: a Warfare battle - World PvP style: both sides' heroes, battle HP, armor, damage, power, bonuses, fortress, weapons, gear, esper, cards */
   var raid = e.k === "raid", rar = TRADE_RAR_NAME[e.r] || "Common", foe = tradeRepOther(e.o, e.on || (raid ? "A merchant" : "A raider"), e.ot), h = "";
   h += '<div class="rf-ban ' + (e.w ? "w" : "l") + '"><b>' + (e.w ? "Victory" : "Defeat") + "</b><span>" + (raid ? "Raid on " + escapeHtml(foe.name) + "'s " + rar + " ship" : escapeHtml(foe.name) + " raided your " + rar + " ship") + " · " + escapeHtml(tradeWhen(e.t)) + "</span></div>";
-  h += e.f ? tradeRepCols(tradeRepMe(), foe, e.f, raid) : '<div class="rf-card"><div class="rf-note">The fight details are kept for raids from v1986 on.</div></div>';
+  if (!e.f) h += '<div class="rf-card"><div class="rf-note">An older raid - its fight details weren\'t saved (they are kept for every raid from 2 Dec on).</div></div>';
+  else { if (!e.f.ai || !e.f.di) h += '<div class="rf-card"><div class="rf-note">An older raid - only the heroes and HP were saved; the power details are kept for every raid from 3 Dec on.</div></div>';
+    h += tradeRepCols(tradeRepMe(), foe, e.f, raid); }
   var tookN = (e.took || []).some(function (x) { return x && x.n > 0; }), lost = raid ? e.w : !e.w;
   h += '<div class="rf-card"><div class="rf-sec">' + (raid ? (e.w ? "Cargo taken" + (e.p ? " (" + e.p + "%)" : "") : "Nothing taken - their heroes held the ship") : (e.w ? "Nothing taken - your heroes held the ship" : "They took" + (e.p ? " " + e.p + "%" : ""))) + "</div>" + (lost && tookN ? tradeRepTiles(e.took) : "") + "</div>";
   if (e.c0 && e.c0.length) h += '<div class="rf-card"><div class="rf-sec">' + (raid ? "Their" : "Your") + " cargo before the raid</div>" + tradeRepTiles(e.c0) + "</div>";
-  h += '<div class="rf-card"><div class="rf-note">' + (raid ? "A heroes-only fight (no troops): your formation against the ship owner's City Guard heroes, fought on the server." : "A heroes-only fight (no troops): the raider's formation against your City Guard heroes, fought on the server.") + "</div></div>";
+  h += '<div class="rf-card"><div class="rf-note">' + (e.f && e.f.v === 2 ? (raid ? "An Arena fight (no troops): your formation against the ship owner's City Guard heroes, fought on the server." : "An Arena fight (no troops): the raider's formation against your City Guard heroes, fought on the server.")
+    : "Fought before raids became Arena fights (3 Dec): the World PvP fight without troops.") + "</div></div>"; /* v1993 */
   return h;
 }
 function tradeRepHtml(e) { /* a Reports voyage: what my ship set off with, what it delivered, who raided it (each raid opens its battle report) */
@@ -45318,10 +45336,10 @@ function arenaPlayerShieldPct() {
 /* v1970: the Arena / Boss Rush fight, built from the game's state + arenaOpponent - shared by the live fight (runArenaBattle) and the server's
    referee (arenaFightCheck), so both fight exactly the same fight. rw / rh = the arena canvas size (infantry run distances depend on it). */
 function arenaOppReady(o) { if (o && !o.kaiju && !o.weapons) { var avgL0 = 0, n0 = 0; Object.keys(o.heroes || {}).forEach(function (k) { avgL0 += o.heroes[k].level || 1; n0++; }); o.weapons = botWeapons(Math.max(1, (n0 ? avgL0 / n0 : 1) * 0.6), fortressTypeOf(o.fortressTech || {})); } return o; } /* v962: older saved ladders */
-function arenaBuildSim(rw, rh, arSeed) {
-  var p = arenaPlayerRosterAndHeroes();
+function arenaBuildSim(rw, rh, arSeed, ov) { /* v1993: ov = { roster, fortMap } - a trade raid's formation instead of the Arena roster (same fight otherwise) */
+  var p = ov ? { roster: ov.roster.slice(), heroes: game.state.heroes } : arenaPlayerRosterAndHeroes();
   arenaAnim.playerRoster = p.roster; arenaAnim.aiRoster = arenaOpponent.roster; arenaAnim.aiFortressSkin = arenaOpponentFortressSkin(arenaOpponent); /* v1970: what the run distances read - the battle screen sets the same, the server has no screen */
-  var playerStats = arenaSideStats(p.roster, p.heroes, game.state.buildings.townhall.level, arenaBaseHpPlayer, true);
+  var playerStats = arenaSideStats(p.roster, p.heroes, game.state.buildings.townhall.level, arenaBaseHpPlayer, true, undefined, ov && ov.fortMap ? ov.fortMap : undefined);
   arenaOppReady(arenaOpponent);
   var KJ = !!arenaOpponent.kaiju; /* v1599: Boss Rush */
   var aiKit = KJ ? { specs: [], shieldPct: 0, salvo: null } : botWeaponsToSim(arenaOpponent.weapons, 1 + (((arenaOpponent.bonus || ZERO_BONUS).atk) || 0) / 100); /* v1190: the bot's own ATK bonus */
