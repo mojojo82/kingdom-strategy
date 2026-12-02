@@ -7698,3 +7698,13 @@ Harley (2 Dec): "Revise the wakes please. Theres little animation there. It shou
 - The river wakes are now the world map's ship water (marchWaterBuild, the v1057 Wake Lab numbers) drawn flat: foam hugging the hull that swells and shrinks (bigger at the bow), a bow wave thrown out to both sides, a churned band down the middle, and 2 streaks a side that wobble with noise fixed in the water - so the whole pattern flows back past the ship (26 px a second). Soft blobs are one pre-made picture stamped; streaks drawn in short pieces with fading alpha (butt ends - round ends overlapped into beads).
 - The river draws at ~25 frames a second (was ~15) and the water slides a little faster (10 px a second, was 6).
 - Headless (NOT a phone): one river frame with 12 ships ~14 ms in software rendering; a clip was sent to Harley. trade_screen_e2e still passes (no overlaps, card, refresh, history, slots, Set Sail, send). New CLIP=N option records N frames of the river.
+
+## v1982 — World map: bases change stage live while pinching (2 Dec 2026)
+Harley: "Remember you observed earlier that lord rush updates cities icons live without letting go of the pinch zoom?"
+- Before: during a pinch the whole map is stretched as one picture, so the bases kept the stage they had when the fingers went down (full art just got tiny, castles stayed castles) and only switched to flat castle / pin / full art when the fingers lifted.
+- Now, with the fingers still down, each base switches at the same cut-offs as on release: full art -> flat castle (below 11 px tiles) -> pins for your alliance (below 5.7 px), and back again when you zoom in. Your gold crown pin also comes and goes live.
+  - Zooming out from full art: the bases' full pictures (and their tags / fire) are hidden and the flat castles are drawn on the icon canvas.
+  - Zooming in from castles: the full art is drawn on the icon canvas at the right size until the fingers lift (base water, cast shadows, waving flags and tags appear on release).
+  - Bases up to ~4x beyond the screen are included, so zooming out shows them too (before, only the bases already drawn showed).
+- Measured (headless, dev/tests/pinch_live_lod.js, 150 bases, phone 430x932 @3x - NOT a phone): the canvas art lands within 0.5 px of the map's own base picture after release; pinch frame time ~19.5-20 ms before vs ~21-22.5 ms after (the icon canvas now redraws every pinch frame at full-art zoom too); no console errors. Before/after screenshots sent to Harley.
+

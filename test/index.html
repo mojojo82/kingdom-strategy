@@ -396,6 +396,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #alliancePanel .al-msg { background:rgba(240,201,95,.12); border:1px solid rgba(240,201,95,.5); color:#ffe2a0; border-radius:10px; padding:8px 10px; font-size:13px; margin:6px 0; }
   .city-tag { position:absolute; left:50%; top:calc(50% + var(--tile-px) * 0.7); transform:translateX(-50%); background:rgba(8,14,26,.72); border-radius:6px; padding:1px 6px; z-index:5; font-size:11px; font-weight:800; white-space:nowrap; color:#fff; text-shadow:0 1px 2px #000,0 0 3px #000; pointer-events:none; }
   .city-tag.ally { color:#7fd6ff; }
+  #mapworld.pinchflat .tile.mycity, #mapworld.pinchflat .tile.othercity, #mapworld.pinchflat #cityTagLayer, #mapworld.pinchflat .base-fire-box { visibility:hidden; } /* v1982: mid-pinch, zoomed out past the full-art cut-off - the bases' full pictures give way to the flat castles on the icon canvas */
   #cityTagLayer { position:absolute; left:0; top:0; z-index:2; pointer-events:none; } #mapworld.iso #cityTagLayer { z-index:99990; } /* v1972: above the bases, below the marches */
   .ctag-box { position:absolute; width:var(--tile-px); height:var(--tile-px); pointer-events:none; }
   .city-tag.mine { color:#ffd36b; }
@@ -15189,7 +15190,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v1981";
+var KS_BUILD = "v1982";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -18956,39 +18957,78 @@ function baseAllyAt(tileId) { var o = occupiedTileIds[tileId]; if (!o) return fa
    change. One canvas instead of 100+ elements is lighter too. renderVisibleTiles fills baseIcons.list; pinch frames call baseIconsDraw(pinch). */
 var BASE_ICON_PX = 4500000; /* most device pixels for the canvas (screen + 48 px round it; ~2.75x on a 430 x 932 phone) */
 var mapPerfOff = {}, marchStat = { loaded: 0, drawn: 0, onScreen: 0, strips: 0 }, marchUpdN = 0, marchLivePaused = false; /* v1952: Map perf panel state (declared early: the map code uses it from the first render) */
-var baseIcons = { cv: null, ctx: null, list: [], img: {}, pinC: {}, w: 0, h: 0, dpr: 0, pin: null }; /* pin: the pinch in progress (set by the pinch code) - every redraw uses it, also the map's own 1-second redraws */
+var baseIcons = { cv: null, ctx: null, list: [], img: {}, pinC: {}, artC: {}, w: 0, h: 0, dpr: 0, pin: null, pinList: null, dom: {} }; /* v1982: pinList = every base that can come on screen during the pinch in progress, dom = bases drawn as full-art page elements right now */ /* pin: the pinch in progress (set by the pinch code) - every redraw uses it, also the map's own 1-second redraws */
 function baseIconPic(key, src) { var im = baseIcons.img[key]; if (!im) { im = baseIcons.img[key] = new Image(); im.onload = function () { baseIconsDraw(); }; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
 function baseIconPin(side, dpr) { var k = side + "@" + dpr; if (baseIcons.pinC[k]) return baseIcons.pinC[k]; var im = baseIconPic("pin_" + side, BASE_PIN_SRC[side]); if (!im) return null;
   var c = document.createElement("canvas"); c.width = Math.round(18 * dpr); c.height = Math.round(22.3 * dpr); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return (baseIcons.pinC[k] = c); } /* drawn once per screen sharpness */
 function myPinPinch(pin) { /* v1944: your gold crown pin keeps its size during a pinch too (it lives in the stretched map) */
-  var el = document.getElementById("myPin"), home = game.state.homeTileId, t = home ? mapTileById(game.state.map, home) : null; if (!el || el.style.display === "none" || !t) return;
-  if (!pin) { if (el._pinched) { el._pinched = false; paintMyPin(document.getElementById("mapworld"), mapLod()); } return; }
+  var el = document.getElementById("myPin"), home = game.state.homeTileId, t = home ? mapTileById(game.state.map, home) : null;
+  if (!pin) { if (el && el._pinched) { el._pinched = false; paintMyPin(document.getElementById("mapworld"), mapLod()); } return; }
+  if (t && baseIcons.pinList) { /* v1982: the crown pin comes and goes live during the pinch, at the same zoom as when the fingers lift (LOD_MID_PX) */
+    if (tilePxZ() * pin.f >= LOD_MID_PX) { if (el && el.style.display !== "none") { el.style.display = "none"; el._pinched = true; } return; }
+    if (!el || el.style.display === "none") { paintMyPin(document.getElementById("mapworld"), 1); el = document.getElementById("myPin"); } }
+  if (!el || el.style.display === "none" || !t) return;
   var c = tileCenterPx(t), f = pin.f, S = { x: pin.ox + (c.x - pin.ox) * f + pin.tx - 16, y: pin.oy + (c.y - pin.oy) * f + pin.ty - 41 }, d = { x: (S.x - pin.tx - pin.ox) / f + pin.ox, y: (S.y - pin.ty - pin.oy) / f + pin.oy };
   el.style.transformOrigin = "0 0"; el.style.transform = "translate3d(" + d.x.toFixed(2) + "px," + d.y.toFixed(2) + "px,0) scale(" + (1 / f).toFixed(5) + ")"; el._pinched = true;
 }
 function baseIconsDraw(pin) { /* pin = { ox, oy, tx, ty, f } while pinching (the map's transform-origin, move and stretch) */
-  var B = baseIcons, L = B.list, world = document.getElementById("mapworld"), vp = document.getElementById("mapviewport"); if (!world || !vp) return;
+  var B = baseIcons, world = document.getElementById("mapworld"), vp = document.getElementById("mapviewport"); if (!world || !vp) return;
   pin = pin || B.pin || null; try { myPinPinch(pin); } catch (e) {}
-  if (!L.length || mapPerfOff.castles) { if (B.cv && B.cv.style.display !== "none") B.cv.style.display = "none"; return; } /* v1952: Map perf "no Castle icons" skips the drawing too */
-  if (!B.cv) { B.cv = document.createElement("canvas"); B.cv.id = "baseIcons"; B.cv.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:99990;transform-origin:0 0;will-change:transform;"; B.ctx = B.cv.getContext("2d"); }
-  var cv = B.cv, x = B.ctx; if (cv.parentNode !== world) world.appendChild(cv); if (cv.style.display === "none") cv.style.display = "";
+  /* v1982 (Harley: "lord rush updates cities icons live without letting go of the pinch zoom"): while pinching, each base's stage (full art / flat castle /
+     pin) follows the zoom the fingers are at right now - the same cut-offs as when they lift. Full art that is already on the map is simply hidden
+     (#mapworld.pinchflat) when the castles take over; zooming back in past the cut-off from flat castles draws the full art here on this canvas until
+     the fingers lift (then the map's own base pictures, with their water / shadows / flags, take over). */
+  var live = !!(pin && B.pinList), L = live ? B.pinList : B.list, tpx = live ? tilePxZ() * pin.f : 0, lk = !live ? "" : tpx >= RES_HIDE_PX ? "art" : tpx >= BASE_PIN_PX ? "flat" : "pin";
+  var pf = live && lk !== "art"; if (world.classList.contains("pinchflat") !== pf) world.classList.toggle("pinchflat", pf);
   var M = 48, wW = parseFloat(world.style.width) || 1e6, wH = parseFloat(world.style.height) || 1e6, mL = parseFloat(world.style.marginLeft) || 0, mT = parseFloat(world.style.marginTop) || 0;
   var w = Math.min(vp.clientWidth + 2 * M, wW), h = Math.min(vp.clientHeight + 2 * M, wH); /* never past the map's edge (it would make the map scroll further) */
+  if (!pin) { B.cx = Math.max(0, Math.min(wW - w, vp.scrollLeft - mL - M)); B.cy = Math.max(0, Math.min(wH - h, vp.scrollTop - mT - M)); } /* the canvas's spot in map pixels; kept during a pinch (v1982: kept up to date while the canvas is hidden too - a pinch can show it) */
+  if (!L.length || mapPerfOff.castles || (live && lk === "art" && !L.some(function (it) { return !B.dom[it.id]; }))) { if (B.cv && B.cv.style.display !== "none") B.cv.style.display = "none"; return; } /* v1952: Map perf "no Castle icons" skips the drawing too */
+  if (!B.cv) { B.cv = document.createElement("canvas"); B.cv.id = "baseIcons"; B.cv.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:99990;transform-origin:0 0;will-change:transform;"; B.ctx = B.cv.getContext("2d"); }
+  var cv = B.cv, x = B.ctx; if (cv.parentNode !== world) world.appendChild(cv); if (cv.style.display === "none") cv.style.display = "";
   var dpr = Math.max(1, Math.floor(Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(BASE_ICON_PX / (w * h))) * 4) / 4);
   if (w !== B.w || h !== B.h || dpr !== B.dpr) { B.w = w; B.h = h; B.dpr = dpr; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; }
-  if (!pin) { B.cx = Math.max(0, Math.min(wW - w, vp.scrollLeft - mL - M)); B.cy = Math.max(0, Math.min(wH - h, vp.scrollTop - mT - M)); } /* the canvas's spot in map pixels; kept during a pinch */
   var C = { x: B.cx, y: B.cy }, f = pin ? pin.f : 1, d = pin ? { x: (C.x - pin.tx - pin.ox) / f + pin.ox, y: (C.y - pin.ty - pin.oy) / f + pin.oy } : C;
   cv.style.transform = pin ? "translate3d(" + d.x.toFixed(2) + "px," + d.y.toFixed(2) + "px,0) scale(" + (1 / f).toFixed(5) + ")" : "translate3d(" + C.x + "px," + C.y + "px,0)"; /* cancels the map's stretch */
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var P = BASE_FLAT_PIC;
+  var P = BASE_FLAT_PIC, T0 = live ? tilePxZ() : 0, nomid = live && world.classList.contains("nomid");
+  var at = function (mx, my) { return { x: (pin ? pin.ox + (mx - pin.ox) * f + pin.tx : mx) - C.x, y: (pin ? pin.oy + (my - pin.oy) * f + pin.ty : my) - C.y }; }; /* where the stretched map has this map point, on the canvas */
   L.forEach(function (it) {
-    var px = pin ? pin.ox + (it.x - pin.ox) * f + pin.tx : it.x, py = pin ? pin.oy + (it.y - pin.oy) * f + pin.ty : it.y; px -= C.x; py -= C.y; /* where the stretched map has this base */
+    var look = live ? lk : it.look, q = at(it.x, it.y), px = q.x, py = q.y;
+    if (live) {
+      if (look === "art") { if (B.dom[it.id]) return; /* already on the map as its full picture */
+        if (mapIso) { var am = cityArtGet(it.src), iw = isoCfg.base * it.w * tpx, ih = iw * am.aspect, F = at(it.x + it.ax * T0, it.y + T0 * (isoCfg.y / 100 - it.ay)), l = F.x - am.fx * iw, tp = F.y - 2 - am.fy * ih; /* the foundation, as the map places it (its picture box sits 2 px inside the tile: measured, any zoom) */
+          if (l > w || tp > h || l + iw < 0 || tp + ih < 0) return;
+          var ap = baseArtPic(it.sk, it.src, iw * dpr); if (ap) { if (it.sel) { x.shadowColor = "#fff"; x.shadowBlur = 7 * dpr; } x.drawImage(ap, l, tp, iw, ih); if (it.sel) { x.shadowColor = "transparent"; x.shadowBlur = 0; } return; } }
+        look = "flat"; } /* (the flat map, or the picture still loading: a castle for now) */
+      if (it.side !== "mine" && (nomid || (look === "pin" && it.side === "other"))) return; /* as when the fingers lift (v1945: no pins for bases outside your alliance) */
+    }
     if (px < -40 || py < -10 || px > w + 40 || py > h + 50) return;
     if (it.sel) { x.shadowColor = "#fff"; x.shadowBlur = 7 * dpr; }
-    if (it.look === "flat") { var im = baseIconPic(it.side, MAP_BASE_FLAT[it.side]); if (im) { var iw = (it.side === "mine" ? P.wMine : P.w) / P.wk, ih = iw * P.aspect; x.drawImage(im, px - iw / 2, py - ih * P.base, iw, ih); } }
+    if (look === "flat") { var im = baseIconPic(it.side, MAP_BASE_FLAT[it.side]); if (im) { var iw2 = (it.side === "mine" ? P.wMine : P.w) / P.wk, ih2 = iw2 * P.aspect; x.drawImage(im, px - iw2 / 2, py - ih2 * P.base, iw2, ih2); } }
     else if (it.side === "ally") { var pc = baseIconPin(it.side, dpr); if (pc) x.drawImage(pc, px - 9, py - 22.3 * 0.865, 18, 22.3); }
     if (it.sel) { x.shadowColor = "transparent"; x.shadowBlur = 0; }
   });
+}
+function baseArtPic(sk, src, wDev) { /* v1982: a base's full picture, pre-shrunk by halves (64 / 128 / 256 / 512 px wide) so drawing it small every pinch frame is cheap and not grainy */
+  var im = baseIconPic("art_" + sk, src); if (!im) return null;
+  var want = 64; while (want < wDev && want < 512) want *= 2;
+  var get = function (s) { if (s * 1.5 >= im.naturalWidth) return im; var k = sk + "@" + s; if (baseIcons.artC[k]) return baseIcons.artC[k];
+    var from = get(s * 2), c = document.createElement("canvas"); c.width = s; c.height = Math.max(1, Math.round(s * im.naturalHeight / im.naturalWidth));
+    var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(from, 0, 0, c.width, c.height); return (baseIcons.artC[k] = c); };
+  return get(want);
+}
+function baseIconsPinchStart() { /* v1982: at the start of a pinch, every base the pinch can bring on screen (up to 4x further out), with its picture details */
+  var B = baseIcons, vp = document.getElementById("mapviewport"), world = document.getElementById("mapworld"); B.pinList = null; if (!vp || !world || !game.state.map) return;
+  var mL = parseFloat(world.style.marginLeft) || 0, mT = parseFloat(world.style.marginTop) || 0, vw = vp.clientWidth, vh = vp.clientHeight;
+  var x0 = vp.scrollLeft - mL - vw * 1.5, x1 = vp.scrollLeft - mL + vw * 2.5, y0 = vp.scrollTop - mT - vh * 1.5, y1 = vp.scrollTop - mT + vh * 2.5;
+  var home = game.state.homeTileId, ids = Object.keys(occupiedTileIds), out = [], skins = {}; if (home && !occupiedTileIds[home]) ids.push(home);
+  ids.forEach(function (id) { var t = mapTileById(game.state.map, id); if (!t) return; var c = tileCenterPx(t); if (c.x < x0 || c.x > x1 || c.y < y0 || c.y > y1) return;
+    var mine = id === home, sk = mine ? (skinAlignPreview && CITY_SKINS[skinAlignPreview] ? skinAlignPreview : myCitySkinId()) : citySkinIdAt(id), S = CITY_SKINS[sk] || CITY_SKINS.tower, al = skinAlign(sk);
+    out.push({ id: id, x: c.x, y: c.y, z: t.x + t.y, side: mine ? "mine" : baseAllyAt(id) ? "ally" : "other", sel: selectedTile === id, sk: sk, src: S.src, w: (S.scale || 1) * al.s, ax: al.x, ay: al.y }); skins[sk] = S.src; });
+  out.sort(function (a, b) { return a.z - b.z || a.y - b.y; });
+  Object.keys(skins).forEach(function (k) { baseIconPic("art_" + k, skins[k]); }); ["mine", "ally", "other"].forEach(function (k) { baseIconPic(k, MAP_BASE_FLAT[k]); }); baseIconPic("pin_ally", BASE_PIN_SRC.ally); /* start loading every picture the pinch may need */
+  B.pinList = out;
 }
 var mapResHideLast = false;
 function mapLod() { var px = tilePxZ(); return px >= LOD_MID_PX ? 0 : px >= LOD_FAR_PX ? 1 : 2; }
@@ -19739,11 +19779,12 @@ function renderVisibleTiles() {
       for (var fdx = -BASE_FP_R; fdx <= BASE_FP_R; fdx++) for (var fdy = -BASE_FP_R; fdy <= BASE_FP_R; fdy++) fpMark[(sxy[0] + fdx) + "," + (sxy[1] + fdy)] = fpBad ? "fp bad" : "fp";
     }
   }
-  var resHideNow = mapResHidden(), baseLookNow = mapBaseLook(), bIconList = []; /* v1943; v1944: flat castles / pins for the canvas */
+  var resHideNow = mapResHidden(), baseLookNow = mapBaseLook(), bIconList = [], bDom = {}; /* v1943; v1944: flat castles / pins for the canvas */
   var visitTile = function (tile) { /* v859: called only for tiles inside the visible window (see the loop below), not for every tile in the world */
     if (isoRect) { var icx = isoG.offX + (tile.x - tile.y) * isoG.r2, icy = isoG.offY + (tile.x + tile.y) * isoG.r2 * ISO_K; if (icx < isoRect.L || icx > isoRect.R || icy < isoRect.T || icy > isoRect.B) return; }
     var isMyCity = tile.id === game.state.homeTileId;
     var isOtherCity = !isMyCity && isTileOccupied(tile.id);
+    if (baseLookNow === "art" && (isMyCity || isOtherCity)) bDom[tile.id] = 1; /* v1982: drawn as its full picture (page element) */
     if (tile.type === "resource" && !isMyCity && !isOtherCity && resHideNow && selectedTile !== tile.id) return; /* v1787: zoomed out past RES_HIDE_PX - resources aren't drawn */
     var hiddenAsEmpty = !isMyCity && !isOtherCity &&
       ((tile.type === "resource" && mapHideResources) || (tile.type === "npc" && mapHideThreats) || ((tile.type === "resource" || tile.type === "npc") && !!baseCenterNear(tile.x, tile.y))); /* v824: tiles under a base's 3x3 block show as ground */
@@ -19869,7 +19910,7 @@ function renderVisibleTiles() {
     if (!wanted[id]) { var od = mapTileEls[id]; delete mapTileEls[id];
       if (tilePool.length < 400 && !/mycity|othercity|lod/.test(od.className)) { od.style.display = "none"; od.classList.remove("selected"); tilePool.push(od); } else od.remove(); } /* v866: park plain tiles for reuse */
   });  try { cityTagSync(world); } catch (eT) {} paintMyPin(world, lod);
-  bIconList.sort(function (a, b) { return a.z - b.z || a.y - b.y; }); baseIcons.list = bIconList; baseIconsDraw(); /* v1944: nearer bases over farther ones */
+  bIconList.sort(function (a, b) { return a.z - b.z || a.y - b.y; }); baseIcons.list = bIconList; baseIcons.dom = bDom; baseIconsDraw(); /* v1944: nearer bases over farther ones */
 }
 /* v1005 (Harley): zoomed out (cities shown as dots), a gold pin with a crown bobs over your base and a ring pulses under it, so you can find yourself */
 var MYPIN_SVG = '<svg width="32" height="41" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43C17 43 3 26 3 16a14 14 0 0 1 28 0c0 10-14 27-14 27z" fill="#ffd36b" stroke="#3b2a17" stroke-width="2.5"/><path d="M10 20l2-8 3 4 2-6 2 6 3-4 2 8z" fill="#7a5414"/></svg>';
@@ -23375,7 +23416,7 @@ var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = false; /* v1915: removed
     var p = pinch; if (!p) return; pinch = null; world.classList.remove("pinch-gpu");
     var f = pinchFactor(p);
     world.style.transform = ""; world.style.transformOrigin = "";
-    baseIcons.pin = null; try { baseIconsDraw(); } catch (e) {} /* v1944 */
+    baseIcons.pin = null; baseIcons.pinList = null; try { baseIconsDraw(); } catch (e) {} /* v1944; v1982: back to the normal list (the map is redrawn at the new zoom straight after, in the same frame) */
     if (Math.abs(f - 1) < 0.002 && Math.abs(p.midX - p.m0x) < 1 && Math.abs(p.midY - p.m0y) < 1) return;
     var t0 = performance.now(); zoomDiag.pinching = false;
     setMapZoom(p.startZoom * f, p.m0x, p.m0y, true); /* v1911 (Harley: fps drops zooming on his phone): the zoom no longer renders the map pieces itself - they were done twice (once at the zoom's scroll, once here) */
@@ -23394,6 +23435,7 @@ var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = false; /* v1915: removed
         latestFactor: 1, rafPending: false
       };
       try { mapGapUpdate(3, true); } catch (e) {} /* v1919: the colour of the gaps a zoom out will reveal */
+      try { baseIconsPinchStart(); } catch (e) { baseIcons.pinList = null; } /* v1982: bases change stage live while pinching */
       world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px"; zoomDiag.pinching = true; zoomDiag.pw = 0; if (pinchGpuOn) world.classList.add("pinch-gpu");
     } else if (e.touches.length > 2) pinchEnd();
   }, { passive: true });
