@@ -38,3 +38,9 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   One command rebuilds them: bash dev/heroes/cards_v2/build_all_v4.sh 1.07 [hero ...] (hand head-position overrides: Bram HEAD_X 525 HEAD_TOP 160 -
   his boiler sits above his head; Halo-7 HEAD_X 570). Sheets: sheet_v4.py; on the real Heroes cards: cards_v4_all_now_vs_new.png; next to the
   avatars: cards_v4_style_check.png. Nothing is in the game yet.
+- v5 = the run to use (4 Dec): next to the avatars, v4 came out more sketchy / hand-painted than the avatars ("visible brush strokes" wording),
+  so all 19 were redone with the stricter "match images 2 to 4 exactly - no more painterly, no more 3D" prompt (PROMPTS.md "Full-run style v3").
+  ChatGPT pictures art/originals/heroes/cards_v5_gpt/, clean full-size cut-outs art/originals/heroes/cards_v5_keyed/, card pictures
+  art/originals/heroes/cards_v5_card/plain/ + glow/. Rebuild: V=v5 bash dev/heroes/cards_v2/build_all_v4.sh 1.07 (head overrides in heads_v5.sh:
+  Bram, Halo-7, Tom). Sheets: cards_v5_vs_v4_vs_avatars.png, cards_v5_style_check.png, cards_v5_all_now_vs_new.png (real Heroes cards).
+  Tom's first v5 picture lost his sword - redone with an extra line (PROMPTS.md). Nothing is in the game yet.
