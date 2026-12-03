@@ -4,8 +4,9 @@
 import sys, os, math, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
-OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
-SRC = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "../../test/assets/city-skins-frostgate5-53104d32.webp")
+OUT = sys.argv[1] if not os.environ.get("PORTAL_IDEAS_LIB") else None
+if OUT: os.makedirs(OUT, exist_ok=True)
+SRC = sys.argv[2] if len(sys.argv) > 2 and not os.environ.get("PORTAL_IDEAS_LIB") else os.path.join(os.path.dirname(__file__), "../../test/assets/city-skins-frostgate5-53104d32.webp")
 P = np.asarray(Image.open(SRC).convert("RGBA")).astype(np.float32) / 255
 H, W = P.shape[:2]
 FPS, T = 24, 3.0; NF = int(FPS * T)
@@ -83,6 +84,7 @@ def crackle(t):
     rgb = screen(rgb, np.clip(add, 0, 1)[..., None] * ICE)
     return rgb, np.maximum(A, np.clip(add, 0, 1))
 IDEAS = [("1  Vortex", swirl), ("2  Ripples", ripple), ("3  Liquid + glow", liquid), ("4  Crackle + frost sparks", crackle)]
+if os.environ.get("PORTAL_IDEAS_LIB"): raise SystemExit  # imported for its effects only (portal_flipbooks.py)
 grass = np.ones((H, W, 3), np.float32) * np.array([140, 155, 62], np.float32) / 255
 grass *= (1 + 0.04 * ndimage.gaussian_filter(np.random.default_rng(5).standard_normal((H, W)), 6)[..., None] * 8)
 font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 26)
