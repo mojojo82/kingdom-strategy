@@ -6,17 +6,19 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 OUT = sys.argv[1] if not os.environ.get("PORTAL_IDEAS_LIB") else None
 if OUT: os.makedirs(OUT, exist_ok=True)
-SRC = sys.argv[2] if len(sys.argv) > 2 and not os.environ.get("PORTAL_IDEAS_LIB") else os.path.join(os.path.dirname(__file__), "../../test/assets/city-skins-frostgate5-53104d32.webp")
+SRC = sys.argv[2] if len(sys.argv) > 2 and not os.environ.get("PORTAL_IDEAS_LIB") else os.environ.get("PORTAL_SRC") or os.path.join(os.path.dirname(__file__), "../../test/assets/city-skins-frostgate5-53104d32.webp")
+K = float(os.environ.get("PORTAL_K", "1"))   # the picture's size vs the 953 px one everything below was traced on (Frost Gate IV: 1059 / 953)
 P = np.asarray(Image.open(SRC).convert("RGBA")).astype(np.float32) / 255
 H, W = P.shape[:2]
 FPS, T = 24, 3.0; NF = int(FPS * T)
 # portal opening (picture px), traced on the 953 px picture: arch under the keystone gem, slanted bottom (the portal faces front-left)
 poly = [(352, 300), (358, 272), (368, 254), (380, 242), (392, 238), (408, 233), (422, 236), (432, 246), (436, 262), (436, 392), (430, 398), (356, 458), (349, 452), (348, 322)]
+poly = [(x * K, y * K) for x, y in poly]
 mi = Image.new("L", (W, H), 0); ImageDraw.Draw(mi).polygon(poly, fill=255)
-M = ndimage.gaussian_filter(np.asarray(mi).astype(np.float32) / 255, 1.0)
+M = ndimage.gaussian_filter(np.asarray(mi).astype(np.float32) / 255, 1.0 * K)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-CX, CY = 394.0, 345.0
-u = (xx - CX) / 42.0; v = ((yy - CY) + 0.81 * (xx - CX)) / 95.0          # the portal's own plane (circles there = slanted ellipses on screen)
+CX, CY = 394.0 * K, 345.0 * K
+u = (xx - CX) / (42.0 * K); v = ((yy - CY) + 0.81 * (xx - CX)) / (95.0 * K)          # the portal's own plane (circles there = slanted ellipses on screen)
 R = np.sqrt(u * u + v * v); TH = np.arctan2(v, u)
 rgb0, A = P[..., :3], P[..., 3]
 lum0 = rgb0 @ np.array([0.2126, 0.7152, 0.0722], np.float32)

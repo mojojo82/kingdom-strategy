@@ -15952,7 +15952,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2013";
+var KS_BUILD = "v2014";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20316,7 +20316,8 @@ function cityFlagsHtml(id, widthMul, isoBottomTiles, marginLeft, tileId) {
    [x, y, w, h] in the picture's own pixels (w x h) and played like the flags (CSS steps(), the compositor moves it - no drawing per frame).
    Made with dev/skins/portal_vortex_book.py (dev/skins/portal_anim_ideas.py idea 1). Further out than CITY_PORTAL_MIN_ZOOM it isn't shown at all
    (#mapworld.portal-still). Measured: 10 gates on screen at map zoom 1.0 = 60 fps, about 5 percent more browser CPU than still (dev/skins/portal_bench.js, headless). */
-var CITY_PORTALS = { frostgate5: { src: ksA("assets/city-portal-frostgate5-47596680.webp", 1), w: 953, h: 937, box: [345, 230, 95, 232], n: 36, dur: 3 } }, CITY_PORTAL_MIN_ZOOM = 0.6;
+var CITY_PORTALS = { frostgate5: { src: ksA("assets/city-portal-frostgate5-47596680.webp", 1), w: 953, h: 937, box: [345, 230, 95, 232], n: 36, dur: 3 },
+  frostgate4: { src: ksA("assets/city-portal-frostgate4-225fadfc.webp", 1), w: 1059, h: 1041, box: [383, 255, 105, 257], n: 36, dur: 3 } /* v2014 (Harley: "Yes add it to IV"): its own flip-book at IV's picture size (PORTAL_K=1059/953) */ }, CITY_PORTAL_MIN_ZOOM = 0.6;
 function cityPortalHtml(id, widthMul, isoBottomTiles, marginLeft, tileId) {
   var c = CITY_PORTALS[id]; if (!c) return "";
   var ph = 0, sid = String(tileId || ""); for (var i = 0; i < sid.length; i++) ph = (ph * 31 + sid.charCodeAt(i)) % 997; ph /= 997; /* neighbours don't turn in step */

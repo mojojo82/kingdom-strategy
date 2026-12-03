@@ -7975,3 +7975,9 @@ Harley (after the 4 portal ideas, zoomed-out view and the 10-gates performance c
 - Zoomed out: CITY_PORTAL_MIN_ZOOM 0.6 - further out than that #mapworld gets "portal-still" and the portal layer isn't shown at all (just the still picture, no cost). Harley's screenshot was about 0.5.
 - Performance (dev/skins/portal_bench.js, headless 430x932 @3x, NOT a phone): 10 gates on screen at map zoom 1.0 = 60 fps, browser CPU 8.4 % vs 3.6 % still.
 - Checked headless (dev/tests/portal_e2e.js, not a phone): Frost Gate V as your base - portal layer in the same box as the picture at zoom 2.5 and 1.0, moving between shots, lined up with no seam; at 0.5 hidden; back at 1.0 shown again; no errors. Frost Gate IV (same picture, bigger) has no portal animation yet.
+
+## v2014 (3 Dec 2026) - Frost Gate IV's portal turns too
+Harley: "Yes add it to IV".
+- CITY_PORTALS frostgate4: the same vortex, built at Frost Gate IV's own picture size (1059 px) so it's 1:1 at full zoom too - test/assets/city-portal-frostgate4-225fadfc.webp (290 KB), box [383, 255, 105, 257]. dev/skins/portal_anim_ideas.py / portal_vortex_book.py take PORTAL_SRC + PORTAL_K (picture width / 953) for that; Frost Gate V's flip-book rebuilds byte-identical.
+- Same zoom rule (still further out than map zoom 0.6).
+- Checked headless (dev/tests/portal_e2e.js with SKIN=frostgate4 and frostgate5, not a phone): portal layer in the picture's box at zoom 2.5 and 1.0, lined up on IV's portal, hidden at 0.5, back at 1.0; no errors.

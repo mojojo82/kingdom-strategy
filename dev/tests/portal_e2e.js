@@ -3,12 +3,12 @@
    Saves full-zoom shots a moment apart.  node dev/tests/portal_e2e.js OUT_DIR */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
 const { chromium } = require(process.env.PW_PATH || "playwright");
-const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "/tmp/portal_e2e";
+const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "/tmp/portal_e2e", SKIN = process.env.SKIN || "frostgate5"; /* v2014: SKIN=frostgate4 */
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox"] }), errs = [];
   const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 });
-  await ctx.addInitScript(() => { try { localStorage.setItem("kingdomMapCitySkin_v1", "frostgate5"); } catch (e) {} });
+  await ctx.addInitScript((sk) => { try { localStorage.setItem("kingdomMapCitySkin_v1", sk); } catch (e) {} }, SKIN);
   await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); });
   await ctx.exposeFunction("__fbcall", call);
   await ctx.route(/mojojo82\.github\.io/, require(path.join(ROOT, "dev/tests/siteroute.js"))(G));
@@ -19,7 +19,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
   await P.fill("#ksE", "portal" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Harley"); await P.click("#ksGo"); await P.waitForTimeout(6000);
-  await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); mapCitySkin = "frostgate5"; setScreen("world"); }); await P.waitForTimeout(2500);
+  await P.evaluate((sk) => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); mapCitySkin = sk; setScreen("world"); }, SKIN); await P.waitForTimeout(2500);
   fs.mkdirSync(OUT, { recursive: true });
   const at = (z) => P.evaluate(async (z) => { setMapZoom(z); const h = mapTileById(game.state.map, game.state.homeTileId), p = tileCenterPx({ x: h.x + 1.5, y: h.y + 0.5 }), vp = document.getElementById("mapviewport");
     vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2; renderVisibleTiles(); await new Promise((r) => setTimeout(r, 1500)); renderVisibleTiles(); await new Promise((r) => setTimeout(r, 1200));
