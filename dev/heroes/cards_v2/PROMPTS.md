@@ -123,3 +123,10 @@ Image 1 is a finished hero portrait from my game. Redraw exactly the same pictur
 ```
 His chest still faces straight at the viewer while his head is turned. Change only the pose: turn his whole upper body three-quarters toward the right side of the picture, the same direction his face is turned, like a normal three-quarter portrait - his right shoulder nearer to the viewer, his left shoulder further away. Let him hold the hammer down by his side or behind him, so it does not pull his chest round to the front. Keep everything else the same - same style, size, wings, outfit and flat magenta background. Portrait picture, 1024x1536.
 ```
+- Kessa and Juno (Harley, 4 Dec 09:35: "the ones you cant zoom because of gaps just redo the image"): same one-step zoom-out prompt as Iron Lily,
+  word for word, but image 2 = art/originals/heroes/cards_v5_gpt/lyra.webp; Juno's background line reads magenta too. Old pictures kept as
+  <hero>_v1_close.webp.
+  Juno's zoom-out dropped the brass cannon on her shoulder, so a follow-up in the same chat, word for word:
+```
+Good, but you left out her big brass steam cannon - she carries it on her right shoulder in image 1, with its pressure gauge and pipes. Put it back exactly like image 1, keep everything else exactly the same (same size, same zoom, same pose, flat pure magenta background). Portrait picture, 1024x1536.
+```

@@ -17,3 +17,7 @@ Read off grid crops (scratchpad facesC*.png). sp = pupil-to-pupil, ec = eye line
 | seraphine | f | 518 | 702 | 154 | 212 | 181 | 67.9 | 1.078 |
 | ironlily | f | 496 | 593 | 140 | 184 | 161 | 67.7 | 1.214 |
 Targets: men 70 card px, women 68.5 (card scale s = 360 x FW / 1024).
+
+Redrawn zoomed out (4 Dec 09:35), measured on finer grids:
+| kessa (new) | f | 445 | 618 | 141 | 180 | 159 | - | 1.223 |
+| juno (new, cannon back) | f | 484 | 613 | 127 | 145 | 136 | - | 1.43 |

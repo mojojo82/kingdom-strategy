@@ -54,3 +54,5 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   distance"): every face measured (heads_v5_measure.md: eye spacing x eye-to-chin), zoom set per hero so men's heads are all one size and women's
   all one size (a touch smaller), and every eye line sits at the same height (33% of the card). build_card.py takes EYE_Y / EYE_AT and never
   leaves a gap at the card sides or bottom. Settings in heads_v5.sh.
+- 4 Dec 09:35 (Harley: "the ones you cant zoom because of gaps just redo the image"): Kessa and Juno redrawn further out (Juno's first redraw
+  dropped her shoulder cannon - put back with a follow-up), re-measured and framed to the women's head size. Old: <hero>_v1_close, juno_v2_nocannon.
