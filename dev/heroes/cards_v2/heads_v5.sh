@@ -5,17 +5,17 @@
 # Head size measured on each face: s = sqrt(eye spacing x eye-to-chin) (dev/heroes/cards_v2/heads_v5_measure.md), zoom FW set so that size is
 # 70 card px for everyone (Harley 4 Dec 10:05: women's heads the same size as the men's; was 68.5 for the women); the eye line (EY) sits at 33% of the card height; HX = middle of the eyes.
 # Kessa and Juno were redrawn further out (Harley: "the ones you cant zoom because of gaps just redo the image") so they hit the target too.
-HX[roran]=639;   EY[roran]=425;   FW[roran]=1.016
+HX[roran]=639;   EY[roran]=425;   FW[roran]=1.09    # Harley 4 Dec 10:14: slightly bigger
 HX[sera]=662;    EY[sera]=406;    FW[sera]=1.077
 HX[torvald]=618; EY[torvald]=457; FW[torvald]=1.053
 HX[bram]=597;    EY[bram]=377;    FW[bram]=1.31    # ruler check: mouth read 15% short (orc lip line) + he is a big hero in game
 HX[pip]=586;     EY[pip]=521;     FW[pip]=1.281
 HX[caelum]=680;  EY[caelum]=510;  FW[caelum]=1.734
-HX[tom]=601;     EY[tom]=433;     FW[tom]=1.195
+HX[tom]=601;     EY[tom]=433;     FW[tom]=1.28    # Harley 4 Dec 10:14: slightly bigger
 HX[zarek]=610;   EY[zarek]=466;   FW[zarek]=1.175
 HX[lyra]=665;    EY[lyra]=460;    FW[lyra]=1.046
 HX[kessa]=618;   EY[kessa]=441;   FW[kessa]=1.513   # redrawn zoomed out (4 Dec 09:35)
-HX[juno]=613;    EY[juno]=485;    FW[juno]=1.68     # redrawn zoomed out, cannon put back; ruler check: her grin put the mouth lower, face read 12% big
+HX[juno]=613;    EY[juno]=485;    FW[juno]=1.57  # Harley 4 Dec 10:14: slightly smaller;    # redrawn zoomed out, cannon put back; ruler check: her grin put the mouth lower, face read 12% big
 HX[vesper]=653;  EY[vesper]=600;  FW[vesper]=1.175
 HX[seraphine]=702; EY[seraphine]=515; FW[seraphine]=1.12
 HX[ironlily]=593; EY[ironlily]=497; FW[ironlily]=1.329
