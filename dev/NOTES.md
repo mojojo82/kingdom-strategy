@@ -8044,3 +8044,15 @@ Harley: "we need to make up some blank/default avatars that people can choose fr
 - A default is saved exactly like an uploaded photo (a 256 px picture, ~17 KB, synced), so chat, members lists, profile, leaderboard all show it with no other changes. The picked one is ticked next time (remembered on this device).
 - Art: ChatGPT grid art/originals/ui/avatars/defaults_A_painted_gpt_v1.webp (prompt in dev/ui/avatars/PROMPTS.md), cut by dev/ui/avatars/cut_avatar_grid.py -> test/assets/avatar-def-a01..a16-<hash>.webp (256 px, loaded only when the picker opens). Set B (flat silhouettes) is kept in art/originals/ui/avatars/B, unused.
 - Checked headless (not a phone): dev/tests/avatar_pick_e2e.js - 16 pictures load, pick + Save sets the avatar, picker closes, ticked next time, Upload still opens the file chooser, no errors. Shot dev/ui/avatars/v2022_avatar_picker.png.
+
+## v2023 - new hero card pictures (TEST), 4 Dec 2026
+Harley: "update the game" after reviewing the hero card run (dev/heroes/cards_v2/README.md has the whole history).
+- All 19 hero pictures (HERO_CARD_ART2 - Heroes list, pickers, events, everywhere a hero picture shows) replaced by the new portraits in the
+  default-avatar style: ChatGPT redraws (prompts word for word in dev/heroes/cards_v2/PROMPTS.md), no background, framed like one photoshoot
+  (every face the same size eye-to-mouth, eyes on one line, Halo-7 biggest), with an edge glow in the card's rarity colour added by code
+  (dev/heroes/cards_v2/rim_glow.py) so the clean pictures stay usable for future card animations (art/originals/heroes/cards_v5_keyed/).
+- Rebuild: V=v5 bash dev/heroes/cards_v2/build_all_v4.sh 1.07 (per-hero framing in heads_v5.sh). Pictures are still packed into the page
+  (same as before), 1.16 MB -> 0.96 MB.
+- Unchanged: the card videos on a hero's full card (HERO_CARD_VIDEO) - they get redone later.
+- Checked headless (not a phone): dev/tests/hero_cards_v2023.js - 19 pictures load, none broken; Heroes list + full card shots; the only
+  console errors are the 4 blocked web-font loads that v2022 shows too.
