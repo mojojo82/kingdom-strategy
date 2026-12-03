@@ -24,3 +24,10 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   art/originals/heroes/cards_v3_keyed/sera.png; card pictures art/originals/heroes/cards_v3_card/plain/ (no glow) and glow/ (with the edge glow) -
   build_card.py ... green 0.03 1.07 top (1.07 = candidate 1's head size, this picture draws him a bit bigger) then rim_glow.py ... Epic.
   Comparison on the real card: cards_v3_sera_test.png (now / cand. 1 / cand. 2 / new no glow / new + glow / the clean cut-out). Waiting for Harley.
+- 4 Dec, dot's review (via Harley): build_card.py pasted the cut-out with itself as the mask, so transparency was applied twice (edge alpha squared,
+  edge colours darkened -> fine hair / rim light thinner and darker). Reproduced (a 50% edge pixel came out 25% and half as bright), fixed (plain
+  paste). Measured on the card pictures: edge pixels' mean alpha 88 -> 127 and brightness 70 -> 120 (Sera, green key); 89 -> 128 and 73 -> 130 (Pip,
+  magenta key); solid pixels unchanged apart from webp noise. Checked on a light (Legendary gold) and a dark (Epic purple) card:
+  checks/edge_fix_before_after.png. Candidate 1 card pictures (cards_v2_card/) were made before the fix - mockups only, rebuild if they're reused.
+- build_card.py now also saves the full-size, uncropped cut-out (7th argument FULL_OUT.png) from the same key, so the batch makes both in one go:
+  build_card.py GPT.webp CARD.webp green|magenta 0.03 1.07 top art/originals/heroes/cards_v3_keyed/<hero>.png, then rim_glow.py CARD.webp OUT.webp <Rarity>.

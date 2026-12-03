@@ -1,6 +1,6 @@
 # Hero card portraits v2: ChatGPT picture (flat magenta or green) -> keyed card picture 360x480, framed the SAME way for every hero:
 # the top of the head (or helmet) 9% below the card's top, the bust cut at the card's bottom, the head centred left-right.
-# python3 dev/heroes/cards_v2/build_card.py IN OUT.webp magenta|green [TOP=0.09] [FITW]
+# python3 dev/heroes/cards_v2/build_card.py IN OUT.webp magenta|green [TOP=0.09] [FITW] [bottom|top] [FULL_OUT.png]
 # FITW (e.g. 1.15) = zoom out instead: the square picture is FITW x the card's width, its bottom on the card's bottom (more space above the head).
 # ALIGN top (with FITW, for the taller pictures): same size, but the head's top TOP below the card's top; the body runs off the bottom.
 import sys, numpy as np
@@ -21,9 +21,12 @@ if n > 1:
 if bg == 'green': g = np.minimum(g, np.maximum(r, b) + 8)
 else: mx = g + 10; r = np.where(al < 0.98, np.minimum(r, np.maximum(mx, r - (r - mx) * (1 - al))), r); b = np.where(al < 0.98, np.minimum(b, np.maximum(mx, b - (b - mx) * (1 - al))), b)
 rgba = np.dstack([r, g, b, al * 255]).clip(0, 255).astype(np.uint8); im = Image.fromarray(rgba, 'RGBA')
+if len(sys.argv) > 7: im.save(sys.argv[7]); print('full-size cut-out', sys.argv[7], im.size)  # FULL_OUT.png: uncropped, full size (source for card animations)
 ys, xs = np.nonzero(al > 0.5); top, bot = ys.min(), a.shape[0]
 s = (H * (1 - TOP)) / (bot - top) if not FITW else W * FITW / a.shape[1]
 hb = (ys < top + (bot - top) * 0.32); cx = xs[hb].mean()  # the head: the top third of the figure
 nw, nh = round(a.shape[1] * s), round(a.shape[0] * s); big = im.resize((nw, nh), Image.LANCZOS)
-card = Image.new('RGBA', (W, H), (0, 0, 0, 0)); card.paste(big, (round(W / 2 - cx * s), round(H * TOP - top * s) if (not FITW or ALIGN == 'top') else H - nh), big)
+# paste WITHOUT a mask: the picture already carries its transparency. (Before 4 Dec it was pasted with itself as the mask, which applied the
+# transparency twice - edge alpha squared and edge colours darkened, so fine hair and rim light came out thinner / darker. Spotted by dot.)
+card = Image.new('RGBA', (W, H), (0, 0, 0, 0)); card.paste(big, (round(W / 2 - cx * s), round(H * TOP - top * s) if (not FITW or ALIGN == 'top') else H - nh))
 card.save(out, quality=90, method=6); print(out, 'scale %.3f head-x %.0f top %d' % (s, cx, top))
