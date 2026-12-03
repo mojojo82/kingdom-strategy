@@ -56,3 +56,9 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   leaves a gap at the card sides or bottom. Settings in heads_v5.sh.
 - 4 Dec 09:35 (Harley: "the ones you cant zoom because of gaps just redo the image"): Kessa and Juno redrawn further out (Juno's first redraw
   dropped her shoulder cannon - put back with a follow-up), re-measured and framed to the women's head size. Old: <hero>_v1_close, juno_v2_nocannon.
+- 4 Dec 10:06 (Harley: "is there some problem with getting the female heads and male heads the same size" / "focus on their face, not head
+  region" / "too many characters different sized heads" / "halo 7 in game is the biggest character and here u have him with the tiniest head"):
+  the earlier "head size" mixed eye spacing (shrinks when a face turns) with coarse grid readings, and the women were set 2% smaller on purpose.
+  Now every human face is set by the face only - eye line to mouth = 50 card px, men and women the same - read on 10 px grids, then checked
+  with a ruler overlay on the finished cards (checks/face_ruler_check.png); Bram and Juno corrected from that check. Halo-7 zoomed in so his
+  head is the biggest (he is the biggest hero in game). Helmets unchanged.

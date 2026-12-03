@@ -21,3 +21,22 @@ Targets: men 70 card px, women 68.5 (card scale s = 360 x FW / 1024).
 Redrawn zoomed out (4 Dec 09:35), measured on finer grids:
 | kessa (new) | f | 445 | 618 | 141 | 180 | 159 | - | 1.223 |
 | juno (new, cannon back) | f | 484 | 613 | 127 | 145 | 136 | - | 1.43 |
+
+## v3 measure (4 Dec 10:06) - the face only: eye line (average of both pupils) to mouth (lips), 10 px grids
+Target 50 card px for every human hero. FW = 50 x 1024 / (360 x eye-to-mouth).
+| hero | eye y | eye-to-mouth | FW |
+|---|---|---|---|
+| lyra | 460 | 136 | 1.046 |
+| roran | 425 | 140 | 1.016 |
+| kessa | 441 | 94 | 1.513 |
+| sera | 406 | 132 | 1.077 |
+| torvald | 457 | 135 | 1.053 |
+| bram | 377 | 125 | 1.138 |
+| pip | 521 | 111 | 1.281 |
+| juno | 485 | 75 | 1.896 |
+| vesper | 600 | 121 | 1.175 |
+| seraphine | 515 | 127 | 1.120 |
+| caelum | 510 | 82 | 1.734 |
+| ironlily | 497 | 107 | 1.329 |
+| tom | 433 | 119 | 1.195 |
+| zarek | 466 | 121 | 1.175 |
