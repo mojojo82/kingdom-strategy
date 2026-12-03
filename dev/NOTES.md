@@ -7938,3 +7938,10 @@ Harley: "for the castle notice how the base edges flow ... its wavy and distorte
 - New file test/assets/city-skins-skullfort-195899eb.webp (v2006's 91b14a6f removed). Foundation re-measured: CITY_ART_BAKED skullfort fx 0.5, fy 0.6012, aspect 0.8717.
 - Checked headless (not a phone): draws on the map as a base next to the Field Sentinel with the 3x3 pad; no errors. Art: art/originals/skins/squarefort_meshy/ (v2 render, top-down check, map mockup).
 - Frost Gate IV unchanged here - its v3 base (roughly square, rocks / crystals breaking the edge in places) is with Codex.
+
+## v2008 (3 Dec 2026) - Skull Bastion 5% smaller, sharper picture
+Harley: "Shrink the skull bastion 5%. Dont forget to put the correct image size in tho so it doesnt get blurry".
+- CITY_SKINS skullfort scale 1.3 -> 1.235.
+- Picture size: measured headless (430x932 @3x) - at the max map zoom (MAP_ZOOM_MAX 2.5) a city skin is drawn tile-px x 3.2 x scale wide: the Skull Bastion was 312 css px = 936 px on a 3x phone from a 600 px picture (stretched ~1.56x); now 296.4 css px = 889 px. New picture test/assets/city-skins-skullfort-7c0ee988.webp is 890 px wide, made fresh from the 2000 px render (art/originals/skins/squarefort_meshy/squarefort-v2-C-hl10.png), so it's 1:1 at full zoom. (v2007's 195899eb removed.) Foundation re-measured: CITY_ART_BAKED skullfort fx 0.5001, fy 0.6012, aspect 0.8697.
+- Note: every other city skin picture is 600 px wide, so at full zoom they're stretched too (scale 1.3 skins to 936 px, scale 1.0 to 720 px) - same fix possible per skin from its original render.
+- Checked headless (not a phone): drawn 889 px wide at full zoom from the 890 px picture; sits inside the 3x3 pad; no errors. Mockups in art/originals/skins/squarefort_meshy/.
