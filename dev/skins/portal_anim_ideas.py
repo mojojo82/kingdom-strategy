@@ -1,6 +1,6 @@
 # Frost Gate V portal - animation ideas mockup (Harley 3 Dec 2026: "Can you mockup some animation ideas for the portal part on the gate").
 # Four code-drawn ideas on the real in-game picture (953 px = full map zoom on a 3x phone), each a seamless 3 s loop, in a 2x2 grid video.
-#   python3 dev/skins/portal_anim_ideas.py OUT_DIR [PICTURE.webp]
+#   python3 dev/skins/portal_anim_ideas.py OUT_DIR [PICTURE.webp]       (env ZOOMS="1.2,0.9": the whole gate at those map zooms instead)
 import sys, os, math, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
@@ -83,24 +83,45 @@ def crackle(t):
     rgb = screen(rgb, np.clip(add, 0, 1)[..., None] * ICE)
     return rgb, np.maximum(A, np.clip(add, 0, 1))
 IDEAS = [("1  Vortex", swirl), ("2  Ripples", ripple), ("3  Liquid + glow", liquid), ("4  Crackle + frost sparks", crackle)]
-# panel: crop around the gate at real size, over map grass
-CROP = (190, 100, 690, 560); PW, PH = CROP[2] - CROP[0], CROP[3] - CROP[1]
 grass = np.ones((H, W, 3), np.float32) * np.array([140, 155, 62], np.float32) / 255
 grass *= (1 + 0.04 * ndimage.gaussian_filter(np.random.default_rng(5).standard_normal((H, W)), 6)[..., None] * 8)
 font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 26)
 GAP, TOP = 12, 44
-for f in range(NF):
-    t = f / FPS
-    sheet = Image.new("RGB", (PW * 2 + GAP, (PH + TOP) * 2 + GAP), (20, 24, 38)); d = ImageDraw.Draw(sheet)
-    for i, (name, fn) in enumerate(IDEAS):
-        rgb, a = fn(t)
-        img = rgb * a[..., None] + grass * (1 - a[..., None])
-        tile = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).crop(CROP)
-        X = (i % 2) * (PW + GAP); Y = (i // 2) * (PH + TOP + GAP)
-        sheet.paste(tile, (X, Y + TOP)); d.text((X + 14, Y + 8), name, fill=(240, 201, 95), font=font)
-    sheet.save(os.path.join(OUT, "f%03d.png" % f))
+ZOOMS = [float(z) for z in os.environ.get("ZOOMS", "").split(",") if z]   # MAP zoom levels (full zoom = 2.5 = the picture 1:1)
+if not ZOOMS:
+    # close-up: crop around the gate at real size (full zoom), 2x2 grid
+    CROP = (190, 100, 690, 560); PW, PH = CROP[2] - CROP[0], CROP[3] - CROP[1]
+    for f in range(NF):
+        t = f / FPS
+        sheet = Image.new("RGB", (PW * 2 + GAP, (PH + TOP) * 2 + GAP), (20, 24, 38)); d = ImageDraw.Draw(sheet)
+        for i, (name, fn) in enumerate(IDEAS):
+            rgb, a = fn(t)
+            img = rgb * a[..., None] + grass * (1 - a[..., None])
+            tile = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).crop(CROP)
+            X = (i % 2) * (PW + GAP); Y = (i // 2) * (PH + TOP + GAP)
+            sheet.paste(tile, (X, Y + TOP)); d.text((X + 14, Y + 8), name, fill=(240, 201, 95), font=font)
+        sheet.save(os.path.join(OUT, "f%03d.png" % f))
+    name_out = "frostgate_portal_ideas.mp4"
+else:
+    # zoomed out: the whole gate at each map zoom (columns), one row per idea; 1290 px wide = a 3x phone's width, so seen full-width on
+    # the phone everything is the size it is in the game
+    SW = 1290; CW = (SW - GAP * (len(ZOOMS) - 1)) // len(ZOOMS)
+    sizes = [max(8, round(W * z / 2.5)) for z in ZOOMS]; RH = round(H * max(ZOOMS) / 2.5) + 30
+    for f in range(NF):
+        t = f / FPS
+        sheet = Image.new("RGB", (SW, (RH + TOP) * len(IDEAS) + GAP * (len(IDEAS) - 1)), (20, 24, 38)); d = ImageDraw.Draw(sheet)
+        for i, (name, fn) in enumerate(IDEAS):
+            rgb, a = fn(t)
+            img = Image.fromarray((np.clip(rgb * a[..., None] + grass * (1 - a[..., None]), 0, 1) * 255 + 0.5).astype(np.uint8))
+            Y = i * (RH + TOP + GAP)
+            for j, z in enumerate(ZOOMS):
+                X = j * (CW + GAP); cell = Image.new("RGB", (CW, RH), (140, 155, 62))
+                sw = sizes[j]; sh = round(H * sw / W); cell.paste(img.resize((sw, sh), Image.LANCZOS), ((CW - sw) // 2, RH - sh - 12))
+                sheet.paste(cell, (X, Y + TOP)); d.text((X + 14, Y + 8), name + ("   (map zoom %.1f)" % z if i == 0 else ""), fill=(240, 201, 95), font=font)
+        sheet.save(os.path.join(OUT, "f%03d.png" % f))
+    name_out = "frostgate_portal_ideas_zoomed_out.mp4"
 print("frames", NF, "size", sheet.size)
-mp4 = os.path.join(OUT, "frostgate_portal_ideas.mp4")
+mp4 = os.path.join(OUT, name_out)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "3", "-framerate", str(FPS), "-i", os.path.join(OUT, "f%03d.png"),
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4], check=True)
 print(mp4)
