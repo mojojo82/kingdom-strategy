@@ -31,3 +31,10 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   checks/edge_fix_before_after.png. Candidate 1 card pictures (cards_v2_card/) were made before the fix - mockups only, rebuild if they're reused.
 - build_card.py now also saves the full-size, uncropped cut-out (7th argument FULL_OUT.png) from the same key, so the batch makes both in one go:
   build_card.py GPT.webp CARD.webp green|magenta 0.03 1.07 top art/originals/heroes/cards_v3_keyed/<hero>.png, then rim_glow.py CARD.webp OUT.webp <Rarity>.
+- Full run v4 (4 Dec, Harley: "just use the avatars as the guide. don't veer away from it. you can proceed with all the hero cards now"): all 19
+  heroes with the PROMPTS.md "Full-run style v2" prompt (hero card for identity + avatars a14 / a02 / a03 for style; green key for sera, seraphine,
+  baelgor, tom). ChatGPT pictures art/originals/heroes/cards_v4_gpt/<hero>.webp (1024x1536); clean full-size cut-outs (for future card animations)
+  art/originals/heroes/cards_v4_keyed/<hero>.png; card pictures art/originals/heroes/cards_v4_card/plain/ and glow/ (edge glow in the card colour).
+  One command rebuilds them: bash dev/heroes/cards_v2/build_all_v4.sh 1.07 [hero ...] (hand head-position overrides: Bram HEAD_X 525 HEAD_TOP 160 -
+  his boiler sits above his head; Halo-7 HEAD_X 570). Sheets: sheet_v4.py; on the real Heroes cards: cards_v4_all_now_vs_new.png; next to the
+  avatars: cards_v4_style_check.png. Nothing is in the game yet.

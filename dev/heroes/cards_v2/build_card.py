@@ -25,6 +25,9 @@ if len(sys.argv) > 7: im.save(sys.argv[7]); print('full-size cut-out', sys.argv[
 ys, xs = np.nonzero(al > 0.5); top, bot = ys.min(), a.shape[0]
 s = (H * (1 - TOP)) / (bot - top) if not FITW else W * FITW / a.shape[1]
 hb = (ys < top + (bot - top) * 0.32); cx = xs[hb].mean()  # the head: the top third of the figure
+import os  # hand overrides when a prop sits above / beside the head (v4: Bram's boiler, Halo-7's back plate): source-picture pixels
+if os.environ.get('HEAD_X'): cx = float(os.environ['HEAD_X'])
+if os.environ.get('HEAD_TOP'): top = int(os.environ['HEAD_TOP'])
 nw, nh = round(a.shape[1] * s), round(a.shape[0] * s); big = im.resize((nw, nh), Image.LANCZOS)
 # paste WITHOUT a mask: the picture already carries its transparency. (Before 4 Dec it was pasted with itself as the mask, which applied the
 # transparency twice - edge alpha squared and edge colours darkened, so fine hair and rim light came out thinner / darker. Spotted by dot.)

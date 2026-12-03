@@ -19,7 +19,7 @@ const NEW = {}; HEROES.forEach((h) => { NEW[h] = "data:image/webp;base64," + fs.
   await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
   await P.fill("#ksE", "hc" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Harley"); await P.click("#ksGo"); await P.waitForTimeout(6000);
-  await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate, #ksUpdBanner").forEach((e) => e.remove()); Object.keys(HERO_DEFS).forEach((k) => { const h = game.state.heroes[k]; if (h && HERO_DEFS[k].class !== "governor") { h.owned = true; h.level = Math.max(1, h.level | 0); } }); setScreen("heroes"); renderHeroes(); });
+  await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate, #ksUpdBanner, #ksFbBadge").forEach((e) => e.remove()); Object.keys(HERO_DEFS).forEach((k) => { const h = game.state.heroes[k]; if (h && HERO_DEFS[k].class !== "governor") { h.owned = true; h.level = Math.max(1, h.level | 0); } }); setScreen("heroes"); renderHeroes(); });
   await P.waitForTimeout(2500);
   fs.mkdirSync(OUT, { recursive: true });
   const shootCards = async (tag) => { for (const h of HEROES) { const el = await P.evaluateHandle((k) => [...document.querySelectorAll("#heroesList .hcard")].find((c) => (c.title || "").indexOf(HERO_DEFS[k].name + " ") === 0), h); const e = el.asElement(); if (e) { await e.scrollIntoViewIfNeeded(); await e.screenshot({ path: path.join(OUT, tag + "_" + h + ".png") }); } } };

@@ -77,3 +77,20 @@ Step 2 (same chat):
 ```
 Now make the same picture taller: a portrait picture, 1024x1536. Keep everything exactly the same - same painted style, the hero the same size, same pose, no rim light - with a small gap of background above the top of the head so nothing touches the top edge, and continue the body downward so the extra space at the bottom shows more of the chest and upper body. Same flat pure BG background, nothing else.
 ```
+Harley, 4 Dec 07:39: "just use the avatars as the guide. don't veer away from it. you can proceed with all the hero cards now" -> all 19 heroes run
+with this v2 prompt (art/originals/heroes/cards_v4_gpt/<hero>.webp = the step 2 picture). Heroes whose face is hidden get one extra line at the end of
+step 1, word for word:
+- gareth: `Keep his helmet exactly like image 1: the visor is closed and his face is completely hidden - only the dark slits of the visor show, no face, no eyes, no hair.`
+- hanzo: `Keep his face covered exactly like image 1: the hood and the full face mask with glowing cyan eyes - no human face showing.`
+- aurek: `Keep his helmet exactly like image 1: closed, his face completely hidden - only the dark eye slit shows.`
+- baelgor: `Keep his horned helmet exactly like image 1: closed, his face completely hidden - only the glowing red eyes show.`
+- halo7: `This hero is a stone and bronze golem, not a human: keep him exactly that - no human face, keep the glowing core in his chest.`
+
+## Full-run style v3 - "exact avatar match" sample (Roran, Sera; 4 Dec 08:30)
+Side by side with the avatars, the v2 run came out a little more hand-painted / textured than the avatars (the "visible brush strokes" wording).
+Harley: "just use the avatars as the guide. don't veer away from it". Same attachments as v2, step 2 unchanged. Step 1:
+```
+Image 1 is a hero from my mobile strategy game. Use it ONLY for who the hero is: face shape, age, hair and beard, skin, outfit and armour design and colours, headwear, and their signature weapon or prop. Ignore how image 1 is rendered.
+Images 2, 3 and 4 are default avatars from the same game. Redraw the hero from image 1 so it matches images 2 to 4 exactly - the same rendering, shading, smoothness, level of detail, face proportions and colours - as if it was one more avatar from that same set. Do not make it more painterly, sketchy or textured than images 2 to 4, and do not make it more 3D, glossy or plastic than them either. Light from the upper left with soft shadow on the other side of the face. Head and shoulders, head turned three-quarters like images 2 to 4, eyes toward the viewer, natural expression.
+No rim light and no coloured glow around the edges - the edges are lit only by the main light. Background: flat pure BG with nothing else on it - no gradient, no vignette, no glow, no shadow. Leave a small gap of background above the top of the head. Square picture, 1024x1024, framed like images 2 to 4. No text, no frame, no border.
+```
