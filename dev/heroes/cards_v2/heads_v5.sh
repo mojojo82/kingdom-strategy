@@ -8,7 +8,7 @@
 HX[roran]=639;   EY[roran]=425;   FW[roran]=1.09    # Harley 4 Dec 10:14: slightly bigger
 HX[sera]=662;    EY[sera]=406;    FW[sera]=1.077
 HX[torvald]=618; EY[torvald]=457; FW[torvald]=1.053
-HX[bram]=597;    EY[bram]=377;    FW[bram]=1.31    # ruler check: mouth read 15% short (orc lip line) + he is a big hero in game
+HX[bram]=597;    EY[bram]=431;    FW[bram]=1.31    # ruler check: mouth read 15% short (orc lip line) + he is a big hero in game; Harley 10:17: moved up 25 card px
 HX[pip]=586;     EY[pip]=521;     FW[pip]=1.281
 HX[caelum]=680;  EY[caelum]=510;  FW[caelum]=1.734
 HX[tom]=601;     EY[tom]=433;     FW[tom]=1.28    # Harley 4 Dec 10:14: slightly bigger
@@ -21,7 +21,7 @@ HX[seraphine]=702; EY[seraphine]=515; FW[seraphine]=1.12
 HX[ironlily]=593; EY[ironlily]=497; FW[ironlily]=1.329
 # helmets / masks (no face to measure): eye slit on the same line, sizes judged by eye against the men
 HX[gareth]=560;  EY[gareth]=450;  FW[gareth]=1.07
-HX[aurek]=525;   EY[aurek]=470;   FW[aurek]=1.2
+HX[aurek]=525;   EY[aurek]=498;   FW[aurek]=1.2   # Harley 10:17: moved up 12 card px
 HX[baelgor]=554; EY[baelgor]=560; FW[baelgor]=1.3
 HX[hanzo]=600;   EY[hanzo]=540;   FW[hanzo]=1.07
 HX[halo7]=660; EY[halo7]=345; FW[halo7]=2.0   # the biggest hero in game -> the biggest head (Harley 4 Dec 10:06): his head (x 520-790 src) ~1.35x a human head on the card
