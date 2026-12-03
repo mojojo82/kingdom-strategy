@@ -15,3 +15,12 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   hero card animations get redone at some point also" -> full run = candidate 2's look, on a flat key (magenta, green for purple / pink heroes), with a
   warm gold-white rim light asked for (so no key-colour fringe), cut out with build_card.py. Keep each hero's full-size tall keyed cut-out in
   art/originals as the source for redone card animations (Atlas start frames are flat magenta / green anyway). Not started yet.
+- Harley, 4 Dec: "having the edge of their pics tinted the same as their background is good. can you do that manually? so the edge tint doesnt affect
+  the animations later ... start with sera" -> the ChatGPT picture has NO rim light (prompt in PROMPTS.md: "full run" + Sera step 2), and the edge tint
+  is added by code on the card copy only: rim_glow.py (a soft band just inside the outline, screen blend, in the card's rarity colour; edges facing up /
+  right glow most; edges cut by the card border don't glow). Defaults chosen on Sera: WIDTH 22, STRENGTH 2.2, LIGHTEN 0.2, LINE 0.35 (stronger
+  settings made a white sticker outline).
+- Sera test: ChatGPT art/originals/heroes/cards_v3_gpt/sera_sq.webp + sera.webp (tall, green key); clean full-size cut-out kept for animations in
+  art/originals/heroes/cards_v3_keyed/sera.png; card pictures art/originals/heroes/cards_v3_card/plain/ (no glow) and glow/ (with the edge glow) -
+  build_card.py ... green 0.03 1.07 top (1.07 = candidate 1's head size, this picture draws him a bit bigger) then rim_glow.py ... Epic.
+  Comparison on the real card: cards_v3_sera_test.png (now / cand. 1 / cand. 2 / new no glow / new + glow / the clean cut-out). Waiting for Harley.

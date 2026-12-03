@@ -43,3 +43,22 @@ Gareth only (step 1 opened his visor and showed a face; his closed helmet is his
 ```
 Two fixes. 1) Keep his helmet exactly like image 1: the visor is closed and his face is completely hidden - only the dark slits of the visor show, no face, no eyes, no hair. 2) Make the picture taller: a portrait picture, 1024x1536. Keep everything else exactly the same - same style, same size, same pose, same position near the top - and continue the body and the painted background downward so the extra space at the bottom shows more of the chest and upper body.
 ```
+
+## Full-run style (test: Sera) - candidate 2 look, no background, no rim light (4 Dec 07:20)
+Harley: "having the edge of their pics tinted the same as their background is good. can you do that manually? so the edge tint doesnt affect the
+animations later. if so lets just do a test run first ... start with sera then when you get him back to a manual edge glow tint in the bg colour of his card".
+Fresh chat, same three attachments. BG = "green (#00FF00)" for purple / pink heroes, else "magenta (#FF00FF)". Step 1:
+```
+Image 1 is a hero from my mobile strategy game. Keep who the hero is: face shape, age, hair colour and style, skin, outfit and armour design and colours, helmet or headwear, and their signature weapon or prop.
+Images 2 and 3 are the style and framing reference - default avatars from the same game. Redraw the hero from image 1 so it looks like it belongs in that same avatar set: the same painted art style and level of realism (natural proportions, not chibi or toy-like), painted texture on metal, cloth and hair, light from the upper left with soft shadow on the other side of the face, rich but slightly muted colours, a detailed face with natural features and a natural expression. Head and shoulders, head turned three-quarters like images 2 and 3, eyes toward the viewer.
+No rim light and no coloured glow around the edges - the edges should be lit only by the main light. Background: flat pure BG with nothing else on it - no gradient, no vignette, no glow, no shadow. Square picture, 1024x1024, framed exactly like images 2 and 3. No text, no frame, no border.
+```
+Step 2 (same chat):
+```
+Now make the same picture taller: a portrait picture, 1024x1536. Keep everything exactly the same - the hero the same size, same pose, same position near the top, no rim light - and continue the body downward so the extra space at the bottom shows more of the chest and upper body. Same flat pure BG background, nothing else.
+```
+The edge glow in the card's colour is then added by code (dev/heroes/cards_v2/rim_glow.py) on the card copy only; the keyed full-size picture stays clean.
+Sera's step 1 drew the hood touching the top edge, so his step 2 was, word for word:
+```
+Now make the same picture taller: a portrait picture, 1024x1536. Keep everything exactly the same - the hero the same size, same pose, no rim light - with a small gap of green above the top of the hood so nothing touches the top edge, and continue the body downward so the extra space at the bottom shows more of the chest and upper body. Same flat pure green (#00FF00) background, nothing else.
+```
