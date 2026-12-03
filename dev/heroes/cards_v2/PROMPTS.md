@@ -62,3 +62,18 @@ Sera's step 1 drew the hood touching the top edge, so his step 2 was, word for w
 ```
 Now make the same picture taller: a portrait picture, 1024x1536. Keep everything exactly the same - the hero the same size, same pose, no rim light - with a small gap of green above the top of the hood so nothing touches the top edge, and continue the body downward so the extra space at the bottom shows more of the chest and upper body. Same flat pure green (#00FF00) background, nothing else.
 ```
+
+## Full-run style v2 - closer to the avatars' painted anime look, less 3D (test: Sera, 4 Dec 07:40)
+Harley, 4 Dec 07:38: "some of the hero cards have a 3d look, where as the avatars looks closer to realistic anime. i would say the new versions youre
+working on also lean more towards a 3d render than the anime look of the avatars". Fresh chat. Attachments: 1 = the hero's current card picture
+(art/originals/heroes/cards_v1_current/<hero>.png, identity only), 2-4 = avatars a14, a02, a03 (art/originals/ui/avatars/A/ - the same three for
+every hero). BG = "green (#00FF00)" for purple / pink heroes, else "magenta (#FF00FF)". Step 1:
+```
+Image 1 is a hero from my mobile strategy game. Use it ONLY for who the hero is: face shape, age, hair and beard, skin, outfit and armour design and colours, headwear, and their signature weapon or prop. Ignore how image 1 is rendered - it looks like a smooth 3D render and I don't want that.
+Images 2, 3 and 4 are default avatars from the same game - they are the art style to match exactly. Redraw the hero from image 1 in that style: a semi-realistic anime-style digital painting, hand-painted with visible soft brush strokes, realistic facial anatomy (natural nose, cheekbones, wrinkles and skin texture), fine individual strands in hair and beard, matte cloth with painted folds, worn satin gold and steel rather than shiny polished metal, soft contrast, rich but slightly muted colours. It must NOT look like a 3D render: no plastic, clay, toy or figurine look, no glossy CG highlights, no smooth airbrushed surfaces, no chunky simplified shapes. Light from the upper left with soft shadow on the other side of the face. Head and shoulders, head turned three-quarters like images 2 to 4, eyes toward the viewer, natural expression.
+No rim light and no coloured glow around the edges - the edges are lit only by the main light. Background: flat pure BG with nothing else on it - no gradient, no vignette, no glow, no shadow. Leave a small gap of background above the top of the head. Square picture, 1024x1024, framed like images 2 to 4. No text, no frame, no border.
+```
+Step 2 (same chat):
+```
+Now make the same picture taller: a portrait picture, 1024x1536. Keep everything exactly the same - same painted style, the hero the same size, same pose, no rim light - with a small gap of background above the top of the head so nothing touches the top edge, and continue the body downward so the extra space at the bottom shows more of the chest and upper body. Same flat pure BG background, nothing else.
+```
