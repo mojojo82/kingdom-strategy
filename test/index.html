@@ -3398,8 +3398,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #amWin .am-hd small { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:3px; font-size:12.5px; font-weight:800; color:#7a5530; } #amWin .pw-ico { width:15px; height:15px; }
   #amWin .am-rib { cursor:pointer; user-select:none; } #amWin .am-rib b { margin-left:6px; } #amWin .am-rib i { font-style:normal; margin-left:6px; font-size:13px; }
   #amWin .am-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px; margin:0 2px 4px; }
-  #amWin .am-m { display:flex; align-items:center; gap:4px; min-width:0; background:#eecea7; border:2px solid #e3a43a; border-radius:11px; box-shadow:0 0 0 1px #7a4a18, inset 0 0 0 1px #fff6dc; padding:2px 7px 2px 0; }
-  #amWin .am-m.you { background:#d9efc4; border-color:#7fb24a; }
+  #amWin .am-m { display:flex; align-items:center; gap:4px; min-width:0; background:#fff6e6; border:2px solid #e3a43a; border-radius:11px; box-shadow:0 0 0 1px #7a4a18, inset 0 0 0 1px #fff6dc; padding:2px 7px 2px 0; }
+  #amWin .am-m.on { background:#e2f4cf; border-color:#8cbf5a; } #amWin .am-m.you { background:#e2f4cf; border-color:#7fb24a; } /* v2019 (Harley picked "A - ivory cards"): ivory cards stand out a little from the parchment; online members and you on pale green */
   #amWin .am-avz { position:relative; flex:none; width:74px; height:80px; } /* v2016: room for an avatar frame all round (frames reach ~0.33 x the picture out at the sides, ~0.42 up) */
   #amWin .am-av { position:absolute; left:15px; top:17px; --s:44px; width:44px; height:44px; }
   #amWin .am-av .am-pic { position:absolute; inset:0; border-radius:8px; overflow:hidden; background:linear-gradient(#2a4f8f,#14295a); box-shadow:0 0 0 2px #e3a43a, 0 0 0 3.5px #7a4a18; display:flex; align-items:center; justify-content:center; }
@@ -3420,7 +3420,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #amWin .am-tx span { display:flex; align-items:center; gap:3px; margin-top:2px; font-size:12.5px; font-weight:900; color:#4a2a10; }
   #amWin .am-tx .am-seen { display:block; margin-top:1px; font-size:11.5px; font-weight:800; color:#8a6a45; } #amWin .am-tx .am-seen.on { color:#2f6a1e; }
   #amWin .am-tx .am-seen.on::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:#3ccf4e; box-shadow:0 0 0 1.5px #fff; margin-right:4px; }
-  #amWin .am-shead { display:flex; justify-content:space-between; align-items:center; gap:6px; margin:0 2px 4px; padding:6px 10px; border-radius:10px; background:#eecea7; border:2px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; font-size:13px; font-weight:800; color:#4a2a10; }
+  #amWin .am-shead { display:flex; justify-content:space-between; align-items:center; gap:6px; margin:0 2px 4px; padding:6px 10px; border-radius:10px; background:#fff6e6; border:2px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; font-size:13px; font-weight:800; color:#4a2a10; }
   #amWin .am-shead .on { color:#2f6a1e; } #amWin .am-shead .pw-ico { width:15px; height:15px; }
   #amWin .am-none { margin:0 2px 4px; font-size:12px; font-weight:800; color:#9a7a55; text-align:center; }
   #amWin .am-foot { display:flex; justify-content:center; margin:12px 0 6px; } #amWin .am-foot .ks-btn { min-width:62%; }
@@ -15997,7 +15997,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2018";
+var KS_BUILD = "v2019";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -40897,7 +40897,7 @@ function amCard(pid, m, lead) {
   var pf = fetchOwnerProfile(pid) || {}, you = pid === PLAYER_ID, nm = you ? getPlayerName() : (m.name || pf.name || "Lord"), av = you ? getAvatar() : pf.avatar, fr = you ? game.state.avatarFrame : pf.frame;
   fr = fr && AVATAR_FRAME_ART[fr] ? fr : null; var sn = amAgo(you ? Date.now() : AMW.seen[pid]);
   var pic = av ? '<img src="' + av + '" alt="">' : "<span>" + escapeHtml((String(nm).trim()[0] || "?").toUpperCase()) + "</span>";
-  return '<div class="am-m' + (you ? " you" : "") + (lead ? " lead" : "") + '"><div class="am-avz"><div class="am-av' + (fr ? " framed" : "") + '"><div class="am-pic">' + pic + "</div>" + (fr ? avatarFrameImgHtml(fr) : "") + "</div></div>"
+  return '<div class="am-m' + (you ? " you" : "") + (lead ? " lead" : sn[1] ? " on" : "") + '"><div class="am-avz"><div class="am-av' + (fr ? " framed" : "") + '"><div class="am-pic">' + pic + "</div>" + (fr ? avatarFrameImgHtml(fr) : "") + "</div></div>"
     + '<div class="am-tx"><b>' + escapeHtml(nm) + (you ? " <em>YOU</em>" : "") + '</b><span class="am-seen' + sn[1] + '">' + sn[0] + "</span><span>" + POWER_ICON_HTML + fmtCompact(m.power || 0) + '</span><span class="am-eg">EG ' + (m.th || 1) + "</span></div>" + (lead ? '<div class="am-crown"><i>👑</i><b>LEADER</b></div>' : "") + "</div>"; /* v2017 (Harley: "Put townhall under the power number but rename to Engine Generator EG") */
 }
 function amRender() {

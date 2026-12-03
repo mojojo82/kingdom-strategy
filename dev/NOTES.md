@@ -8008,3 +8008,9 @@ Harley (Research screenshot, circled the Economy ribbon): "Rank text should be w
 - R5 card: 88% of the page wide (was half), gold gradient, thicker gold frame with a soft glow, a slow shine sweeping across it every 4.5 s (CSS only), the name in the title font and a crown with a LEADER plate on the right. Same picture / frame zone as the other cards.
 - Card colours (ivory / pale blue / online green - mock_members_colour_options.png) not changed: waiting for Harley's pick.
 - Checked headless (dev/tests/ally_members_e2e.js, not a phone): no errors. Shot dev/ui/alliance/v2018_members.png.
+
+## v2019 (3 Dec 2026) - Members list: ivory cards, online green
+Harley picked option A from mock_members_colour_options.png: "Use these. Also for the mockup can you put some random pics there even if you have to get gpt to gen them".
+- Member cards: ivory (#fff6e6) so they stand out a little from the parchment page; members online now (and your own card) get a soft green card (#e2f4cf, green frame). The leader card keeps its gold look. The online / members / power strip is ivory too.
+- Mockup only: ChatGPT made a 4x4 grid of 16 random player-style pictures (prompt in dev/ui/alliance/PROMPTS.md), cut into dev/ui/alliance/avatars/; the members test (dev/tests/ally_members_e2e.js) now gives every bot one of them. Nothing added to the game.
+- Checked headless (dev/tests/ally_members_e2e.js, not a phone): no errors. Shot dev/ui/alliance/v2019_members.png.

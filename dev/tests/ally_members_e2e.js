@@ -36,10 +36,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     return true;
   });
   for (let i = 0; i < 6; i++) { await P.evaluate(() => window.__fbNotify && window.__fbNotify()); await sleep(300); }
-  await P.evaluate(() => { /* pictures + frames for some of the bots (players pick these themselves; bots have none) */
-    const art = ["kessa", "gareth", "lyra", "sera", "roran", "torvald", "bram", "pip"].filter((k) => HERO_CARD_ART2[k]).map((k) => HERO_CARD_ART2[k]), fr = Object.keys(AVATAR_FRAME_ART);
-    for (let i = 0; i < 9; i++) ownerProfileCache["bot_am_" + i] = { name: null, avatar: art[i % art.length], frame: i % 3 === 0 ? fr[(i / 3) % fr.length] : null, at: Date.now() + 1e9 };
-  });
+  /* v2019 mockup: random player-style pictures (ChatGPT grid, dev/ui/alliance/avatars) for every bot; falls back to hero art */
+  const AVD = path.join(ROOT, "dev/ui/alliance/avatars"), avs = fs.existsSync(AVD) ? fs.readdirSync(AVD).filter((f) => /\.webp$/.test(f)).sort().map((f) => "data:image/webp;base64," + fs.readFileSync(path.join(AVD, f)).toString("base64")) : [];
+  await P.evaluate((avs) => { /* pictures + frames for some of the bots (players pick these themselves; bots have none) */
+    const art = avs.length ? avs : ["kessa", "gareth", "lyra", "sera", "roran", "torvald", "bram", "pip"].filter((k) => HERO_CARD_ART2[k]).map((k) => HERO_CARD_ART2[k]), fr = Object.keys(AVATAR_FRAME_ART), n = avs.length ? 12 : 9;
+    for (let i = 0; i < n; i++) ownerProfileCache["bot_am_" + i] = { name: null, avatar: art[(i * 5) % art.length], frame: i % 3 === 0 ? fr[(i / 3) % fr.length] : null, at: Date.now() + 1e9 };
+  }, avs);
   const other = await P.evaluate(() => { const h = mapTileById(game.state.map, game.state.homeTileId), id = (h.x + 5) + "," + (h.y + 1);
     applyCityRecord(id, { owner: "bot_am_0", sk: "skullfort", bn: "Mateo" }); return id; }); /* after the database refreshes (a refresh drops a city that isn't in it) */
   const card = await P.evaluate(async (id) => { selectedTile = id; renderTileInfo(); await new Promise((r) => setTimeout(r, 800)); renderTileInfo(); const btn = document.getElementById("ticAllyView"); return { button: btn ? btn.textContent : null }; }, other);
