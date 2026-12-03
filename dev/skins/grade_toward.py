@@ -2,7 +2,9 @@
 # as far as chatgpt. between base and chatgpt somewhere"). The reference is the same model restyled (ChatGPT's contrast pass): its brightness
 # spread is matched (Lab L histogram, opaque pixels only) and its colour strength (Lab chroma) measured; the base moves STRENGTH of the way there.
 # Shapes, textures and edges stay the base's own - only the values change. Alpha untouched.
-#   python3 dev/skins/grade_toward.py BASE.png REFERENCE.png OUT.png [STRENGTH=0.5]
+#   python3 dev/skins/grade_toward.py BASE.png REFERENCE.png OUT.png [STRENGTH=0.5] [FIT.png]
+# FIT (optional): work the curve out from FIT -> REFERENCE and apply it to BASE - for a new render of the same model whose picture changed a lot
+# (v2 Frost Gate: a big new dark platform would shift a fresh match), so the grade stays exactly the one Harley picked.
 import sys, numpy as np
 from PIL import Image
 from skimage import color, exposure
@@ -11,18 +13,16 @@ s = float(sys.argv[4]) if len(sys.argv) > 4 else 0.5
 def load(p):
     im = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32) / 255
     return im[..., :3], im[..., 3]
-b_rgb, b_a = load(base_p); r_rgb, r_a = load(ref_p)
-b_lab = color.rgb2lab(b_rgb); r_lab = color.rgb2lab(r_rgb)
-bm = b_a > 0.5; rm = r_a > 0.5
-# brightness: match the base's L distribution to the reference's
-Lm = exposure.match_histograms(b_lab[..., 0][bm], r_lab[..., 0][rm])
-L = b_lab[..., 0].copy(); L[bm] = L[bm] + s * (Lm - L[bm])
-# where alpha is partial (edges) use the same curve via a lookup on L
-xs = np.sort(b_lab[..., 0][bm]); ys = np.sort(Lm)
-edge = (b_a > 0.02) & ~bm
-L[edge] = L[edge] + s * (np.interp(L[edge], xs, ys) - L[edge])
+fit_p = sys.argv[5] if len(sys.argv) > 5 else base_p
+b_rgb, b_a = load(base_p); r_rgb, r_a = load(ref_p); f_rgb, f_a = load(fit_p)
+b_lab = color.rgb2lab(b_rgb); r_lab = color.rgb2lab(r_rgb); f_lab = color.rgb2lab(f_rgb)
+bm = b_a > 0.5; rm = r_a > 0.5; fm = f_a > 0.5
+# brightness: the curve that matches the FIT picture's L distribution to the reference's, applied to the base (a lookup on L)
+xs = np.sort(f_lab[..., 0][fm]); ys = np.sort(exposure.match_histograms(f_lab[..., 0][fm], r_lab[..., 0][rm]))
+L = b_lab[..., 0].copy(); m = b_a > 0.02
+L[m] = L[m] + s * (np.interp(L[m], xs, ys) - L[m])
 # colour strength: scale chroma by the measured ratio, part of the way
-cb = np.hypot(b_lab[..., 1][bm], b_lab[..., 2][bm]).mean(); cr = np.hypot(r_lab[..., 1][rm], r_lab[..., 2][rm]).mean()
+cb = np.hypot(f_lab[..., 1][fm], f_lab[..., 2][fm]).mean(); cr = np.hypot(r_lab[..., 1][rm], r_lab[..., 2][rm]).mean()
 k = 1 + s * (cr / cb - 1)
 lab = np.dstack([L, b_lab[..., 1] * k, b_lab[..., 2] * k])
 rgb = np.clip(color.lab2rgb(lab), 0, 1)
