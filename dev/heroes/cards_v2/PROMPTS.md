@@ -97,3 +97,5 @@ No rim light and no coloured glow around the edges - the edges are lit only by t
 All 19 heroes were then run with this v3 prompt (art/originals/heroes/cards_v5_gpt/), with the same extra lines as v2 for gareth, hanzo, aurek,
 baelgor and halo7. Tom's first v3 picture dropped his sword, so he was redone with this extra line, word for word:
 `He holds his sword exactly like image 1: the long straight blade raised in front of his shoulder, clearly visible in the picture.`
+Harley, 4 Dec 08:58 (circled Caelum): "looks like his body is facing the wrong way" -> Caelum redone with this extra line, word for word:
+`His head and body face the same way: his chest and shoulders are turned three-quarters toward the right side of the picture, the same direction as his face, with no twist at the neck. The hammer rests on his shoulder and his wings show behind him like image 1.`
