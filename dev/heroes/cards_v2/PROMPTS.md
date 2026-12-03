@@ -26,3 +26,20 @@ The square pictures have no body below the chest to fill the card when the head 
 ```
 Now make the same picture taller: a portrait picture, 1024x1536. Keep the hero exactly the same - same size, same pose, same position near the top of the picture - and continue the body downward so the extra space at the bottom shows more of the chest and upper body. Same flat pure BG background, nothing else.
 ```
+
+## Candidate 2 - "a version of the hero cards that looks like the avatars but zoomed out" (Harley, 4 Dec)
+Candidate 1 = the "further out, heads higher" cards above (art/originals/heroes/cards_v2_card/out_high). For candidate 2 a fresh chat per hero, same
+three attachments (hero card, a03, a08). BGCOL = the hero's rarity colour ("deep purple" epic, "deep blue" rare, "warm gold" legendary). Step 1:
+```
+Image 1 is a hero from my mobile strategy game. Keep who the hero is: face shape, age, hair colour and style, skin, outfit and armour design and colours, helmet or headwear, and their signature weapon or prop.
+Images 2 and 3 are the style and framing reference - default avatars from the same game. Redraw the hero from image 1 so it looks like it belongs in that same avatar set: the same painted art style and level of realism (natural proportions, not chibi or toy-like), painted texture on metal, cloth and hair, light from the upper left with soft shadow on the other side of the face, a coloured rim light along the edges, rich but slightly muted colours, a detailed face with natural features and a natural expression. Head and shoulders, head turned three-quarters like images 2 and 3, eyes toward the viewer.
+Background: a soft painted gradient in BGCOL with a darker vignette at the edges, like the backgrounds of images 2 and 3. Square picture, 1024x1024, framed exactly like images 2 and 3. No text, no frame, no border.
+```
+Step 2 (same chat):
+```
+Now make the same picture taller: a portrait picture, 1024x1536. Keep everything exactly the same - the hero the same size, same pose, same position near the top - and continue the body and the painted background downward so the extra space at the bottom shows more of the chest and upper body.
+```
+Gareth only (step 1 opened his visor and showed a face; his closed helmet is his look) - step 2 for him was, word for word:
+```
+Two fixes. 1) Keep his helmet exactly like image 1: the visor is closed and his face is completely hidden - only the dark slits of the visor show, no face, no eyes, no hair. 2) Make the picture taller: a portrait picture, 1024x1536. Keep everything else exactly the same - same style, same size, same pose, same position near the top - and continue the body and the painted background downward so the extra space at the bottom shows more of the chest and upper body.
+```

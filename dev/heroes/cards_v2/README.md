@@ -6,3 +6,8 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
 - mock_cards.js shows them on the real Heroes cards -> cards_v2_first4.png (now / close / further out). Nothing is in the game yet.
 - 4 Dec, Harley: "i need to see them higher up. there seems to be alot of space above their head" -> heads higher: build_card.py TOP 0.02 (card pictures in art/originals/heroes/cards_v2_card/high/), cards_v2_first4_higher.png.
 - Harley circled "New - a bit further out" = that size, heads higher. Each chat got the taller follow-up (PROMPTS.md) -> <hero>_tall.webp (1024x1536, same hero size, more body below); build_card.py ... 0.03 1.15 top -> art/originals/heroes/cards_v2_card/out_high/, cards_v2_first4_out_high.png.
+- Candidate 1 = "further out, heads higher" (Harley: "this is good, this is candidate 1"): art/originals/heroes/cards_v2_card/out_high/.
+- Candidate 2 = "a version of the hero cards that looks like the avatars but zoomed out": same heroes redrawn in the avatar style (painted texture, light
+  from the upper left + rim light, natural proportions, three-quarter turn, painted background in the rarity colour, no key) - prompts in PROMPTS.md
+  (Gareth needed "visor closed"). ChatGPT pictures art/originals/heroes/cards_c2_gpt/<hero>_sq.webp / <hero>.webp (tall); cards cut by
+  crop_painted.py (same size and head position as candidate 1) -> art/originals/heroes/cards_c2_card/. Comparison: cards_candidates_1_2.png.
