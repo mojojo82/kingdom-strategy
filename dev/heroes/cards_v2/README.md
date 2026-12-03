@@ -11,3 +11,7 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   from the upper left + rim light, natural proportions, three-quarter turn, painted background in the rarity colour, no key) - prompts in PROMPTS.md
   (Gareth needed "visor closed"). ChatGPT pictures art/originals/heroes/cards_c2_gpt/<hero>_sq.webp / <hero>.webp (tall); cards cut by
   crop_painted.py (same size and head position as candidate 1) -> art/originals/heroes/cards_c2_card/. Comparison: cards_candidates_1_2.png.
+- Harley, 4 Dec 07:11: "when we do the full run maybe you should generate them without the background. looking ahead a bit theres a high chance all the
+  hero card animations get redone at some point also" -> full run = candidate 2's look, on a flat key (magenta, green for purple / pink heroes), with a
+  warm gold-white rim light asked for (so no key-colour fringe), cut out with build_card.py. Keep each hero's full-size tall keyed cut-out in
+  art/originals as the source for redone card animations (Atlas start frames are flat magenta / green anyway). Not started yet.
