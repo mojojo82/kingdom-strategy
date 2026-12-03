@@ -557,7 +557,7 @@ exports.adminBotsReset = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), now = Date.now(), wiped = await botsWipe(R, K);
   const cs = await db.collection(K + "cities").get(), others = cs.docs.map((x) => x.id.replace("_", ","));
   const plan = botsCheckPlan(d.plan, others), stamp = now.toString(36), used = {}, ops = [], list = [], out = { removed: wiped.bases, alliances: [], lone: plan.lone.length, placed: 0, cleared: plan.clear.length };
-  const skins = ["tower", "skullfort", "bonedock", "ironsent", "fieldsent", "frostgate", "royal2"]; /* v2009: Skull Bastion replaced the Royal Castle ("castle") */
+  const skins = ["tower", "skullfort", "bonedock", "ironsent", "fieldsent", "frostgate5", "royal2"]; /* v2012: Frost Gate I-III retired -> Frost Gate V */ /* v2009: Skull Bastion replaced the Royal Castle ("castle") */
   const mk = (spot, i, ally, rank) => {
     const owner = "bot_" + stamp + "_" + (ally ? ally.ai : "x") + i, name = Ref.botName(R, i, used), aid = ally ? ally.aid : null;
     const save = Ref.botSave(R, 0, { name, aid, tag: ally ? ally.tag : "", now }), power = Ref.botPower(R, save), th = ((save.buildings || {}).townhall || {}).level || 1;
