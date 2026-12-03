@@ -30,17 +30,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < names.length; i++) {
       await cloudDb.doc(allyPath("alliances/" + aid + "/members/bot_am_" + i)).set({ rank: ranks[i], name: names[i], power: Math.round(260000 * (1.6 - i * 0.09) + i * 1311), th: 4 + (i % 4), joinedAt: Date.now() });
       await cloudDb.doc(allyPath("allyindex/bot_am_" + i)).set({ aid: aid, tag: "STWD", rank: ranks[i] });
+      const ago = [3, 30, 200, 1500, 4, null, 90, 6000, null, 700, 2, 15000][i]; /* minutes since last seen (v2016) */
+      if (ago != null) await cloudDb.doc(allyPath("alliances/" + aid + "/seen/bot_am_" + i)).set({ t: Date.now() - ago * 60000 });
     }
     return true;
   });
   for (let i = 0; i < 6; i++) { await P.evaluate(() => window.__fbNotify && window.__fbNotify()); await sleep(300); }
+  await P.evaluate(() => { /* pictures + frames for some of the bots (players pick these themselves; bots have none) */
+    const art = ["kessa", "gareth", "lyra", "sera", "roran", "torvald", "bram", "pip"].filter((k) => HERO_CARD_ART2[k]).map((k) => HERO_CARD_ART2[k]), fr = Object.keys(AVATAR_FRAME_ART);
+    for (let i = 0; i < 9; i++) ownerProfileCache["bot_am_" + i] = { name: null, avatar: art[i % art.length], frame: i % 3 === 0 ? fr[(i / 3) % fr.length] : null, at: Date.now() + 1e9 };
+  });
   const other = await P.evaluate(() => { const h = mapTileById(game.state.map, game.state.homeTileId), id = (h.x + 5) + "," + (h.y + 1);
     applyCityRecord(id, { owner: "bot_am_0", sk: "skullfort", bn: "Mateo" }); return id; }); /* after the database refreshes (a refresh drops a city that isn't in it) */
   const card = await P.evaluate(async (id) => { selectedTile = id; renderTileInfo(); await new Promise((r) => setTimeout(r, 800)); renderTileInfo(); const btn = document.getElementById("ticAllyView"); return { button: btn ? btn.textContent : null }; }, other);
   console.log("other base card:", JSON.stringify(card), JSON.stringify(await P.evaluate((id) => ({ idx: ALLY.index["bot_am_0"] || null, list: !!ALLY.list["stwd_test"], occ: occupiedTileIds[id] || null, path: allyPath("allyindex"), tileinfo: (document.getElementById("tileinfo") || {}).textContent.slice(0, 200) }), other)));
   fs.mkdirSync(OUT, { recursive: true }); await P.screenshot({ path: path.join(OUT, "1_card.png") });
   await P.click("#ticAllyView"); await P.waitForTimeout(2500);
-  const win = await P.evaluate(() => { const w = document.getElementById("amWin"); return { shown: w && w.style.display === "flex", title: w.querySelector(".ksbar") && w.querySelector(".ksbar").textContent.trim(), cards: w.querySelectorAll(".am-m").length, lead: (w.querySelector(".am-m.lead b") || {}).textContent, ribbons: [...w.querySelectorAll(".am-rib")].map((e) => e.textContent), foot: (w.querySelector(".am-foot") || {}).textContent }; });
+  const win = await P.evaluate(() => { const w = document.getElementById("amWin"); return { shown: w && w.style.display === "flex", title: w.querySelector(".ksbar") && w.querySelector(".ksbar").textContent.trim(), cards: w.querySelectorAll(".am-m").length, frames: w.querySelectorAll(".am-av.framed").length, seen: [...w.querySelectorAll(".am-seen")].map((e) => e.textContent).join(","), online: (w.querySelector(".am-shead .on") || {}).textContent, ribbons: [...w.querySelectorAll(".am-rib")].map((e) => e.textContent), foot: (w.querySelector(".am-foot") || {}).textContent }; });
   console.log("member list:", JSON.stringify(win)); await P.screenshot({ path: path.join(OUT, "2_members_other.png") });
   await P.evaluate(() => { document.querySelector('#amWin [data-r="3"]').click(); }); await P.waitForTimeout(300);
   console.log("fold R3:", await P.evaluate(() => document.querySelectorAll("#amWin .am-m").length));

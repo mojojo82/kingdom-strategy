@@ -3398,17 +3398,22 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #amWin .am-hd small { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:3px; font-size:12.5px; font-weight:800; color:#7a5530; } #amWin .pw-ico { width:15px; height:15px; }
   #amWin .am-rib { cursor:pointer; user-select:none; } #amWin .am-rib b { margin-left:6px; } #amWin .am-rib i { font-style:normal; margin-left:6px; font-size:13px; }
   #amWin .am-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px; margin:0 2px 4px; }
-  #amWin .am-m { display:flex; align-items:center; gap:8px; min-width:0; background:#eecea7; border:2px solid #e3a43a; border-radius:11px; box-shadow:0 0 0 1px #7a4a18, inset 0 0 0 1px #fff6dc; padding:6px 7px; }
+  #amWin .am-m { display:flex; align-items:center; gap:4px; min-width:0; background:#eecea7; border:2px solid #e3a43a; border-radius:11px; box-shadow:0 0 0 1px #7a4a18, inset 0 0 0 1px #fff6dc; padding:2px 7px 2px 0; }
   #amWin .am-m.you { background:#d9efc4; border-color:#7fb24a; }
-  #amWin .am-m.lead { margin:0 2px 4px; padding:9px 10px; background:linear-gradient(#ffe9b0,#f2cd7a); border-width:3px; }
-  #amWin .am-av { flex:none; width:44px; height:44px; border-radius:9px; overflow:hidden; background:linear-gradient(#2a4f8f,#14295a); box-shadow:0 0 0 2px #e3a43a, 0 0 0 3.5px #7a4a18; display:flex; align-items:center; justify-content:center; }
-  #amWin .am-m.lead .am-av { width:60px; height:60px; border-radius:11px; }
-  #amWin .am-av img { width:100%; height:100%; object-fit:cover; } #amWin .am-av span { font-family:'KS Title','Lilita One',sans-serif; font-size:22px; color:#ffd977; }
+  #amWin .am-avz { position:relative; flex:none; width:74px; height:80px; } /* v2016: room for an avatar frame all round (frames reach ~0.33 x the picture out at the sides, ~0.42 up) */
+  #amWin .am-av { position:absolute; left:15px; top:17px; --s:44px; width:44px; height:44px; }
+  #amWin .am-av .am-pic { position:absolute; inset:0; border-radius:8px; overflow:hidden; background:linear-gradient(#2a4f8f,#14295a); box-shadow:0 0 0 2px #e3a43a, 0 0 0 3.5px #7a4a18; display:flex; align-items:center; justify-content:center; }
+  #amWin .am-av.framed .am-pic { box-shadow:none; border-radius:4px; }
+  #amWin .am-av .am-pic img { width:100%; height:100%; object-fit:cover; object-position:50% 12%; } #amWin .am-av .am-pic span { font-family:'KS Title','Lilita One',sans-serif; font-size:22px; color:#ffd977; }
+  #amWin .am-av .lb2-frameimg { z-index:1; }
+  #amWin .am-thb { position:absolute; left:50%; bottom:1px; transform:translateX(-50%); z-index:2; white-space:nowrap; font:900 11px/15px system-ui,sans-serif; color:#fff; background:#14295a; border-radius:6px; padding:0 5px; box-shadow:0 0 0 1.5px #e3a43a; }
   #amWin .am-tx { flex:1; min-width:0; } #amWin .am-tx b { display:block; font-size:13.5px; font-weight:900; color:#4a2a10; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #amWin .am-m.lead .am-tx b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:19px; }
   #amWin .am-tx b em { font-style:normal; font-size:10px; font-weight:900; color:#fff; background:#5a9a2a; border-radius:5px; padding:1px 5px; vertical-align:2px; }
-  #amWin .am-tx small { display:block; font-size:11.5px; font-weight:900; color:#9a6418; }
-  #amWin .am-tx span { display:flex; align-items:center; gap:3px; margin-top:2px; font-size:12.5px; font-weight:900; color:#4a2a10; } #amWin .am-tx span .am-th { font-style:normal; margin-left:auto; font-size:11px; font-weight:800; color:#7a5530; }
+  #amWin .am-tx span { display:flex; align-items:center; gap:3px; margin-top:2px; font-size:12.5px; font-weight:900; color:#4a2a10; }
+  #amWin .am-tx .am-seen { display:block; margin-top:1px; font-size:11.5px; font-weight:800; color:#8a6a45; } #amWin .am-tx .am-seen.on { color:#2f6a1e; }
+  #amWin .am-tx .am-seen.on::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:#3ccf4e; box-shadow:0 0 0 1.5px #fff; margin-right:4px; }
+  #amWin .am-shead { display:flex; justify-content:space-between; align-items:center; gap:6px; margin:0 2px 4px; padding:6px 10px; border-radius:10px; background:#eecea7; border:2px solid #e3a43a; box-shadow:0 0 0 1px #7a4a18; font-size:13px; font-weight:800; color:#4a2a10; }
+  #amWin .am-shead .on { color:#2f6a1e; } #amWin .am-shead .pw-ico { width:15px; height:15px; }
   #amWin .am-none { margin:0 2px 4px; font-size:12px; font-weight:800; color:#9a7a55; text-align:center; }
   #amWin .am-foot { display:flex; justify-content:center; margin:12px 0 6px; } #amWin .am-foot .ks-btn { min-width:62%; }
   #warWin { position:fixed; inset:0; z-index:2147482050; display:none; flex-direction:column; overflow-x:clip; background:#0e1a33; color:#4a2a10; padding-top:calc(env(safe-area-inset-top,0px) + 6px); box-sizing:border-box; font-family:var(--bodyfont,system-ui); }
@@ -15984,7 +15989,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2015";
+var KS_BUILD = "v2016";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -40759,7 +40764,7 @@ function startAllianceSync() {
   cloudDb.collection(allyPath("allyindex")).onSnapshot(function (q) {
     var idx = {}; q.docs.forEach(function (d) { if (d.exists && d.data() && d.data().aid) idx[d.id] = d.data(); });
     ALLY.index = idx; ALLY.my = idx[PLAYER_ID] || null; allyIndexLoaded = true; try { nearBasesSave(); } catch (e) {}
-    var aid = ALLY.my ? ALLY.my.aid : null; if (aid !== ALLY.subAid) subscribeMyAlliance(aid);
+    var aid = ALLY.my ? ALLY.my.aid : null; if (aid !== ALLY.subAid) subscribeMyAlliance(aid); try { seenBeat(); } catch (e) {} /* v2016 */
     allyNotify();
   }, function (e) { console.error("alliance index sync", e && e.message); });
   cloudDb.collection(allyPath("alliances")).onSnapshot(function (q) {
@@ -40860,13 +40865,13 @@ function renderAllyProfileLine() { var el = document.getElementById("gpAlliance"
 /* v2015 (Harley 3 Dec: "Add an alliance button on profile card so you can easily see the alliance member list"): any alliance's member list, opened
    from a base's card. View only (managing members stays on the Alliance page). Research look: navy screen, title bar, parchment page, cream cards,
    cyan rank ribbons (tap one to fold it). My own alliance is live (ALLY.members); another one is read once (its members docs) and kept a minute. */
-var AMW = { aid: null, mem: {}, at: 0, loading: false, err: false, shut: {}, t: 0 };
+var AMW = { aid: null, mem: {}, at: 0, loading: false, err: false, shut: {}, t: 0, seen: {}, seenAt: 0, seenLoading: false };
 function amOpen(aid) {
   if (!aid) return; var w = document.getElementById("amWin");
   if (!w) { w = document.createElement("div"); w.id = "amWin"; document.body.appendChild(w); w.addEventListener("click", amClick); w.appendChild(ksBarEl("Members", "", amClose)); var pg = document.createElement("div"); pg.className = "vw-page"; w.appendChild(pg); }
-  if (AMW.aid !== aid) { AMW.aid = aid; AMW.mem = {}; AMW.at = 0; AMW.err = false; AMW.shut = {}; }
-  w.style.display = "flex"; try { allyPanelHide(true); } catch (e) {} amLoad(); amRender(); w.querySelector(".vw-page").scrollTop = 0;
-  clearInterval(AMW.t); AMW.t = setInterval(function () { var ww = document.getElementById("amWin"); if (!ww || ww.style.display !== "flex") { clearInterval(AMW.t); return; } amRender(); }, 1000); /* names / pictures arrive one by one */
+  if (AMW.aid !== aid) { AMW.aid = aid; AMW.mem = {}; AMW.at = 0; AMW.err = false; AMW.shut = {}; AMW.seen = {}; AMW.seenAt = 0; }
+  w.style.display = "flex"; try { allyPanelHide(true); } catch (e) {} amLoad(); amSeenLoad(); amRender(); w.querySelector(".vw-page").scrollTop = 0;
+  clearInterval(AMW.t); AMW.t = setInterval(function () { var ww = document.getElementById("amWin"); if (!ww || ww.style.display !== "flex") { clearInterval(AMW.t); return; } amSeenLoad(); amRender(); }, 1000); /* names / pictures arrive one by one; last seen re-read every 2 min */
 }
 function amClose() { var w = document.getElementById("amWin"); if (w) w.style.display = "none"; clearInterval(AMW.t); try { allyPanelUncovered(); } catch (e) {} }
 function amMine() { return !!(ALLY.my && AMW.aid === ALLY.my.aid); }
@@ -40876,26 +40881,32 @@ function amLoad() {
   cloudDb.collection(allyPath("alliances/" + aid + "/members")).get().then(function (q) { if (AMW.aid !== aid) return; var m = {}; q.docs.forEach(function (d) { if (d.exists) m[d.id] = d.data(); }); AMW.mem = m; AMW.at = Date.now(); AMW.err = false; },
     function () { AMW.at = Date.now(); AMW.err = true; }).then(function () { AMW.loading = false; amRender(); });
 }
-function amCard(pid, m, lead) {
-  var pf = fetchOwnerProfile(pid) || {}, nm = m.name || pf.name || "Lord", you = pid === PLAYER_ID;
-  var av = pf.avatar ? '<img src="' + pf.avatar + '" alt="">' : "<span>" + escapeHtml((String(nm).trim()[0] || "?").toUpperCase()) + "</span>";
-  return '<div class="am-m' + (lead ? " lead" : "") + (you ? " you" : "") + '"><div class="am-av">' + av + '</div><div class="am-tx"><b>' + escapeHtml(nm) + (you ? " <em>YOU</em>" : "") + "</b>"
-    + (lead ? "<small>R5 · Leader</small>" : "") + "<span>" + POWER_ICON_HTML + fmtCompact(m.power || 0) + '<em class="am-th">TH ' + (m.th || 1) + "</em></span></div></div>";
+function amAgo(t) { /* v2016: last seen - "Online" up to 10 min (the game stamps it every 5 min while it's open), then minutes / hours / days */
+  if (!t) return ["Offline", ""]; var m = (Date.now() - t) / 60000; if (m < 10) return ["Online", " on"];
+  return [m < 60 ? Math.floor(m) + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : Math.floor(m / 1440) + "d ago", ""];
+}
+function amCard(pid, m) {
+  var pf = fetchOwnerProfile(pid) || {}, you = pid === PLAYER_ID, nm = you ? getPlayerName() : (m.name || pf.name || "Lord"), av = you ? getAvatar() : pf.avatar, fr = you ? game.state.avatarFrame : pf.frame;
+  fr = fr && AVATAR_FRAME_ART[fr] ? fr : null; var sn = amAgo(you ? Date.now() : AMW.seen[pid]);
+  var pic = av ? '<img src="' + av + '" alt="">' : "<span>" + escapeHtml((String(nm).trim()[0] || "?").toUpperCase()) + "</span>";
+  return '<div class="am-m' + (you ? " you" : "") + '"><div class="am-avz"><div class="am-av' + (fr ? " framed" : "") + '"><div class="am-pic">' + pic + "</div>" + (fr ? avatarFrameImgHtml(fr) : "") + '</div><span class="am-thb">TH ' + (m.th || 1) + "</span></div>"
+    + '<div class="am-tx"><b>' + escapeHtml(nm) + (you ? " <em>YOU</em>" : "") + '</b><span class="am-seen' + sn[1] + '">' + sn[0] + "</span><span>" + POWER_ICON_HTML + fmtCompact(m.power || 0) + "</span></div></div>";
 }
 function amRender() {
   var w = document.getElementById("amWin"); if (!w || w.style.display !== "flex") return; var pg = w.querySelector(".vw-page"), sc = pg.scrollTop;
   var a = ALLY.list[AMW.aid] || {}, M = amMembers(), ids = Object.keys(M), total = ids.reduce(function (t, p) { return t + (M[p].power || 0); }, 0), mode = a.joinMode || "approval";
+  var online = ids.filter(function (p) { return p === PLAYER_ID || amAgo(AMW.seen[p])[1]; }).length;
   var h = '<div class="vw-top am-top"><div class="vw-emb"><b>' + escapeHtml(a.tag || "") + '</b><i>🛡️</i></div><div class="am-hd"><div class="am-nm">' + escapeHtml(a.name || "Alliance") + "</div>"
-    + "<small>👥 " + (ids.length || a.memberCount || 0) + " / " + ALLY_MAX_MEMBERS + " · " + POWER_ICON_HTML + fmtCompact(total) + "</small><small>" + (mode === "open" ? "Open to join" : mode === "closed" ? "Closed" : "Join by request")
-    + ((a.minPower || 0) > 0 ? " · " + fmtCompact(a.minPower) + " power" : "") + ((a.minTH || 1) > 1 ? " · TH " + a.minTH : "") + "</small></div></div>";
+    + "<small>" + (mode === "open" ? "Open to join" : mode === "closed" ? "Closed" : "Join by request") + ((a.minPower || 0) > 0 ? " · " + fmtCompact(a.minPower) + " power" : "") + ((a.minTH || 1) > 1 ? " · TH " + a.minTH : "") + "</small></div></div>";
+  h += '<div class="am-shead"><span class="on">🟢 ' + online + " online</span><span>👥 " + (ids.length || a.memberCount || 0) + " / " + ALLY_MAX_MEMBERS + "</span><span>" + POWER_ICON_HTML + " " + fmtCompact(total) + "</span></div>";
   if (!amMine() && !AMW.at) h += '<div class="vw-card"><div class="vw-sm">Loading members…</div></div>';
   else if (AMW.err && !ids.length) h += '<div class="vw-card"><div class="vw-sm">Couldn\'t load the members - try again in a moment.</div></div>';
   else {
-    var by = function (x, y) { return (M[y].power || 0) - (M[x].power || 0); }, lead = ids.filter(function (p) { return (M[p].rank | 0) === 5; }).sort(by)[0];
-    if (lead) h += amCard(lead, M[lead], true);
-    [[4, "R4 · Officers"], [3, "R3"], [2, "R2"], [1, "R1"]].forEach(function (r) {
-      var list = ids.filter(function (p) { return (M[p].rank | 0) === r[0] && p !== lead; }).sort(by), shut = !!AMW.shut[r[0]];
-      h += '<div class="vw-rib am-rib" data-am="rk" data-r="' + r[0] + '">' + r[1] + "<b>" + list.length + "</b><i>" + (shut ? "▸" : "▾") + "</i></div>";
+    var by = function (x, y) { return (M[y].power || 0) - (M[x].power || 0); };
+    [[5, "R5 · Leader"], [4, "R4 · Officers"], [3, "R3"], [2, "R2"], [1, "R1"]].forEach(function (r) { /* v2016 (Harley: "R5 info should be same size as everyone else"): the leader is a normal card under its own ribbon */
+      var list = ids.filter(function (p) { return (M[p].rank | 0) === r[0]; }).sort(by), shut = !!AMW.shut[r[0]];
+      if (r[0] === 5 && !list.length) return;
+      h += '<div class="vw-rib am-rib" data-am="rk" data-r="' + r[0] + '">' + r[1] + (r[0] < 5 ? "<b>" + list.length + "</b>" : "") + "<i>" + (shut ? "▸" : "▾") + "</i></div>";
       if (!shut) h += list.length ? '<div class="am-grid">' + list.map(function (p) { return amCard(p, M[p]); }).join("") + "</div>" : '<div class="am-none">No members</div>';
     });
   }
@@ -40904,6 +40915,21 @@ function amRender() {
     h += '<div class="am-foot"><button type="button" class="ks-btn" data-am="join"' + (mode === "closed" || !ok || pend || full ? " disabled" : "") + ">" + (mode === "closed" ? "Closed" : full ? "Full" : !ok ? "Requirements not met" : pend ? "Requested" : mode === "open" ? "Join" : "Request to join") + "</button></div>"
       + (ALLY.msg ? '<div class="vw-note">' + escapeHtml(ALLY.msg) + "</div>" : ""); }
   if (pg._h !== h) { pg.innerHTML = h; pg._h = h; pg.scrollTop = sc; } /* only redraw when something changed */
+}
+/* v2016 (Harley: last seen - "It doesnt need to be down to the minute if they left already. Whatever is easier on the system"): while the game is open
+   and in front, an alliance member stamps alliances/<aid>/seen/<me> { t } at most once every 5 minutes (nothing while it's closed or in the
+   background). Nobody listens to it live: the Members window reads the alliance's stamps once when it opens and again every 2 minutes while open. */
+var SEEN = { aid: null, last: 0 };
+function seenBeat() {
+  try { if (typeof cloudDb === "undefined" || !cloudDb || !PLAYER_ID || !ALLY.my || document.hidden) return; var aid = ALLY.my.aid, now = Date.now();
+    if (aid === SEEN.aid && now - SEEN.last < 300000) return; SEEN.aid = aid; SEEN.last = now;
+    cloudDb.doc(allyPath("alliances/" + aid + "/seen/" + PLAYER_ID)).set({ t: now }).catch(function () { SEEN.last = 0; }); } catch (e) {}
+}
+setInterval(seenBeat, 60000); document.addEventListener("visibilitychange", function () { if (!document.hidden) seenBeat(); });
+function amSeenLoad() {
+  if (!cloudDb || AMW.seenLoading || (AMW.seenAt && Date.now() - AMW.seenAt < 120000)) return; var aid = AMW.aid; AMW.seenLoading = true;
+  cloudDb.collection(allyPath("alliances/" + aid + "/seen")).get().then(function (q) { if (AMW.aid !== aid) return; var m = {}; q.docs.forEach(function (d) { var v = d.exists && d.data(); if (v && typeof v.t === "number") m[d.id] = v.t; }); AMW.seen = m; },
+    function () {}).then(function () { AMW.seenLoading = false; AMW.seenAt = Date.now(); amRender(); });
 }
 function amClick(e) {
   var b = e.target.closest("[data-am]"); if (!b) return; var k = b.getAttribute("data-am");

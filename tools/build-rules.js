@@ -62,6 +62,12 @@ const ALLY_STRICT = (kp) => `      match /alliances/{aid} { allow read: if signe
         allow create, update, delete: if isAdmin();
       }
       match /alliances/{aid}/requests/{pid} { allow read: if signedIn(); allow delete: if open() && isMe(pid); allow create, update, delete: if isAdmin(); }
+      match /alliances/{aid}/seen/{pid} { // v2016: a member's "last seen" stamp { t } (the Members window shows Online / 3h ago) - only their own, only in their own alliance
+        allow read: if signedIn();
+        allow create, update: if open() && isMe(pid) && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t is int
+                              && exists(${kp}/allyindex/$(request.auth.uid)) && get(${kp}/allyindex/$(request.auth.uid)).data.aid == aid;
+        allow delete: if isAdmin() || (open() && isMe(pid));
+      }
       match /alliances/{aid}/chat/{mid} {
         allow read: if signedIn();
         allow create: if open() && signedIn() && request.resource.data.pid == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() <= 2000
