@@ -8056,3 +8056,15 @@ Harley: "update the game" after reviewing the hero card run (dev/heroes/cards_v2
 - Unchanged: the card videos on a hero's full card (HERO_CARD_VIDEO) - they get redone later.
 - Checked headless (not a phone): dev/tests/hero_cards_v2023.js - 19 pictures load, none broken; Heroes list + full card shots; the only
   console errors are the 4 blocked web-font loads that v2022 shows too.
+
+## v2024 - smoother map over crowds of bases (TEST), 4 Dec 2026
+Harley: "the fps drops when over this bot hive. is it the base waves? if i move the screen away from them the fps is 60 (web version used via pc)".
+- Measured headless (not his PC, software drawing): dev/perf/hive_fps.js puts 25 Watchtowers on the sea like the STWD hive (26 bases on screen,
+  78 wave rings) and records the browser's work. Found: the gold pulse on lit map buttons (Events / Trade / Deals dot, unclaimed mail, full idle
+  chest) animated box-shadow, which can only be done by repainting - so the map was repainted and re-sent to the graphics card 60 times a second
+  everywhere on the world map (the dock icon alone: ~116 repaints/s). Over a hive every re-send also carried all the moving wave rings.
+- Fix: same glow, now a still ring on ::before (under the red dot) whose opacity pulses - the graphics card runs that by itself. Looks the same
+  (checked side by side at its brightest).
+- Over the hive, per second: repaints 193 -> 20, raster 28.5 -> 3.3 ms, layerize 33 -> 5 ms (away from bases: repaints 199 -> 25, raster
+  19 -> 2 ms). Still every frame when ships / 3D monsters / fort guns are on screen (their WebGL layer redraws each frame - normal); then the
+  78 wave rings cost about 6-9% of a core here (3 per base). If the hive is still under 60 fps on his PC, next option: fewer rings in crowds.

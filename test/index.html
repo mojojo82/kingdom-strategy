@@ -2706,11 +2706,16 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapMailBtn { display:none; position:absolute; right:10px; top:10px; z-index:7; width:46px; height:46px; padding:0; border:2px dashed #c9a24a; border-radius:10px; background:rgba(15,21,32,.78); cursor:pointer; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,.45); }
   html.ks-mail-on #mapMailBtn { display:flex; }
   #mapMailBtn .mmi { font-size:24px; line-height:1; }
-  #mapMailBtn.has { border-style:solid; border-color:#f0c95f; animation:mapMailPulse 1.8s ease-in-out infinite; }
-  @keyframes mapMailPulse { 0%,100% { box-shadow:0 3px 10px rgba(0,0,0,.45); } 50% { box-shadow:0 0 0 3px rgba(240,201,95,.35), 0 3px 10px rgba(0,0,0,.45); } }
+  #mapMailBtn.has { border-style:solid; border-color:#f0c95f; }
+  /* v2024 (Harley 4 Dec: "the fps drops when over this bot hive"): the gold pulse used to animate box-shadow, which the browser can only do by
+     repainting - so with a lit button on screen (mail / idle chest / an event dot) the whole map was re-sent to the graphics card 60 times a second,
+     and over a crowd of bases every re-send carried all their animated wave rings (3 per base). Same glow now: a still ring on ::before (under the red dot / badges) whose OPACITY
+     pulses, which the graphics card runs on its own - no repaint. Measured headless: dev/perf/hive_fps.js. */
+  #mapMailBtn.has::before, #mapIdleBtn.full::before, #ksEvDock .ed.has .eb::before { content:""; position:absolute; inset:-2px; border-radius:inherit; box-shadow:0 0 0 3px rgba(240,201,95,.35); opacity:0; pointer-events:none; animation:mapMailPulse 1.8s ease-in-out infinite; will-change:opacity; }
+  @keyframes mapMailPulse { 0%,100% { opacity:0; } 50% { opacity:1; } }
   #mapMailBadge { display:none; position:absolute; top:-6px; right:-6px; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#d9412b; color:#fff; font:700 11px/18px system-ui,sans-serif; text-align:center; }
   #mapMailBadge.on { display:block; }
-  @media (prefers-reduced-motion: reduce) { #mapMailBtn.has { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { #mapMailBtn.has::before, #mapIdleBtn.full::before { animation:none; } }
   /* v925: Intel & Recon on the world map, same look as the map mailbox, stacked with it (below it on PC, above it on phones) */
   #mapReconBtn { display:flex; position:absolute; right:10px; top:10px; z-index:7; width:46px; height:46px; padding:0; border:2px dashed #c9a24a; border-radius:10px; background:rgba(15,21,32,.78); cursor:pointer; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,.45); }
   #mapReconBtn .mmi { font-size:24px; line-height:1; }
@@ -3900,7 +3905,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapIdleBtn .mib { position:absolute; left:6px; right:6px; bottom:5px; height:5px; border-radius:3px; background:rgba(0,0,0,.55); overflow:hidden; }
   #mapIdleBtn .mib i { display:block; height:100%; width:0; background:linear-gradient(90deg,#c9a24a,#f0c95f); }
   #mapIdleBtn.has { border-style:solid; border-color:#f0c95f; }
-  #mapIdleBtn.full { animation:mapMailPulse 1.8s ease-in-out infinite; }
+  #mapIdleBtn.full { }
   @media (prefers-reduced-motion: reduce) { #mapIdleBtn.full { animation:none; } }
   /* v927: server chip sits top-right of the map on World; X/Y of the view centre at the bottom middle */
   #mapviewportWrap > #ksFbBadge { position:absolute !important; top:6px !important; right:6px !important; left:auto !important; bottom:auto !important; z-index:7 !important; max-width:52% !important; }
@@ -3920,14 +3925,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   body[data-screen="world"] #ksEvDock.on { display:flex; }
   #ksEvDock .ed { position:relative; display:flex; flex-direction:column; align-items:center; width:54px; padding:0; border:0; background:none; cursor:pointer; color:#f3e9d2; }
   #ksEvDock .eb { position:relative; width:46px; height:46px; display:flex; align-items:center; justify-content:center; border:2px dashed #c9a24a; border-radius:10px; background:rgba(15,21,32,.78); box-shadow:0 3px 10px rgba(0,0,0,.45); font-size:24px; line-height:1; }
-  #ksEvDock .ed.has .eb { border-style:solid; border-color:#f0c95f; animation:mapMailPulse 1.8s ease-in-out infinite; }
+  #ksEvDock .ed.has .eb { border-style:solid; border-color:#f0c95f; }
   #ksEvDock .el { margin-top:2px; max-width:58px; font:700 10px/1.1 system-ui,sans-serif; text-shadow:0 1px 2px #000,0 0 2px #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #ksEvDock .dot { display:none; position:absolute; top:-5px; right:-5px; width:14px; height:14px; border-radius:50%; background:#d9412b; border:2px solid #0f1520; }
   #ksEvDock .ed.has .dot { display:block; }
   #ksEvDock .cal { width:30px; height:30px; border-radius:5px; overflow:hidden; background:#f3e9d2; display:flex; flex-direction:column; box-shadow:0 1px 2px rgba(0,0,0,.5); }
   #ksEvDock .cal i { height:8px; background:#d9412b; }
   #ksEvDock .cal b { flex:1; color:#1a2333; font:900 19px/22px system-ui,sans-serif; text-align:center; }
-  @media (prefers-reduced-motion: reduce) { #ksEvDock .ed.has .eb { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { #ksEvDock .ed.has .eb::before { animation:none; } }
   @media (max-width:900px) { /* phones: sit just above the chat bar (it covers the bottom of the map), and keep the 🔥 server chip off the bottom nav */
     body[data-screen="world"] #mapReconBtn { position:fixed; right:10px; top:auto; bottom:calc(var(--bnH,86px) + 46px + 10px); }
     body[data-screen="world"] #mapMailBtn { position:fixed; right:10px; top:auto; bottom:calc(var(--bnH,86px) + 46px + 10px + 56px); } /* v929: mailbox above recon */
@@ -16087,7 +16092,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2023";
+var KS_BUILD = "v2024";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
