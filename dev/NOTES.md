@@ -8068,3 +8068,19 @@ Harley: "the fps drops when over this bot hive. is it the base waves? if i move 
 - Over the hive, per second: repaints 193 -> 20, raster 28.5 -> 3.3 ms, layerize 33 -> 5 ms (away from bases: repaints 199 -> 25, raster
   19 -> 2 ms). Still every frame when ships / 3D monsters / fort guns are on screen (their WebGL layer redraws each frame - normal); then the
   78 wave rings cost about 6-9% of a core here (3 per base). If the hive is still under 60 fps on his PC, next option: fewer rings in crowds.
+
+## v2025 - new base water, High Seas Hero style (TEST), 4 Dec 2026
+Harley: "definetly the base water. i turned it off and the fps jumped to 64" + a High Seas Hero video for the look; then "everywhere, like it
+currently is. i want to test it on my phone now".
+- Look: a light shallow band hugging the base's footprint, a bright thin line on its edge and 3 thin lines running outwards and fading, slight
+  wobble (BW_WAVES). Same footprint shapes as before (diamond / round / box / boat, BASE_WATER2_SKIN), each skin's Lab strength still applies.
+- How: per skin, baseWaterBuild draws a 16-frame flip-book (4 x 4, half size) once; each sea base shows it as ONE picture stepped by CSS
+  (bwBook keyframes, like the flags / portals) - 1 moving layer per base instead of a glow picture + 3 growing rings. Each base starts on its
+  own frame. The old glow / ring pictures are only made if the flip-book fails. Takes ~80-130 ms per skin to make (headless).
+- Measured headless (NOT Harley's PC or phone; software drawing; CPU of all browser processes, 100 = one core; dev/perf/bwgl_mock.js CPU=1)
+  over a 25-base hive, what the water adds vs no water: PC window +40 -> +15, phone size 1x +48 -> +18, phone sharpness 3x +39 -> +29.
+  Memory at 3x: the flip-books take more than the rings (+147 MB vs +38 MB for 26 bases) - so Dev Tools has "Waves: new / old" (this device
+  only, kingdom_baseWaterBook_v1) to compare on a real phone.
+- Tried and dropped: one WebGL layer for all bases (31-37 fps headless - software WebGL), a small canvas per base drawing one frame at a time
+  (no CPU gain, more memory).
+- Checks: dev/tests/base_water_v2025.js (mixed skins on the sea, 23 water pictures, switch old/new works, no page errors).

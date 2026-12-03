@@ -1158,6 +1158,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .city-water2 { position:absolute; left:50%; transform:translateX(-50%); pointer-events:none; max-width:none; }
   .city-water2 img { position:absolute; display:block; max-width:none; pointer-events:none; }
   .city-water2 .bw-ring { opacity:0; transform-origin:50% 50%; will-change:transform, opacity; animation-timing-function:linear; animation-iteration-count:infinite; }
+  .city-water2.bw-book > span { position:absolute; overflow:hidden; } /* v2025: the base water flip-book (BW_BOOK) */
+  .city-water2.bw-book img { position:absolute; left:0; top:0; max-width:none; animation-name:bwBook; animation-iteration-count:infinite; animation-timing-function:step-end; }
+  @media (prefers-reduced-motion: reduce) { .city-water2.bw-book img { animation:none !important; } }
   @media (prefers-reduced-motion: reduce) { .city-water2 .bw-ring { animation:none !important; } }
   .city-drop-ghost { position:absolute; left:50%; bottom:0; pointer-events:none;
     width:calc(var(--tile-px) * 2.2); max-width:none; height:auto;
@@ -5849,6 +5852,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                   </label>
                 </div>
                 <div class="dev-tools-row"><span class="dev-tools-hint">Base water look (all players):</span><button class="dev-btn" id="devBaseWaterStyleBtn">🌊 Base water: Shape</button></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint">Base water waves (this device only, to compare):</span><button class="dev-btn" id="devBaseWaterBookBtn">🌊 Waves: new</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint">Other kingdoms' bases (this device, reload to apply):</span><button class="dev-btn" id="devPatchModeBtn">📦 Bases: by patch</button><button class="dev-btn" id="devPatchKingdomBtn">🌍 This kingdom (all players): by patch</button><button class="dev-btn" id="devPatchRebuildBtn">🔁 Rebuild this kingdom's patch lists (admin)</button><span class="dev-tools-hint" id="devPatchRebuildSt"></span></div>
                 <div class="dev-tools-row"><button class="dev-btn" id="devMapIconsBtn">🗺️ World map icons: Custom</button></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint">Map:</span><button class="dev-btn" id="devMapIsoBtn">🗺️ Isometric map (35°): Off</button><button class="dev-btn" id="devTerrainBtn">🖌️ Terrain painter: Off</button><button class="dev-btn" id="devMarch3dBtn">🚢 3D march ships: On</button><button class="dev-btn" id="devWalkBtn">🚶 Map troops: On</button><button class="dev-btn" id="devPaintBtn">🎨 Painted land: On</button><button class="dev-btn" id="devCoveBtn">🌲 Go to forest cove</button><button class="dev-btn" id="devCoveSheetBtn">🌲 Cove one canvas: On</button><button class="dev-btn" id="devMapGapBtn">🟩 Green gaps over land: On</button></div>
@@ -16092,7 +16096,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2024";
+var KS_BUILD = "v2025";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20386,19 +20390,46 @@ function baseWaterBuild(m, im) {
     return { c: c, box: [(cx - ox) / R * 100, (cy - oy) / Hs * 100, W / R * 100, H / Hs * 100] };
   };
   var gc = hex(P.glowCol), rc = hex(P.rimCol), gs = P.glowSize * R, rwid = P.rimW * R, ringw = P.ringW * R;
+  /* v2025: the water as ONE pre-drawn moving picture per base (see BW_BOOK): the 16 frames of BW_WAVES's look, at half size, in a 4 x 4 grid.
+     One loop = the lines move one spacing, so it repeats seamlessly. When it's made, the old glow + ring pictures are not. */
+  try { if (BW_BOOK.on) { var bk = BW_BOOK, C = BW_WAVES, tA = R / 2.2 /* art px per map tile (skin scale 1) */, bS = bk.res, bsc = 1 + bk.reach * tA / hw;
+    var bbw = Math.sqrt(Math.pow(hw * rc0, 2) + Math.pow(hh * rs0, 2)) * bsc, bbh = Math.sqrt(Math.pow(hw * rs0, 2) + Math.pow(hh * rc0, 2)) * bsc, bW = Math.ceil(2 * bbw) + 2, bH = Math.ceil(2 * bbh) + 2;
+    var fw1 = Math.ceil(bW / bS), fh1 = Math.ceil(bH / bS), nF = bk.n, cols = bk.cols, rows = Math.ceil(nF / cols), bc = document.createElement("canvas"); bc.width = fw1 * cols; bc.height = fh1 * rows;
+    var bx = bc.getContext("2d"), bd = bx.createImageData(bc.width, bc.height), bo = bd.data, box0 = bW / 2, boy0 = bH / 2;
+    var sk2 = Math.min(1.3, Math.sqrt((P.rim / BASE_WATER2.rim) * (P.ringA / BASE_WATER2.ringA))) /* this skin's Base Water Lab strength vs the default */, gA = C.glow * Math.min(1.3, P.glow / BASE_WATER2.glow), gS = C.glowSize * tA, rA = C.rim * sk2, lw = Math.max(1.2 * bS, C.lineW * tA), Sp = C.spacing * tA, span = Sp * C.lines, wob = C.wob * tA, lA = C.lineA * sk2, gc2 = C.glowCol, rc2 = C.rimCol;
+    /* per pixel once: distance outside the footprint, the shallow band, and the wobble's angle terms; per frame only the lines change (faster to make) */
+    var NP = fw1 * fh1, dist = new Float32Array(NP), gl0 = new Float32Array(NP), inA = new Float32Array(NP), s5 = new Float32Array(NP), c5 = new Float32Array(NP), s11 = new Float32Array(NP), c11 = new Float32Array(NP), live = [];
+    for (var yy2 = 0; yy2 < fh1; yy2++) for (var xx2 = 0; xx2 < fw1; xx2++) { var q0 = yy2 * fw1 + xx2, ddx = xx2 * bS + bS / 2 - box0, ddy = yy2 * bS + bS / 2 - boy0, d0 = (norm(ddx, ddy) - 1) * hw;
+      dist[q0] = d0; if (d0 < -6 * bS || d0 > span + lw * 4) continue; live.push(q0);
+      var an0 = Math.atan2(ddy / Math.max(1, hh), ddx / Math.max(1, hw)); s5[q0] = Math.sin(an0 * 5); c5[q0] = Math.cos(an0 * 5); s11[q0] = Math.sin(an0 * 11); c11[q0] = Math.cos(an0 * 11);
+      inA[q0] = d0 >= 0 ? 1 : Math.max(0, 1 + d0 / (6 * bS)); gl0[q0] = gA * Math.exp(-Math.max(d0, 0) / gS) * inA[q0]; }
+    var pos3 = new Float32Array(C.lines), env3 = new Float32Array(C.lines), iw2 = 1 / (lw * lw);
+    for (var fi2 = 0; fi2 < nF; fi2++) { var tt = fi2 / nF, shift = tt * Sp, w1 = tt * 6.2832, cw1 = Math.cos(w1), sw1 = Math.sin(w1), cw2 = Math.cos(2 * w1), sw2 = Math.sin(2 * w1), ox2 = (fi2 % cols) * fw1, oy2 = Math.floor(fi2 / cols) * fh1;
+      for (var k2 = 0; k2 < C.lines; k2++) { var p3 = (shift + k2 * Sp) % span; pos3[k2] = p3 + lw * 1.5; env3[k2] = Math.pow(1 - p3 / span, 1.4) * Math.min(1, p3 / (Sp * 0.6)); }
+      for (var li = 0; li < live.length; li++) { var q2 = live[li], d = dist[q2], g = gl0[q2];
+        var dw = d + ((s5[q2] * cw1 + c5[q2] * sw1) * 0.6 + (s11[q2] * cw2 - c11[q2] * sw2) * 0.4) * wob; /* sin(5a + w) and sin(11a - 2w) */
+        var e0 = dw - lw, rim = rA * Math.exp(-e0 * e0 * iw2) * inA[q2], L = 0;
+        for (k2 = 0; k2 < C.lines; k2++) { var e1 = dw - pos3[k2]; L += Math.exp(-e1 * e1 * iw2) * env3[k2]; }
+        L = Math.min(1, L * lA); var A2 = 1 - (1 - g) * (1 - rim) * (1 - L); if (A2 < 0.004) continue; var mx2 = (rim + L) / (g + rim + L + 1e-4);
+        var pi = ((oy2 + Math.floor(q2 / fw1)) * bc.width + ox2 + q2 % fw1) * 4; bo[pi] = Math.round(255 * (gc2[0] + (rc2[0] - gc2[0]) * mx2)); bo[pi + 1] = Math.round(255 * (gc2[1] + (rc2[1] - gc2[1]) * mx2)); bo[pi + 2] = Math.round(255 * (gc2[2] + (rc2[2] - gc2[2]) * mx2)); bo[pi + 3] = Math.round(Math.min(1, A2) * 255); } }
+    bx.putImageData(bd, 0, 0); m.bookC = bc; m.bbox = [(cx - box0) / R * 100, (cy - boy0) / Hs * 100, bW / R * 100, bH / Hs * 100]; m.bk = { fw: fw1, fh: fh1, cols: cols, n: nF, dur: bk.dur };
+  } } catch (e) { console.warn("base water book:", e && e.message); m.bookC = null; }
+  var glow = null, ring = null; if (!m.bookC) { /* the old pictures: only when the flip-book could not be made */
   var glow = mk(Math.max(gs * 3.2, rwid * 3) + 4, function (d) {
     var g = d <= 0 ? P.glow : P.glow * Math.exp(-d / gs), rm = P.rim * Math.exp(-Math.pow((d - rwid * 0.5) / (rwid * 0.75), 2)), A = 1 - (1 - g) * (1 - rm); if (A < 0.004) return null; var t = rm / (g + rm + 1e-6);
     return [Math.round(gc[0] + (rc[0] - gc[0]) * t), Math.round(gc[1] + (rc[1] - gc[1]) * t), Math.round(gc[2] + (rc[2] - gc[2]) * t), Math.round(Math.min(1, A) * 255)];
   });
   var ring = P.rings > 0 && P.ringA > 0 ? mk(ringw * 3 + 4, function (d) { var al = Math.exp(-Math.pow((d - ringw) / (ringw * 0.7), 2)); return al < 0.01 ? null : [rc[0], rc[1], rc[2], Math.round(al * 255)]; }) : null;
+  }
   /* one keyframes rule per skin (its own ring strength / travel), added once */
   m.kf = "bwR" + (++baseWater2Seq);
   var st = document.createElement("style"); st.textContent = "@keyframes " + m.kf + " { 0% { transform:scale(1); opacity:0; } 12% { opacity:" + P.ringA + "; } 100% { transform:scale(" + P.ringEnd + "); opacity:0; } }"; document.head.appendChild(st);
-  m.ar = Hs / R; m.gbox = glow.box; m.rbox = ring ? ring.box : null; m.rings = ring ? P.rings | 0 : 0; m.dur = P.ringDur;
+  m.ar = Hs / R; m.gbox = glow ? glow.box : null; m.rbox = ring ? ring.box : null; m.rings = ring ? P.rings | 0 : 0; m.dur = P.ringDur;
   /* short blob: links, not long data: strings - the tile markup is compared every render, so it has to stay small */
-  var pending = ring ? 2 : 1, done = function () { if (--pending === 0) { m.url = m.gurl; try { renderVisibleTiles(); } catch (e) {} } };
+  var oldPics = !m.bookC, pending = m.bookC ? 1 : (ring ? 2 : 1), done = function () { if (--pending === 0) { m.url = m.bookUrl || m.gurl || "x"; try { renderVisibleTiles(); } catch (e) {} } }; /* v2025: the flip-book replaces the glow + ring pictures */
   var toUrl = function (cv, set) { try { if (cv.toBlob) cv.toBlob(function (bl) { set(bl ? URL.createObjectURL(bl) : cv.toDataURL("image/png")); done(); }, "image/png"); else { set(cv.toDataURL("image/png")); done(); } } catch (e) {} };
-  toUrl(glow.c, function (u) { m.gurl = u; }); if (ring) toUrl(ring.c, function (u) { m.rurl = u; });
+  if (oldPics) { toUrl(glow.c, function (u) { m.gurl = u; }); if (ring) toUrl(ring.c, function (u) { m.rurl = u; }); }
+  else { bwBookKeyframes(); toUrl(m.bookC, function (u) { m.bookUrl = u; m.bookC = null; }); }
 }
 var baseWater2Seq = 0;
 /* the water layer's markup for one base: same width / centre / bottom as the base image itself (see visitTile), so it lines up at any zoom */
@@ -20469,11 +20500,30 @@ function baseWaterHtml(src, widthMul, isoBottomTiles, marginLeft, tileId) {
   var m = baseWaterSheet(src); if (!m) return "";
   var pct = function (b) { return "left:" + b[0].toFixed(2) + "%;top:" + b[1].toFixed(2) + "%;width:" + b[2].toFixed(2) + "%;height:" + b[3].toFixed(2) + "%"; };
   var st = "width:calc(var(--tile-px) * var(--city-w, 2.2) * " + widthMul.toFixed(3) + ");aspect-ratio:" + (1 / m.ar).toFixed(4) + ";bottom:calc(var(--tile-px) * " + (isoBottomTiles || 0).toFixed(3) + ")" + (marginLeft ? ";margin-left:" + marginLeft : "");
+  if (m.bookUrl && m.bk) { var cph = 0, csid = String(tileId || ""); for (var ci = 0; ci < csid.length; ci++) cph = (cph * 31 + csid.charCodeAt(ci)) % 997; /* v2025: the flip-book, one moving picture per base, stepped by CSS (bwBook keyframes) - each base starts on its own frame */
+    return '<div class="city-water2 bw-book" style="' + st + '"><span style="' + pct(m.bbox) + '"><img src="' + m.bookUrl + '" alt="" draggable="false" style="width:' + (m.bk.cols * 100) + '%;height:' + (Math.ceil(m.bk.n / m.bk.cols) * 100) + '%;animation-duration:' + m.bk.dur + 's;animation-delay:' + (-(cph % m.bk.n) / m.bk.n * m.bk.dur).toFixed(3) + 's"></span></div>'; }
   var h = '<div class="city-water2" style="' + st + '"><img src="' + m.gurl + '" alt="" draggable="false" style="' + pct(m.gbox) + '">';
   if (m.rbox) { var ph = 0, sid = String(tileId || ""); for (var i = 0; i < sid.length; i++) ph = (ph * 31 + sid.charCodeAt(i)) % 997; ph = ph / 997 * m.dur; /* neighbours don't pulse in step */
     for (var r = 0; r < m.rings; r++) h += '<img class="bw-ring" src="' + m.rurl + '" alt="" draggable="false" style="' + pct(m.rbox) + ';animation-name:' + m.kf + ';animation-duration:' + m.dur + 's;animation-delay:' + (-(r / m.rings) * m.dur - ph).toFixed(2) + 's">'; }
   return h + '</div>';
 }
+/* v2025 (Harley 4 Dec 2026: the base water made the map drop over the STWD bot hive - "definetly the base water. i turned it off and the fps jumped
+   to 64" - and his High Seas Hero video as the look). Each sea base's water is now ONE pre-drawn moving picture (a 4 x 4 flip-book made once per skin
+   in baseWaterBuild, played with a CSS step animation like the flags and portals - the compositor moves it, nothing is drawn per frame): 1 moving
+   layer per base instead of the glow + 3 growing rings. The look: a light shallow band hugging the footprint, a bright thin line on its edge and
+   BW_WAVES.lines thin lines running outwards and fading, with a slight wobble. Measured headless over a 25-base hive (dev/perf/bwgl_mock.js, CPU of
+   all browser processes): the water's cost went from +40 to +15 (PC window) and +48 to +18 (phone size). A one-WebGL-layer version was tried first
+   and dropped: slower headless; so was a small canvas per base drawing one frame at a time (no CPU gain, more memory). At phone sharpness
+   (headless, 3x) the saving is smaller (+39 -> +29) and the pictures take more memory than the rings (+147 MB vs +38 MB for 26 bases, software
+   drawing) - Dev Tools can switch this device back to the old rings to compare on a real phone. Sizes in map tiles (a skin at scale 1 is
+   2.2 tiles wide), one loop = the lines move one spacing (BW_BOOK.dur). */
+var BW_BOOK_KEY = "kingdom_baseWaterBook_v1", BW_BOOK = { on: true, n: 16, cols: 4, res: 2, reach: 0.95, dur: 1.6 }; /* res = art px per picture px (R = 420 art), reach = tiles round the footprint */
+try { BW_BOOK.on = localStorage.getItem(BW_BOOK_KEY) !== "0"; } catch (e) {} /* Dev Tools: old rings on this device, for comparing */
+function setBaseWaterBook(on) { BW_BOOK.on = !!on; try { localStorage.setItem(BW_BOOK_KEY, on ? "1" : "0"); } catch (e) {} baseWaterSheets = {}; try { renderBaseWaterBookBtn(); renderVisibleTiles(); } catch (e) {} }
+function bwBookKeyframes() { if (bwBookKeyframes.done) return; bwBookKeyframes.done = 1; var n = BW_BOOK.n, c = BW_BOOK.cols, r = Math.ceil(n / c), kf = "@keyframes bwBook {";
+  for (var f = 0; f <= n; f++) { var ff = Math.min(f, n - 1); kf += " " + (f / n * 100).toFixed(3) + "% { transform:translate(" + (-(ff % c) * 100 / c).toFixed(3) + "%," + (-Math.floor(ff / c) * 100 / r).toFixed(3) + "%); }"; }
+  var st = document.createElement("style"); st.textContent = kf + " }"; document.head.appendChild(st); }
+var BW_WAVES = { glow: 0.62, glowSize: 0.26, rim: 0.95, lineW: 0.034, lines: 3, lineA: 0.9, spacing: 0.24, wob: 0.03, glowCol: [0.36, 0.9, 1.0], rimCol: [0.92, 1.0, 1.0] };
 /* v1064: sea whitecaps, from Whitecap Lab (dev/labs/whitecap-lab.html). Each whitecap is a short flip-book (it forms, then crumbles from its edges),
    drawn once per variant after the map opens. Only WHITECAPS.count exist at once: each plays at a random open-sea spot in view, then moves on (animationend),
    so the cost is the same however much sea is showing. They fade out when the map is zoomed out past fadeZoom (px per tile) and stop when the map isn't shown. */
@@ -24415,7 +24465,9 @@ updateMapHideButtons(); // reflect any persisted on/off state from a previous se
   sel.value = mapCitySkin;
   sel.onchange = function () { setMapCitySkin(sel.value); };
 })();
-function renderBaseWaterStyleBtn() { var b = document.getElementById("devBaseWaterStyleBtn"); if (!b) return; b.textContent = "🌊 Base water: " + (baseWaterStyle === "classic" ? "Trace (foam follows the base outline)" : "Shape (glow + rings round a fitted shape)"); } /* v1492 (Harley): renamed from Classic / New - the saved values stay "classic" / "new" */
+function renderBaseWaterStyleBtn() { var b = document.getElementById("devBaseWaterStyleBtn"); if (!b) return; b.textContent = "🌊 Base water: " + (baseWaterStyle === "classic" ? "Trace (foam follows the base outline)" : "Shape (waves round a fitted shape)"); } /* v1492 (Harley): renamed from Classic / New - the saved values stay "classic" / "new" */
+function renderBaseWaterBookBtn() { var b = document.getElementById("devBaseWaterBookBtn"); if (b) b.textContent = "🌊 Waves: " + (BW_BOOK.on ? "new (v2025, one moving picture per base)" : "old (glow + 3 rings per base)"); }
+(function initBaseWaterBookBtn() { /* v2025 */ var b = document.getElementById("devBaseWaterBookBtn"); if (!b) return; renderBaseWaterBookBtn(); b.onclick = function () { setBaseWaterBook(!BW_BOOK.on); }; })();
 (function initBaseWaterStyleBtn() { /* v1066 */
   var b = document.getElementById("devBaseWaterStyleBtn"); if (!b) return; renderBaseWaterStyleBtn();
   b.onclick = function () { setBaseWaterStyle(baseWaterStyle === "classic" ? "new" : "classic", true); };
