@@ -8084,3 +8084,4 @@ currently is. i want to test it on my phone now".
 - Tried and dropped: one WebGL layer for all bases (31-37 fps headless - software WebGL), a small canvas per base drawing one frame at a time
   (no CPU gain, more memory).
 - Checks: dev/tests/base_water_v2025.js (mixed skins on the sea, 23 water pictures, switch old/new works, no page errors).
+- Harley, 4 Dec 2026 (PC browser, TEST v2025): "the browser version on pc runs at 60fps over the hive now so mission accomplished".
