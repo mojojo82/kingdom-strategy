@@ -116,6 +116,8 @@ const P = (s) => R + s;
     /* v1967: membership is made by the server only (ally* functions) */
     const mk = await A.call("allyCreate", { name: "Wolves", tag: "WLF", pname: "A" }); assert.ok(mk.aid);
     await A.call("allySettings", { joinMode: "open" }); const jn = await B.call("allyJoin", { aid: mk.aid, name: "B" }); assert.strictEqual(jn.joined, true);
+    const nt = await A.call("allyNotice", { text: " Rally at 20:00 ", name: "A" }); assert.strictEqual(nt.notice, "Rally at 20:00"); /* v2020: announcement, R4 / R5 only */
+    await fnErr(B.call("allyNotice", { text: "hi" }), /officers_only/);
     await sleep(31000);
     await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1 }), /ally_city/);
     await Cc.call("hitBase", { tileId: "10,10", mid: 2 });

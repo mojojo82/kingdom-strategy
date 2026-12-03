@@ -8014,3 +8014,18 @@ Harley picked option A from mock_members_colour_options.png: "Use these. Also fo
 - Member cards: ivory (#fff6e6) so they stand out a little from the parchment page; members online now (and your own card) get a soft green card (#e2f4cf, green frame). The leader card keeps its gold look. The online / members / power strip is ivory too.
 - Mockup only: ChatGPT made a 4x4 grid of 16 random player-style pictures (prompt in dev/ui/alliance/PROMPTS.md), cut into dev/ui/alliance/avatars/; the members test (dev/tests/ally_members_e2e.js) now gives every bot one of them. Nothing added to the game.
 - Checked headless (dev/tests/ally_members_e2e.js, not a phone): no errors. Shot dev/ui/alliance/v2019_members.png.
+
+## v2020 (3 Dec 2026) - Engine Generator everywhere, new Alliance hub, no crown on the leader card
+Harley: "1. Yes 2. Yes" (1 = rename Town Hall to Engine Generator everywhere, 2 = build the alliance hub redesign), "instead of a crown come up with ideas for an r5 member pip. Use gpt", then (screenshot, crown + LEADER circled) "From this ss remove the circled".
+- Town Hall -> **Engine Generator** on screen, short **EG** (40 labels: City building name, requirements, gear unlock, alliance join rules, member lists, tile stats, events, dev tools). Building icon 🏛️ -> ⚙️ (the City rig already used ⚙️). Code keys stay `townhall` / `th` / `minTH`. HANDOVER "Terms" has the rule.
+- **Alliance hub** (More > Alliance, mockup dev/ui/alliance/mock1_alliance_hub.png), Research look inside the normal screen (top bar + bottom bar stay):
+  - City-style tabs: Alliance / Members / Requests / Settings (Requests + Settings only for R4 / R5; Requests shows a red count).
+  - Alliance tab: emblem, name, leader, members / power / joining, your rank; **Announcement** (new - R4 / R5 tap Edit, up to 300 characters, server call `allyNotice`, everyone sees it); tiles under cyan ribbons: Battle (Rallies, Alliance Siege), Growth (Alliance Tech, Alliance Store), Alliance (Members, Alliance Chat with an unread count, + Join Requests and Settings for R4 / R5, dashed); Leave / Disband at the bottom (same double-tap guard as v2001).
+  - Members tab: the Members window's cards (ivory / online green / gold leader, last seen); tap a member -> View base (when their base is on your map), Promote / Demote / Remove (officers, members below them), Make leader (leader). No Message button - private messages don't exist yet.
+  - Requests tab: cards with Accept / Decline. Settings tab: who can join, min power, min Engine Generator.
+  - Not in an alliance: the same look - Create card + "Alliances on this server" cards with their emblem and Join / Request button.
+  - Alliance chat unread = messages newer than the newest one you've seen, kept on this device (nothing stored online).
+  - All actions use the same server calls as before; the page handles clicks once for the whole page, so redraws never lose a button.
+- Leader card: crown + LEADER plate removed (Members window and hub). The R5 pip (badge under the picture) is waiting for Harley's pick: 9 ChatGPT ideas in dev/ui/alliance/r5pip_options.png (art/originals/ui/r5pip/, prompt in dev/ui/alliance/PROMPTS.md; dev/ui/alliance/mock_r5pip.js).
+- Server: functions/core.js `allyNotice` + functions/index.js `exports.allyNotice` (R4 / R5 only, like allySettings); ci/integration.test.js checks it.
+- Checked headless (not a phone): dev/tests/ally_hub_e2e.js (no alliance, hub tabs, announcement saved, member actions + promote, accept a request, save settings, chat badge clears, R3 view), dev/tests/ally_members_e2e.js, dev/tests/eg_rename_check.js - no errors. Shots dev/ui/alliance/v2020_hub.png, v2020_hub_members.png, v2020_members_nocrown.png.

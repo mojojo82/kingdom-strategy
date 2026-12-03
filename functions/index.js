@@ -1284,6 +1284,10 @@ exports.allySettings = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), set = C.allySettings(d);
   return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.update(allyRef(K, me.aid), set); return set; });
 });
+exports.allyNotice = wrap(async (req, uid, R, d) => { /* v2020: the alliance announcement (R4 / R5) */
+  const K = kingdomRoot(R, d.srv), set = C.allyNotice(d, d.name, Date.now());
+  return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.update(allyRef(K, me.aid), set); return set; });
+});
 exports.allyLeave = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), me0 = idxOf(await idxRef(K, uid).get()); if (!me0) throw new C.GameError("failed-precondition", "not_in_alliance");
   const mem = await db.collection(K + "alliances/" + me0.aid + "/members").get(), others = mem.docs.filter((x) => x.id !== uid).length;
