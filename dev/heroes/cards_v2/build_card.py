@@ -31,5 +31,10 @@ if os.environ.get('HEAD_TOP'): top = int(os.environ['HEAD_TOP'])
 nw, nh = round(a.shape[1] * s), round(a.shape[0] * s); big = im.resize((nw, nh), Image.LANCZOS)
 # paste WITHOUT a mask: the picture already carries its transparency. (Before 4 Dec it was pasted with itself as the mask, which applied the
 # transparency twice - edge alpha squared and edge colours darkened, so fine hair and rim light came out thinner / darker. Spotted by dot.)
-card = Image.new('RGBA', (W, H), (0, 0, 0, 0)); card.paste(big, (round(W / 2 - cx * s), round(H * TOP - top * s) if (not FITW or ALIGN == 'top') else H - nh))
+px, py = round(W / 2 - cx * s), (round(H * TOP - top * s) if (not FITW or ALIGN == 'top') else H - nh)
+# 'photoshoot' framing (Harley 4 Dec: "imagine this was a photoshoot. they are all going to be photographed the same distance"): EYE_Y = the eye
+# line in the source picture, put at EYE_AT of the card height, so every face sits at the same height; the picture always covers the card
+if os.environ.get('EYE_Y'): py = round(H * float(os.environ.get('EYE_AT', '0.33')) - float(os.environ['EYE_Y']) * s)
+px = min(0, max(W - nw, px)); py = max(py, H - nh)  # no gap at the sides or the bottom
+card = Image.new('RGBA', (W, H), (0, 0, 0, 0)); card.paste(big, (px, py))
 card.save(out, quality=90, method=6); print(out, 'scale %.3f head-x %.0f top %d' % (s, cx, top))

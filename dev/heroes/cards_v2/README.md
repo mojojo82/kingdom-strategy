@@ -49,3 +49,8 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   closer (FW 1.2 / 1.3, helmet top at the top line); Halo-7 shows the whole picture width (FW 1.0, centred). Old pictures kept as
   <hero>_v1_close / _v2_shortsword / _v*_twisted in cards_v5_gpt. Q from Harley: Sera and Seraphine's combat staffs are different staffs but
   share the same head design (purple crystal in a gold three-prong holder) - checks/sera_vs_seraphine_combat_staffs.jpg.
+- 4 Dec 09:23 "photoshoot" framing (Harley: "zoom her out a bit [Juno]. for consistency we should try to get men all having about the same head
+  size in the cards and all women about the same head size also" / "imagine this was a photoshoot. they are all going to be photographed the same
+  distance"): every face measured (heads_v5_measure.md: eye spacing x eye-to-chin), zoom set per hero so men's heads are all one size and women's
+  all one size (a touch smaller), and every eye line sits at the same height (33% of the card). build_card.py takes EYE_Y / EYE_AT and never
+  leaves a gap at the card sides or bottom. Settings in heads_v5.sh.

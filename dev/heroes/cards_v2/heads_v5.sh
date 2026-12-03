@@ -1,9 +1,25 @@
-# v5 per-hero framing overrides, source px (HX head centre x, HT head top y) and FW zoom (card width x FW = picture width; default 1.07)
-HX[bram]=530; HT[bram]=195                 # his boiler sits above his head
-HX[halo7]=512; FW[halo7]=1.0                # Harley: "halo 7 is cut off on the side" -> whole picture width, centred
-HT[tom]=110                                 # the sword tip is the highest point; keep his head at the usual height
-HT[aurek]=130; FW[aurek]=1.2                # Harley: "take aurek and balgor up higher ... they look like small characters" - helmet top (not the crest) at the top line, a bit closer
-HT[baelgor]=230; FW[baelgor]=1.3            # horn tips run off the top
-FW[ironlily]=1.2                             # redrawn zoomed out (Harley: "her head is like twice the size of toms"); a touch closer so her head matches Torvald's
-FW[tom]=1.17                                 # long-sword redraw draws him a little small; match the others' head size
-HX[caelum]=620; HT[caelum]=90                # his wings throw off the head finder
+# v5 card framing per hero (source px). Harley 4 Dec: "for consistency we should try to get men all having about the same head size in the cards
+# and all women about the same head size also" / "imagine this was a photoshoot. they are all going to be photographed the same distance".
+# Head size measured on each face: s = sqrt(eye spacing x eye-to-chin) (dev/heroes/cards_v2/heads_v5_measure.md), zoom FW set so that size is
+# 70 card px for the men and 68.5 for the women; the eye line (EY) sits at 33% of the card height; HX = middle of the eyes.
+# Kessa and Juno need FW 1.0 (the whole picture width) - a hair bigger than the target (69.4 / 70.2) but no gap at the card sides.
+HX[roran]=639;   EY[roran]=433;   FW[roran]=1.064
+HX[sera]=662;    EY[sera]=416;    FW[sera]=1.073
+HX[torvald]=618; EY[torvald]=466; FW[torvald]=1.069
+HX[bram]=597;    EY[bram]=386;    FW[bram]=1.096
+HX[pip]=586;     EY[pip]=525;     FW[pip]=1.166
+HX[caelum]=680;  EY[caelum]=504;  FW[caelum]=1.285
+HX[tom]=601;     EY[tom]=440;     FW[tom]=1.269
+HX[zarek]=610;   EY[zarek]=473;   FW[zarek]=1.102
+HX[lyra]=665;    EY[lyra]=462;    FW[lyra]=1.098
+HX[kessa]=601;   EY[kessa]=449;   FW[kessa]=1.0
+HX[juno]=638;    EY[juno]=567;    FW[juno]=1.0
+HX[vesper]=653;  EY[vesper]=606;  FW[vesper]=1.187
+HX[seraphine]=702; EY[seraphine]=518; FW[seraphine]=1.078
+HX[ironlily]=593; EY[ironlily]=496; FW[ironlily]=1.214
+# helmets / masks (no face to measure): eye slit on the same line, sizes judged by eye against the men
+HX[gareth]=560;  EY[gareth]=450;  FW[gareth]=1.07
+HX[aurek]=525;   EY[aurek]=470;   FW[aurek]=1.2
+HX[baelgor]=554; EY[baelgor]=560; FW[baelgor]=1.3
+HX[hanzo]=600;   EY[hanzo]=540;   FW[hanzo]=1.07
+HX[halo7]=512;   FW[halo7]=1.0    # the golem: whole picture width, centred, head at the top line
