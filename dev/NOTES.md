@@ -7995,3 +7995,9 @@ Harley (on the mockups): "Yes [save when each player was last active]. Although 
 - New database rule (tools/build-rules.js -> firestore.rules, deployed by the firebase workflow): seen/{pid} - read by anyone signed in; written only by that player, only { t } (a whole number), only in their own alliance (allyindex check). LIVE's loose rules already allow it.
 - Cards: the leader is a normal-size card under its own "R5 · Leader" ribbon. Every card has room for an avatar frame all round (picture 44 px in a 74 x 80 zone; frames are drawn with the same fit as chat / Skins), the player's frame shows if they have one, and their Town Hall level is a badge on the picture ("TH 7"). Then name (YOU marked), Online / last seen, power.
 - Checked headless (dev/tests/ally_members_e2e.js, 430x932 @3x, not a phone): 12 bot members with test pictures, 3 with frames, last-seen times from 2 minutes to 10 days -> "3 online", 5 ribbons, frames inside the cards, no errors. Shot dev/ui/alliance/v2016_members.png.
+
+## v2017 (3 Dec 2026) - Members list: EG under power, leader centred
+Harley: "Put townhall under the power number but rename to Engine Generator EG. Center the r5 as there can be only one".
+- The Town Hall level moved off the picture to its own line under the power, shown as "EG 7" (Engine Generator). The join requirement at the top says "EG 3" too. Only the Members window - the building's name elsewhere is unchanged.
+- The R5 · Leader card sits centred under its ribbon (same size as the rest).
+- Checked headless (dev/tests/ally_members_e2e.js, not a phone): no errors. Shot dev/ui/alliance/v2017_members.png.
