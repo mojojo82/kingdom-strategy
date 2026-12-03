@@ -3407,7 +3407,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #amWin .am-av .am-pic img { width:100%; height:100%; object-fit:cover; object-position:50% 12%; } #amWin .am-av .am-pic span { font-family:'KS Title','Lilita One',sans-serif; font-size:22px; color:#ffd977; }
   #amWin .am-av .lb2-frameimg { z-index:1; }
   #amWin .am-tx .am-eg { display:block; margin-top:1px; font-size:11.5px; font-weight:900; color:#7a5530; } /* v2017: Engine Generator (Town Hall) level under the power */
-  #amWin .am-grid.solo { grid-template-columns:minmax(0, calc(50% - 3.5px)); justify-content:center; } /* v2017 (Harley: "Center the r5 as there can be only one") */
+  #amWin .am-grid.solo { grid-template-columns:minmax(0, 88%); justify-content:center; } /* v2017 (Harley: "Center the r5 as there can be only one"); v2018: "make the r5 card longer" */
+  #amWin .am-rib { color:#fff; text-shadow:-1px -1px 0 #0b3a44, 1px -1px 0 #0b3a44, -1px 1px 0 #0b3a44, 1px 1px 0 #0b3a44, 0 2px 0 #0b3a44; } /* v2018 (Harley: "Rank text should be white like research") */
+  #amWin .am-m.lead { position:relative; overflow:hidden; background:linear-gradient(135deg,#fff3cc 0%,#f8d77f 55%,#eab64a 100%); border:3px solid #c98f1e; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff8dc, 0 0 12px rgba(255,196,64,.6); } /* v2018: "a bit more special looking" */
+  #amWin .am-m.lead::after { content:""; position:absolute; top:-10%; bottom:-10%; left:-40%; width:22%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent); transform:skewX(-20deg); animation:amSheen 4.5s ease-in-out infinite; pointer-events:none; }
+  @keyframes amSheen { 0%, 55% { left:-40%; } 100% { left:130%; } }
+  #amWin .am-m.lead .am-tx b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:18px; color:#4a2a10; }
+  #amWin .am-crown { flex:none; display:flex; flex-direction:column; align-items:center; gap:2px; margin:0 6px 0 4px; } #amWin .am-crown i { font-style:normal; font-size:30px; line-height:1; filter:drop-shadow(0 2px 0 rgba(122,74,24,.6)); }
+  #amWin .am-crown b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:12px; letter-spacing:.06em; color:#fff; background:#7a4a18; border-radius:6px; padding:1px 7px; box-shadow:0 0 0 1.5px #ffe08a; }
   #amWin .am-tx { flex:1; min-width:0; } #amWin .am-tx b { display:block; font-size:13.5px; font-weight:900; color:#4a2a10; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #amWin .am-tx b em { font-style:normal; font-size:10px; font-weight:900; color:#fff; background:#5a9a2a; border-radius:5px; padding:1px 5px; vertical-align:2px; }
   #amWin .am-tx span { display:flex; align-items:center; gap:3px; margin-top:2px; font-size:12.5px; font-weight:900; color:#4a2a10; }
@@ -15990,7 +15997,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2017";
+var KS_BUILD = "v2018";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -40886,12 +40893,12 @@ function amAgo(t) { /* v2016: last seen - "Online" up to 10 min (the game stamps
   if (!t) return ["Offline", ""]; var m = (Date.now() - t) / 60000; if (m < 10) return ["Online", " on"];
   return [m < 60 ? Math.floor(m) + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : Math.floor(m / 1440) + "d ago", ""];
 }
-function amCard(pid, m) {
+function amCard(pid, m, lead) {
   var pf = fetchOwnerProfile(pid) || {}, you = pid === PLAYER_ID, nm = you ? getPlayerName() : (m.name || pf.name || "Lord"), av = you ? getAvatar() : pf.avatar, fr = you ? game.state.avatarFrame : pf.frame;
   fr = fr && AVATAR_FRAME_ART[fr] ? fr : null; var sn = amAgo(you ? Date.now() : AMW.seen[pid]);
   var pic = av ? '<img src="' + av + '" alt="">' : "<span>" + escapeHtml((String(nm).trim()[0] || "?").toUpperCase()) + "</span>";
-  return '<div class="am-m' + (you ? " you" : "") + '"><div class="am-avz"><div class="am-av' + (fr ? " framed" : "") + '"><div class="am-pic">' + pic + "</div>" + (fr ? avatarFrameImgHtml(fr) : "") + "</div></div>"
-    + '<div class="am-tx"><b>' + escapeHtml(nm) + (you ? " <em>YOU</em>" : "") + '</b><span class="am-seen' + sn[1] + '">' + sn[0] + "</span><span>" + POWER_ICON_HTML + fmtCompact(m.power || 0) + '</span><span class="am-eg">EG ' + (m.th || 1) + "</span></div></div>"; /* v2017 (Harley: "Put townhall under the power number but rename to Engine Generator EG") */
+  return '<div class="am-m' + (you ? " you" : "") + (lead ? " lead" : "") + '"><div class="am-avz"><div class="am-av' + (fr ? " framed" : "") + '"><div class="am-pic">' + pic + "</div>" + (fr ? avatarFrameImgHtml(fr) : "") + "</div></div>"
+    + '<div class="am-tx"><b>' + escapeHtml(nm) + (you ? " <em>YOU</em>" : "") + '</b><span class="am-seen' + sn[1] + '">' + sn[0] + "</span><span>" + POWER_ICON_HTML + fmtCompact(m.power || 0) + '</span><span class="am-eg">EG ' + (m.th || 1) + "</span></div>" + (lead ? '<div class="am-crown"><i>👑</i><b>LEADER</b></div>' : "") + "</div>"; /* v2017 (Harley: "Put townhall under the power number but rename to Engine Generator EG") */
 }
 function amRender() {
   var w = document.getElementById("amWin"); if (!w || w.style.display !== "flex") return; var pg = w.querySelector(".vw-page"), sc = pg.scrollTop;
@@ -40908,7 +40915,7 @@ function amRender() {
       var list = ids.filter(function (p) { return (M[p].rank | 0) === r[0]; }).sort(by), shut = !!AMW.shut[r[0]];
       if (r[0] === 5 && !list.length) return;
       h += '<div class="vw-rib am-rib" data-am="rk" data-r="' + r[0] + '">' + r[1] + (r[0] < 5 ? "<b>" + list.length + "</b>" : "") + "<i>" + (shut ? "▸" : "▾") + "</i></div>";
-      if (!shut) h += list.length ? '<div class="am-grid' + (r[0] === 5 ? " solo" : "") + '">' + list.map(function (p) { return amCard(p, M[p]); }).join("") + "</div>" : '<div class="am-none">No members</div>';
+      if (!shut) h += list.length ? '<div class="am-grid' + (r[0] === 5 ? " solo" : "") + '">' + list.map(function (p) { return amCard(p, M[p], r[0] === 5); }).join("") + "</div>" : '<div class="am-none">No members</div>';
     });
   }
   if (amMine()) h += '<div class="am-foot"><button type="button" class="ks-btn" data-am="page">Alliance page</button></div>';

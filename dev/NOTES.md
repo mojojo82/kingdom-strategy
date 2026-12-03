@@ -8001,3 +8001,10 @@ Harley: "Put townhall under the power number but rename to Engine Generator EG. 
 - The Town Hall level moved off the picture to its own line under the power, shown as "EG 7" (Engine Generator). The join requirement at the top says "EG 3" too. Only the Members window - the building's name elsewhere is unchanged.
 - The R5 · Leader card sits centred under its ribbon (same size as the rest).
 - Checked headless (dev/tests/ally_members_e2e.js, not a phone): no errors. Shot dev/ui/alliance/v2017_members.png.
+
+## v2018 (3 Dec 2026) - Members list: white rank text, special leader card
+Harley (Research screenshot, circled the Economy ribbon): "Rank text should be white like research. Make the r5 card longer and a bit more special looking".
+- Rank ribbons: white text with the dark teal outline, same as City > Research's Economy ribbon.
+- R5 card: 88% of the page wide (was half), gold gradient, thicker gold frame with a soft glow, a slow shine sweeping across it every 4.5 s (CSS only), the name in the title font and a crown with a LEADER plate on the right. Same picture / frame zone as the other cards.
+- Card colours (ivory / pale blue / online green - mock_members_colour_options.png) not changed: waiting for Harley's pick.
+- Checked headless (dev/tests/ally_members_e2e.js, not a phone): no errors. Shot dev/ui/alliance/v2018_members.png.
