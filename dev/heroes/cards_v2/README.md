@@ -44,3 +44,8 @@ Harley: consistent hero cards framed like the default avatars (head + a little u
   art/originals/heroes/cards_v5_card/plain/ + glow/. Rebuild: V=v5 bash dev/heroes/cards_v2/build_all_v4.sh 1.07 (head overrides in heads_v5.sh:
   Bram, Halo-7, Tom). Sheets: cards_v5_vs_v4_vs_avatars.png, cards_v5_style_check.png, cards_v5_all_now_vs_new.png (real Heroes cards).
   Tom's first v5 picture lost his sword - redone with an extra line (PROMPTS.md). Nothing is in the game yet.
+- 4 Dec 09:09 review fixes: Tom redrawn with his very long sword (blade runs off the top; ref = his combat design); Caelum redrawn until head and
+  body turn the same way (needed a follow-up; his hammer is now out of view); Iron Lily redrawn zoomed out; Aurek and Baelgor moved up and a bit
+  closer (FW 1.2 / 1.3, helmet top at the top line); Halo-7 shows the whole picture width (FW 1.0, centred). Old pictures kept as
+  <hero>_v1_close / _v2_shortsword / _v*_twisted in cards_v5_gpt. Q from Harley: Sera and Seraphine's combat staffs are different staffs but
+  share the same head design (purple crystal in a gold three-prong holder) - checks/sera_vs_seraphine_combat_staffs.jpg.

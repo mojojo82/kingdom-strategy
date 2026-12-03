@@ -99,3 +99,27 @@ baelgor and halo7. Tom's first v3 picture dropped his sword, so he was redone wi
 `He holds his sword exactly like image 1: the long straight blade raised in front of his shoulder, clearly visible in the picture.`
 Harley, 4 Dec 08:58 (circled Caelum): "looks like his body is facing the wrong way" -> Caelum redone with this extra line, word for word:
 `His head and body face the same way: his chest and shoulders are turned three-quarters toward the right side of the picture, the same direction as his face, with no twist at the neck. The hammer rests on his shoulder and his wings show behind him like image 1.`
+
+## Fixes after Harley's review of the v5 sheet (4 Dec 09:09)
+Harley: "for Tom his sword is supposed to be very very long ... Either show no sword in his hero card or show it at the proper length. it would
+still be cut off like it is now but the current sword in that pic looks like it is short. check caelum again. it stil looks like his head and body
+are facing different directions. not like the other characters. take aurek and balgor up higher. right now they look like small characters halo 7
+is cut off on the side. zoom lily out a bit. her head is like twice the size of toms".
+- Tom: fresh chat, v3 prompt + extra lines below; attachments 1 = his card, 2-4 = avatars a14 / a02 / a03, 5 = art/originals/heroes/tom/refs/initial_fullbody.png
+  (his real sword), 6 = art/originals/heroes/cards_v5_gpt/torvald.webp (head size). Then the usual step 2. Extra lines, word for word:
+```
+Image 5 shows his sword at its real length: a very long, thin, straight blade - longer than his arm span. Show it at that full length: he holds it upright in front of his shoulder and the blade runs up past the top edge of the picture, so it is cut off by the top edge. It must clearly look very long, not like a short sword.
+Image 6 only shows the head size to use: draw his head the same size as the head of the hero in image 6.
+```
+- Caelum: fresh chat, v3 prompt + extra line; attachments 1 = his card, 2-4 = avatars, 5 = art/originals/heroes/cards_v5_gpt/roran.webp (pose only). Then step 2:
+```
+Image 5 shows the exact pose and body angle to use - copy only its pose, not its style or character: his chest, shoulders and head all turned three-quarters toward the right side of the picture together, exactly like image 5, with no twist at the neck. His hammer rests on his far shoulder behind him and his wings show behind him like image 1.
+```
+- Iron Lily: fresh chat, one step; attachments 1 = art/originals/heroes/cards_v5_gpt/ironlily.webp, 2 = art/originals/heroes/cards_v5_gpt/torvald.webp:
+```
+Image 1 is a finished hero portrait from my game. Redraw exactly the same picture - same character, same art style, same pose, same colours, same flat pure magenta (#FF00FF) background, no rim light - but zoomed out so she is smaller in the frame: her head must be the same size and at the same height as the head of the hero in image 2, with a small gap of magenta above her hair, and more of her shoulders and upper body showing below. Portrait picture, 1024x1536. No text, no frame, no border.
+```
+- Caelum, try 3: the pose-reference run came back with the same front-facing chest, so a follow-up in the same chat, word for word:
+```
+His chest still faces straight at the viewer while his head is turned. Change only the pose: turn his whole upper body three-quarters toward the right side of the picture, the same direction his face is turned, like a normal three-quarter portrait - his right shoulder nearer to the viewer, his left shoulder further away. Let him hold the hammer down by his side or behind him, so it does not pull his chest round to the front. Keep everything else the same - same style, size, wings, outfit and flat magenta background. Portrait picture, 1024x1536.
+```
