@@ -19,3 +19,10 @@ Run notes:
 - First try (gareth, lyra) asked for a "Portrait picture, 1024x1536" and "and the top of the chest": ChatGPT filled the tall picture with body down to the belt
   (art/originals/heroes/cards_v2_gpt/gareth_v1.webp). Changed to the square wording above (the avatars are square, so ChatGPT copies their framing);
   the game card (3:4) is cut from the middle of the square. Every picture after that used the prompt above.
+
+## Follow-up in the same chat: taller picture (4 Dec)
+Harley circled "New - a bit further out" after "i need to see them higher up. there seems to be alot of space above their head" = that size, heads higher.
+The square pictures have no body below the chest to fill the card when the head moves up, so each hero's chat gets this follow-up (BG as before):
+```
+Now make the same picture taller: a portrait picture, 1024x1536. Keep the hero exactly the same - same size, same pose, same position near the top of the picture - and continue the body downward so the extra space at the bottom shows more of the chest and upper body. Same flat pure BG background, nothing else.
+```
