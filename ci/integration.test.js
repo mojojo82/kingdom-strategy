@@ -118,6 +118,8 @@ const P = (s) => R + s;
     await A.call("allySettings", { joinMode: "open" }); const jn = await B.call("allyJoin", { aid: mk.aid, name: "B" }); assert.strictEqual(jn.joined, true);
     const nt = await A.call("allyNotice", { text: " Rally at 20:00 ", name: "A" }); assert.strictEqual(nt.notice, "Rally at 20:00"); /* v2020: announcement, R4 / R5 only */
     await fnErr(B.call("allyNotice", { text: "hi" }), /officers_only/);
+    const bn = await A.call("allyBanner", { banner: { s: "round", c: "crimson", i: "wolf" } }); assert.deepStrictEqual(bn.banner, { s: "round", c: "crimson", i: "wolf" }); /* v2021 */
+    await fnErr(B.call("allyBanner", { banner: { s: "round" } }), /officers_only/);
     await sleep(31000);
     await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1 }), /ally_city/);
     await Cc.call("hitBase", { tileId: "10,10", mid: 2 });

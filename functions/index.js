@@ -1222,6 +1222,7 @@ exports.allyCreate = wrap(async (req, uid, R, d) => {
     const [me, tl] = await Promise.all([tx.get(idxRef(K, uid)), tx.get(tagRef(K, tag))]);
     C.allyCheckCreate(idxOf(me), name, tag); if (tl.exists) throw new C.GameError("already-exists", "tag_taken");
     const aid = tag.toLowerCase() + "_" + Date.now().toString(36), a = { name, tag, leader: uid, joinMode: "approval", minPower: 0, minTH: 1, memberCount: 1, createdAt: Date.now() };
+    if (d.banner && typeof d.banner === "object") a.banner = C.allyBanner(d.banner); /* v2021: the banner picked when making it */
     tx.set(allyRef(K, aid), a); tx.set(memRef(K, aid, uid), allyMember(5, { name: d.pname }, st)); /* d.name = the alliance's name, d.pname = mine */ tx.set(idxRef(K, uid), { aid, tag, rank: 5 }); tx.set(tagRef(K, tag), { aid });
     return { aid, alliance: a };
   });
@@ -1287,6 +1288,10 @@ exports.allySettings = wrap(async (req, uid, R, d) => {
 exports.allyNotice = wrap(async (req, uid, R, d) => { /* v2020: the alliance announcement (R4 / R5) */
   const K = kingdomRoot(R, d.srv), set = C.allyNotice(d, d.name, Date.now());
   return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.update(allyRef(K, me.aid), set); return set; });
+});
+exports.allyBanner = wrap(async (req, uid, R, d) => { /* v2021: the alliance banner - shape, colour, icon (R4 / R5) */
+  const K = kingdomRoot(R, d.srv), banner = C.allyBanner(d.banner);
+  return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.update(allyRef(K, me.aid), { banner }); return { banner }; });
 });
 exports.allyLeave = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), me0 = idxOf(await idxRef(K, uid).get()); if (!me0) throw new C.GameError("failed-precondition", "not_in_alliance");

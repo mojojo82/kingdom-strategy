@@ -3463,6 +3463,32 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #alliancePanel .ah-al .ks-btn { flex:none; padding:7px 10px; font-size:13px; max-width:40%; }
   #alliancePanel .ah-h { font-family:'KS Title','Lilita One',sans-serif; font-size:16px; color:#7a4a18; }
   #alliancePanel .vw-note { margin:4px 2px 10px; }
+  /* v2021: alliance banners (shape / colour / icon, no tag) + the banner maker */
+  .al-bn { position:relative; flex:none; width:84px; height:92px; display:flex; align-items:center; justify-content:center; background:linear-gradient(#ffe8a0,#e3a43a 50%,#9a6418); clip-path:polygon(50% 0,100% 18%,100% 70%,50% 100%,0 70%,0 18%); }
+  .al-bn::before { content:""; position:absolute; inset:4px; clip-path:inherit; background:linear-gradient(var(--b1,#2a4f8f),var(--b2,#14295a)); }
+  .al-bn::after { content:""; position:absolute; inset:4px; clip-path:inherit; background:radial-gradient(ellipse 70% 45% at 50% 22%, rgba(255,255,255,.28), transparent 70%); }
+  .al-bn .bi { position:relative; z-index:1; display:block; width:48%; aspect-ratio:1; filter:drop-shadow(0 1.5px 1px rgba(0,0,0,.45)); }
+  .bi { font-style:normal; } .bi b { display:block; width:100%; height:100%; background:var(--ink,#fff); -webkit-mask-image:var(--al-bn-sp); mask-image:var(--al-bn-sp); -webkit-mask-size:600% 500%; mask-size:600% 500%; -webkit-mask-position:var(--mx) var(--my); mask-position:var(--mx) var(--my); -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
+  .al-bn.s-shield { clip-path:polygon(0 0,100% 0,100% 52%,93% 72%,76% 88%,50% 100%,24% 88%,7% 72%,0 52%); } .al-bn.s-shield .bi { margin-top:-10%; }
+  .al-bn.s-banner { clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%); } .al-bn.s-banner .bi { margin-top:-16%; }
+  .al-bn.s-pennant { clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); } .al-bn.s-pennant .bi { margin-top:-12%; }
+  .al-bn.s-round { clip-path:circle(46% at 50% 50%); }
+  .al-bn.s-diamond { clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); } .al-bn.s-diamond .bi { width:40%; }
+  .al-bn.s-badge { clip-path:polygon(29% 0,71% 0,100% 24%,100% 76%,71% 100%,29% 100%,0 76%,0 24%); }
+  .al-bn.sm { width:48px; height:54px; } .al-bn.sm::before, .al-bn.sm::after { inset:3px; }
+  .al-bn.xs { width:30px; height:33px; } .al-bn.xs::before, .al-bn.xs::after { inset:2.5px; }
+  .al-bn.lg { width:104px; height:114px; } .al-bn.lg::before, .al-bn.lg::after { inset:5px; }
+  #alliancePanel .ah-bned { margin-top:2px; } #alliancePanel .ah-bnpv { display:flex; justify-content:center; margin:2px 0 6px; }
+  #alliancePanel .ah-bnh { margin:8px 0 4px; font-size:12px; font-weight:900; color:#7a5530; text-transform:uppercase; letter-spacing:.05em; }
+  #alliancePanel .ah-bnrow { display:flex; flex-wrap:wrap; gap:6px; }
+  #alliancePanel .ah-bnop { width:44px; height:46px; padding:0; display:flex; align-items:center; justify-content:center; background:#fff6e6; border:2px solid #e3a43a; border-radius:9px; cursor:pointer; }
+  #alliancePanel .ah-bnsw { width:32px; height:32px; padding:0; border-radius:50%; border:2px solid #fff6dc; box-shadow:0 0 0 2px #b08a5a; cursor:pointer; }
+  #alliancePanel .ah-bngrid { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:5px; }
+  #alliancePanel .ah-bnic { height:40px; padding:0; display:flex; align-items:center; justify-content:center; background:#fff6e6; border:2px solid #e3a43a; border-radius:9px; cursor:pointer; }
+  #alliancePanel .ah-bnop.on, #alliancePanel .ah-bnic.on { background:#cfeaf7; border-color:#1f8fbf; box-shadow:0 0 0 2px #0f5a80; } #alliancePanel .ah-bnsw.on { box-shadow:0 0 0 3px #0f5a80, 0 0 0 5px #fff; }
+  #alliancePanel .ah-bnic .bi { display:block; width:26px; height:26px; }
+  #alliancePanel .ah-bnnew { display:flex; align-items:center; gap:10px; margin-top:8px; }
+  #alliancePanel .ah-al .al-bn { width:48px; height:54px; }
   #ahPop { position:fixed; inset:0; z-index:2147482100; display:flex; align-items:center; justify-content:center; background:rgba(4,10,22,.62); padding:16px; box-sizing:border-box; font-family:var(--bodyfont,system-ui); }
   #ahPop .ah-pc { width:100%; max-width:360px; background:#f4d5a7; border:3px solid #e3a43a; border-radius:14px; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; color:#4a2a10; padding:12px; box-sizing:border-box; }
   #ahPop .ah-who { display:flex; align-items:center; gap:10px; } #ahPop .ah-who .am-avz { flex:none; }
@@ -16043,7 +16069,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2020";
+var KS_BUILD = "v2021";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -40849,13 +40875,13 @@ function allyCall(fn, data) {
     ALLY.msg = k ? ALLY_ERR[k] : "Couldn't reach the server - try again."; allyNotify(); return null; });
 }
 function allyFail(msg) { ALLY.msg = msg; allyNotify(); return Promise.resolve(false); }
-function createAlliance(name, tag) {
+function createAlliance(name, tag, banner) {
   if (ALLY.my) return allyFail("Leave your alliance first.");
   name = String(name || "").trim().slice(0, 24); tag = String(tag || "").trim().toUpperCase();
   if (name.length < 3) return allyFail("Name needs at least 3 characters.");
   if (!/^[A-Z0-9]{3,4}$/.test(tag)) return allyFail("Tag must be 3–4 letters or numbers.");
   if (Object.keys(ALLY.list).some(function (k) { return ALLY.list[k].tag === tag; })) return allyFail("That tag is taken.");
-  return allyCall("allyCreate", { name: name, tag: tag, pname: getPlayerName() }).then(function (r) { if (r && r.aid) { ALLY.list[r.aid] = r.alliance; return true; } return false; });
+  return allyCall("allyCreate", { name: name, tag: tag, pname: getPlayerName(), banner: banner || undefined }).then(function (r) { if (r && r.aid) { ALLY.list[r.aid] = r.alliance; return true; } return false; });
 }
 function allyMeetsReq(a) { return myPower() >= (a.minPower || 0) && myTH() >= (a.minTH || 1); }
 function joinAlliance(aid) {
@@ -40950,7 +40976,7 @@ function amRender() {
   var w = document.getElementById("amWin"); if (!w || w.style.display !== "flex") return; var pg = w.querySelector(".vw-page"), sc = pg.scrollTop;
   var a = ALLY.list[AMW.aid] || {}, M = amMembers(), ids = Object.keys(M), total = ids.reduce(function (t, p) { return t + (M[p].power || 0); }, 0), mode = a.joinMode || "approval";
   var online = ids.filter(function (p) { return p === PLAYER_ID || amAgo(AMW.seen[p])[1]; }).length;
-  var h = '<div class="vw-top am-top"><div class="vw-emb"><b>' + escapeHtml(a.tag || "") + '</b><i>🛡️</i></div><div class="am-hd"><div class="am-nm">' + escapeHtml(a.name || "Alliance") + "</div>"
+  var h = '<div class="vw-top am-top">' + allyBannerHtml(allyBannerOf(a)) + '<div class="am-hd"><div class="am-nm">' + escapeHtml(a.name || "Alliance") + "</div>"
     + "<small>" + (mode === "open" ? "Open to join" : mode === "closed" ? "Closed" : "Join by request") + ((a.minPower || 0) > 0 ? " · " + fmtCompact(a.minPower) + " power" : "") + ((a.minTH || 1) > 1 ? " · EG " + a.minTH : "") + "</small></div></div>";
   h += '<div class="am-shead"><span class="on">🟢 ' + online + " online</span><span>👥 " + (ids.length || a.memberCount || 0) + " / " + ALLY_MAX_MEMBERS + "</span><span>" + POWER_ICON_HTML + " " + fmtCompact(total) + "</span></div>";
   if (!amMine() && !AMW.at) h += '<div class="vw-card"><div class="vw-sm">Loading members…</div></div>';
@@ -41008,7 +41034,46 @@ function allyPanelSet(el, html) { if (el._h === html) return false; el.innerHTML
    + Join Requests / Settings for R4 / R5, Leave) - Members (the Members window's cards; tap one for View base / Promote / Demote / Remove / Make leader)
    - Requests and Settings (R4 / R5 only). Same server calls as before (ally*); new: the announcement (allyNotice, R4 / R5) and an unread count for
    alliance chat (kept on this device). Clicks are handled once for the whole page (data-ah), so a redraw never loses a button's handler. */
-var AH = { tab: "home", annEdit: false, annDraft: "", seen: {}, seenAt: 0, seenAid: null, seenLoading: false, shut: {}, pop: null };
+/* v2021 (Harley 4 Dec: "Remove the alliance tag off the banner. We also need a banner creator. Change flag shape and colour and internal icon"): an
+   alliance's banner = { s: shape, c: colour, i: icon } (ids - same lists as ALLY_BANNER_IDS in functions/core.js), drawn in code (gold rim, coloured
+   field, an emoji). Alliances that never picked one get one worked out from their tag. R4 / R5 change it in the hub's Settings tab; it can also be
+   picked when making the alliance. */
+var ALLY_BANNER = {
+  s: [{ id: "hex", l: "Crest" }, { id: "shield", l: "Shield" }, { id: "banner", l: "Banner" }, { id: "pennant", l: "Pennant" }, { id: "round", l: "Round" }, { id: "diamond", l: "Diamond" }, { id: "badge", l: "Badge" }],
+  c: [{ id: "navy", a: "#2a4f8f", b: "#14295a" }, { id: "crimson", a: "#c43a42", b: "#6a1218" }, { id: "emerald", a: "#2f9a5a", b: "#0f4a2a" }, { id: "purple", a: "#8a4ac0", b: "#3a1660" },
+    { id: "black", a: "#454955", b: "#121318" }, { id: "teal", a: "#22a6b2", b: "#0b4a55" }, { id: "orange", a: "#ea8a34", b: "#8a3a0c" }, { id: "gold", a: "#f2c95a", b: "#a8701a", ink: "#4a2a08" },
+    { id: "silver", a: "#dfe5ee", b: "#7a8494", ink: "#26303e" }, { id: "brown", a: "#9a6a3e", b: "#4a2a12" }, { id: "pink", a: "#e06aa8", b: "#7a1f52" }, { id: "sky", a: "#5ab4f0", b: "#1a5a9a" }],
+  i: [{ id: "shield", e: "🛡️" }, { id: "swords", e: "⚔️" }, { id: "dagger", e: "🗡️" }, { id: "bow", e: "🏹" }, { id: "crown", e: "👑" }, { id: "castle", e: "🏰" }, { id: "wolf", e: "🐺" }, { id: "dragon", e: "🐉" },
+    { id: "drake", e: "🐲" }, { id: "eagle", e: "🦅" }, { id: "bat", e: "🦇" }, { id: "snake", e: "🐍" }, { id: "scorpion", e: "🦂" }, { id: "horse", e: "🐎" }, { id: "skull", e: "💀" }, { id: "crossbones", e: "☠️" },
+    { id: "fire", e: "🔥" }, { id: "bolt", e: "⚡" }, { id: "frost", e: "❄️" }, { id: "wave", e: "🌊" }, { id: "moon", e: "🌙" }, { id: "sun", e: "☀️" }, { id: "star", e: "⭐" }, { id: "gem", e: "💎" },
+    { id: "trident", e: "🔱" }, { id: "orb", e: "🔮" }, { id: "tree", e: "🌲" }, { id: "gear", e: "⚙️" }, { id: "target", e: "🎯" }, { id: "vortex", e: "🌀" }] };
+/* v2021 (Harley: "Use gpt if you need better icons" - "Just get the basic shapes. Single colour."): ChatGPT's 30 white silhouettes, one sprite
+   (6 x 5 cells, same order as ALLY_BANNER.i; art/originals/ui/banner, dev/ui/alliance/cut_banner_icons.py), drawn as a CSS mask so they take any colour */
+var ALLY_BANNER_SPRITE = ksA("assets/ally-banner-icons-1f8ad913.webp", 1);
+try { document.documentElement.style.setProperty("--al-bn-sp", 'url("' + ALLY_BANNER_SPRITE + '")'); } catch (e) {}
+function allyBnIcon(id, ink) { var j = -1; for (var q = 0; q < ALLY_BANNER.i.length; q++) if (ALLY_BANNER.i[q].id === id) j = q; if (j < 0) return "";
+  return '<i class="bi" style="--mx:' + (j % 6) * 20 + "%;--my:" + Math.floor(j / 6) * 25 + "%" + (ink ? ";--ink:" + ink : "") + '"><b></b></i>'; }
+function allyBnFind(k, id) { var L = ALLY_BANNER[k]; for (var j = 0; j < L.length; j++) if (L[j].id === id) return L[j]; return null; }
+function allyBannerOf(a) { /* the alliance's banner, or one worked out from its tag (same every time) */
+  var b = a && a.banner; if (b && allyBnFind("s", b.s) && allyBnFind("c", b.c) && allyBnFind("i", b.i)) return { s: b.s, c: b.c, i: b.i };
+  var t = String((a && (a.tag || a.name)) || "?"), h = 7; for (var j = 0; j < t.length; j++) h = (h * 31 + t.charCodeAt(j)) >>> 0;
+  return { s: ALLY_BANNER.s[h % ALLY_BANNER.s.length].id, c: ALLY_BANNER.c[(h >>> 3) % ALLY_BANNER.c.length].id, i: ALLY_BANNER.i[(h >>> 7) % ALLY_BANNER.i.length].id };
+}
+function allyBannerHtml(b, cls) { var c = allyBnFind("c", b.c) || ALLY_BANNER.c[0];
+  return '<div class="al-bn s-' + escapeHtml(b.s || "hex") + (cls ? " " + cls : "") + '" style="--b1:' + c.a + ";--b2:" + c.b + (c.ink ? ";--ink:" + c.ink : "") + '">' + (b.i ? allyBnIcon(b.i) : "") + "</div>"; }
+function ahBnEditor(b, ctx) { /* the banner maker: big preview, then shape / colour / icon */
+  var h = '<div id="ahBnEd" class="ah-bned" data-ctx="' + ctx + '"><div class="ah-bnpv">' + allyBannerHtml(b, "lg") + "</div>";
+  h += '<div class="ah-bnh">Shape</div><div class="ah-bnrow">' + ALLY_BANNER.s.map(function (s) { return '<button type="button" class="ah-bnop' + (b.s === s.id ? " on" : "") + '" data-ah="bn" data-k="s" data-v="' + s.id + '" title="' + s.l + '">' + allyBannerHtml({ s: s.id, c: b.c }, "xs") + "</button>"; }).join("") + "</div>";
+  h += '<div class="ah-bnh">Colour</div><div class="ah-bnrow">' + ALLY_BANNER.c.map(function (c) { return '<button type="button" class="ah-bnsw' + (b.c === c.id ? " on" : "") + '" data-ah="bn" data-k="c" data-v="' + c.id + '" title="' + c.id + '" style="background:linear-gradient(' + c.a + "," + c.b + ')"></button>'; }).join("") + "</div>";
+  h += '<div class="ah-bnh">Icon</div><div class="ah-bngrid">' + ALLY_BANNER.i.map(function (i) { return '<button type="button" class="ah-bnic' + (b.i === i.id ? " on" : "") + '" data-ah="bn" data-k="i" data-v="' + i.id + '" title="' + i.id + '">' + allyBnIcon(i.id, "#4a2a10") + "</button>"; }).join("") + "</div>";
+  return h + "</div>";
+}
+function ahBnPick(b) { /* a shape / colour / icon tap: only the maker redraws (the boxes around it keep what was typed) */
+  var ed = document.getElementById("ahBnEd"); if (!ed) return; var ctx = ed.getAttribute("data-ctx"), d = ctx === "new" ? AH.bnNew : AH.bn; if (!d) return;
+  d[b.getAttribute("data-k")] = b.getAttribute("data-v"); ed.outerHTML = ahBnEditor(d, ctx);
+  var pv = document.getElementById("ahBnNewPv"); if (pv && ctx === "new") pv.innerHTML = allyBannerHtml(d, "sm");
+}
+var AH = { tab: "home", annEdit: false, annDraft: "", seen: {}, seenAt: 0, seenAid: null, seenLoading: false, shut: {}, pop: null, bn: null, bnNew: null, bnOpen: false, newName: "", newTag: "", setDraft: null };
 function ahSeenLoad(opening) { /* the members' last-seen stamps (v2016), read when the page opens and every 2 minutes while it's open - like the Members window */
   var aid = ALLY.my && ALLY.my.aid; if (!cloudDb || !aid) return; if (AH.seenAid !== aid) { AH.seenAid = aid; AH.seen = {}; AH.seenAt = 0; }
   if (AH.seenLoading || (AH.seenAt && Date.now() - AH.seenAt < (opening ? 20000 : 120000))) return; /* re-read on opening the page if older than 20 s */ AH.seenLoading = true;
@@ -41030,7 +41095,7 @@ function ahModeText(m) { return m === "open" ? "Open to join" : m === "closed" ?
 function ahHome(a, me) {
   var mids = Object.keys(ALLY.members), total = mids.reduce(function (t, p) { return t + (ALLY.members[p].power || 0); }, 0), leadId = mids.filter(function (p) { return (ALLY.members[p].rank | 0) === 5; })[0];
   var leadNm = leadId ? (leadId === PLAYER_ID ? getPlayerName() : ALLY.members[leadId].name || "Lord") : "—", mode = a.joinMode || "approval";
-  var h = '<div class="vw-top am-top"><div class="vw-emb"><b>' + escapeHtml(ALLY.my.tag || "") + '</b><i>🛡️</i></div><div class="am-hd"><div class="am-nm">' + escapeHtml(a.name || "Alliance") + "</div>"
+  var h = '<div class="vw-top am-top">' + allyBannerHtml(allyBannerOf(Object.assign({ tag: ALLY.my.tag }, a))) + '<div class="am-hd"><div class="am-nm">' + escapeHtml(a.name || "Alliance") + "</div>"
     + '<div class="ah-ln">Leader <b>' + escapeHtml(leadNm) + "</b></div>"
     + '<div class="ah-ln">👥 ' + mids.length + " / " + ALLY_MAX_MEMBERS + " · " + POWER_ICON_HTML + fmtCompact(total) + " · " + ahModeText(mode) + "</div>"
     + '<div class="ah-ln">You: <b>' + escapeHtml(ALLY_RANK_LABEL[me] || "R" + me) + "</b></div></div></div>";
@@ -41081,14 +41146,18 @@ function ahRequests() {
       + (r.at ? '<span class="am-seen">' + amAgo(r.at)[0].replace("Online", "just now") + "</span>" : "") + '</div><div class="acts"><button type="button" class="ks-btn" data-ah="acc" data-p="' + escapeHtml(p) + '">Accept</button><button type="button" class="ah-ghost" data-ah="dec" data-p="' + escapeHtml(p) + '">Decline</button></div></div>'; }).join("");
 }
 function ahSettings(a) {
-  var mode = a.joinMode || "approval";
-  return '<div class="vw-rib">Joining</div><div class="vw-card"><label class="ah-h" for="alMode">Who can join</label><div class="ah-row"><select id="alMode"><option value="open"' + (mode === "open" ? " selected" : "") + '>Open - anyone can join</option><option value="approval"' + (mode === "approval" ? " selected" : "") + '>By request - R4 / R5 accept</option><option value="closed"' + (mode === "closed" ? " selected" : "") + ">Closed</option></select></div>"
-    + '<div class="ah-row"><label>Min power<input id="alMinP" type="number" min="0" value="' + (a.minPower || 0) + '"></label><label>Min Engine Generator<input id="alMinT" type="number" min="1" value="' + (a.minTH || 1) + '"></label></div>'
+  var D = AH.setDraft || {}, mode = D.mode || a.joinMode || "approval"; if (!AH.bn) AH.bn = allyBannerOf(Object.assign({ tag: ALLY.my.tag }, a));
+  return '<div class="vw-rib">Banner</div><div class="vw-card">' + ahBnEditor(AH.bn, "set") + '<div class="ah-btns"><button type="button" class="ks-btn" data-ah="bn-save">Save banner</button></div></div>'
+    + '<div class="vw-rib">Joining</div><div class="vw-card"><label class="ah-h" for="alMode">Who can join</label><div class="ah-row"><select id="alMode"><option value="open"' + (mode === "open" ? " selected" : "") + '>Open - anyone can join</option><option value="approval"' + (mode === "approval" ? " selected" : "") + '>By request - R4 / R5 accept</option><option value="closed"' + (mode === "closed" ? " selected" : "") + ">Closed</option></select></div>"
+    + '<div class="ah-row"><label>Min power<input id="alMinP" type="number" min="0" value="' + escapeHtml(D.minP != null ? D.minP : String(a.minPower || 0)) + '"></label><label>Min Engine Generator<input id="alMinT" type="number" min="1" value="' + escapeHtml(D.minT != null ? D.minT : String(a.minTH || 1)) + '"></label></div>'
     + '<div class="ah-btns"><button type="button" class="ks-btn" id="alSave" data-ah="save-set">Save settings</button></div></div>'
     + '<div class="vw-sm">The announcement is on the Alliance tab (✏️ Edit).</div>';
 }
 function ahNoAlliance() {
-  var h = '<div class="ah-page solo"><div class="vw-card"><div class="ah-h">🏳️ Create an alliance</div><div class="ah-row"><input id="alName" maxlength="24" placeholder="Alliance name"><input id="alTag" maxlength="4" placeholder="TAG" style="flex:0 0 84px;text-transform:uppercase"></div>'
+  if (!AH.bnNew) AH.bnNew = allyBannerOf({ tag: AH.newTag || "NEW" });
+  var h = '<div class="ah-page solo"><div class="vw-card"><div class="ah-h">🏳️ Create an alliance</div><div class="ah-row"><input id="alName" maxlength="24" placeholder="Alliance name" value="' + escapeHtml(AH.newName) + '"><input id="alTag" maxlength="4" placeholder="TAG" style="flex:0 0 84px;text-transform:uppercase" value="' + escapeHtml(AH.newTag) + '"></div>'
+    + '<div class="ah-bnnew"><span id="ahBnNewPv">' + allyBannerHtml(AH.bnNew, "sm") + '</span><button type="button" class="ah-ghost" data-ah="bn-new-toggle">🎨 ' + (AH.bnOpen ? "Done" : "Change banner") + "</button></div>"
+    + (AH.bnOpen ? ahBnEditor(AH.bnNew, "new") : "")
     + '<div class="ah-btns"><button type="button" class="ks-btn" id="alCreate" data-ah="create">Create</button></div></div>';
   var ids = Object.keys(ALLY.list).sort(function (a, b) { return (ALLY.list[b].memberCount || 0) - (ALLY.list[a].memberCount || 0); });
   h += '<div class="vw-rib">Alliances on this server</div>';
@@ -41096,7 +41165,7 @@ function ahNoAlliance() {
   ids.forEach(function (id) {
     var a = ALLY.list[id], ok = allyMeetsReq(a), mode = a.joinMode || "approval", pending = ALLY.pendingReq === id, full = (a.memberCount || 0) >= ALLY_MAX_MEMBERS;
     var label = mode === "closed" ? "Closed" : full ? "Full" : !ok ? "Requirements not met" : pending ? "Requested" : mode === "open" ? "Join" : "Request to join";
-    h += '<div class="ah-al"><div class="vw-emb"><b>' + escapeHtml(a.tag || "") + "</b><i>🛡️</i></div><div class=\"tx\"><b>" + escapeHtml(a.name || "") + "</b><small>👥 " + (a.memberCount || 0) + " / " + ALLY_MAX_MEMBERS + " · " + ahModeText(mode)
+    h += '<div class="ah-al">' + allyBannerHtml(allyBannerOf(a), "sm") + "<div class=\"tx\"><b>" + escapeHtml(a.name || "") + "</b><small>👥 " + (a.memberCount || 0) + " / " + ALLY_MAX_MEMBERS + " · " + ahModeText(mode)
       + ((a.minPower || 0) > 0 ? " · " + fmtCompact(a.minPower) + " power" : "") + ((a.minTH || 1) > 1 ? " · EG " + a.minTH : "") + '</small></div><button type="button" class="ks-btn" data-ah="join" data-id="' + escapeHtml(id) + '"' + (mode === "closed" || !ok || pending || full ? " disabled" : "") + ">" + label + "</button></div>";
   });
   return h + "</div>";
@@ -41105,7 +41174,7 @@ function renderAlliancePanel() {
   var el = document.getElementById("alliancePanel"); if (!el || !((appScreen === "more" && appSub === "alliance") || mapMode === "alliance")) return;
   if (allyPanelCovered()) { el._dirty = true; allyPanelHide(true); return; } el._dirty = false; allyPanelHide(false);
   if (el.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON") return; /* don't wipe a field the player is typing in */
-  if (!el._ahWired) { el._ahWired = true; el.addEventListener("click", ahClick); } el.classList.add("ah-on");
+  if (!el._ahWired) { el._ahWired = true; el.addEventListener("click", ahClick); el.addEventListener("input", ahInput); el.addEventListener("change", ahInput); } el.classList.add("ah-on");
   var msg = ALLY.msg ? '<div class="vw-note">' + escapeHtml(ALLY.msg) + "</div>" : "";
   if (!cloudDb || !PLAYER_ID) { allyPanelSet(el, '<div class="ah-page solo"><div class="vw-card"><b>Alliances need the online server.</b><div class="vw-sm left">Open the game from its published page to create or join one.</div></div></div>'); return; }
   allyRefreshMyMemberInfo();
@@ -41118,10 +41187,14 @@ function renderAlliancePanel() {
   allyPanelSet(el, h);
   if (AH.pop) ahPopRender();
 }
+function ahInput(e) { /* v2021: what's typed survives a redraw (a banner tap, an alliance update) */
+  var t = e.target, id = t && t.id; if (id === "alName") AH.newName = t.value; else if (id === "alTag") AH.newTag = t.value;
+  else if (id === "alMode" || id === "alMinP" || id === "alMinT") { var g = function (x) { var q = document.getElementById(x); return q ? q.value : null; }; AH.setDraft = { mode: g("alMode"), minP: g("alMinP"), minT: g("alMinT") }; }
+}
 function ahClick(e) {
   var b = e.target.closest("[data-ah]"); if (!b) return; var k = b.getAttribute("data-ah"), el = document.getElementById("alliancePanel"), p = b.getAttribute("data-p");
   var go = function () { renderAlliancePanel(); };
-  if (k === "tab") { AH.tab = b.getAttribute("data-t"); ALLY.msg = ""; if (Date.now() - AH.seenAt > 20000) AH.seenAt = 0; /* last seen re-read on a tab change if older than 20 s */ go(); try { el.scrollIntoView({ block: "start" }); } catch (x) {} }
+  if (k === "tab") { AH.tab = b.getAttribute("data-t"); ALLY.msg = ""; AH.bn = null; AH.setDraft = null; if (Date.now() - AH.seenAt > 20000) AH.seenAt = 0; /* last seen re-read on a tab change if older than 20 s */ go(); try { el.scrollIntoView({ block: "start" }); } catch (x) {} }
   else if (k === "members" || k === "requests" || k === "settings") { AH.tab = k; ALLY.msg = ""; go(); }
   else if (k === "rk") { var r = +b.getAttribute("data-r"); AH.shut[r] = !AH.shut[r]; go(); }
   else if (k === "ann-edit") { AH.annEdit = true; AH.annDraft = String((ALLY.alliance || {}).notice || ""); go(); setTimeout(function () { var t = document.getElementById("ahAnnTx"); if (t) t.focus(); }, 0); }
@@ -41140,9 +41213,13 @@ function ahClick(e) {
   else if (k === "mem") { AH.pop = p; ahPopRender(); }
   else if (k === "acc") acceptJoinRequest(p);
   else if (k === "dec") declineJoinRequest(p);
-  else if (k === "save-set") { if (document.activeElement) document.activeElement.blur(); saveAllianceSettings({ joinMode: document.getElementById("alMode").value, minPower: document.getElementById("alMinP").value, minTH: document.getElementById("alMinT").value }); }
-  else if (k === "create") { createAlliance(document.getElementById("alName").value, document.getElementById("alTag").value); }
+  else if (k === "save-set") { if (document.activeElement) document.activeElement.blur(); saveAllianceSettings({ joinMode: document.getElementById("alMode").value, minPower: document.getElementById("alMinP").value, minTH: document.getElementById("alMinT").value }).then(function (ok) { if (ok) AH.setDraft = null; }); }
+  else if (k === "create") { createAlliance(document.getElementById("alName").value, document.getElementById("alTag").value, AH.bnNew).then(function (ok) { if (ok) { AH.newName = ""; AH.newTag = ""; AH.bnNew = null; AH.bnOpen = false; } }); }
   else if (k === "join") joinAlliance(b.getAttribute("data-id"));
+  else if (k === "bn") ahBnPick(b);
+  else if (k === "bn-new-toggle") { AH.bnOpen = !AH.bnOpen; go(); }
+  else if (k === "bn-save") { var bn = AH.bn; if (!bn) return; var aid0 = ALLY.my && ALLY.my.aid;
+    allyCall("allyBanner", { banner: bn }).then(function (res) { if (res && res.banner) { if (ALLY.alliance) ALLY.alliance.banner = res.banner; if (aid0 && ALLY.list[aid0]) ALLY.list[aid0].banner = res.banner; ALLY.msg = "Banner saved."; } allyNotify(); }); }
 }
 /* a member's card -> their actions (mock3_member_actions.png). Officers get Promote / Demote / Remove for members below them; the leader also gets
    Make leader. Everyone gets View base (when their base is on the map). Private messages don't exist yet, so there is no Message button. */
