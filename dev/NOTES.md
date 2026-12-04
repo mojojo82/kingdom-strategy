@@ -8141,3 +8141,13 @@ calculation purposes). Loser just gets sent home 4. Attacker takes over gatherin
   every other touched tile in that 20x20 block refilled early (and would have lost other players' gather flags). Now the whole map is written back.
 - Tests: dev/tests/gather_v2030.js PASS (timeline, load, flag, no ships, taken, recall, natural end, chunk merge, offline owner + adopt);
   dev/tests/march_report_private.js PASS. Combat untouched.
+
+## v2031 - new city skin: Dragon Temple (TEST), 4 Dec 2026
+Harley: "Push that skin into the game" (after the grass mockup). His Meshy dragon temple (round white-and-gold temple, green dragon coiled round
+it, square walled base) -> Codex render with our lighting (v1) -> Codex squared the base perimeter (v2; Harley: "square off the rough region of the
+footprint, then ... make the base edge change only at 90 degrees ... dont touch the inner detail").
+- CITY_SKINS.dragontemple "Dragon Temple", scale 1.3 (1.0 looked small next to Skull Bastion), plain Codex render (no soft style / highlight
+  pass, as approved). Picture 937 px = what full zoom draws at 1.3 on a 3x phone (same px-per-scale as Skull Bastion / Frost Gate V), so it's sharp.
+  test/assets/city-skins-dragontemple-855faa54.webp. Free; last in CITY_SKIN_ORDER. Foundation baked (CITY_ART_BAKED fx 0.5018 fy 0.6391).
+- Base water: default. Art + renders: art/originals/skins/dragontemple_meshy/ (.blend files stay in the Codex folder on Harley's PC - 180 MB).
+- Headless check on grass with the real id next to Skull Bastion / Frost Gate V / Royal Castle II: matches the approved mockup, no errors.
