@@ -16164,7 +16164,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2041";
+var KS_BUILD = "v2042";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25137,10 +25137,10 @@ function golemBeamDraw(gl, G, beams, t) { /* v2041: additive glow - a gold-orang
   var B = golemGL.beam;
   if (!B || B.gl !== gl) {
     var vs = "attribute vec2 aQ; uniform vec2 uA, uB, uRes; uniform float uW, uDA, uDB; uniform mediump float uMode; varying vec2 vQ; void main(){ vec2 p; float d; vQ = aQ;" +
-      " if (uMode < 0.5) { vec2 dir = uB - uA; float L = max(length(dir), 0.001); vec2 n = vec2(-dir.y, dir.x) / L; float w = uW * (0.45 + 0.55 * smoothstep(0.0, 0.1, aQ.x)); p = mix(uA, uB, aQ.x) + n * aQ.y * w; d = mix(uDA, uDB, aQ.x); }" +
+      " if (uMode < 0.5) { vec2 dir = uB - uA; float L = max(length(dir), 0.001); vec2 n = vec2(-dir.y, dir.x) / L; p = mix(uA, uB, aQ.x) + n * aQ.y * uW; d = mix(uDA, uDB, aQ.x); }" + /* v2042: a plain rectangle - the narrower start is done per pixel below (a tapered 4-corner shape bent the beam where its two triangles meet) */
       " else { p = uA + aQ * uW; d = uDA; } gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, -d / 400.0, 1.0); }";
     var fs = "precision mediump float; uniform float uMode, uTime, uI, uLen; varying vec2 vQ; void main(){" +
-      " if (uMode < 0.5) { float a = abs(vQ.y), core = exp(-a * a * 30.0), glow = exp(-a * a * 4.5), flow = 0.72 + 0.28 * sin(vQ.x * uLen * 0.09 - uTime * 24.0), flick = 0.9 + 0.1 * sin(uTime * 53.0);" +
+      " if (uMode < 0.5) { float a = abs(vQ.y) / (0.45 + 0.55 * smoothstep(0.0, 0.1, vQ.x)), core = exp(-a * a * 30.0), glow = exp(-a * a * 4.5), flow = 0.72 + 0.28 * sin(vQ.x * uLen * 0.09 - uTime * 24.0), flick = 0.9 + 0.1 * sin(uTime * 53.0);" +
       "   vec3 c = vec3(1.0, 0.97, 0.86) * core * 1.15 + vec3(1.0, 0.56, 0.12) * glow * 0.75 * flow; gl_FragColor = vec4(c * uI * flick, 0.0); }" +
       " else { float r = length(vQ), g = exp(-r * r * 4.0), core = exp(-r * r * 30.0), sp = 0.62 + 0.38 * sin(atan(vQ.y, vQ.x) * 7.0 + uTime * (uMode > 1.5 ? 11.0 : -6.0));" +
       "   vec3 c = vec3(1.0, 0.58, 0.14) * g * sp + vec3(1.0, 0.95, 0.82) * core * 1.2; gl_FragColor = vec4(c * uI * smoothstep(1.0, 0.75, r), 0.0); } }";

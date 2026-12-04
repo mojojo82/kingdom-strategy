@@ -8281,3 +8281,11 @@ complete. While the beam is emitting he should be in a heroic powerful pose".
 - Checked headless (NOT a phone): dev/tests/golem_beam.js (a bot base 9,4 tiles from yours, a golem "acting" attack, filmed with the game clock
   slowed to 0.25x): wind-up, beam on for the whole attack, beam off at the end, 0 shell volleys made for him, no page errors.
   dev/tests/golem_side.js POSE=beam VIEW=front,side,iso: the pose up close.
+
+## v2042 - Halo-7's beam drawn straight (TEST), 5 Dec 2026
+Harley: "Can you straighten the beam".
+- Cause: the beam was a 4-corner shape narrower at his chest than at the base; drawn as two triangles, the glow across it bent where the two
+  triangles meet, so the white-hot core bowed between his chest and the base.
+- Fix: the beam is now a plain rectangle; the narrower start is worked out per pixel in the shader instead. Same look otherwise.
+- Measured (dev/tests/golem_beam.js + dev/tests/golem_beam_straight.py: line fit through the core, middle 70% of the beam, phone 430x932 @2x,
+  headless): core off a straight line max 2.6-3.4 px -> 1.1-1.7 px (just the glow's flicker and pixel steps), rms 0.8-1.25 -> 0.5. No page errors.

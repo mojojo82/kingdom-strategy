@@ -14,3 +14,4 @@
   above the hips so the planted foot doesn't drift sideways. walk_step_before_after_v2040.gif, walk_side_sheet_v2040.jpg.
 - v2041 (5 Dec): beam attack on bases (Harley: "fire a beam from his body ... continuous until the attack is complete ... a heroic powerful pose").
   beam_attack_v2041.gif (arrive, wind-up, beam for the whole 5 s attack, stop), beam_attack_sheet_v2041.jpg, beam_pose_v2041.png (the pose up close).
+- v2042: beam straightened (beam_straight_v2042.png, before / after).
