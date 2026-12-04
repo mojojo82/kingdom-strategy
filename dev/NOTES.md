@@ -8267,3 +8267,17 @@ pace from each march's speed).
   forward 0.44 tiles per stride), no forward or sideways slip, step 0.30 tiles; lowest sole on the ground at all 20 side-view points
   (dev/tests/golem_side.js). Marches still move 0.5 (infantry) to 1.41 (cavalry, diagonal) tiles/s at the same 0.8 strides a second, so fast
   marches still glide - the pace-from-march-speed part was not asked for yet. In-game shot (golem_front.js): draws, no page errors. Headless, NOT a phone.
+
+## v2041 - Halo-7 golem: beam attack on bases (TEST), 5 Dec 2026
+Harley: "Lets give him a unique attack animation on bases. He needs to fire a beam from his body. The beam is continuous until the attack is
+complete. While the beam is emitting he should be in a heroic powerful pose".
+- When a golem march is attacking a BASE (golemBeamOk: golem skin + attack + isBaseTile) and parks for its 5 s "acting" time, he turns to face
+  the base and steps into the beam pose over 0.45 s (golemPose bp): feet planted in a wide stagger, knees bent (soles stay on the ground - the
+  ground fit drops him by the knee bend), chest thrust up and back, chin up, arms flung back and out with fists clenched, a small strain tremor.
+- From 0.38 s his chest core fires a beam (golemBeamDraw, WebGL in the march layer, additive): white-hot core, gold-orange glow flowing towards
+  the base, a flare on his chest and a burst on the base 0.7 tiles up; it stays on until the attack ends (fades in the last 0.15 s). Depth-tested
+  against the 3D models. No shell volleys for him on bases (they still fly for other ships, and for golems attacking monsters).
+- GOLEM_BEAM holds the timings / width / pose numbers. Walk unchanged (leg IK moved into golemLegs, shared with the pose; stride test same).
+- Checked headless (NOT a phone): dev/tests/golem_beam.js (a bot base 9,4 tiles from yours, a golem "acting" attack, filmed with the game clock
+  slowed to 0.25x): wind-up, beam on for the whole attack, beam off at the end, 0 shell volleys made for him, no page errors.
+  dev/tests/golem_side.js POSE=beam VIEW=front,side,iso: the pose up close.

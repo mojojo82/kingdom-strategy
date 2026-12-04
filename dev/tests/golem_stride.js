@@ -7,7 +7,7 @@ const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8");
 const fn = (name) => { const i = G.indexOf("function " + name + "("); if (i < 0) throw new Error(name); let d = 0, j = G.indexOf("{", i); for (let k = j; k < G.length; k++) { if (G[k] === "{") d++; else if (G[k] === "}" && --d === 0) return G.slice(i, k + 1); } };
 const grab = (re) => { const m = G.match(re); if (!m) throw new Error(String(re)); return m[0]; };
 const src = [grab(/var GOLEM_WALK = \{[^}]*\};/), "var TRAVEL_CONST = " + grab(/var TRAVEL_CONST = [0-9.]+/).split("=")[1] + ";",
-  ...["walkMul", "walkT", "walkRx", "walkRy", "walkRz", "walkUnturn", "golemPivots", "golemPose", "golemChain"].map(fn)].join("\n");
+  ...["walkMul", "walkT", "walkRx", "walkRy", "walkRz", "walkUnturn", "golemPivots", "golemLegs", "golemPose", "golemChain"].map(fn)].join("\n");
 const ctx = {}; vm.createContext(ctx); vm.runInContext(src, ctx);
 const M = JSON.parse(fs.readFileSync(path.join(ROOT, "art/models/golem_halo7.json"), "utf8")), mo = { M };
 const size = +(G.match(/id: *"golem"[^}]*?size: *([0-9.]+)/) || [])[1], m3d = +(G.match(/march3dSize = ([0-9.]+)/) || [])[1], uS = m3d * size / M.H; /* tiles per model unit */

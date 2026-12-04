@@ -16164,7 +16164,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2040";
+var KS_BUILD = "v2041";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25001,6 +25001,9 @@ function marchGLDraw(ships, u, walkers) {
 /* ---- v2034: Halo-7 golem march model (textured, rigid 13-bone rig, walk cycle in code) ---- */
 var golemGL = { prog: null, loc: null, gl: null, models: {}, loading: {}, ang: {}, bones: null, perf: { n: 0, ms: 0 } };
 var GOLEM_WALK = { hz: 0.8, step: 0.1, stance: 0.58, lift: 0.045, drop: 0.028, arm: 0.32, sway: 0.06 }; /* a full stride hz times a second. v2040: each foot slides straight back +-step (model units) on the ground for stance of the stride, then lifts (lift) and swings forward; drop = how much lower his hips ride so the legs can reach. v2039: his height comes from keeping a sole on the ground (golemGround) */
+var GOLEM_BEAM = { rise: 450, fire: 380, coreY: 0.45, coreZ: 0.18, hitY: 0.7, width: 0.26, /* v2041 (Harley: "a unique attack animation on bases ... fire a beam from his body ... continuous until the attack is complete ... a heroic powerful pose"): ms into the pose / until the beam starts; the beam leaves his chest core (model units) and hits the base hitY tiles up; width in tiles */
+  pose: { lean: -0.16, head: -0.16, armOut: 0.62, armBack: 0.38, fore: 0.42, footF: 0.085, footB: 0.075, drop: 0.035, shake: 0.012 } };
+function golemBeamOk(m) { var k = m && MARCH_SKINS_BY_ID[m.skin]; return !!(k && k.golem && m.action === "attack" && isBaseTile(m.tileId)); } /* v2041: a golem attacking a base fires his beam instead of the shell volleys */
 function golemGLInit(gl) {
   if (golemGL.prog && golemGL.gl === gl) return true;
   try {
@@ -25040,26 +25043,35 @@ function golemModel(gl, name) {
   }).catch(function (e) { console.warn("golem model", e && e.message); });
   return null;
 }
-function golemPose(mo, ph, moving, t) { /* the 13 parts' turns at this point of the walk (or standing); no heading, no height */
-  var W = GOLEM_WALK, R = {};
+function golemPose(mo, ph, moving, t, bp) { /* the 13 parts' turns at this point of the walk (or standing); no heading, no height. bp (v2041) = how far into the beam pose, 0..1 */
+  var W = GOLEM_WALK, R = {}, pv = golemPivots(mo);
   if (moving) { /* v2040 (Harley: "the planted foot moves straight back at a steady rate, and the other foot lifts clearly and swings forward"): each foot follows a set path -
        on the ground it slides straight back at one speed (stance), then lifts and swings forward (swing); the hip and knee angles are worked out to reach it (2-part leg IK) */
     var A = W.step, beta = W.stance, path = function (u) { u = ((u % 1) + 1) % 1; if (u < beta) return [A - 2 * A * u / beta, 0]; var v = (u - beta) / (1 - beta); return [-A + A * (1 - Math.cos(Math.PI * v)), W.lift * Math.sin(Math.PI * v)]; };
     var uL = ph / (2 * Math.PI), fL = path(uL), fR = path(uL + 0.5), s = Math.max(-1, Math.min(1, (fL[0] - fR[0]) / (2 * A))); /* s: +1 = left foot fully forward */
-    R.torso = walkMul(walkMul(walkRz(W.sway * s), walkRy(0.08 * s)), walkMul(walkMul(walkRx(0.07), walkRy(-0.12 * s)), walkRz(-0.03 * s))); R.head = walkMul(walkRy(0.07 * s), walkRx(-0.05)); /* the body's sway / twist now starts above the hips (it used to turn the hips and push the planted foot sideways) */
-    var pv = golemPivots(mo), hp = pv.hips, Rh = R.hips || walkT(0, 0, 0), Hinv = walkMul(walkMul(walkT(hp[0], hp[1], hp[2]), walkUnturn(Rh)), walkT(-hp[0], -hp[1], -hp[2]));
-    [["L", fL], ["R", fR]].forEach(function (side) {
-      var k = side[0], f = side[1], p1 = pv["thigh" + k], p2 = pv["shin" + k], p3 = pv["foot" + k], tw = [p3[0], p3[1] + W.drop + f[1], p3[2] + f[0]]; /* where this foot's pivot should be (his own frame, before the ground fit) */
-      var th = [Hinv[0] * tw[0] + Hinv[1] * tw[1] + Hinv[2] * tw[2] + Hinv[3], Hinv[4] * tw[0] + Hinv[5] * tw[1] + Hinv[6] * tw[2] + Hinv[7], Hinv[8] * tw[0] + Hinv[9] * tw[1] + Hinv[10] * tw[2] + Hinv[11]];
-      var s1y = p2[1] - p1[1], s1z = p2[2] - p1[2], s2y = p3[1] - p2[1], s2z = p3[2] - p2[2], l1 = Math.hypot(s1y, s1z), l2 = Math.hypot(s2y, s2z), dy = th[1] - p1[1], dz = th[2] - p1[2];
-      var D = Math.max(Math.abs(l1 - l2) + 1e-4, Math.min((l1 + l2) * 0.999, Math.hypot(dy, dz))), ad = Math.atan2(dz, dy);
-      var al = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), be = Math.acos(Math.max(-1, Math.min(1, (l2 * l2 + D * D - l1 * l1) / (2 * l2 * D))));
-      var a1 = (ad - al) - Math.atan2(s1z, s1y), a2 = (ad + be) - Math.atan2(s2z, s2y) - a1; /* knee bends forward: thigh ahead of the hip-foot line, shin behind it */
-      R["thigh" + k] = walkRx(a1); R["shin" + k] = walkRx(a2); R["foot" + k] = walkUnturn(walkMul(walkMul(Rh, R["thigh" + k]), R["shin" + k])); /* v2039: sole flat */
-    });
+    R.torso = walkMul(walkMul(walkRz(W.sway * s), walkRy(0.08 * s)), walkMul(walkMul(walkRx(0.07), walkRy(-0.12 * s)), walkRz(-0.03 * s))); R.head = walkMul(walkRy(0.07 * s), walkRx(-0.05)); /* the body's sway / twist starts above the hips (it used to turn the hips and push the planted foot sideways) */
+    golemLegs(R, pv, fL, fR, W.drop);
     R.upperL = walkMul(walkRx(W.arm * s), walkRz(-0.05)); R.foreL = walkRx(-0.18 - 0.12 * Math.max(0, -s)); R.upperR = walkMul(walkRx(-W.arm * s), walkRz(0.05)); R.foreR = walkRx(-0.18 - 0.12 * Math.max(0, s));
-  } else { var b = Math.sin(t * 1.7); R.torso = walkRx(0.03 + 0.02 * b); R.head = walkRy(0.12 * Math.sin(t * 0.6)); R.upperL = walkRz(-0.03 * b); R.upperR = walkRz(0.03 * b); R.foreL = walkRx(-0.1); R.foreR = walkRx(-0.1); }
+  } else { var b = Math.sin(t * 1.7), e = Math.max(0, Math.min(1, bp || 0)), q = 1 - e, B = GOLEM_BEAM.pose; /* standing breath, or (v2041) the beam pose: feet planted in a wide stagger, knees bent, chest thrust up and out, arms flung back and out with fists clenched, chin up, a strain tremor */
+    R.torso = walkMul(walkRx((0.03 + 0.02 * b) * q + B.lean * e), walkRz(B.shake * e * Math.sin(t * 41)));
+    R.head = walkMul(walkRy(0.12 * Math.sin(t * 0.6) * q), walkRx(B.head * e));
+    R.upperL = walkMul(walkRz(-0.03 * b * q - B.armOut * e), walkRx(B.armBack * e)); R.upperR = walkMul(walkRz(0.03 * b * q + B.armOut * e), walkRx(B.armBack * e));
+    R.foreL = walkRx(-0.1 - B.fore * e); R.foreR = walkRx(-0.1 - B.fore * e);
+    if (e > 0) golemLegs(R, pv, [B.footF * e, 0], [-B.footB * e, 0], B.drop * e);
+  }
   return R;
+}
+function golemLegs(R, pv, fL, fR, drop) { /* v2040: hip + knee angles (2-part leg IK, knee forward) that put each foot's pivot at its rest place moved f = [forward, up] and raised drop; soles flat */
+  var hp = pv.hips, Rh = R.hips || walkT(0, 0, 0), Hinv = walkMul(walkMul(walkT(hp[0], hp[1], hp[2]), walkUnturn(Rh)), walkT(-hp[0], -hp[1], -hp[2]));
+  [["L", fL], ["R", fR]].forEach(function (side) {
+    var k = side[0], f = side[1], p1 = pv["thigh" + k], p2 = pv["shin" + k], p3 = pv["foot" + k], tw = [p3[0], p3[1] + drop + f[1], p3[2] + f[0]];
+    var th = [Hinv[0] * tw[0] + Hinv[1] * tw[1] + Hinv[2] * tw[2] + Hinv[3], Hinv[4] * tw[0] + Hinv[5] * tw[1] + Hinv[6] * tw[2] + Hinv[7], Hinv[8] * tw[0] + Hinv[9] * tw[1] + Hinv[10] * tw[2] + Hinv[11]];
+    var s1y = p2[1] - p1[1], s1z = p2[2] - p1[2], s2y = p3[1] - p2[1], s2z = p3[2] - p2[2], l1 = Math.hypot(s1y, s1z), l2 = Math.hypot(s2y, s2z), dy = th[1] - p1[1], dz = th[2] - p1[2];
+    var D = Math.max(Math.abs(l1 - l2) + 1e-4, Math.min((l1 + l2) * 0.999, Math.hypot(dy, dz))), ad = Math.atan2(dz, dy);
+    var al = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), be = Math.acos(Math.max(-1, Math.min(1, (l2 * l2 + D * D - l1 * l1) / (2 * l2 * D))));
+    var a1 = (ad - al) - Math.atan2(s1z, s1y), a2 = (ad + be) - Math.atan2(s2z, s2y) - a1;
+    R["thigh" + k] = walkRx(a1); R["shin" + k] = walkRx(a2); R["foot" + k] = walkUnturn(walkMul(walkMul(Rh, R["thigh" + k]), R["shin" + k])); /* v2039: sole flat */
+  });
 }
 function golemPivots(mo) { if (mo.piv) return mo.piv; var o = {}; mo.M.bones.forEach(function (bn) { o[bn.n] = bn.v; }); return (mo.piv = o); }
 function walkUnturn(m) { return [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0]; } /* the opposite turn (transpose), no move */
@@ -25077,9 +25089,9 @@ function golemGround(mo) { /* v2039: once per model - how high the lowest point 
   for (var k = 0; k <= 64; k++) g.push(low(golemChain(mo, golemPose(mo, 2 * Math.PI * k / 64, true, 0), I)));
   return (mo.gnd = { walk: g, still: low(golemChain(mo, golemPose(mo, 0, false, 0), I)) });
 }
-function golemBones(mo, out, ph, moving, t, ang) { /* 13 rigid parts; the root turns him to face his route (model faces +z) and sets his height so his lowest sole touches the ground */
-  var R = golemPose(mo, ph, moving, t), G = golemGround(mo), lift;
-  if (moving) { var u = ((ph / (2 * Math.PI)) % 1 + 1) % 1 * 64, i = Math.floor(u), f = u - i; lift = -(G.walk[i] * (1 - f) + G.walk[i + 1] * f); } else lift = -G.still;
+function golemBones(mo, out, ph, moving, t, ang, bp) { /* 13 rigid parts; the root turns him to face his route (model faces +z) and sets his height so his lowest sole touches the ground */
+  var R = golemPose(mo, ph, moving, t, bp), G = golemGround(mo), lift;
+  if (moving) { var u = ((ph / (2 * Math.PI)) % 1 + 1) % 1 * 64, i = Math.floor(u), f = u - i; lift = -(G.walk[i] * (1 - f) + G.walk[i + 1] * f); } else lift = -(G.still + GOLEM_BEAM.pose.drop * Math.max(0, Math.min(1, bp || 0))); /* v2041: the beam stance bends his knees - the soles stay on the ground */
   var M = golemChain(mo, R, walkMul(walkRy(ang), walkT(0, lift, 0)));
   for (var i2 = 0; i2 < M.length; i2++) for (var k = 0; k < 12; k++) out[i2 * 12 + k] = M[i2][k];
 }
@@ -25098,20 +25110,58 @@ function golemDraw(gl, G, golems, u, zRef, dt) {
     var mk = MARCH_SKINS_BY_ID[sh.skin], mo = golemGL.models[mk.golem]; if (!mo) return;
     if (!used) { used = true; gl.useProgram(golemGL.prog); gl.uniform2f(L.uRes, G.w, G.h); gl.uniform1f(L.uU, u); gl.uniform3f(L.uLD, -0.35, 0.85, 0.45); gl.uniform1i(L.uTex, 0);
       [L.aP, L.aN, L.aUV, L.aJ].forEach(function (a) { if (a >= 0) gl.enableVertexAttribArray(a); }); }
-    var gx = sh.gx || 0, gz = sh.gz || 1, want = Math.atan2(gx, gz), cur = golemGL.ang[sh.id];
+    var gx = sh.gx || 0, gz = sh.gz || 1, want = Math.atan2(gx, gz), cur = golemGL.ang[sh.id], bm = sh.st === "acting" ? sh.bm : null, bp = 0, bi = 0;
+    if (bm) { var tau = vnow() - bm.a0, dur = Math.max(800, bm.a1 - bm.a0), sm = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; /* v2041: into the pose, then the beam until the attack ends */
+      bp = sm(tau / GOLEM_BEAM.rise); bi = sm((tau - GOLEM_BEAM.fire) / 220) * (1 - sm((tau - dur + 150) / 150)); if (bm.tx !== sh.tx || bm.ty !== sh.ty) want = Math.atan2(bm.tx - sh.tx, bm.ty - sh.ty); }
     if (cur === undefined) cur = want; else { var df = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)); cur += df * Math.min(1, (dt || 0.016) * 6); } golemGL.ang[sh.id] = cur;
     var moving = sh.st === "outbound" || sh.st === "returning", ph = t * 2 * Math.PI * GOLEM_WALK.hz + (typeof sh.id === "number" ? sh.id : String(sh.id).length) * 1.3;
-    golemBones(mo, golemGL.bones, ph, moving, t + (typeof sh.id === "number" ? sh.id : 0), cur);
+    golemBones(mo, golemGL.bones, ph, moving, t + (typeof sh.id === "number" ? sh.id : 0), cur, bp);
     gl.bindBuffer(gl.ARRAY_BUFFER, mo.bP); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, mo.bN); gl.vertexAttribPointer(L.aN, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, mo.bUV); gl.vertexAttribPointer(L.aUV, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, mo.bJ); gl.vertexAttribPointer(L.aJ, 1, gl.FLOAT, false, 0, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, mo.tex);
     gl.uniform4fv(L.uB, golemGL.bones); gl.uniform2f(L.uOrg, sh.ox - G.ox, sh.oy - G.oy); gl.uniform1f(L.uS, march3dSize * (mk.size || 1) / (mo.M.H || 1)); gl.uniform1f(L.uZ0, (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915);
     gl.drawArrays(gl.TRIANGLES, 0, mo.n); drew++;
+    if (bm && (bi > 0 || bp > 0.15)) { /* v2041: the beam - from his chest core (torso part) to the base */
+      var uS = march3dSize * (mk.size || 1) / (mo.M.H || 1), Bt = golemGL.bones, o = 12, cy = GOLEM_BEAM.coreY, cz = GOLEM_BEAM.coreZ, z0 = (sh.tx + sh.ty - zRef) * 0.70711 * 0.81915;
+      var wx = (Bt[o + 1] * cy + Bt[o + 2] * cz + Bt[o + 3]) * uS, wy = (Bt[o + 5] * cy + Bt[o + 6] * cz + Bt[o + 7]) * uS, wz = (Bt[o + 9] * cy + Bt[o + 10] * cz + Bt[o + 11]) * uS;
+      var ex = bm.tx - sh.tx, ey = GOLEM_BEAM.hitY, ez = bm.ty - sh.ty, pr = function (x, y, z) { return [sh.ox - G.ox + (x - z) * 0.70711 * u, sh.oy - G.oy + ((x + z) * 0.70711 * ISO_K - y * ISO_C) * u, z0 + (x + z) * 0.70711 * ISO_C + y * ISO_K]; };
+      (golemGL.beams = golemGL.beams || []).push({ a: pr(wx, wy, wz), b: pr(ex, ey, ez), i: bi, c: bp, w: GOLEM_BEAM.width * u });
+    }
   });
+  if (golemGL.beams && golemGL.beams.length) { try { golemBeamDraw(gl, G, golemGL.beams, t); } catch (e) { console.warn("golem beam:", e && e.message); } golemGL.beams.length = 0; used = true; }
   if (used) { [L.aN, L.aUV, L.aJ].forEach(function (a) { if (a >= 0) gl.disableVertexAttribArray(a); }); gl.useProgram(G.prog); G.bound = null; }
   var P = golemGL.perf; P.n++; P.ms += performance.now() - t0; P.drawn = drew;
 }
 
+function golemBeamDraw(gl, G, beams, t) { /* v2041: additive glow - a gold-orange beam with a white-hot core flowing towards the base, a charge flare on his chest, a burst where it hits; depth-tested against the 3D models (hidden behind his own body when he faces away) */
+  var B = golemGL.beam;
+  if (!B || B.gl !== gl) {
+    var vs = "attribute vec2 aQ; uniform vec2 uA, uB, uRes; uniform float uW, uDA, uDB; uniform mediump float uMode; varying vec2 vQ; void main(){ vec2 p; float d; vQ = aQ;" +
+      " if (uMode < 0.5) { vec2 dir = uB - uA; float L = max(length(dir), 0.001); vec2 n = vec2(-dir.y, dir.x) / L; float w = uW * (0.45 + 0.55 * smoothstep(0.0, 0.1, aQ.x)); p = mix(uA, uB, aQ.x) + n * aQ.y * w; d = mix(uDA, uDB, aQ.x); }" +
+      " else { p = uA + aQ * uW; d = uDA; } gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, -d / 400.0, 1.0); }";
+    var fs = "precision mediump float; uniform float uMode, uTime, uI, uLen; varying vec2 vQ; void main(){" +
+      " if (uMode < 0.5) { float a = abs(vQ.y), core = exp(-a * a * 30.0), glow = exp(-a * a * 4.5), flow = 0.72 + 0.28 * sin(vQ.x * uLen * 0.09 - uTime * 24.0), flick = 0.9 + 0.1 * sin(uTime * 53.0);" +
+      "   vec3 c = vec3(1.0, 0.97, 0.86) * core * 1.15 + vec3(1.0, 0.56, 0.12) * glow * 0.75 * flow; gl_FragColor = vec4(c * uI * flick, 0.0); }" +
+      " else { float r = length(vQ), g = exp(-r * r * 4.0), core = exp(-r * r * 30.0), sp = 0.62 + 0.38 * sin(atan(vQ.y, vQ.x) * 7.0 + uTime * (uMode > 1.5 ? 11.0 : -6.0));" +
+      "   vec3 c = vec3(1.0, 0.58, 0.14) * g * sp + vec3(1.0, 0.95, 0.82) * core * 1.2; gl_FragColor = vec4(c * uI * smoothstep(1.0, 0.75, r), 0.0); } }";
+    var sh = function (ty, src) { var o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    var mk = function (a) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return b; };
+    B = golemGL.beam = { gl: gl, prog: pr, line: mk([0, -1, 1, -1, 0, 1, 1, 1]), quad: mk([-1, -1, 1, -1, -1, 1, 1, 1]), loc: {} };
+    ["uA", "uB", "uRes", "uW", "uDA", "uDB", "uMode", "uTime", "uI", "uLen"].forEach(function (n) { B.loc[n] = gl.getUniformLocation(pr, n); }); B.loc.aQ = gl.getAttribLocation(pr, "aQ");
+  }
+  var L = B.loc; gl.useProgram(B.prog); gl.uniform2f(L.uRes, G.w, G.h); gl.uniform1f(L.uTime, t); gl.enableVertexAttribArray(L.aQ);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
+  beams.forEach(function (bm) {
+    var len = Math.hypot(bm.b[0] - bm.a[0], bm.b[1] - bm.a[1]), pulse = 1 + 0.08 * Math.sin(t * 17);
+    if (bm.i > 0.001) { gl.bindBuffer(gl.ARRAY_BUFFER, B.line); gl.vertexAttribPointer(L.aQ, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(L.uA, bm.a[0], bm.a[1]); gl.uniform2f(L.uB, bm.b[0], bm.b[1]); gl.uniform1f(L.uDA, bm.a[2]); gl.uniform1f(L.uDB, bm.b[2]); gl.uniform1f(L.uW, bm.w * pulse); gl.uniform1f(L.uLen, len); gl.uniform1f(L.uMode, 0); gl.uniform1f(L.uI, bm.i); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.quad); gl.vertexAttribPointer(L.aQ, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(L.uA, bm.a[0], bm.a[1]); gl.uniform1f(L.uDA, bm.a[2] + 0.02); gl.uniform1f(L.uW, bm.w * (0.9 + 1.1 * bm.i) * pulse); gl.uniform1f(L.uMode, 1); gl.uniform1f(L.uI, Math.max(bm.i, 0.6 * bm.c * (0.75 + 0.25 * Math.sin(t * 22)))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); /* charge / muzzle flare on his chest */
+    if (bm.i > 0.001) { gl.uniform2f(L.uA, bm.b[0], bm.b[1]); gl.uniform1f(L.uDA, bm.b[2] + 0.5); gl.uniform1f(L.uW, bm.w * 3.2 * (1 + 0.12 * Math.sin(t * 29))); gl.uniform1f(L.uMode, 2); gl.uniform1f(L.uI, bm.i); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } /* the burst on the base */
+  });
+  gl.depthMask(true); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.disableVertexAttribArray(L.aQ);
+}
 var marchMarkerEls = {}, marchPathEls = {}; /* v856: route arrow per march */       // march.id -> its <div class="march-marker"> element, kept across frames
 var marchAnim = { running: false, rafId: null };
 
@@ -25478,7 +25528,7 @@ function updateMarchMarkers(manual) {
         var pA = m.status === "returning" ? targetPx : homePx, pB = m.status === "returning" ? homePx : targetPx, pclip = pview ? clipSegToRect(pA, pB, pview) : [0, 1], pathIn = !!pclip;
         var needEl = !use3d || m.status === "acting"; /* v1951: with 3D ships the marker only carries the acting badge - otherwise no element (an empty one still moved, and repainted, every frame) */
         if (shipIn && needEl) seen[m.id] = true;
-        if (shipIn && m.status === "acting" && isAtk) marchFxVolley(m.id, px, py, targetPx, layer);
+        if (shipIn && m.status === "acting" && isAtk && !golemBeamOk(m)) marchFxVolley(m.id, px, py, targetPx, layer); /* v2041: golems on a base fire their beam instead */
         if (pathIn && !m.noPath && (m.status === "outbound" || m.status === "returning")) { /* v856: route arrows (v1965: not for trade ships) */
           var pdx = pB.x - pA.x, pdy = pB.y - pA.y, plen = Math.sqrt(pdx * pdx + pdy * pdy);
           /* v1075: only the part of the arrow near the screen is drawn (a long route used to be one strip up to ~30,000px wide). The start is snapped to the 16px arrow pattern so the arrows don't jump */
@@ -25523,7 +25573,7 @@ function updateMarchMarkers(manual) {
           var tt = m.status === "acting" ? 1 : t, fx = m.status === "returning" ? stopX + (hm.x - stopX) * tt : hm.x + (stopX - hm.x) * tt, fy = m.status === "returning" ? stopY + (hm.y - stopY) * tt : hm.y + (stopY - hm.y) * tt;
           if (m.status === "acting") { fx = stopX; fy = stopY; }
           var legLen = Math.sqrt((stopX - hm.x) * (stopX - hm.x) + (stopY - hm.y) * (stopY - hm.y)); /* v1057: for the wake trail */
-          ships3d.push({ id: m._sid || m.id, ox: px, oy: py, tx: fx, ty: fy, gx: ghx, gz: ghz, skin: m.skin || "voidspire", st: m.status, ld: m.status === "acting" ? legLen : legLen * t, stopped: m.status === "acting" ? Math.max(0, (vnow() - m.arriveAt) / 1000) : 0 });
+          ships3d.push({ id: m._sid || m.id, ox: px, oy: py, tx: fx, ty: fy, gx: ghx, gz: ghz, skin: m.skin || "voidspire", st: m.status, ld: m.status === "acting" ? legLen : legLen * t, stopped: m.status === "acting" ? Math.max(0, (vnow() - m.arriveAt) / 1000) : 0 , bm: m.status === "acting" && golemBeamOk(m) ? { a0: m.arriveAt || vnow(), a1: m.actionEnd || ((m.arriveAt || vnow()) + 5000), tx: tile.x, ty: tile.y } : null }); /* v2041: beam attack timing + the base's tile */
         } else {
         var mh = '<img class="march-ship-inner" src="' + MARCH_SHIP_SPRITES[dirIdx] + '" alt="ship">' + badge; if (el._h !== mh) { el._h = mh; el.innerHTML = mh; } /* v1255: was re-created (and the image re-set) every frame */
         }
