@@ -1,4 +1,4 @@
-/* v2038 (Harley 5 Dec 2026: "Can you show me his walking animation from the side. I want to check something"). Draws the Halo-7 golem with the game's own
+/* v2038 (Harley 5 Dec 2026: "Can you show me his walking animation from the side. I want to check something"). Draws the Halo-6 golem with the game's own
    walk (golemBones, GOLEM_WALK) and model file into a test canvas, frame by frame at exact points of one stride: VIEW=side = a level camera from his left
    side (he walks to the right, on the spot - no forward travel), VIEW=iso = the map's camera with him walking to the right. Headless, NOT a phone.
    node dev/tests/golem_side.js OUTDIR   (N frames per stride, default 20) */
@@ -14,7 +14,7 @@ const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = pro
   await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForFunction(() => typeof golemBones === "function" && typeof GOLEM_WALK === "object", null, { timeout: 120000 });
   const N = +(process.env.N || 20), VIEWS = (process.env.VIEW || "side,iso").split(","), POSE = process.env.POSE || "walk"; /* POSE=beam: standing -> the v2041 beam pose */
   const res = await P.evaluate(async ([N, VIEWS, POSE]) => {
-    const M = await (await fetch("../art/models/golem_halo7.json?x=" + Date.now())).json(), im = new Image(); im.src = "../art/models/golem_halo7.webp"; await im.decode();
+    const M = await (await fetch("../art/models/golem_halo6.json?x=" + Date.now())).json(), im = new Image(); im.src = "../art/models/golem_halo6.webp"; await im.decode();
     const b64 = (s) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
     const q = new Int16Array(b64(M.p)), uq = new Uint16Array(b64(M.uv)), jb = new Uint8Array(b64(M.j)), nv = q.length / 3, Pp = new Float32Array(q.length), Nn = new Float32Array(q.length), UV = new Float32Array(uq.length), JF = new Float32Array(nv);
     for (let v = 0; v < nv; v++) { for (let k = 0; k < 3; k++) Pp[v * 3 + k] = q[v * 3 + k] / 32767 * M.h[k] + M.c[k]; JF[v] = jb[v]; } for (let i = 0; i < uq.length; i++) UV[i] = uq[i] / 65535;

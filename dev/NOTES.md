@@ -8294,3 +8294,12 @@ Harley: "Can you straighten the beam".
 Harley: "Rename the march version of halo 7 to Halo 6".
 - MARCH_SKINS "golem": name "Halo-7 Golem (test)" -> "Halo-6 Golem (test)" (what Skins > Marches shows). The hero Halo-7 is unchanged. Internal
   ids / file names stay (skin id "golem", art/models/golem_halo7.*, art/originals/march_ships/halo7_golem/) so saved choices and the model keep working.
+
+## v2044 - Halo-6 renamed inside too (TEST), 5 Dec 2026
+Harley: "Why not rename it internally" (after v2043 renamed only what players see).
+- Model files art/models/golem_halo7.json / .webp -> golem_halo6.json / .webp (MARCH_SKINS "golem" points at golem_halo6); originals folder
+  art/originals/march_ships/halo7_golem -> halo6_golem; dev/models/golem_export.py writes golem_halo6.*; dev/tests/golem_side / stride / march
+  load the new names; code comments say Halo-6. The skin id stays "golem" (it never said 7, and it is what players' saved choices hold).
+- Older notes above keep the old paths as history.
+- Checks: golem_export.py rebuilds both renamed files byte for byte; golem_stride.js same numbers; golem_front.js: the model loads from the new
+  files and draws in game, no page errors (headless, NOT a phone).

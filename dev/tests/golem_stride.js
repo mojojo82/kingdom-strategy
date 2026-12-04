@@ -9,7 +9,7 @@ const grab = (re) => { const m = G.match(re); if (!m) throw new Error(String(re)
 const src = [grab(/var GOLEM_WALK = \{[^}]*\};/), "var TRAVEL_CONST = " + grab(/var TRAVEL_CONST = [0-9.]+/).split("=")[1] + ";",
   ...["walkMul", "walkT", "walkRx", "walkRy", "walkRz", "walkUnturn", "golemPivots", "golemLegs", "golemPose", "golemChain"].map(fn)].join("\n");
 const ctx = {}; vm.createContext(ctx); vm.runInContext(src, ctx);
-const M = JSON.parse(fs.readFileSync(path.join(ROOT, "art/models/golem_halo7.json"), "utf8")), mo = { M };
+const M = JSON.parse(fs.readFileSync(path.join(ROOT, "art/models/golem_halo6.json"), "utf8")), mo = { M };
 const size = +(G.match(/id: *"golem"[^}]*?size: *([0-9.]+)/) || [])[1], m3d = +(G.match(/march3dSize = ([0-9.]+)/) || [])[1], uS = m3d * size / M.H; /* tiles per model unit */
 const W = ctx.GOLEM_WALK, T = 1 / W.hz, N = 2000, I = ctx.walkT(0, 0, 0), bi = { L: M.bones.findIndex((b) => b.n === "footL"), R: M.bones.findIndex((b) => b.n === "footR") };
 const footAt = (ph, side) => { const Mx = ctx.golemChain(mo, ctx.golemPose(mo, ph, true, 0), I), m = Mx[bi[side]], v = M.bones[bi[side]].v; return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2] + m[3], m[4] * v[0] + m[5] * v[1] + m[6] * v[2] + m[7], m[8] * v[0] + m[9] * v[1] + m[10] * v[2] + m[11]]; };

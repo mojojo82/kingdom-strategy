@@ -1,5 +1,5 @@
-"""Halo-7 stone golem march model (Harley 4 Dec 2026: "this is a test to see what we can achieve with a larger model on worldmap", no triangle reduction).
-Meshy GLB (3,158 triangles, 2048 px texture) -> art/models/golem_halo7.json + .webp: every triangle kept; positions int16 per face corner (feet at y 0, facing +z),
+"""Halo-6 stone golem march model (called Halo-7 until v2043) (Harley 4 Dec 2026: "this is a test to see what we can achieve with a larger model on worldmap", no triangle reduction).
+Meshy GLB (3,158 triangles, 2048 px texture) -> art/models/golem_halo6.json + .webp: every triangle kept; positions int16 per face corner (feet at y 0, facing +z),
 uv uint16 per corner, j = bone index per corner (uint8; whole triangles follow one bone - a rigid "stone chunks" rig), bones = name / parent / pivot.
 Bones are found by growing 13 seed areas over the mesh surface (dev/models/golem_rig_segment.py); pivots = where two parts meet (tidied to be symmetric).
 python3 dev/models/golem_export.py GLB OUT_DIR"""
@@ -31,7 +31,7 @@ q = np.round((corner - c) / h * 32767).astype(np.int16); uq = np.round(np.clip(u
 bones = [{"n": b, "p": BONES.index(PARENT[b]) if PARENT[b] else -1, "v": [round(float(_turn(PIV[b][0], PIV[b][2])[0]), 4), round(PIV[b][1] - ymin, 4), round(float(_turn(PIV[b][0], PIV[b][2])[1]), 4)]} for b in BONES]
 os.makedirs(O, exist_ok=True)
 json.dump({"c": c.round(5).tolist(), "h": h.round(5).tolist(), "p": base64.b64encode(q.tobytes()).decode(), "uv": base64.b64encode(uq.tobytes()).decode(), "j": base64.b64encode(jc.tobytes()).decode(),
-           "n": int(len(I)), "H": round(float(hi[1] - lo[1]), 4), "bones": bones}, open(os.path.join(O, "golem_halo7.json"), "w"))
+           "n": int(len(I)), "H": round(float(hi[1] - lo[1]), 4), "bones": bones}, open(os.path.join(O, "golem_halo6.json"), "w"))
 im = J["images"][0]; bv = J["bufferViews"][im["bufferView"]]; o = B + bv.get("byteOffset", 0)
-Image.open(io.BytesIO(d[o:o + bv["byteLength"]])).convert("RGB").save(os.path.join(O, "golem_halo7.webp"), "WEBP", quality=90)
-print("triangles", len(I), "json", os.path.getsize(os.path.join(O, "golem_halo7.json")), "webp", os.path.getsize(os.path.join(O, "golem_halo7.webp")))
+Image.open(io.BytesIO(d[o:o + bv["byteLength"]])).convert("RGB").save(os.path.join(O, "golem_halo6.webp"), "WEBP", quality=90)
+print("triangles", len(I), "json", os.path.getsize(os.path.join(O, "golem_halo6.json")), "webp", os.path.getsize(os.path.join(O, "golem_halo6.webp")))

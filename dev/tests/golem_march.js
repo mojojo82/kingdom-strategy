@@ -25,7 +25,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await pick("golem");
   await P.evaluate(() => { stressSend(6); setMapZoom(2.5); centerMapOnHome(); renderVisibleTiles(); });
   await P.waitForTimeout(9000);
-  const info = await P.evaluate(() => { const m = golemGL.models.golem_halo7; return { build: KS_BUILD, loaded: !!m, tex: !!(m && m.tex), corners: m ? m.n : 0, bones: m ? m.M.bones.length : 0, drawn: golemGL.perf.drawn || 0 }; });
+  const info = await P.evaluate(() => { const m = golemGL.models.golem_halo6; return { build: KS_BUILD, loaded: !!m, tex: !!(m && m.tex), corners: m ? m.n : 0, bones: m ? m.M.bones.length : 0, drawn: golemGL.perf.drawn || 0 }; });
   console.log("model", JSON.stringify(info));
   const shipAt = () => P.evaluate(() => { const m = stressMarches[0], t = mapTileById(game.state.map, m.tileId), h = mapTileById(game.state.map, game.state.homeTileId), k = Math.min(1, (vnow() - (m.arriveAt - m.travelSec * 1000)) / (m.travelSec * 1000));
     return { x: h.x + (t.x - h.x) * k, y: h.y + (t.y - h.y) * k }; });
