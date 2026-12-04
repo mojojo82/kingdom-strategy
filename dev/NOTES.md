@@ -8116,3 +8116,6 @@ of open sea) -> "before you tune it push it into the game".
   added +49 (quiet sea) / +24 (other things moving); the new ones ~-14% / ~-60% of that. Ripple pictures 3.9 MB -> 1.2 MB, moving layers 52 -> 16.
   Most of the cost is that anything moving makes the screen redraw every frame - the number of ripples matters less.
 - First version: Harley will look before tuning (more of them, thin flickering lines).
+
+## v2029 - sea ripples softer (TEST), 4 Dec 2026
+Harley: "Try lowering the opacity from 90 to 60" -> WHITECAPS.opacity 0.9 -> 0.6 (no cost change: the ripples are blended over the sea either way).
