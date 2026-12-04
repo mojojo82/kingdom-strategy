@@ -22,18 +22,19 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.fill("#ksE", "hz" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Harley"); await P.click("#ksGo"); await P.waitForTimeout(6000);
   await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate, #ksUpdBanner, #ksFbBadge").forEach((e) => e.remove()); setScreen("world"); }); await P.waitForTimeout(2500);
-  const hive = await P.evaluate(async () => { /* 5 x 5 Watchtowers on open sea, 3 tiles apart (as bwgl_mock.js) */
+  const hive = await P.evaluate(async (SKIN) => { /* SKIN=id: the hive's skin (default the Watchtower) */ /* 5 x 5 Watchtowers on open sea, 3 tiles apart (as bwgl_mock.js) */
     const h = mapTileById(game.state.map, game.state.homeTileId), n = mapSizeTiles(), sea = (x, y) => { for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) if (terrainAt(x + dx, y + dy) > 0) return false; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const t = mapTileAt(game.state.map, x + i * 3, y + j * 3); if (!t || t.type !== "empty") return false; } return true; };
     let c = null; for (let r = 12; r < 500 && !c; r += 3) for (let a = 0; a < 48 && !c; a++) { const x = Math.round(h.x + r * Math.cos(a / 48 * 6.283)), y = Math.round(h.y + r * Math.sin(a / 48 * 6.283)); if (x > 12 && y > 12 && x < n - 12 && y < n - 12 && sea(x, y)) c = { x, y }; }
     if (!c) return null; const ids = []; let k = 0;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const id = (c.x + i * 3) + "," + (c.y + j * 3); ids.push(id);
-      await cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(id)).set({ owner: "bot_hive_" + k, claimedAt: Date.now() - 864e5, sk: "tower", bn: "[STWD] bot" + k });
+      await cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(id)).set({ owner: "bot_hive_" + k, claimedAt: Date.now() - 864e5, sk: SKIN, bn: "[STWD] bot" + k });
       const xy = tileXY(id), pid = Math.floor(xy[0] / PATCH_TILES) + "_" + Math.floor(xy[1] / PATCH_TILES), ref = cloudDb.doc(serverPrefix() + "patches/" + pid), snap = await ref.get(), d = (snap && snap.exists && snap.data()) || { b: {} };
-      d.b = d.b || {}; d.b[tileIdToDocId(id)] = { o: "bot_hive_" + k, sk: "tower", bn: "[STWD] bot" + k }; await ref.set(d); k++; }
-    ids.forEach((id, i) => { try { applyCityRecord(id, { owner: "bot_hive_" + i, sk: "tower", bn: "[STWD] bot" + i }); } catch (e) {} });
+      d.b = d.b || {}; d.b[tileIdToDocId(id)] = { o: "bot_hive_" + k, sk: SKIN, bn: "[STWD] bot" + k }; await ref.set(d); k++; }
+    ids.forEach((id, i) => { try { applyCityRecord(id, { owner: "bot_hive_" + i, sk: SKIN, bn: "[STWD] bot" + i }); } catch (e) {} });
     return { c, ids };
-  });
+  }, process.env.SKIN || "tower");
   if (!hive) { console.log("no sea spot"); await b.close(); return; }
+  if (+process.env.NOANIM) await P.evaluate(() => { for (const k in CITY_FLAGS) delete CITY_FLAGS[k]; CITY_PORTAL_MIN_ZOOM = 99; renderVisibleTiles(); }); /* NOANIM=1: no waving flags, no turning portal */
   const MODE = process.env.MODE || "book"; /* book = v2025 flip-book water, old = glow + 3 rings, off = no base water (Dev Tools switches) */
   if (process.env.PATCH) await P.addScriptTag({ content: fs.readFileSync(process.env.PATCH, "utf8") }); /* PATCH=file.js: a candidate fix run in the page */
   await P.evaluate((mode) => { baseWaterOn = mode !== "off"; if (typeof BW_BOOK === "object") BW_BOOK.on = mode === "book"; if (typeof baseWaterSheets === "object") baseWaterSheets = {}; renderVisibleTiles(); }, MODE);
