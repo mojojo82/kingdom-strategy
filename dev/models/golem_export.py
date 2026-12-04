@@ -16,6 +16,11 @@ def acc(i):
 p = J["meshes"][0]["primitives"][0]
 P = acc(p["attributes"]["POSITION"]).astype(np.float64); UV = acc(p["attributes"]["TEXCOORD_0"]).astype(np.float64); I = acc(p["indices"]).reshape(-1, 3).astype(np.int64)
 lab = segment(P, I)
+YAW = float(os.environ.get("YAW", "13"))  # v2038 (Harley 5 Dec: "bit of angle when he walks ... front of his body needs to stay straight"): Meshy's golem stands turned ~15 deg
+# (left side forward: legs ~18, arms ~12, chest front ~9, whole-body widest axis 15). Turned back by YAW degrees round the up axis, pivots too, so he faces +z square.
+_a = np.radians(YAW); _ca, _sa = np.cos(_a), np.sin(_a)
+def _turn(x, z): return x * _ca - z * _sa, x * _sa + z * _ca
+P[:, 0], P[:, 2] = _turn(P[:, 0].copy(), P[:, 2].copy())
 ymin = P[:, 1].min(); P[:, 1] -= ymin
 PARENT = {"hips": None, "torso": "hips", "head": "torso", "thighL": "hips", "shinL": "thighL", "footL": "shinL", "thighR": "hips", "shinR": "thighR", "footR": "shinR", "upperL": "torso", "foreL": "upperL", "upperR": "torso", "foreR": "upperR"}
 PIV = {"hips": [0, -0.06, 0], "torso": [0.0, -0.035, 0.0], "head": [0.0, 0.248, 0.05], "thighL": [-0.10, -0.12, 0.025], "shinL": [-0.148, -0.218, 0.052], "footL": [-0.166, -0.34, 0.053],
@@ -23,7 +28,7 @@ PIV = {"hips": [0, -0.06, 0], "torso": [0.0, -0.035, 0.0], "head": [0.0, 0.248, 
 corner = P[I].reshape(-1, 3); uvc = UV[I].reshape(-1, 2); jc = np.repeat(lab, 3).astype(np.uint8)
 lo, hi = corner.min(0), corner.max(0); c = (lo + hi) / 2; h = (hi - lo) / 2
 q = np.round((corner - c) / h * 32767).astype(np.int16); uq = np.round(np.clip(uvc, 0, 1) * 65535).astype(np.uint16)
-bones = [{"n": b, "p": BONES.index(PARENT[b]) if PARENT[b] else -1, "v": [round(PIV[b][0], 4), round(PIV[b][1] - ymin, 4), round(PIV[b][2], 4)]} for b in BONES]
+bones = [{"n": b, "p": BONES.index(PARENT[b]) if PARENT[b] else -1, "v": [round(float(_turn(PIV[b][0], PIV[b][2])[0]), 4), round(PIV[b][1] - ymin, 4), round(float(_turn(PIV[b][0], PIV[b][2])[1]), 4)]} for b in BONES]
 os.makedirs(O, exist_ok=True)
 json.dump({"c": c.round(5).tolist(), "h": h.round(5).tolist(), "p": base64.b64encode(q.tobytes()).decode(), "uv": base64.b64encode(uq.tobytes()).decode(), "j": base64.b64encode(jc.tobytes()).decode(),
            "n": int(len(I)), "H": round(float(hi[1] - lo[1]), 4), "bones": bones}, open(os.path.join(O, "golem_halo7.json"), "w"))

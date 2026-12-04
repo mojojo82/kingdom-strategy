@@ -8231,3 +8231,15 @@ Harley: "Go ahead" (after v2036: the Royal Castle II flags and the Frost Gate IV
   Same look (paused at the same moment: the same frame; the portal resamples a touch sharper).
 - Tests: dev/tests/portal_e2e.js (looks at the box now): portal lined up on the picture, moving, hidden at zoom 0.5, back at 1.0, no errors.
   Flags checked on a 25-castle hive: present and waving.
+
+## v2038 - Halo-7 golem walks facing straight ahead (TEST), 5 Dec 2026
+Harley (phone shot of the golem walking towards the camera): "Bit of angle when he walks. Front of his body either needs to stay straight or
+alternate the angle left and right like how it would in real life".
+- Cause: the Meshy model itself stands turned ~15 degrees round the up axis (its left side forward: legs ~18, arms ~12, chest front ~9 - measured
+  from the left / right part centres), and the rig took it as facing straight ahead - so he always walked a little sideways.
+- Fix: dev/models/golem_export.py turns the mesh and the 13 pivots back by YAW = 13 degrees (env YAW) -> art/models/golem_halo7.json re-made from the
+  same GLB (same triangles, same texture; the export reproduces the old file exactly with YAW=0). Now: shoulders ~1-2 deg, chest front ~3 deg,
+  feet ~5 deg (a slight natural stagger). The walk's alternating hip / chest twist left-right is unchanged, so the front now swings round straight.
+- golemModel fetches the model with ?v=KS_BUILD so phones pick up the changed file instead of a cached one.
+- Checked headless (NOT a phone): dev/tests/golem_front.js - a golem walking straight down the screen at full zoom, 10 shots across a stride, before
+  and after (art/originals/march_ships/halo7_golem/front_walk_before_after_v2038.gif); model loads, no page errors.
