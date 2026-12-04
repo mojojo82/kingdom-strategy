@@ -8289,3 +8289,8 @@ Harley: "Can you straighten the beam".
 - Fix: the beam is now a plain rectangle; the narrower start is worked out per pixel in the shader instead. Same look otherwise.
 - Measured (dev/tests/golem_beam.js + dev/tests/golem_beam_straight.py: line fit through the core, middle 70% of the beam, phone 430x932 @2x,
   headless): core off a straight line max 2.6-3.4 px -> 1.1-1.7 px (just the glow's flicker and pixel steps), rms 0.8-1.25 -> 0.5. No page errors.
+
+## v2043 - the march golem is called Halo-6 (TEST), 5 Dec 2026
+Harley: "Rename the march version of halo 7 to Halo 6".
+- MARCH_SKINS "golem": name "Halo-7 Golem (test)" -> "Halo-6 Golem (test)" (what Skins > Marches shows). The hero Halo-7 is unchanged. Internal
+  ids / file names stay (skin id "golem", art/models/golem_halo7.*, art/originals/march_ships/halo7_golem/) so saved choices and the model keep working.
