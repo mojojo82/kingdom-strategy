@@ -8119,3 +8119,25 @@ of open sea) -> "before you tune it push it into the game".
 
 ## v2029 - sea ripples softer (TEST), 4 Dec 2026
 Harley: "Try lowering the opacity from 90 to 60" -> WHITECAPS.opacity 0.9 -> 0.6 (no cost change: the ripples are blended over the sea either way).
+
+## v2030 - Kingshot-style gathering, step 1: marches stay on the node (TEST), 4 Dec 2026
+Harley: "Troops and heroes tied to that gathering location until the node is empty or the party is recalled manually OR they are attacked on the
+node and lose the battle. How can we implement that without making it heavier on someones phone" -> numbers: "1 hour per level. Level 10 = 10 hours.
+2. Kingshots way [carry limit] 3. No rss stolen and no troops permanently lost (although the paper loss will show in the battle record for damage
+calculation purposes). Loser just gets sent home 4. Attacker takes over gathering". Step 1 = gathering, the taken flag and Recall; step 2 = attacks.
+- Arrival fixes the whole timeline: the march takes min(node left, its load) at a rate where a FULL node takes level x GATHER_HOURS_PER_LEVEL (1 h) /
+  gather bonus (the old "Gathering Yield" bonuses now speed gathering up). actionEnd = when it's done; result.loot = what it brings home.
+- Load (Kingshot's way, our numbers): TROOP_LOAD per troop T1 1.0 ... T10 2.8 (+0.2 a tier). A march is capped to its march size, so a small
+  early march can't empty a big node in one go.
+- The node's shared chunk entry gets g = { o owner, m march, n name, a alliance, t0, end, r rate, a0 amount at start, cap }. Everyone works out
+  "left" / "ends at" from it (gatherLeft / gatherOn) - nothing ticks or saves while gathering. A node refills 24 h after its last gatherer LEFT.
+- Taken node: another march arriving finds it taken (note report "X was already gathering this node - your march came home", back in 1 s).
+- Map: a still CSS flag on the node (gold yours / green alliance / red others), no animation. Parked gatherers are NOT drawn as ships and don't keep
+  the ship layer redrawing every frame (marchParked).
+- Node card: "Your march is gathering here" + Gathered x / y + time left + Recall (free; keeps what it gathered, the node keeps the rest), or
+  "Being gathered by Bob" + time left. Gather rate shown per hour. Gathering report is written when the march leaves the node.
+- Offline owner: another phone resolves the arrival as before; the record and node carry the gather info; the owner adopts it later.
+- Bug fixed on the way: a march resolving on a node wrote its chunk as update({ tiles: { that tile } }), which REPLACED the chunk's whole tile map -
+  every other touched tile in that 20x20 block refilled early (and would have lost other players' gather flags). Now the whole map is written back.
+- Tests: dev/tests/gather_v2030.js PASS (timeline, load, flag, no ships, taken, recall, natural end, chunk merge, offline owner + adopt);
+  dev/tests/march_report_private.js PASS. Combat untouched.

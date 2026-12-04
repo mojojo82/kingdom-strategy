@@ -1010,6 +1010,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .tile .map-ico svg { display:block; width:100%; height:100%; filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); }
   .tile .map-ico img { display:block; width:100%; height:100%; pointer-events:none; }
   #mapworld .tile .res-lv { position:absolute; left:50%; bottom:calc(var(--tile-px) * -0.05); transform:translateX(-50%); z-index:3; min-width:calc(var(--tile-px) * 0.52); height:calc(var(--tile-px) * 0.52); border-radius:50%; background:#6e4a30; border:calc(var(--tile-px) * 0.045) solid #f3dfb8; color:#fff; font-weight:900; font-size:calc(var(--tile-px) * 0.3); line-height:calc(var(--tile-px) * 0.43); text-align:center; pointer-events:none; } /* v1883: node level badge (like Lord Rush's round number); v1915 (Harley: "none of them are needed"): flat colour, no gradient / shadows - cheaper to stretch while pinching */
+  /* v2030: a gathering march on a node = a small still flag (gold = yours, green = your alliance, red = someone else) */
+  #mapworld .tile .res-gath { position:absolute; left:58%; bottom:calc(var(--tile-px) * 0.32); z-index:4; width:calc(var(--tile-px) * 0.05); height:calc(var(--tile-px) * 0.62); background:#3b2a17; border-radius:2px; pointer-events:none; }
+  #mapworld .tile .res-gath::after { content:""; position:absolute; left:100%; top:0; width:calc(var(--tile-px) * 0.36); height:calc(var(--tile-px) * 0.24); background:var(--gf, #e0463c); box-shadow:inset 0 calc(var(--tile-px) * -0.04) 0 rgba(0,0,0,.25); clip-path:polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%); }
+  .gath-panel { display:flex; flex-direction:column; gap:6px; padding:4px 2px; }
+  .gath-panel .gath-line { font-weight:700; font-size:13px; }
+  .gath-panel .gath-bar { height:8px; border-radius:4px; background:rgba(0,0,0,.35); overflow:hidden; }
+  .gath-panel .gath-bar i { display:block; height:100%; width:0; background:linear-gradient(90deg, #5fd17a, #b8f0a0); }
+  #mapworld .tile .res-gath.mine { --gf:#f0c95f; } #mapworld .tile .res-gath.ally { --gf:#5fd17a; } #mapworld .tile .res-gath.foe { --gf:#e0463c; }
   .tile .lvl { position:absolute; bottom:-3px; right:-3px; font-size:9px; background:#000c; color:#fff; border-radius:5px; padding:1px 4px; font-weight:700; border:1px solid #fff5; }
 
   /* ---- Teleport "drop from the sky" effect (see armTeleportDropEffect()/spawnTeleportDropExtras()) ----
@@ -8541,7 +8549,7 @@ WorldMap.prototype.chunk = function (cx, cy) {
   if (this.count > MAP_CHUNK_KEEP) this.evict();
   return c;
 };
-WorldMap.prototype.chunkChanged = function (c) { for (var i = 0; i < c.tiles.length; i++) { var t = c.tiles[i], p = c.pristine[i]; if (t.amountLeft !== p.amountLeft || t.garrison !== p.garrison) return true; } return false; };
+WorldMap.prototype.chunkChanged = function (c) { for (var i = 0; i < c.tiles.length; i++) { var t = c.tiles[i], p = c.pristine[i]; if (t.amountLeft !== p.amountLeft || t.garrison !== p.garrison || t.gather) return true; } return false; };
 WorldMap.prototype.evict = function () { /* drop the least recently used chunks that hold no changes, down to 90% of the cap */
   var self = this, list = Object.keys(this.chunks).map(function (k) { return self.chunks[k]; }).sort(function (a, b) { return a.used - b.used; });
   for (var i = 0; i < list.length && this.count > MAP_CHUNK_KEEP * 0.9; i++) { if (list[i].used >= this.tick - 2 || this.chunkChanged(list[i])) continue; delete this.chunks[list[i].key]; this.count--; }
@@ -8587,7 +8595,21 @@ function resServerDay() {
 function resLevelCap() { var d = resServerDay(), cap = 1; RES_LEVEL_UNLOCKS.forEach(function (u) { if (d >= u[0]) cap = u[1]; }); return cap; }
 function resNodeLevel(tile) { return Math.min(resNodeBaseLevel(tile.x, tile.y), resLevelCap()); }
 function resNodeAmount(x, y, salt) { var L = resNodeBaseLevel(x, y); return Math.round(3000 * L * (0.85 + mapHash(7331, x, y, salt || 3) * 0.3)); } /* L1 ~3k ... L10 ~30k */
-function resGatherMult(tile) { return 1 + 0.12 * (resNodeLevel(tile) - 1); } /* +12% per level */
+function resGatherMult(tile) { return 1 + 0.12 * (resNodeLevel(tile) - 1); } /* +12% per level (v2030: no longer used for gathering - see GATHER_HOURS_PER_LEVEL) */
+/* v2030 (Harley, 4 Dec 2026): Kingshot-style gathering. A march that reaches a node STAYS there gathering until its load is full, the node is empty,
+   it is recalled, or (next step) it loses a fight on the node. The node's shared tile entry gets one record g = { o owner, m march id, n name, a alliance,
+   t0 start, end, r amount per ms, a0 amount when it started, cap what this march takes }. Every phone works out "how much is left" and "when it ends"
+   from that with one sum - nothing ticks and nothing is saved while it gathers, and parked gatherers are not drawn as ships (a still flag on the node). */
+var GATHER_HOURS_PER_LEVEL = 1; /* a full node with no bonuses takes level x this many hours (Harley: Lv1 1 h ... Lv10 10 h) */
+var TROOP_LOAD = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8]; /* what one troop carries, T1..T10 (Kingshot: a march carries its troops' load; higher tiers carry more) */
+function gatherRatePerMs(tile) { var L = resNodeBaseLevel(tile.x, tile.y); return resNodeAmount(tile.x, tile.y) / (L * GATHER_HOURS_PER_LEVEL * 3600000); }
+function gatherGot(g, t) { return !g ? 0 : t >= g.end ? (g.cap | 0) : Math.max(0, Math.min(g.cap | 0, Math.floor(g.r * (t - g.t0)))); }
+function gatherOn(tile, t) { var g = tile && tile.gather; return !!(g && t < g.end); }
+function gatherLeft(tile, t) { var g = tile && tile.gather; return g ? Math.max(0, (g.a0 | 0) - gatherGot(g, t)) : tile.amountLeft; }
+function troopLoadOf(key) { var tr = (TROOP_DEFS[key] && TROOP_DEFS[key].tier) || 1; return TROOP_LOAD[Math.max(1, Math.min(TROOP_LOAD.length, tr)) - 1] || 1; }
+function armyLoad(army) { var s = 0; for (var k in army) s += (army[k] || 0) * troopLoadOf(k); return Math.floor(s); }
+function gatherSide(g) { if (!g) return ""; if (typeof PLAYER_ID !== "undefined" && g.o === PLAYER_ID) return "mine"; return (typeof ALLY !== "undefined" && ALLY.my && g.a && g.a === ALLY.my.aid) ? "ally" : "foe"; }
+function marchParked(m) { return !!m && m.action === "gather" && m.status === "acting" && !!(m.result && m.result.gather); } /* a gatherer sitting on its node: drawn as the node's flag, not a ship */
 function proceduralTile(seed, x, y) {
   var id = x + "," + y;
   if (mapHash(seed, x, y, 1) < 0.0631) return { id: id, x: x, y: y, type: "resource", resourceType: PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)], amountLeft: resNodeAmount(x, y), garrison: null };
@@ -9894,6 +9916,16 @@ function createGame(opts) {
     if (m.monster) { state.monsters.energy += MONSTER_ENERGY_COST; m.monster = null; } /* the Stamina comes back - the monster was never hit */
     log("↩️ March #" + m.id + " recalled."); return { ok: true };
   }
+  /* v2030: call a gathering march home (free, like Kingshot). It keeps what it gathered so far; the node keeps the rest. */
+  function gatherRecall(id) {
+    var m = marchMine(id), t = now(); if (!m) return { ok: false, reason: "no_march" };
+    if (!marchParked(m) || t >= m.actionEnd) return { ok: false, reason: "not_gathering" };
+    var g = m.result.gather, got = gatherGot(g, t);
+    g.cap = got; g.end = t; m.result.loot = {}; if (got > 0) m.result.loot[g.type] = got;
+    m.actionEnd = t; m.gRecalled = true; m._regather = 1;
+    var tl = mapTileById(state.map, m.tileId); if (tl && tl.gather && tl.gather.m === m.id && tl.gather.t0 === g.t0) { tl.gather.end = t; tl.gather.cap = got; }
+    log("↩️ March #" + m.id + " stopped gathering (" + got + " " + g.type + ")."); tick(); return { ok: true, got: got, t: t };
+  }
   function instantFinish(key) {
     var b = state.buildings[key];
     if (b && b.upgrading) b.upgrading.finishAt = now();
@@ -10306,6 +10338,7 @@ function createGame(opts) {
     if (authoritative) {
       if (Object.prototype.hasOwnProperty.call(authoritative, "garrison") && tile.type === "npc") tile.garrison = authoritative.garrison; /* v846: nodes are never guarded */
       if (Object.prototype.hasOwnProperty.call(authoritative, "amountLeft")) tile.amountLeft = authoritative.amountLeft;
+      if (tile.type === "resource") tile.gather = authoritative.g || null; /* v2030 */
     }
     var loot = {}, report = null;
     if (tile.type === "npc" || (tile.type === "resource" && tile.garrison)) {
@@ -10343,10 +10376,26 @@ function createGame(opts) {
       });
       if (state.battleReports.length > BATTLE_REPORTS_MAX) state.battleReports.length = BATTLE_REPORTS_MAX;
     } else if (tile.type === "resource") {
-      loot = {}; loot[tile.resourceType] = Math.min(tile.amountLeft, Math.round(500 * gatherBonusMult() * resGatherMult(tile))); tile.amountLeft -= loot[tile.resourceType]; if (loot[tile.resourceType] > 0) dailyBump("gather");
-      if (loot[tile.resourceType] > 0) { state.battleReports.unshift({ id: state.nextBattleReportId++, kind: "gather", marchId: march.id, time: now(), tileId: tile.id, tileType: "resource", tileLevel: tile.level || null, resourceType: tile.resourceType, gathered: loot[tile.resourceType], loot: Object.assign({}, loot), win: true, attackerArmy: Object.assign({}, march.army), attackerLosses: {}, defenderArmy: {}, defenderLosses: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey), homeTileId: state.homeTileId, secs: 5 });
-        if (state.battleReports.length > BATTLE_REPORTS_MAX) state.battleReports.length = BATTLE_REPORTS_MAX; } /* v1838: gathering report (Mail > Reports) */
-      log("March #" + march.id + " is gathering " + tile.resourceType + ".");
+      /* v2030 (Harley): Kingshot-style gathering - the march stays on the node until its load is full or the node is empty (or it is recalled).
+         The whole timeline is fixed here: actionEnd = when it's done, result.loot = what it brings home if nobody stops it. */
+      var gT = Math.min(now(), march.arriveAt || now()), gOwn = march.ownerId || (typeof PLAYER_ID !== "undefined" && PLAYER_ID) || "me";
+      var gOcc = gatherOn(tile, gT) ? tile.gather : null;
+      if ((gOcc && !(gOcc.o === gOwn && gOcc.m === march.id)) || gatherLeft(tile, gT) <= 0) {
+        var gNote = gOcc ? "⛏️ " + (gOcc.n || "Another player") + " was already gathering this node - your march came home." : "⛏️ The node was empty - your march came home.";
+        state.battleReports.unshift({ id: state.nextBattleReportId++, marchId: march.id, time: now(), tileId: tile.id, tileType: "resource", resourceType: tile.resourceType, win: false, atkPower: 0, defPower: 0, attackerArmy: Object.assign({}, march.army), defenderArmy: {}, attackerLosses: {}, defenderLosses: {}, loot: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey), homeTileId: state.homeTileId, note: gNote });
+        if (state.battleReports.length > BATTLE_REPORTS_MAX) state.battleReports.length = BATTLE_REPORTS_MAX;
+        log("March #" + march.id + (gOcc ? " found the node taken." : " found the node empty."));
+        march.result = { report: null, loot: {} }; march.status = "acting"; march.actionEnd = gT + 1000; return;
+      }
+      var gLeft = gatherLeft(tile, gT), gTake = Math.min(gLeft, armyLoad(march.army)), gR = gatherRatePerMs(tile) * gatherBonusMult(), gDur = Math.max(1000, Math.ceil(gTake / gR));
+      if (gTake <= 0) { log("March #" + march.id + " had no room to carry anything."); march.result = { report: null, loot: {} }; march.status = "acting"; march.actionEnd = gT + 1000; return; }
+      tile.amountLeft = gLeft;
+      tile.gather = { o: gOwn, m: march.id, n: march.ownerName || (typeof playerDisplayName === "function" ? playerDisplayName() : null) || null, a: march.ownerAid !== undefined ? march.ownerAid : ((typeof ALLY !== "undefined" && ALLY.my && ALLY.my.aid) || null), t0: gT, end: gT + gDur, r: gR, a0: gLeft, cap: gTake };
+      var gLoot = {}; gLoot[tile.resourceType] = gTake;
+      march.result = { report: null, loot: gLoot, gather: { t0: gT, end: gT + gDur, r: gR, cap: gTake, a0: gLeft, type: tile.resourceType, lv: resNodeLevel(tile) } };
+      march.status = "acting"; march.actionEnd = gT + gDur;
+      log("March #" + march.id + " is gathering " + tile.resourceType + " (" + gTake + " in " + Math.round(gDur / 60000) + " min).");
+      return;
     } else { log("March #" + march.id + " found nothing at the target."); }
     march.result = { report: report, loot: loot };
     march.status = "acting";
@@ -10389,6 +10438,11 @@ function createGame(opts) {
   function resolveAction(march) {
     if (march.result && march.result.valor) state.idle.valor += march.result.valor; /* v1215: monster rewards */
     if (march.result && march.result.frags && march.result.frags.n) { var fk = grantRandomFragments(march.result.frags.n); march.result.frags.hero = fk || null; var rp = state.battleReports.filter(function (q) { return q.id === march.result.reportId; })[0]; if (rp && fk) rp.frags = { hero: fk, n: march.result.frags.n }; }
+    if (march.result && march.result.gather) { /* v2030: the gathering report is written when the march leaves the node (full, empty or recalled) */
+      var gg = march.result.gather, gGot = (march.result.loot || {})[gg.type] || 0;
+      if (gGot > 0) { dailyBump("gather"); state.battleReports.unshift({ id: state.nextBattleReportId++, kind: "gather", marchId: march.id, time: now(), tileId: march.tileId, tileType: "resource", tileLevel: gg.lv || null, resourceType: gg.type, gathered: gGot, loot: Object.assign({}, march.result.loot), win: true, attackerArmy: Object.assign({}, march.army), attackerLosses: {}, defenderArmy: {}, defenderLosses: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey), homeTileId: state.homeTileId, secs: Math.max(1, Math.round(((march.actionEnd || gg.end) - gg.t0) / 1000)), recalled: !!march.gRecalled });
+        if (state.battleReports.length > BATTLE_REPORTS_MAX) state.battleReports.length = BATTLE_REPORTS_MAX; }
+    }
     if (march.result && march.result.loot) addResourcesClamped(march.result.loot);
     march.status = "returning";
     if (march.legSec) { march.travelSec = march.legSec; march.legSec = null; } /* v1592: a March Speedup only shortened the way out */
@@ -13635,7 +13689,7 @@ function createGame(opts) {
     var investedTotal = 0; for (var ii in invested) investedTotal += invested[ii];
     return { held: held, heldTotal: heldTotal, invested: invested, investedTotal: investedTotal, total: heldTotal + investedTotal };
   }
-  return { cdActive: cdActive, cdAny: cdAny, cdSync: cdSync, cdClaimDaily: cdClaimDaily, cdPick: cdPick, fsNow: fsNow, fsNext: fsNext, fsSync: fsSync, fsClaim: fsClaim, hcHeroes: hcHeroes, hcStars: hcStars, hcOwnedN: hcOwnedN, hcSync: hcSync, hcCan: hcCan, hcClaim: hcClaim, cbActive: cbActive, cbDayNow: cbDayNow, cbMsLeft: cbMsLeft, cbSync: cbSync, cbClaim: cbClaim, evPayUndo: evPayUndo, evSrvItem: evSrvItem, takeCat: takeCat, evBRKey: evBRKey, evBRMsLeft: evBRMsLeft, evBRSync: evBRSync, evBRTriesLeft: evBRTriesLeft, evBRStart: evBRStart, evBRScore: evBRScore, evBRClaim: evBRClaim, state: state, tick: tick, evSync: evSync, evAct: evAct, evClaimMs: evClaimMs, evClaimCheck: evClaimCheck, evBuy: evBuy, evClaimWeek: evClaimWeek, evDayCount: evDayCount, evReady: evReady, evWeekMsLeft: evWeekMsLeft, spKey: spKey, spMsLeft: spMsLeft, spSync: spSync, spLevel: spLevel, spClaim: spClaim, spClaimAll: spClaimAll, csKey: csKey, csSync: csSync, csClaimTask: csClaimTask, csAllDone: csAllDone, csClaimFin: csClaimFin, npActive: npActive, npDayNow: npDayNow, npMsLeft: npMsLeft, npSync: npSync, npHave: npHave, npTasks: npTasks, npClaimTask: npClaimTask, npDayDone: npDayDone, npClaimDay: npClaimDay, evArenaWin: evArenaWin, evFFKey: evFFKey, evFFSync: evFFSync, evFFClaim: evFFClaim, evFFMsLeft: evFFMsLeft, evArenaClaimMs: evArenaClaimMs, evArenaBuy: evArenaBuy, evWeekNow: evWeekNow, dailyDayNow: dailyDayNow, grantCat: grantCat, useSpeedup: useSpeedup, useGear: useGear, giTake: giTake, giCount: giCount, shieldLeftSec: shieldLeftSec, giSelectHeroes: giSelectHeroes, giSelectWeapons: giSelectWeapons, marchSpeedUp: marchSpeedUp, marchRecall: marchRecall, speedupTargets: speedupTargets, speedupLabel: speedupLabel, SPEEDUP_SEC: SPEEDUP_SEC, startUpgrade: startUpgrade, buildQueueSlots: buildQueueSlots, buildQueueUsed: buildQueueUsed, instantFinish: instantFinish, queueTraining: queueTraining,
+  return { cdActive: cdActive, cdAny: cdAny, cdSync: cdSync, cdClaimDaily: cdClaimDaily, cdPick: cdPick, fsNow: fsNow, fsNext: fsNext, fsSync: fsSync, fsClaim: fsClaim, hcHeroes: hcHeroes, hcStars: hcStars, hcOwnedN: hcOwnedN, hcSync: hcSync, hcCan: hcCan, hcClaim: hcClaim, cbActive: cbActive, cbDayNow: cbDayNow, cbMsLeft: cbMsLeft, cbSync: cbSync, cbClaim: cbClaim, evPayUndo: evPayUndo, evSrvItem: evSrvItem, takeCat: takeCat, evBRKey: evBRKey, evBRMsLeft: evBRMsLeft, evBRSync: evBRSync, evBRTriesLeft: evBRTriesLeft, evBRStart: evBRStart, evBRScore: evBRScore, evBRClaim: evBRClaim, state: state, tick: tick, evSync: evSync, evAct: evAct, evClaimMs: evClaimMs, evClaimCheck: evClaimCheck, evBuy: evBuy, evClaimWeek: evClaimWeek, evDayCount: evDayCount, evReady: evReady, evWeekMsLeft: evWeekMsLeft, spKey: spKey, spMsLeft: spMsLeft, spSync: spSync, spLevel: spLevel, spClaim: spClaim, spClaimAll: spClaimAll, csKey: csKey, csSync: csSync, csClaimTask: csClaimTask, csAllDone: csAllDone, csClaimFin: csClaimFin, npActive: npActive, npDayNow: npDayNow, npMsLeft: npMsLeft, npSync: npSync, npHave: npHave, npTasks: npTasks, npClaimTask: npClaimTask, npDayDone: npDayDone, npClaimDay: npClaimDay, evArenaWin: evArenaWin, evFFKey: evFFKey, evFFSync: evFFSync, evFFClaim: evFFClaim, evFFMsLeft: evFFMsLeft, evArenaClaimMs: evArenaClaimMs, evArenaBuy: evArenaBuy, evWeekNow: evWeekNow, dailyDayNow: dailyDayNow, grantCat: grantCat, useSpeedup: useSpeedup, useGear: useGear, giTake: giTake, giCount: giCount, shieldLeftSec: shieldLeftSec, giSelectHeroes: giSelectHeroes, giSelectWeapons: giSelectWeapons, marchSpeedUp: marchSpeedUp, marchRecall: marchRecall, gatherRecall: gatherRecall, armyLoad: armyLoad, speedupTargets: speedupTargets, speedupLabel: speedupLabel, SPEEDUP_SEC: SPEEDUP_SEC, startUpgrade: startUpgrade, buildQueueSlots: buildQueueSlots, buildQueueUsed: buildQueueUsed, instantFinish: instantFinish, queueTraining: queueTraining,
     sendMarch: sendMarch, resolveArrival: resolveArrival, monsterEnergy: monsterEnergy, monsterEnergyNextSec: monsterEnergyNextSec, formSync: formSync, setFormationHeroSlot: setFormationHeroSlot, formMixSet: formMixSet, reserveOf: reserveOf, reserveAll: reserveAll, formationArmy: formationArmy, formAssign: formAssign, releaseFormation: releaseFormation, equaliseFormation: equaliseFormation, formPresets: formPresets, savePreset: savePreset, applyPreset: applyPreset, formOut: formOut, FORM_PRESET_COUNT: FORM_PRESET_COUNT, marchCapacity: marchCapacity, fitArmyToCap: fitArmyToCap, DAILY_TASKS: DAILY_TASKS, DAILY_TASK_REWARD: DAILY_TASK_REWARD, dailySync: dailySync, dailyBump: dailyBump, dailyPoints: dailyPoints, dailyList: dailyList, dailyChests: dailyChests, dailyClaimable: dailyClaimable, dailyMsLeft: dailyMsLeft, dailyClaimTask: dailyClaimTask, dailyClaimChest: dailyClaimChest, monsterLevelOpen: monsterLevelOpen, previewBattle: function (a, d, hk) { return resolveBattle(a, d, 0, hk); }, setHomeTile: setHomeTile, setWorldVersion: setWorldVersion,
     setServerId: setServerId, regenerateMap: regenerateMap, researchTech: researchTech, researchFortress: researchFortress, costFor: costFor, timeFor: timeFor, troopCost: troopCost,
     WEAPON_LEGEND_PITY: WEAPON_LEGEND_PITY, protectedReserve: protectedReserve, storageCap: protectedReserve, meetsRequirements: meetsRequirements, loadState: loadState, log: log,
@@ -16096,7 +16150,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2029";
+var KS_BUILD = "v2030";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -18626,7 +18680,7 @@ function renderFormationsGpt() {
     (function () { var m = fmMarchFor(idx), now = vnow(); if (!m) { c.marB.style.display = "none"; return; } /* v1810: march bar */
       var frac = 1, left = 0, ic = "➡️";
       if (m.status === "outbound") { var t0 = m.arriveAt - m.travelSec * 1000; frac = m.travelSec > 0 ? (now - t0) / (m.travelSec * 1000) : 1; left = (m.arriveAt - now) / 1000; }
-      else if (m.status === "acting") { frac = 1 - (m.actionEnd - now) / 5000; left = (m.actionEnd - now) / 1000; ic = m.action === "attack" ? "⚔️" : "⛏️"; }
+      else if (m.status === "acting") { frac = marchActFrac(m, now); left = (m.actionEnd - now) / 1000; ic = m.action === "attack" ? "⚔️" : "⛏️"; }
       else if (m.status === "returning") { var r0 = m.returnAt - m.travelSec * 1000; frac = m.travelSec > 0 ? (now - r0) / (m.travelSec * 1000) : 1; left = (m.returnAt - now) / 1000; ic = "🏠"; }
       frac = Math.max(0, Math.min(1, frac)); c.marB.style.display = ""; c.marB.firstChild.style.width = (frac * 100).toFixed(1) + "%"; c.marB.firstChild.className = "f " + m.status;
       var tx = ic + " " + (typeof fleetClock === "function" ? fleetClock(Math.max(0, left)) : fmtTime(Math.max(0, left))); if (c.marB.lastChild.textContent !== tx) c.marB.lastChild.textContent = tx; })();
@@ -20878,6 +20932,7 @@ function renderVisibleTiles() {
       if (mapIconsCustom) { if (tile.type === "npc") icon = mapTileIconHtml("threat"); else if (tile.type === "resource" && MAP_TILE_SVG[tile.resourceType]) icon = mapTileIconHtml(tile.resourceType); }
       if (tile.type === "resource" && RES_NODE_ART[tile.resourceType]) icon = resNodeArtHtml(tile.resourceType, castShadowLand(tile.x, tile.y)); /* v875; v1882: shadow only on land */
       if (tile.type === "resource") lvlTag = '<span class="res-lv">' + resNodeLevel(tile) + '</span>'; /* v1883 */
+      if (tile.type === "resource" && gatherOn(tile, vnow())) lvlTag += '<span class="res-gath ' + gatherSide(tile.gather) + '"></span>'; /* v2030: someone is gathering here - a still flag, no animation */
       setTileHtml(div, icon + lvlTag);
     }
   };
@@ -25214,8 +25269,8 @@ function updateMarchMarkers(manual) {
   /* v1320 audit: this ran its whole body every frame even with NOTHING on the sea (own + foreign + stress all empty) - measured ~16% of a
      phone-speed core on the world map. With no ships anywhere the frame does only this check; one last normal pass still runs right after the
      last ship goes home, so markers / routes / the GL layer are cleaned up exactly as before. */
-  var anyShips = game.state.marches.length > 0 || stressMarches.length > 0 || tradeAnyOnMap() || rallyAnyOnMap(); /* v1989 */
-  if (!anyShips) { var _t0 = vnow(); for (var _wk in worldMarches) { var _wr = worldMarches[_wk]; if (_wr && _wr.ownerId !== PLAYER_ID && _t0 < _wr.returnAt) { anyShips = true; break; } } }
+  var anyShips = game.state.marches.some(function (m) { return !marchParked(m); }) || stressMarches.length > 0 || tradeAnyOnMap() || rallyAnyOnMap(); /* v1989; v2030: gatherers parked on a node don't keep the ship layer drawing */
+  if (!anyShips) { var _t0 = vnow(); for (var _wk in worldMarches) { var _wr = worldMarches[_wk]; if (_wr && _wr.ownerId !== PLAYER_ID && _t0 < _wr.returnAt && !(_wr.action === "gather" && _wr.resolved && _t0 >= _wr.arriveAt && _t0 < _wr.actionEnd)) { anyShips = true; break; } } }
   var fortGuns = []; try { if (march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) fortGuns = fortGunsList(tilePxZ() + gapPxZ()).concat(monster3dList(tilePxZ() + gapPxZ())); } catch (e) {} /* v1890; v1938: 3D monsters */
   var walk3d = []; try { if (mapWalkOn && march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) walk3d = mapWalkersFrame(); } catch (e) { console.warn("map walkers:", e && e.message); } /* v1902 */
   if (!anyShips && !fortGuns.length && !walk3d.length && !marchAnim.hadAny && !marchAnim.hadGuns && !marchAnim.hadWalk) { if (manual !== true) marchAnim.rafId = requestAnimationFrame(updateMarchMarkers); return; }
@@ -25248,7 +25303,7 @@ function updateMarchMarkers(manual) {
     var gIso = mapIso ? isoGeom() : null, geoK = tilePxZ().toFixed(4) + "|" + (gIso ? gIso.offX + "," + gIso.offY : "f"), geoF = (marchGeo._f = (marchGeo._f || 0) + 1);
     var rej = pview && sview ? { x0: Math.min(pview.x0, sview.x0), y0: Math.min(pview.y0, sview.y0), x1: Math.max(pview.x1, sview.x1), y1: Math.max(pview.y1, sview.y1) } : null;
     if (home) {
-      var allMarches = game.state.marches.concat(foreignMarchList(vnow()), stressMarchList(vnow()), tradeMarchList(vnow()), rallyMarchList(vnow())); /* v1254: + stress-test ships; v1965: + trade ships; v1989: + rallies */
+      var allMarches = game.state.marches.filter(function (m) { return !marchParked(m); }).concat(foreignMarchList(vnow()), stressMarchList(vnow()), tradeMarchList(vnow()), rallyMarchList(vnow())); /* v1254: + stress-test ships; v1965: + trade ships; v1989: + rallies */
       var stOn = 0, stStrips = 0, vL = vpEl ? vpEl.scrollLeft : 0, vT = vpEl ? vpEl.scrollTop : 0, vR = vL + (vpEl ? vpEl.clientWidth : 0), vB = vT + (vpEl ? vpEl.clientHeight : 0); marchStat.loaded = allMarches.length; /* v1952: Map perf panel numbers */
       allMarches.forEach(function (m) {
         var hm0 = m._home || home, g = marchGeo[m.id];
@@ -26951,12 +27006,14 @@ function applyChunkDataToLocalMap(chunkId, data) {
     if (entry) {
       if (Object.prototype.hasOwnProperty.call(entry, "garrison") && tile.type === "npc") tile.garrison = entry.garrison; /* v846: old shared guard data on nodes / ex-camps is ignored */
       if (Object.prototype.hasOwnProperty.call(entry, "amountLeft")) tile.amountLeft = entry.amountLeft;
+      if (tile.type === "resource") tile.gather = entry.g || null; /* v2030: who is gathering here (if anyone) */
     } else {
       // Not present in this chunk doc (never touched, or faded back since
       // the last sync) — restore the original generated values rather than
       // leaving whatever this client last happened to have locally.
       var pristine = game.state.map.isWorld ? game.state.map.pristineOf(tile.x, tile.y) : null;
       if (pristine) { tile.garrison = pristine.garrison; tile.amountLeft = pristine.amountLeft; }
+      if (tile.type === "resource") tile.gather = null;
     }
   });
 }
@@ -27023,6 +27080,7 @@ function worldTileEntryFor(tile) {
   var entry = { updatedAt: Date.now() };
   if (Object.prototype.hasOwnProperty.call(tile, "garrison")) entry.garrison = tile.garrison;
   if (tile.type === "resource") entry.amountLeft = tile.amountLeft;
+  if (tile.type === "resource" && tile.gather) entry.g = JSON.parse(JSON.stringify(tile.gather)); /* v2030 */
   return entry;
 }
 // A defending player's setup = their saved formation (the active one if it has
@@ -27242,8 +27300,10 @@ function resolveMarchAgainstSharedWorld(m, G) {
     var authoritative = tilesData[m.tileId] || null;
     G.resolveArrival(m, authoritative);
     var tile = mapTileById(game.state.map, m.tileId);
-    var patch = {}; patch[m.tileId] = worldTileEntryFor(tile);
-    return chunkExists ? ref.update({ tiles: patch }) : ref.set({ tiles: patch });
+    /* v2030: write the WHOLE tiles map back (read under the lease) - update({ tiles: { one tile } }) replaced the field, which wiped every other
+       touched tile in the chunk (they refilled early; with long gathers it would also have dropped other players' gather flags) */
+    var allTiles = Object.assign({}, tilesData); allTiles[m.tileId] = worldTileEntryFor(tile);
+    return chunkExists ? ref.update({ tiles: allTiles }) : ref.set({ tiles: allTiles });
   }
   function attempt(triesLeft) {
     return ref.acquire({ holder: holder, ttlMs: 8000 }).then(function (res) {
@@ -28491,6 +28551,7 @@ function foreignMarchList(t) {
     var r = worldMarches[k]; if (!r || r.ownerId === PLAYER_ID) return;
     var status = t < r.arriveAt ? "outbound" : t < r.actionEnd ? "acting" : t < r.returnAt ? "returning" : null;
     if (!status) return;
+    if (status === "acting" && r.action === "gather" && r.resolved) return; /* v2030: parked on its node - the node shows a flag instead */
     var fc = fmCache[k]; if (!fc || fc.hid !== r.homeTileId) { var home0 = mapTileById(game.state.map, r.homeTileId), h0 = 0; for (var i = 0; i < k.length; i++) h0 = (h0 * 31 + k.charCodeAt(i)) % 9973; fc = fmCache[k] = { hid: r.homeTileId, home: home0, h: h0 }; } /* v1951: looked up once per record, not every frame */
     fc.f = fmF; var home = fc.home, h = fc.h;
     if (!home) return;
@@ -28520,11 +28581,13 @@ function syncMyMarchRecords() {
     } else if (pub === "new" && !resolved && m._retime) { /* v1592: March Speedup - tell the other players the new arrival time */
       delete m._retime; var rtEnd = m.arriveAt + 5000;
       ops.push({ key: key, kind: "update", data: { arriveAt: m.arriveAt, travelSec: m.travelSec, actionEnd: rtEnd, returnAt: rtEnd + (m.legSec || m.travelSec) * 1000, updatedAt: Date.now() } });
+    } else if (pub === "resolved" && m._regather) { delete m._regather; ops.push({ key: key, kind: "update", data: { actionEnd: actionEnd, returnAt: returnAt, result: { loot: plainClone((m.result && m.result.loot) || {}), gather: plainClone((m.result && m.result.gather) || null) }, updatedAt: Date.now() } }); /* v2030: gathering recalled - everyone sees it leave now */
     } else if (pub === "resolved" && m.status === "returning" && m._retime) { delete m._retime; ops.push({ key: key, kind: "update", data: { returnAt: m.returnAt, travelSec: m.travelSec, updatedAt: Date.now() } }); /* v1592 */
     } else if (pub === "new" && resolved) {
       /* v1930 (Harley): the owner's own report is NOT uploaded any more - it already has it, and nobody else needs it (every phone watching these patches
          used to download it: data, server reads, and anyone could dig out the army / losses / loot). The map draws marches from timing only. */
-      ops.push({ key: key, kind: "update", data: { resolved: true, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}) }, report: null, actionEnd: actionEnd, returnAt: returnAt, updatedAt: Date.now() } });
+      ops.push({ key: key, kind: "update", data: { resolved: true, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}), gather: plainClone((m.result && m.result.gather) || null) }, report: null, actionEnd: actionEnd, returnAt: returnAt, updatedAt: Date.now() } });
+      if (m._regather) delete m._regather; /* v2030: a recall before the first publish - the record already gets the new times */
       myMarchPublished[key] = "resolved";
     }
   });
@@ -28549,7 +28612,7 @@ function syncMyMarchRecords() {
 var marchRepFetch = {}; /* v1930: private report docs being fetched (key -> 1) */
 function adoptMarchResult(m, r, report) { /* v1930: split out of adoptSharedMarchResults - the report now comes from the record (old) or marchreports/<key> */
   var st = game.state;
-  m.army = plainClone(r.army); m.result = { report: null, loot: plainClone((r.result && r.result.loot) || {}) };
+  m.army = plainClone(r.army); m.result = { report: null, loot: plainClone((r.result && r.result.loot) || {}) }; if (r.result && r.result.gather) m.result.gather = plainClone(r.result.gather); /* v2030 */
   m.status = "acting"; m.actionEnd = r.actionEnd;
   if (report) {
     var rep = plainClone(report); rep.id = st.nextBattleReportId++; rep.homeTileId = st.homeTileId;
@@ -28607,7 +28670,7 @@ function foreignResolveSweep() {
         if (!saved) return;
         var sim = createGame({ mapSize: 3, seed: 1 }); sim.loadState(saved); sim.isBotSave = !!saved.isBot; sim.state.map = game.state.map;
         var hk = plainClone(r.heroKeys || []);
-        var m = { id: r.mid, army: plainClone(r.army), tileId: r.tileId, action: r.action, status: "resolving", heroKeys: hk, heroKey: hk[0] || null, travelSec: r.travelSec, arriveAt: r.arriveAt, actionEnd: null, returnAt: null, result: null, ownerId: r.ownerId };
+        var m = { id: r.mid, army: plainClone(r.army), tileId: r.tileId, action: r.action, status: "resolving", heroKeys: hk, heroKey: hk[0] || null, travelSec: r.travelSec, arriveAt: r.arriveAt, actionEnd: null, returnAt: null, result: null, ownerId: r.ownerId, ownerName: r.ownerName || null, ownerAid: r.aid || null }; /* v2030: name + alliance go on the node flag */
         var sm = (sim.state.marches || []).filter(function (x) { return x && x.id === r.mid; })[0]; if (sm && fortTypeOk(sm.fort)) m.fort = sm.fort; /* v1969: the owner's saved march has its fortress type - same fight as the server's */
         var tl2 = mapTileById(game.state.map, r.tileId);
         var pvpOwner = (tl2 && tl2.type === "empty" && r.action === "attack") ? occupiedTileIds[r.tileId] : null;
@@ -28625,7 +28688,7 @@ function foreignResolveSweep() {
           /* v1930 (Harley): the offline owner's report goes to marchreports/<key> (only the owner can read it - firestore rules), not into the shared
              record every nearby phone downloads. repDoc tells the owner's game to fetch it. If that write fails, the old way (report in the record) still works. */
           var putRep = rep ? Promise.resolve(cloudDb.doc(serverPrefix() + "marchreports/" + key).set({ ownerId: r.ownerId, mid: r.mid, report: rep, at: Date.now() })).then(function () { return true; }, function (e) { console.warn("March report doc failed, keeping it in the record:", e && e.message); return false; }) : Promise.resolve(false);
-          return putRep.then(function (inDoc) { return ref.update({ resolved: true, resolvedBy: PLAYER_ID, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}) }, report: inDoc ? null : rep, repDoc: inDoc, actionEnd: m.actionEnd, returnAt: m.actionEnd + r.travelSec * 1000, updatedAt: Date.now() }); });
+          return putRep.then(function (inDoc) { return ref.update({ resolved: true, resolvedBy: PLAYER_ID, army: plainClone(m.army), result: { loot: plainClone((m.result && m.result.loot) || {}), gather: plainClone((m.result && m.result.gather) || null) }, report: inDoc ? null : rep, repDoc: inDoc, actionEnd: m.actionEnd, returnAt: m.actionEnd + r.travelSec * 1000, updatedAt: Date.now() }); });
         });
       });
     });
@@ -28658,7 +28721,7 @@ function runWorldFadeSweep() {
   var holder = PLAYER_ID || worldLeaseHolderFallback;
   var now = Date.now();
   function tileIsFadeEligible(entry, tileId) {
-    return !!entry && typeof entry.updatedAt === "number" && (now - entry.updatedAt) >= WORLD_TILE_FADE_MS && !isTileOccupied(tileId);
+    return !!entry && typeof entry.updatedAt === "number" && (now - Math.max(entry.updatedAt, (entry.g && entry.g.end) || 0)) >= WORLD_TILE_FADE_MS && !isTileOccupied(tileId); /* v2030: a node refills a day after its last gatherer LEFT */
   }
   /* v919: scan the chunks this session already listens to (their data is in memory) instead of re-reading every chunk of the kingdom every 5 minutes */
   var held = Object.keys(chunkSubs).filter(function (id) { return chunkSubs[id].data; }).map(function (id) { return { id: id, data: function () { return chunkSubs[id].data; }, exists: true }; });
@@ -28750,7 +28813,9 @@ function tileHeaderHtml(tile) {
   var html = "";
   if (tile.type === "resource") { /* v852 */
     var rn = tile.resourceType.charAt(0).toUpperCase() + tile.resourceType.slice(1);
-    return ticHtml({ id: tile.id, theme: tile.resourceType, res: true, portrait: RES_ICON[tile.resourceType], name: "Lv " + resNodeLevel(tile) + " " + rn + " Node", sub: "Free to gather", stats: [["Remaining", fmt(tile.amountLeft)], ["Gather speed", "+" + Math.round((resGatherMult(tile) - 1) * 100) + "%"]] });
+    var gNow = vnow(), gg = gatherOn(tile, gNow) ? tile.gather : null, gSide = gatherSide(gg); /* v2030 */
+    var gSub = !gg ? "Free to gather" : gSide === "mine" ? "⛏️ Your march is gathering here" : "⛏️ Being gathered by " + escapeHtml(gg.n || "another player") + (gSide === "ally" ? " (alliance)" : "");
+    return ticHtml({ id: tile.id, theme: tile.resourceType, res: true, portrait: RES_ICON[tile.resourceType], name: "Lv " + resNodeLevel(tile) + " " + rn + " Node", sub: gSub, stats: [["Remaining", fmt(gatherLeft(tile, gNow))], ["Gather rate", fmt(Math.round(gatherRatePerMs(tile) * game.gatherBonusMult() * 3600000)) + " / h"]] });
   }
   if (tile.type === "npc") {
     html += '<div><b>💀 Level ' + tile.level + ' Enemy Camp</b></div>';
@@ -39376,7 +39441,9 @@ function renderTileInfoInner() {
   }
 
   lastCityAttackTile = null;
-  if (lastArmyFormTile !== selectedTile || !document.getElementById("armyform")) {
+  var gSig = tile.type === "resource" ? gatherSigOf(tile) : ""; /* v2030: rebuild when someone starts / stops gathering here */
+  if (lastArmyFormTile !== selectedTile || !document.getElementById("armyform") || gSig !== lastGatherSig) {
+    lastGatherSig = gSig;
     // Selection changed (or panel was reset) — rebuild the whole thing including inputs.
     el.innerHTML = '<div id="tileinfoHeader"></div><div class="armyform" id="armyform"></div>';
     document.getElementById("tileinfoHeader").innerHTML = tileHeaderHtml(tile);
@@ -39385,7 +39452,8 @@ function renderTileInfoInner() {
       currentFormationButtons = buildFormationAttackForm(tile);
     } else {
       currentAvailSpans = null; /* v847: no more hero dropdown + troop inputs for gathering - pick a formation */
-      currentFormationButtons = buildFormationAttackForm(tile, "gather");
+      if (gatherOn(tile, vnow())) { currentFormationButtons = null; buildGatherPanel(tile); } /* v2030: taken - your own gatherer (Recall) or someone else's */
+      else currentFormationButtons = buildFormationAttackForm(tile, "gather");
     }
     lastArmyFormTile = selectedTile;
   } else {
@@ -39401,7 +39469,42 @@ function renderTileInfoInner() {
       });
     }
     if (currentFormationButtons) updateFormationAttackButtons(currentFormationButtons);
+    if (tile.type === "resource") gatherPanelTick(tile);
   }
+}
+/* ---- v2030: the node card while a march is gathering on it ---- */
+var lastGatherSig = "";
+function gatherSigOf(tile) { var g = gatherOn(tile, vnow()) ? tile.gather : null; return g ? gatherSide(g) + ":" + g.m + ":" + g.t0 + ":" + g.end : "free"; }
+function buildGatherPanel(tile) {
+  var box = document.getElementById("armyform"); if (!box) return;
+  var g = tile.gather, mine = gatherSide(g) === "mine";
+  box.innerHTML = '<div class="gath-panel"><div class="gath-line" id="gathLine"></div><div class="gath-bar"><i id="gathFill"></i></div>'
+    + (mine ? '<button type="button" class="ks-btn" id="gathRecall">↩️ Recall</button>' : '<div class="sub">' + escapeHtml(g.n || "Another player") + "'s march holds this node until it leaves.</div>") + '</div>';
+  var rb = document.getElementById("gathRecall"); if (rb) rb.onclick = function () { rb.disabled = true; gatherRecallUI(g.m); };
+  gatherPanelTick(tile);
+}
+function gatherPanelTick(tile) {
+  var g = tile.gather, line = document.getElementById("gathLine"), fill = document.getElementById("gathFill"); if (!g || !line) return;
+  var t = vnow(), got = gatherGot(g, t), left = Math.max(0, (g.end - t) / 1000), mine = gatherSide(g) === "mine";
+  var tx = (mine ? "Gathered " + fmt(got) + " / " + fmt(g.cap) : "Gathering") + " · " + (typeof fleetClock === "function" ? fleetClock(left) : fmtTime(left)) + " left";
+  if (line.textContent !== tx) line.textContent = tx;
+  var w = (g.end > g.t0 ? Math.max(0, Math.min(1, (t - g.t0) / (g.end - g.t0))) * 100 : 100).toFixed(1) + "%"; if (fill && fill.style.width !== w) fill.style.width = w;
+}
+function gatherRecallUI(mid) {
+  var r = game.gatherRecall(mid); if (!r || !r.ok) { try { render(); } catch (e) {} return r; }
+  var m = (game.state.marches || []).filter(function (x) { return x.id === mid && !x.foreign; })[0], tile = m && mapTileById(game.state.map, m.tileId);
+  try { persist(); render(); } catch (e) {}
+  if (!cloudDb || !tile) return r;
+  var ref = cloudDb.doc(serverPrefix() + "chunks/" + chunkIdForTile(tile)), holder = PLAYER_ID || worldLeaseHolderFallback;
+  function write() { return ref.get().then(function (snap) {
+    var d = snap && snap.exists ? snap.data() : null, all = Object.assign({}, (d && d.tiles) || {}), e = all[tile.id];
+    if (!e || !e.g || e.g.o !== PLAYER_ID || e.g.m !== mid) return null; /* someone else's record now - leave it */
+    all[tile.id] = Object.assign({}, e, { g: Object.assign({}, e.g, { end: r.t, cap: r.got }), updatedAt: Date.now() });
+    return ref.update({ tiles: all });
+  }); }
+  function attempt(n) { return ref.acquire({ holder: holder, ttlMs: 8000 }).then(function (res) { if (res.acquired || n <= 0) return write(); return new Promise(function (ok) { setTimeout(ok, 700); }).then(function () { return attempt(n - 1); }); }); }
+  attempt(3).catch(function (e) { console.error("Gather recall write failed:", e && e.message); });
+  return r;
 }
 // v814: the tile info card is a compact popover anchored to the inspected tile (v805 pinned it full-width to the bottom of the map, which covered bases in the lower half).
 // It sits BELOW the tile when there is room, otherwise ABOVE it, is clamped inside the map viewport horizontally, and a small arrow points at the tile. Hidden while the tile is scrolled out of view.
@@ -39721,10 +39824,11 @@ function fleetHudPlace(hud) {
     if (hr && hr.height) { var top = Math.round(hr.bottom + 8); hud.style.top = top + "px"; hud.style.bottom = "auto";
       var tr = tb && tb.getBoundingClientRect(); hud.style.maxHeight = (tr && tr.height && tr.top - top > 80 ? Math.round(tr.top - top - 8) : Math.round(innerHeight * 0.3)) + "px"; fleetHudPosDirty = false; } } catch (e) {}
 }
+function marchActFrac(m, now) { var g = m.result && m.result.gather; return g ? (m.actionEnd > g.t0 ? (now - g.t0) / (m.actionEnd - g.t0) : 1) : 1 - (m.actionEnd - now) / 5000; } /* v2030: a gather lasts hours, not 5 s */
 function fleetRowState(m, now) {
   var frac = 1, left = 0, badge = "➡️";
   if (m.status === "outbound") { var t0 = m.arriveAt - m.travelSec * 1000; frac = m.travelSec > 0 ? (now - t0) / (m.travelSec * 1000) : 1; left = (m.arriveAt - now) / 1000; }
-  else if (m.status === "acting") { frac = 1 - (m.actionEnd - now) / 5000; left = (m.actionEnd - now) / 1000; badge = m.action === "attack" ? "⚔️" : "⛏️"; }
+  else if (m.status === "acting") { frac = marchActFrac(m, now); left = (m.actionEnd - now) / 1000; badge = m.action === "attack" ? "⚔️" : "⛏️"; }
   else if (m.status === "returning") { var r0 = m.returnAt - m.travelSec * 1000; frac = m.travelSec > 0 ? (now - r0) / (m.travelSec * 1000) : 1; left = (m.returnAt - now) / 1000; badge = "🏠"; }
   else if (m.status === "resolving") { badge = "⚔️"; }
   return { frac: Math.max(0, Math.min(1, frac)), left: left, badge: badge };
