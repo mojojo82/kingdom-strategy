@@ -8101,3 +8101,18 @@ Harley: "how do you think they get their odd dark patches in the seas?" -> "test
 - Cost, headless at 3x (dev/perf/sea_patch_cost.js, on/off interleaved x3): standing still the sea isn't redrawn (0 redraws / 8 s, CPU 85 vs
   84); panning redraws it 2-5 times / 8 s, same CPU; one redraw timed to the end ~530-560 ms flat vs ~525-550 ms patches (software drawing -
   same within noise); no extra memory.
+
+## v2028 - smaller, bluer sea ripples like High Seas Hero; foam streaks off (TEST), 4 Dec 2026
+Harley: "you know the little sea ripples, are those drawn pixelated at full size? or is it because they are drawn small and then scaled up?" ->
+"analyse the high seas hero ones. if we can inch closer to that look and simultaneously save memory or performance thats a win" (sent 2 HSH videos
+of open sea) -> "before you tune it push it into the game".
+- HSH (his videos): small foam clusters that fizz and crumble in ~1.5 s + thin flickering hairlines, light blue, barely sliding; their dark/light
+  patches slowly change over 10-15 s.
+- Ours was: 5 big whitecaps (3.2 tiles; 160 x 26 px frames stretched 2-4x with hard edges = pixel steps) + 47-60 white foam streaks (#mapSeaFoam,
+  one moving layer each).
+- Now: WHITECAPS 16 small ones (1.15 tiles, 110 px frames, light blue #d8f4fc, 1.5 s, 24 frames, little drift); streaks off (SEA_FOAM_N.max 0).
+  WHITECAPS.px = frame width (was fixed 160).
+- Headless at phone sharpness (dev/perf/whitecap_mock.js, CPU of all browser processes): with nothing moving the sea costs ~22; the old ripples
+  added +49 (quiet sea) / +24 (other things moving); the new ones ~-14% / ~-60% of that. Ripple pictures 3.9 MB -> 1.2 MB, moving layers 52 -> 16.
+  Most of the cost is that anything moving makes the screen redraw every frame - the number of ripples matters less.
+- First version: Harley will look before tuning (more of them, thin flickering lines).

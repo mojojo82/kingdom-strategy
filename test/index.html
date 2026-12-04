@@ -16096,7 +16096,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2027";
+var KS_BUILD = "v2028";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20529,7 +20529,14 @@ var BW_WAVES = { glow: 0.62, glowSize: 0.26, rim: 0.95, lineW: 0.034, lines: 3, 
    so the cost is the same however much sea is showing. They fade out when the map is zoomed out past fadeZoom (px per tile) and stop when the map isn't shown. */
 var WHITECAP_KEY = "kingdom_whitecaps_v1", whitecapsOn = true;
 try { whitecapsOn = localStorage.getItem(WHITECAP_KEY) !== "0"; } catch (e) {}
-var WHITECAPS = { fadeZoom: 22, count: 5, size: 3.2, thin: 6.2, opacity: 0.44, life: 3.1, gap: 1.2, drift: 0.62, breakup: 0.81, soft: 0.1, crumble: 0.7, frames: 40, variants: 6, col: "#cfe8f6" }; /* v1068: sea light/dark patches removed (Harley: crash + lag) */ /* Harley's Whitecap Lab settings */
+/* v2028 (Harley 4 Dec 2026, from his High Seas Hero sea videos: "if we can inch closer to that look and simultaneously save memory or performance thats a
+   win" -> "before you tune it push it into the game"): their ripples are small foam clusters that fizz and crumble in ~1.5 s, light blue, barely sliding.
+   Was 5 big whitecaps (3.2 tiles, 160 px frames stretched 2-4x = pixelated) + 47-60 white streaks (#mapSeaFoam, each its own moving layer). Now: 16 small
+   ones (1.15 tiles, 110 px frames - little stretching), light blue, 1.5 s, streaks off (SEA_FOAM_N.max 0). Headless at phone sharpness (dev/perf/
+   whitecap_mock.js): ripple pictures 3.9 MB -> 0.8 MB, moving layers 52 -> 16, the work the ripples add -14% (quiet sea) to ~-60% (other things moving).
+   First version, before tuning (more of them / thin flickering lines to come). Old values: count 5, size 3.2, thin 6.2, opacity 0.44, life 3.1, gap 1.2,
+   drift 0.62, breakup 0.81, soft 0.1, crumble 0.7, frames 40, col #cfe8f6, px 160; SEA_FOAM_N.max 60. */
+var WHITECAPS = { fadeZoom: 22, count: 16, size: 1.15, thin: 5.5, px: 110, opacity: 0.9, life: 1.5, gap: 0.5, drift: 0.15, breakup: 0.85, soft: 0.14, crumble: 0.8, frames: 24, variants: 6, col: "#d8f4fc" }; /* v1068: sea light/dark patches removed (Harley: crash + lag) */ /* Harley's Whitecap Lab settings */
 var wcap = { strips: [], building: false, els: [], lastZoom: -1 };
 function wcNoise(seed) {
   var P = new Float32Array(256 * 256), s = seed * 7919 + 1; for (var i = 0; i < P.length; i++) { s = (s * 16807) % 2147483647; P[i] = s / 2147483647; }
@@ -20540,7 +20547,7 @@ function wcNoise(seed) {
 }
 function wcSm(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 function wcBuildStrip(v) {
-  var C = WHITECAPS, N = C.frames | 0, W = 160, H = Math.max(12, Math.round(W / C.thin)), nF = wcNoise(11 + v * 3), nE = wcNoise(97 + v * 5), nS = wcNoise(53 + v * 7);
+  var C = WHITECAPS, N = C.frames | 0, W = C.px || 160, H = Math.max(6, Math.round(W / C.thin)), nF = wcNoise(11 + v * 3), nE = wcNoise(97 + v * 5), nS = wcNoise(53 + v * 7);
   var cvs = document.createElement("canvas"); cvs.width = W * N; cvs.height = H; var x = cvs.getContext("2d"), img = x.createImageData(W * N, H), o = img.data;
   var col = [parseInt(C.col.slice(1, 3), 16), parseInt(C.col.slice(3, 5), 16), parseInt(C.col.slice(5, 7), 16)];
   var foam = new Float32Array(W * H), ero = new Float32Array(W * H), r = function (k) { return nS(v * 13.7 + k * 3.3, 7.1); };
@@ -21142,6 +21149,7 @@ function terrainDrawCell(cv, i, j) {
    The fade/drift is a CSS animation run by the browser; the code only wakes twice a second to recycle finished/out-of-view streaks. The sea colour
    is the map's own blue (untouched). Only ever placed where the tile and its neighbours are sea (never on painted land). */
 var seaFoam = { box: null, els: [], zoomKey: "", on: true, diag: "" };
+var SEA_FOAM_N = { max: 0, per: 7000 }; /* how many streaks: one per this many screen px, at most max. v2028: 0 (off) - the new small whitecaps replace them (was 60) */
 var SEA_FOAM_SHAPES = (function () { /* a few broken, slightly wavy streaks as tiny SVGs (white, drawn once) */
   var out = [];
   for (var v = 0; v < 6; v++) {
@@ -21199,7 +21207,7 @@ function seaFoamTick() {
   var vp = document.getElementById("mapviewport"); if (!vp || !vp.offsetParent || !vp.clientWidth) { seaFoam.diag = "no map"; return; }
   var box = seaFoamBox(); if (!box) { seaFoam.diag = "no box"; return; }
   var scale = Math.max(0.35, Math.min(1.3, tilePxZ() / 38)), zk = mapZoom + ":" + (mapIso ? 1 : 0), now = performance.now();
-  var want = Math.min(60, Math.round(vp.clientWidth * vp.clientHeight / 7000 * Math.min(1, scale + 0.2)));
+  var want = Math.min(SEA_FOAM_N.max, Math.round(vp.clientWidth * vp.clientHeight / SEA_FOAM_N.per * Math.min(1, scale + 0.2)));
   var rezoom = zk !== seaFoam.zoomKey; seaFoam.zoomKey = zk;
   while (seaFoam.els.length < want) { var e = document.createElement("div"); e.className = "sf"; e.dataset.end = "0"; box.appendChild(e); seaFoam.els.push(e); }
   while (seaFoam.els.length > want) { var r = seaFoam.els.pop(); r.remove(); }
