@@ -19,7 +19,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.fill("#ksE", "skin" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Mock"); await P.click("#ksGo"); await P.waitForTimeout(6000);
   const skins = LIST.map((s, i) => { if (s.indexOf("new:") !== 0) return { id: s }; const [, p, label, sc] = s.split(":"); return { id: "mock" + i, label: label || "Mock " + i, scale: +sc || 1.0, src: "data:image/webp;base64," + fs.readFileSync(p).toString("base64") }; });
-  await P.evaluate((g) => { window.__guild = g[0]; window.__decor = g[1] ? g[1].split(",") : null; window.__spots = g[2] ? g[2].split(";").map((q) => q.split(",").map(Number)) : null; window.__at = g[3] === "sea" ? "sea" : g[3] ? g[3].split(",").map(Number) : null; }, [+(process.env.GUILD || 0), process.env.DECOR || "", process.env.SPOTS || "", process.env.AT || ""]);
+  await P.evaluate((g) => { window.__guild = g[0]; window.__decor = g[1] ? g[1].split(",") : null; window.__spots = g[2] ? g[2].split(";").map((q) => q.split(",").map(Number)) : null; window.__select = !!g[4]; window.__at = g[3] === "sea" ? "sea" : g[3] ? g[3].split(",").map(Number) : null; }, [+(process.env.GUILD || 0), process.env.DECOR || "", process.env.SPOTS || "", process.env.AT || "", process.env.SELECT || ""]);
   if (process.env.RESMIX) await P.evaluate((sea) => { /* RESMIX=nodes.json: about half the resource nodes on screen use these (sea) pictures instead - mockup only */
     Object.keys(sea).forEach((t) => { RES_NODE_ART["sea_" + t] = sea[t]; }); const orig = resNodeArtHtml; let n = 0;
     window.resNodeArtHtml = resNodeArtHtml = function (type) { n++; return orig((n % 2) && RES_NODE_ART["sea_" + type] ? "sea_" + type : type); }; }, JSON.parse(fs.readFileSync(process.env.RESMIX, "utf8")));
@@ -51,10 +51,16 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
         for (let rx = -2; rx <= 2; rx++) for (let ry = -2; ry <= 2; ry++) { const t = mapTileAt(game.state.map, X + rx, Y + ry); if (t && t.type === "resource") { t.type = "empty"; delete t.resource; } }
         mapDecor["mock" + i] = { s: ds, x: X, y: Y }; dx += f + 1; });
       centerMapOnTile((h[0] + 2 + Math.round(dx / 2)) + "," + (h[1] + 8)); }
+    if (window.__select) selectedTile = home; /* SELECT=1: my base selected, so its blue 3x3 footprint pad shows */
     renderVisibleTiles(); await new Promise((r) => setTimeout(r, 3000)); renderVisibleTiles();
     return { home, placed };
   }, skins);
   await P.waitForTimeout(2500);
   await P.screenshot({ path: OUT });
+  if (process.env.SELECT) { /* the pad (union of the 3x3 .fp tiles) and my base picture, in screenshot px */
+    const m = await P.evaluate(() => { const U = (rs) => rs.reduce((a, r) => ({ l: Math.min(a.l, r.left), t: Math.min(a.t, r.top), r: Math.max(a.r, r.right), b: Math.max(a.b, r.bottom) }), { l: 1e9, t: 1e9, r: -1e9, b: -1e9 });
+      const fp = [...document.querySelectorAll(".tile.fp")].map((e) => e.getBoundingClientRect()), img = document.querySelector(".tile.mycity img.city-icon-img") || document.querySelector(".tile.mycity img");
+      const ir = img ? img.getBoundingClientRect() : null; return { pad: U(fp), nfp: fp.length, art: ir ? { l: ir.left, t: ir.top, r: ir.right, b: ir.bottom } : null }; });
+    console.log("MEASURE " + JSON.stringify(m)); }
   console.log(JSON.stringify(res), "errors", errs.length ? errs.slice(0, 5) : "none"); await b.close();
 })();
