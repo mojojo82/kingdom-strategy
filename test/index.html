@@ -171,6 +171,19 @@
           return ref.update.apply(ref, args).then(function () {}, function (e) { throw mapErr(e); });
         },
         delete: function () { return ref.delete().then(function () {}, function (e) { throw mapErr(e); }); },
+        /* v2030: change only some NESTED fields, atomically, without reading the doc first: pairs = [[["tiles", "12,34"], value], ...]; a value of
+           { __delete: true } removes that field. Other fields (e.g. other tiles in the same map chunk) are never touched, so two players writing different
+           tiles of one chunk can't wipe each other's changes. A doc that doesn't exist yet is created (set + merge, which merges maps). */
+        updateIn: function (pairs) {
+          pairs = (pairs || []).filter(function (q) { return q && q[0] && q[0].length; }); if (!pairs.length) return Promise.resolve();
+          var DEL = firebase.firestore.FieldValue.delete(), args = [];
+          pairs.forEach(function (q) { args.push(new (Function.prototype.bind.apply(FP, [null].concat(q[0].map(String))))(), q[1] && q[1].__delete === true ? DEL : enc(q[1])); });
+          return ref.update.apply(ref, args).then(function () {}, function (e) {
+            var m = mapErr(e); if (!/not_found|not-found/.test(m.message + " " + (m.code || ""))) throw m;
+            var nest = {}; pairs.forEach(function (q) { if (q[1] && q[1].__delete === true) return; var o = nest; for (var i = 0; i < q[0].length - 1; i++) { var k = String(q[0][i]); o = o[k] = (o[k] && typeof o[k] === "object") ? o[k] : {}; } o[String(q[0][q[0].length - 1])] = q[1]; });
+            return ref.set(enc(nest), { merge: true }).then(function () {}, function (e2) { throw mapErr(e2); });
+          });
+        },
         onSnapshot: function (next, err) { return ref.onSnapshot(function (s) { next(wrapDoc(s)); }, function (e) { var m = mapErr(e); console.error("Firestore listen " + path + ":", m.message); if (err) err(m); }); },
         acquire: function (o) {
           o = o || {}; var holder = String(o.holder || "anon"), ttl = clampTtl(o.ttlMs);
@@ -16151,7 +16164,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2031";
+var KS_BUILD = "v2032";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27077,6 +27090,13 @@ function startWorldTileSync() {
 // words) — doesn't need to be the real player id, so a random per-session
 // fallback is fine for the (normally brief) window before PLAYER_ID resolves.
 var worldLeaseHolderFallback = "anon-" + Math.random().toString(36).slice(2);
+/* v2030: write one tile's entry into its map chunk without touching the chunk's other tiles (atomic nested update on the Firebase backend).
+   Databases without updateIn (old test mocks) fall back to writing the whole map from the chunk just read. */
+function chunkWriteTile(ref, tileId, entry, chunkTiles, chunkExists) {
+  if (typeof ref.updateIn === "function") return ref.updateIn([[["tiles", tileId], entry]]);
+  var all = Object.assign({}, chunkTiles || {}); all[tileId] = entry;
+  return chunkExists ? ref.update({ tiles: all }) : ref.set({ tiles: all });
+}
 function worldTileEntryFor(tile) {
   var entry = { updatedAt: Date.now() };
   if (Object.prototype.hasOwnProperty.call(tile, "garrison")) entry.garrison = tile.garrison;
@@ -27301,10 +27321,9 @@ function resolveMarchAgainstSharedWorld(m, G) {
     var authoritative = tilesData[m.tileId] || null;
     G.resolveArrival(m, authoritative);
     var tile = mapTileById(game.state.map, m.tileId);
-    /* v2030: write the WHOLE tiles map back (read under the lease) - update({ tiles: { one tile } }) replaced the field, which wiped every other
-       touched tile in the chunk (they refilled early; with long gathers it would also have dropped other players' gather flags) */
-    var allTiles = Object.assign({}, tilesData); allTiles[m.tileId] = worldTileEntryFor(tile);
-    return chunkExists ? ref.update({ tiles: allTiles }) : ref.set({ tiles: allTiles });
+    /* v2030: only THIS tile's entry is written (update({ tiles: { one tile } }) used to replace the chunk's whole tile map, wiping every other
+       touched tile in it). Even the no-lease fallback below can't overwrite another player's tile in the same chunk any more. */
+    return chunkWriteTile(ref, m.tileId, worldTileEntryFor(tile), tilesData, chunkExists);
   }
   function attempt(triesLeft) {
     return ref.acquire({ holder: holder, ttlMs: 8000 }).then(function (res) {
@@ -28746,9 +28765,11 @@ function runWorldFadeSweep() {
           // Re-check against the freshly-read data (not the snapshot from
           // before acquiring the lease) — something might have re-touched a
           // tile in the moment between the initial scan and getting the lease.
+          var gone = [];
           Object.keys(newTiles).forEach(function (id) {
-            if (tileIsFadeEligible(newTiles[id], id)) { delete newTiles[id]; changed = true; }
+            if (tileIsFadeEligible(newTiles[id], id)) { delete newTiles[id]; changed = true; gone.push(id); }
           });
+          if (changed && typeof ref.updateIn === "function") return ref.updateIn(gone.map(function (id) { return [["tiles", id], { __delete: true }]; })); /* v2030: remove just those tiles */
           if (changed) return ref.set({ tiles: newTiles });
           return null;
         });
@@ -39500,6 +39521,7 @@ function gatherRecallUI(mid) {
   function write() { return ref.get().then(function (snap) {
     var d = snap && snap.exists ? snap.data() : null, all = Object.assign({}, (d && d.tiles) || {}), e = all[tile.id];
     if (!e || !e.g || e.g.o !== PLAYER_ID || e.g.m !== mid) return null; /* someone else's record now - leave it */
+    if (typeof ref.updateIn === "function") return ref.updateIn([[["tiles", tile.id, "g", "end"], r.t], [["tiles", tile.id, "g", "cap"], r.got], [["tiles", tile.id, "updatedAt"], Date.now()]]); /* only these 3 fields, atomically */
     all[tile.id] = Object.assign({}, e, { g: Object.assign({}, e.g, { end: r.t, cap: r.got }), updatedAt: Date.now() });
     return ref.update({ tiles: all });
   }); }

@@ -8151,3 +8151,19 @@ footprint, then ... make the base edge change only at 90 degrees ... dont touch 
   test/assets/city-skins-dragontemple-855faa54.webp. Free; last in CITY_SKIN_ORDER. Foundation baked (CITY_ART_BAKED fx 0.5018 fy 0.6391).
 - Base water: default. Art + renders: art/originals/skins/dragontemple_meshy/ (.blend files stay in the Codex folder on Harley's PC - 180 MB).
 - Headless check on grass with the real id next to Skull Bastion / Frost Gate V / Royal Castle II: matches the approved mockup, no errors.
+
+## v2032 - map chunk writes made atomic per tile; Recall pays once (TEST), 4 Dec 2026
+Harley forwarded a review: "two players updating different nodes in the same map area can still overwrite each other's changes ... when it can't
+get a write lock it still saves the whole area from an older snapshot ... make those writes atomic and check that both node updates survive and
+Recall pays exactly once. No extra animations or periodic saves needed." Correct - v2030's no-lease fallback wrote the chunk's whole tile map
+from the copy it had read, so a write in between was lost.
+- The database wrapper got updateIn(pairs): changes only the given NESTED fields (Firestore FieldPath("tiles", "x,y")), atomically, without
+  reading first; { __delete: true } removes a field; a chunk that doesn't exist yet is created with a merge. A march arriving on a node now writes
+  only tiles.<its tile> (chunkWriteTile), Recall writes only that tile's g.end / g.cap / updatedAt, and the refill sweep deletes only the stale
+  tiles. Old test mocks without updateIn still get the whole-map write.
+- Same-tile races are still decided by the chunk lease (as before); different tiles of one chunk can no longer wipe each other.
+- Test fake (dev/tests/fakefb.js): nested FieldPath updates, FieldValue.delete, deep merge on set+merge, and writes applied one at a time like
+  Firestore (two concurrent fake updates could drop one - a test-only race that hid nothing in the game but made the new check meaningless).
+- dev/tests/gather_v2030.js PASS, now also: (8) Recall pressed twice + extra ticks -> pays exactly once, one report; (9) two marches on two nodes
+  of the same chunk, neither gets the lease: the old whole-map write loses one node (bug reproduced), the atomic write keeps both + the chunk's
+  earlier tile; the sweep's atomic delete removes only its tile. Also PASS: march_report_private, pvp_referee_e2e, rally_e2e, ally_hub_e2e.

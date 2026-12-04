@@ -29,7 +29,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const SP = serverPrefix(), st = game.state, me = PLAYER_ID, home = mapTileById(st.map, st.homeTileId);
     st.troops.infantry = 200000; st.formations.forEach((f) => { f.held = {}; });
     /* resource tiles near home, two of them in the same chunk */
-    const near = []; for (let d = 2; d < 30 && near.length < 40; d++) for (let dx = -d; dx <= d; dx++) for (let dy = -d; dy <= d; dy++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue; const t = mapTileAt(st.map, home.x + dx, home.y + dy); if (t && t.type === "resource" && !t.gather && !isTileOccupied(t.id)) near.push(t); }
+    const near = []; for (let d = 2; d < 45 && near.length < 160; d++) for (let dx = -d; dx <= d; dx++) for (let dy = -d; dy <= d; dy++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue; const t = mapTileAt(st.map, home.x + dx, home.y + dy); if (t && t.type === "resource" && !t.gather && !isTileOccupied(t.id)) near.push(t); }
     const byChunk = {}; near.forEach((t) => { (byChunk[chunkIdForTile(t)] = byChunk[chunkIdForTile(t)] || []).push(t); });
     const pair = Object.values(byChunk).find((a) => a.length >= 2); const others = near.filter((t) => pair.indexOf(t) < 0);
     const A = pair[0], B2 = pair[1], C = others[0], D = others[1];
@@ -95,6 +95,34 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const mb = st.marches[st.marches.length - 1]; adoptSharedMarchResults();
     out.adopt = { status: mb.status, hasGather: !!(mb.result && mb.result.gather), parked: marchParked(mb) };
     st.marches = st.marches.filter((m) => m !== mb); PLAYER_ID = me; cloudDb = realDb;
+    /* 8) recall pays exactly once: a fresh gather, recalled twice in a row (double tap), ticked a few times */
+    const E = others[2]; st.troops.infantry = 200000; const a8 = await arrive(E, { infantry: 400 }); const m8 = a8.m;
+    setDevSpeed(600); await wait(200); setDevSpeed(1);
+    const res8 = st.resources[E.resourceType] || 0, nGath8 = st.battleReports.filter((x) => x.kind === "gather" && x.marchId === m8.id).length;
+    const r8a = gatherRecallUI(m8.id), r8b = gatherRecallUI(m8.id); await wait(20); game.tick(); m8.returnAt = vnow() - 1; await wait(20); game.tick(); await wait(20); game.tick();
+    const r8c = gatherRecallUI(m8.id);
+    out.once = { first: r8a && r8a.ok, got: r8a && r8a.got, second: r8b && r8b.ok, third: r8c && r8c.ok, gained: (st.resources[E.resourceType] || 0) - res8, reports: st.battleReports.filter((x) => x.kind === "gather" && x.marchId === m8.id).length - nGath8, home: !st.marches.some((m) => m.id === m8.id) };
+    /* 9) two players' marches land on two DIFFERENT nodes of the same chunk at once and neither gets the chunk lease (someone else holds it):
+          the real database wrapper (Firebase fake). Run once like the old code (whole tile map written from the chunk as read) and once with
+          the v2030 per-tile atomic write - both nodes' records must survive the second. */
+    const pairs = Object.values(byChunk).filter((a) => a.length >= 2 && a.indexOf(A) < 0 && a.indexOf(B2) < 0 && a.indexOf(C) < 0 && a.indexOf(D) < 0 && a.indexOf(E) < 0);
+    async function race(pairT, atomic) {
+      const realDoc = realDb.doc.bind(realDb), cid = chunkIdForTile(pairT[0]);
+      cloudDb = Object.assign(Object.create(realDb), { doc(p) { const d = realDoc(p); if (p.indexOf("chunks/") < 0) return d; const o = Object.assign({}, d, { acquire: async () => ({ acquired: false }) }); if (!atomic) delete o.updateIn; return o; } });
+      await realDb.doc(SP + "chunks/" + cid).set({ tiles: { "0,0": { updatedAt: Date.now(), amountLeft: 1 } } }); /* the chunk already exists (someone touched it earlier) */
+      const ms = pairT.map((t) => { const res = game.sendMarch({ infantry: 300 }, t.id, "gather", []); const m = res.march; m.arriveAt = vnow() - 5; m.status = "resolving"; return m; });
+      await Promise.all(ms.map((m) => resolveMarchAgainstSharedWorld(m)));
+      const d = (await realDb.doc(SP + "chunks/" + cid).get()).data() || { tiles: {} };
+      cloudDb = realDb; st.marches = st.marches.filter((m) => ms.indexOf(m) < 0);
+      return { first: !!(d.tiles[pairT[0].id] && d.tiles[pairT[0].id].g), second: !!(d.tiles[pairT[1].id] && d.tiles[pairT[1].id].g), earlier: !!d.tiles["0,0"], dbg: { ids: pairT.map((t) => t.id), keys: Object.keys(d.tiles), st: ms.map((m) => m.status + ':' + JSON.stringify(m.result && m.result.loot)), rep: st.battleReports.slice(0, 2).map((x) => x.note || x.kind) } };
+    }
+    out.raceOld = await race(pairs[0].slice(0, 2), false);
+    out.raceAtomic = await race(pairs[1].slice(0, 2), true);
+    /* the refill sweep removes only the stale tile (atomic delete), another tile written meanwhile stays */
+    const cidS = chunkIdForTile(pairs[1][0]), refS = realDb.doc(SP + "chunks/" + cidS);
+    await refS.updateIn([[["tiles", "1,1"], { updatedAt: 1, amountLeft: 5 }]]);
+    const before = (await refS.get()).data().tiles; await refS.updateIn([[["tiles", "1,1"], { __delete: true }]]); const after = (await refS.get()).data().tiles;
+    out.sweepDelete = { hadIt: !!before["1,1"], goneNow: !after["1,1"], othersKept: Object.keys(after).length === Object.keys(before).length - 1 };
     return out;
   });
   console.log(JSON.stringify(r, null, 1)); console.log("errors", errs.length ? errs.slice(0, 8) : "none");
@@ -106,6 +134,9 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     && r.recallHome.gone && r.recallHome.gained === r.recall.got && r.recallHome.report && r.recallHome.report.recalled
     && r.natural.gained === 300 && r.natural.report === 300
     && r.foreign.resolved && r.foreign.gatherInRecord && r.foreign.longAction && r.foreign.nodeOwner === "B" && r.foreign.nodeName === "Bob" && r.foreign.notDrawn
-    && r.adopt.status === "acting" && r.adopt.hasGather && r.adopt.parked && !errs.length;
+    && r.adopt.status === "acting" && r.adopt.hasGather && r.adopt.parked
+    && r.once.first && r.once.got > 0 && !r.once.second && !r.once.third && r.once.gained === r.once.got && r.once.reports === 1 && r.once.home
+    && r.raceAtomic.first && r.raceAtomic.second && r.raceAtomic.earlier && r.sweepDelete.hadIt && r.sweepDelete.goneNow && r.sweepDelete.othersKept && !errs.length;
+  console.log("old whole-map write lost a node:", !(r.raceOld.first && r.raceOld.second && r.raceOld.earlier), "(expected true - the bug the atomic write fixes)");
   console.log(ok ? "PASS" : "FAIL"); await b.close(); process.exit(ok ? 0 : 1);
 })();

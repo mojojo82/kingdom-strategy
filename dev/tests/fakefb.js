@@ -20,22 +20,35 @@
   window.__fbNotify = notify;
   function parent(p) { return segs(p).slice(0, -1).join("/"); }
   function snapDoc(path, d) { return { id: segs(path).pop(), exists: d != null, metadata: { hasPendingWrites: false }, data: function () { return d == null ? undefined : JSON.parse(JSON.stringify(d)); } }; }
-  function FieldPath(k) { this.k = k; }
+  function FieldPath() { this.segs = [].slice.call(arguments).map(String); this.k = this.segs.join("."); } /* v2030: multi-segment paths = nested fields */
+  var DELETE_FIELD = { __fakeDelete: true };
+  /* v2030: writes to the fake run one at a time (each reads the doc fresh), like Firestore, where every set / update is atomic on the server.
+     Before, two concurrent update()s could both read the old doc and the second silently dropped the first's change - a test-only race. */
+  var writeQ = Promise.resolve(); function serial(fn) { var p = writeQ.then(fn, fn); writeQ = p.then(function () {}, function () {}); return p; }
+  function deepMerge(a, b) { var o = Object.assign({}, a || {}); for (var k in b) { var v = b[k]; o[k] = (v && typeof v === "object" && !Array.isArray(v) && o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) ? deepMerge(o[k], v) : v; } return o; }
   function DocRef(path) {
     if (segs(path).length % 2 !== 0) throw err("invalid-argument", "Invalid document reference. Document references must have an even number of segments, but " + path + " has " + segs(path).length);
     this.path = segs(path).join("/"); this.id = segs(path).pop();
   }
   DocRef.prototype.get = async function () { var st = await all(); bump("reads", this.path, 1); return snapDoc(this.path, st[this.path]); };
-  DocRef.prototype.set = async function (d, opt) { checkVal(d); bump("writes", this.path, 1); var st = await all(); var v = (opt && opt.merge) ? Object.assign({}, st[this.path] || {}, d) : d; var js = JSON.stringify(v); if (js.length > 1048000) throw err("invalid-argument", "Document exceeds the maximum allowed size of 1,048,576 bytes."); await window.__fbstore("set", this.path, js); notify(); };
-  DocRef.prototype.update = async function () {
+  DocRef.prototype.set = function (d, opt) { var self = this; return serial(function () { return setNow.call(self, d, opt); }); };
+  var setNow = async function (d, opt) { checkVal(d); bump("writes", this.path, 1); var st = await all(); var v = (opt && opt.merge) ? deepMerge(st[this.path] || {}, d) : d; /* v2030: Firestore merges maps deeply */ var js = JSON.stringify(v); if (js.length > 1048000) throw err("invalid-argument", "Document exceeds the maximum allowed size of 1,048,576 bytes."); await window.__fbstore("set", this.path, js); notify(); };
+  DocRef.prototype.update = function () { var self = this, args = arguments; return serial(function () { return updateNow.apply(self, args); }); };
+  var updateNow = async function () {
     var a = [].slice.call(arguments), st = await all(), cur = st[this.path]; bump("writes", this.path, 1);
     if (!cur) throw err("not-found", "No document to update: " + this.path);
     var patch = {};
-    if (a[0] instanceof FieldPath) { for (var i = 0; i < a.length; i += 2) patch[a[i].k] = a[i + 1]; }
+    if (a[0] instanceof FieldPath) { /* v2030: nested paths change only that field; DELETE_FIELD removes it */
+      var next = JSON.parse(JSON.stringify(cur));
+      for (var i = 0; i < a.length; i += 2) { var sg = a[i].segs, o = next; for (var j = 0; j < sg.length - 1; j++) { if (!o[sg[j]] || typeof o[sg[j]] !== "object") o[sg[j]] = {}; o = o[sg[j]]; }
+        if (a[i + 1] === DELETE_FIELD) delete o[sg[sg.length - 1]]; else o[sg[sg.length - 1]] = a[i + 1]; }
+      checkVal(next); await window.__fbstore("set", this.path, JSON.stringify(next)); notify(); return;
+    }
     else { patch = a[0]; for (var k in patch) if (k.indexOf(".") !== -1) throw new Error("test: dotted key used without FieldPath: " + k); }
     checkVal(patch); await window.__fbstore("set", this.path, JSON.stringify(Object.assign({}, cur, patch))); notify();
   };
-  DocRef.prototype.delete = async function () { bump("writes", this.path, 1); await window.__fbstore("del", this.path); notify(); };
+  DocRef.prototype.delete = function () { var self = this; return serial(function () { return deleteNow.call(self); }); };
+  var deleteNow = async function () { bump("writes", this.path, 1); await window.__fbstore("del", this.path); notify(); };
   DocRef.prototype.onSnapshot = function (next, error) { var self = this, last, f = function (st) { var js = JSON.stringify(st[self.path] === undefined ? null : st[self.path]); if (js !== last) { bump("reads", self.path, 1); last = js; } next(snapDoc(self.path, st[self.path])); };
     ST.listeners[pat(self.path)] = (ST.listeners[pat(self.path)] || 0) + 1; subs.push(f); all().then(f); return function () { subs = subs.filter(function (x) { return x !== f; }); }; };
   function Query(path, filters, order, lim) {
@@ -68,7 +81,7 @@
       return out;
     }
   };
-  var firestoreFn = function () { return fsObj; }; firestoreFn.FieldPath = FieldPath;
+  var firestoreFn = function () { return fsObj; }; firestoreFn.FieldPath = FieldPath; firestoreFn.FieldValue = { delete: function () { return DELETE_FIELD; } };
   var authUser = null, authCbs = [];
   try { authUser = JSON.parse(localStorage.getItem("__fakeAuth") || "null"); } catch (e) {}
   function setUser(u) { authUser = u; try { localStorage.setItem("__fakeAuth", JSON.stringify(u)); } catch (e) {} setTimeout(function () { authCbs.forEach(function (c) { c(authUser); }); }, 10); return Promise.resolve({ user: u }); }
