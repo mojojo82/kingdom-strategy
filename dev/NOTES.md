@@ -8167,3 +8167,9 @@ from the copy it had read, so a write in between was lost.
 - dev/tests/gather_v2030.js PASS, now also: (8) Recall pressed twice + extra ticks -> pays exactly once, one report; (9) two marches on two nodes
   of the same chunk, neither gets the lease: the old whole-map write loses one node (bug reproduced), the atomic write keeps both + the chunk's
   earlier tile; the sweep's atomic delete removes only its tile. Also PASS: march_report_private, pvp_referee_e2e, rally_e2e, ally_hub_e2e.
+
+## v2033 - hero card pictures without the edge glow (TEST), 4 Dec 2026
+Harley (after a side-by-side headless mockup, now vs no glow): "Yes remove the glow for now".
+- HERO_CARD_ART2 = the plain pictures (art/originals/heroes/cards_v5_card/plain/) instead of the glow ones (cards_v5_card/glow/, made by
+  dev/heroes/cards_v2/rim_glow.py - kept, so it can come back). Same pictures otherwise; card videos unchanged.
+- dev/tests/hero_cards_v2023.js: 19 pictures load, none broken (only the 4 blocked web-font loads, same as before).
