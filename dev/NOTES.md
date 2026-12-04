@@ -8085,3 +8085,11 @@ currently is. i want to test it on my phone now".
   (no CPU gain, more memory).
 - Checks: dev/tests/base_water_v2025.js (mixed skins on the sea, 23 water pictures, switch old/new works, no page errors).
 - Harley, 4 Dec 2026 (PC browser, TEST v2025): "the browser version on pc runs at 60fps over the hive now so mission accomplished".
+
+## v2026 - deeper blue sea, halfway to High Seas Hero (TEST), 4 Dec 2026
+Harley sent a High Seas Hero screenshot: "Is ours darker or lighter?" -> ours was lighter and greyer (HSH open sea ~RGB 8,101,143; ours 50,112,151).
+"if we still use 1 color can you do a very touch closer to theirs in a mockup" -> mockup now / a third / halfway (dev/tests/sea_colour_mock.js)
+-> "try the halfway in game so i can check it".
+- MAP_SEA_RGB (the sea the GPU land drawing paints) 50,112,151 -> 29,107,147; #mapviewport's gradient moved by the same amount
+  (#2f6b93 -> #35759b became #1a668f -> #207097) so the map's edge has no seam; the map editor's Sea swatch too. Still one flat colour.
+- Headless check: the sea measures 28,106,146 on screen, base water old/new switch still works, no page errors.

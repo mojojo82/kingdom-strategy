@@ -823,7 +823,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
      FULL map's pixel dimensions (see ensureMapWorldSized) and only ever
      holds the tiles currently visible inside that window (see
      renderVisibleTiles) rather than every tile in the map. */
-  #mapviewport { width:100%; max-width:420px; height:420px; overflow:auto; background:linear-gradient(180deg, #2f6b93, #35759b);
+  #mapviewport { width:100%; max-width:420px; height:420px; overflow:auto; background:linear-gradient(180deg, #1a668f, #207097); /* v2026: sea halfway to High Seas Hero (was #2f6b93 -> #35759b) */
     touch-action:pan-x pan-y; /* let native scrolling through, but leave pinch-zoom to our own JS below instead of the browser's page-zoom */
     border-radius:10px; border:1px solid var(--border); position:relative; }
   /* Wraps #mapviewport (not a child of it) specifically so #fpsCounter can be
@@ -4878,7 +4878,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
     <button data-t="2"><span class="tp-sw" style="background:#d29953"></span>Dirt</button>
     <button data-t="4"><span class="tp-sw" style="background:#7fae2e"></span>Grass 2</button>
     <button data-t="3"><span class="tp-sw" style="background:#2f6b2a"></span>Forest</button>
-    <button data-t="0"><span class="tp-sw" style="background:#35759b"></span>Sea</button>
+    <button data-t="0"><span class="tp-sw" style="background:#1d6b93"></span>Sea</button>
   </div>
   <div class="tp-row" id="tpBrush"><span>Brush</span><button data-b="0">1</button><button data-b="1">3</button><button data-b="2">5</button><button data-b="3">7</button></div>
   <div class="tp-row"><button id="tpPan">✋ Pan</button><button id="tpUndo">↩️ Undo</button><button id="tpDone">✔️ Done</button></div>
@@ -16096,7 +16096,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2025";
+var KS_BUILD = "v2026";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20680,7 +20680,7 @@ function setTileHtml(div, html) { /* v825: tile content always sits in a .tile-u
    otherwise. Just one colour on #mapviewport: no picture, no canvas, no memory. Checked at the start of a pinch (wide area: a zoom out reveals
    everything round the screen) and, at most 4 times a second, as the map is drawn (pan / wheel zoom). */
 var MAP_GAP_LAND = "#8c9b3e", mapGap = { land: null, t: 0, on: true };
-var MAP_SEA_RGB = [50, 112, 151]; /* v1936: the sea colour the GPU land drawing paints (middle of #mapviewport's #2f6b93 -> #35759b) */
+var MAP_SEA_RGB = [29, 107, 147]; /* v1936: the sea colour the GPU land drawing paints (middle of #mapviewport's gradient). v2026 (Harley 4 Dec 2026, his High Seas Hero screenshot: "if we still use 1 color can you do a very touch closer to theirs in a mockup" -> "try the halfway in game"): halfway from our old [50, 112, 151] to High Seas Hero's [8, 101, 143] - less grey, deeper blue. Mockup: dev/tests/sea_colour_mock.js */
 try { mapGap.on = localStorage.getItem("kingdom_prototype_mapGap_v1") !== "0"; } catch (e) {}
 function mapGapUpdate(spread, force) {
   var vp = document.getElementById("mapviewport"); if (!vp) return;
