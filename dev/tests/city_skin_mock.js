@@ -19,7 +19,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.fill("#ksE", "skin" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Mock"); await P.click("#ksGo"); await P.waitForTimeout(6000);
   const skins = LIST.map((s, i) => { if (s.indexOf("new:") !== 0) return { id: s }; const [, p, label, sc] = s.split(":"); return { id: "mock" + i, label: label || "Mock " + i, scale: +sc || 1.0, src: "data:image/webp;base64," + fs.readFileSync(p).toString("base64") }; });
-  await P.evaluate((g) => { window.__guild = g[0]; window.__decor = g[1] ? g[1].split(",") : null; window.__spots = g[2] ? g[2].split(";").map((q) => q.split(",").map(Number)) : null; window.__at = g[3] ? g[3].split(",").map(Number) : null; }, [+(process.env.GUILD || 0), process.env.DECOR || "", process.env.SPOTS || "", process.env.AT || ""]);
+  await P.evaluate((g) => { window.__guild = g[0]; window.__decor = g[1] ? g[1].split(",") : null; window.__spots = g[2] ? g[2].split(";").map((q) => q.split(",").map(Number)) : null; window.__at = g[3] === "sea" ? "sea" : g[3] ? g[3].split(",").map(Number) : null; }, [+(process.env.GUILD || 0), process.env.DECOR || "", process.env.SPOTS || "", process.env.AT || ""]);
   if (process.env.RESMIX) await P.evaluate((sea) => { /* RESMIX=nodes.json: about half the resource nodes on screen use these (sea) pictures instead - mockup only */
     Object.keys(sea).forEach((t) => { RES_NODE_ART["sea_" + t] = sea[t]; }); const orig = resNodeArtHtml; let n = 0;
     window.resNodeArtHtml = resNodeArtHtml = function (type) { n++; return orig((n % 2) && RES_NODE_ART["sea_" + type] ? "sea_" + type : type); }; }, JSON.parse(fs.readFileSync(process.env.RESMIX, "utf8")));
@@ -27,7 +27,10 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove());
     skins.forEach((s) => { if (s.src) CITY_SKINS[s.id] = { id: s.id, label: s.label, scale: s.scale || 1.0, src: s.src }; });
     setScreen("world"); await new Promise((r) => setTimeout(r, 2500));
-    const AT = window.__at, home = AT ? AT.join(",") : game.state.homeTileId, h = AT || tileXY(home); /* AT="x,y": put the bases there instead of round my city (e.g. a grassy spot) */
+    if (window.__at === "sea") { /* AT=sea: the nearest open-sea area (no land within a 12 x 12 block) to my city */
+      const h0 = tileXY(game.state.homeTileId), ok = (x, y) => { for (let dy = -3; dy <= 9; dy++) for (let dx = -3; dx <= 9; dx++) if (terrainAt(x + dx, y + dy) > 0) return false; return true; };
+      window.__at = null; for (let r = 0; r < 200 && !window.__at; r += 2) for (let a = -r; a <= r && !window.__at; a += 2) for (const [x, y] of [[h0[0] + a, h0[1] - r], [h0[0] + a, h0[1] + r], [h0[0] - r, h0[1] + a], [h0[0] + r, h0[1] + a]]) if (ok(x, y)) { window.__at = [x, y]; break; } }
+    const AT = window.__at, home = AT ? AT.join(",") : game.state.homeTileId, h = AT || tileXY(home); /* AT="x,y": put the bases there instead of round my city (e.g. a grassy spot); AT=sea: the nearest open sea */
     if (AT) { centerMapOnTile((h[0] + 5) + "," + h[1]); renderVisibleTiles(); try { await loadPatchesAround(h[0] + 5, h[1], 1); } catch (e) {} await new Promise((r) => setTimeout(r, 2500)); } /* load that area's map data first, or it overwrites the mock bases when it arrives */
     Object.keys(occupiedTileIds).forEach((id) => { if (id !== home) { delete occupiedTileIds[id]; delete citySkinByTile[id]; } }); /* no other bases on screen */
     if (AT) { occupiedTileIds[home] = "mockbot_me"; ownerProfileCache["mockbot_me"] = { name: skins[0].label || skins[0].id, avatar: null, bot: true }; }
