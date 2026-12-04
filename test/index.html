@@ -16164,7 +16164,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2038";
+var KS_BUILD = "v2039";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25000,7 +25000,7 @@ function marchGLDraw(ships, u, walkers) {
 
 /* ---- v2034: Halo-7 golem march model (textured, rigid 13-bone rig, walk cycle in code) ---- */
 var golemGL = { prog: null, loc: null, gl: null, models: {}, loading: {}, ang: {}, bones: null, perf: { n: 0, ms: 0 } };
-var GOLEM_WALK = { hz: 0.8, swing: 0.42, knee: 0.75, arm: 0.32, sway: 0.06, lift: 0.014 }; /* steps: legs swing +-swing rad, a full stride hz times a second */
+var GOLEM_WALK = { hz: 0.8, swing: 0.42, knee: 0.75, arm: 0.32, sway: 0.06 }; /* steps: legs swing +-swing rad, a full stride hz times a second. v2039: no fixed bob - his height comes from keeping a sole on the ground (golemGround) */
 function golemGLInit(gl) {
   if (golemGL.prog && golemGL.gl === gl) return true;
   try {
@@ -25040,16 +25040,36 @@ function golemModel(gl, name) {
   }).catch(function (e) { console.warn("golem model", e && e.message); });
   return null;
 }
-function golemBones(mo, out, ph, moving, t, ang) { /* 13 rigid parts: world = parent * T(pivot) * R * T(-pivot); the root turns him to face his route (model faces +z) */
-  var W = GOLEM_WALK, s = Math.sin(ph), c = Math.cos(ph), R = {}, lift;
-  if (moving) { lift = W.lift * Math.abs(s); var tl = -W.swing * s, tr = W.swing * s, bl = W.knee * Math.max(0, c), br = W.knee * Math.max(0, -c);
+function golemPose(ph, moving, t) { /* the 13 parts' turns at this point of the walk (or standing); no heading, no height */
+  var W = GOLEM_WALK, s = Math.sin(ph), c = Math.cos(ph), R = {};
+  if (moving) { var tl = -W.swing * s, tr = W.swing * s, bl = W.knee * Math.max(0, c), br = W.knee * Math.max(0, -c);
     R.hips = walkMul(walkRz(W.sway * s), walkRy(0.08 * s)); R.torso = walkMul(walkMul(walkRx(0.07), walkRy(-0.12 * s)), walkRz(-0.03 * s)); R.head = walkMul(walkRy(0.07 * s), walkRx(-0.05));
-    R.thighL = walkRx(tl); R.shinL = walkRx(bl); R.footL = walkRx(-(tl + bl) * 0.85); R.thighR = walkRx(tr); R.shinR = walkRx(br); R.footR = walkRx(-(tr + br) * 0.85);
+    R.thighL = walkRx(tl); R.shinL = walkRx(bl); R.thighR = walkRx(tr); R.shinR = walkRx(br);
+    R.footL = walkUnturn(walkMul(walkMul(R.hips, R.thighL), R.shinL)); R.footR = walkUnturn(walkMul(walkMul(R.hips, R.thighR), R.shinR)); /* v2039 (Harley: "the bottom of his feet touch the ground properly"): each foot undoes the hips' / thigh's / shin's turn, so its sole stays flat on the ground */
     R.upperL = walkMul(walkRx(W.arm * s), walkRz(-0.05)); R.foreL = walkRx(-0.18 - 0.12 * Math.max(0, -s)); R.upperR = walkMul(walkRx(-W.arm * s), walkRz(0.05)); R.foreR = walkRx(-0.18 - 0.12 * Math.max(0, s));
-  } else { var b = Math.sin(t * 1.7); lift = 0.004 * b; R.torso = walkRx(0.03 + 0.02 * b); R.head = walkRy(0.12 * Math.sin(t * 0.6)); R.upperL = walkRz(-0.03 * b); R.upperR = walkRz(0.03 * b); R.foreL = walkRx(-0.1); R.foreR = walkRx(-0.1); }
-  var B = mo.M.bones, M = [], root = walkMul(walkRy(ang), walkT(0, lift, 0));
-  for (var i = 0; i < B.length; i++) { var bn = B[i], par = bn.p < 0 ? root : M[bn.p], v = bn.v, loc = R[bn.n] ? walkMul(walkMul(walkT(v[0], v[1], v[2]), R[bn.n]), walkT(-v[0], -v[1], -v[2])) : null;
-    var m = loc ? walkMul(par, loc) : par; M.push(m); for (var k = 0; k < 12; k++) out[i * 12 + k] = m[k]; }
+  } else { var b = Math.sin(t * 1.7); R.torso = walkRx(0.03 + 0.02 * b); R.head = walkRy(0.12 * Math.sin(t * 0.6)); R.upperL = walkRz(-0.03 * b); R.upperR = walkRz(0.03 * b); R.foreL = walkRx(-0.1); R.foreR = walkRx(-0.1); }
+  return R;
+}
+function walkUnturn(m) { return [m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0]; } /* the opposite turn (transpose), no move */
+function golemChain(mo, R, root) { /* world = parent * T(pivot) * R * T(-pivot) */
+  var B = mo.M.bones, M = [];
+  for (var i = 0; i < B.length; i++) { var bn = B[i], par = bn.p < 0 ? root : M[bn.p], v = bn.v; M.push(R[bn.n] ? walkMul(par, walkMul(walkMul(walkT(v[0], v[1], v[2]), R[bn.n]), walkT(-v[0], -v[1], -v[2]))) : par); }
+  return M;
+}
+function golemGround(mo) { /* v2039: once per model - how high the lowest point of his soles sits at 64 points of a stride (and standing), so a foot is always ON the ground */
+  if (mo.gnd) return mo.gnd;
+  var Mj = mo.M, b64 = function (str) { var bin = atob(str), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8.buffer; };
+  var q = new Int16Array(b64(Mj.p)), jb = new Uint8Array(b64(Mj.j)), feet = [];
+  Mj.bones.forEach(function (bn, bi) { if (bn.n === "footL" || bn.n === "footR") { var v = []; for (var k = 0; k < jb.length; k++) if (jb[k] === bi) v.push(q[k * 3] / 32767 * Mj.h[0] + Mj.c[0], q[k * 3 + 1] / 32767 * Mj.h[1] + Mj.c[1], q[k * 3 + 2] / 32767 * Mj.h[2] + Mj.c[2]); feet.push({ b: bi, v: v }); } });
+  var low = function (M) { var lo = 1e9; feet.forEach(function (f) { var m = M[f.b], v = f.v; for (var i = 0; i < v.length; i += 3) { var y = m[4] * v[i] + m[5] * v[i + 1] + m[6] * v[i + 2] + m[7]; if (y < lo) lo = y; } }); return lo; }, I = walkT(0, 0, 0), g = [];
+  for (var k = 0; k <= 64; k++) g.push(low(golemChain(mo, golemPose(2 * Math.PI * k / 64, true, 0), I)));
+  return (mo.gnd = { walk: g, still: low(golemChain(mo, golemPose(0, false, 0), I)) });
+}
+function golemBones(mo, out, ph, moving, t, ang) { /* 13 rigid parts; the root turns him to face his route (model faces +z) and sets his height so his lowest sole touches the ground */
+  var R = golemPose(ph, moving, t), G = golemGround(mo), lift;
+  if (moving) { var u = ((ph / (2 * Math.PI)) % 1 + 1) % 1 * 64, i = Math.floor(u), f = u - i; lift = -(G.walk[i] * (1 - f) + G.walk[i + 1] * f); } else lift = -G.still;
+  var M = golemChain(mo, R, walkMul(walkRy(ang), walkT(0, lift, 0)));
+  for (var i2 = 0; i2 < M.length; i2++) for (var k = 0; k < 12; k++) out[i2 * 12 + k] = M[i2][k];
 }
 function golemDraw(gl, G, golems, u, zRef, dt) {
   if (!golems.length || !golemGLInit(gl)) return;

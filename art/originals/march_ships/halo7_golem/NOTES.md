@@ -6,3 +6,6 @@
 - v2038 (5 Dec): Harley on his phone - "Bit of angle when he walks. Front of his body either needs to stay straight or alternate the angle left and right".
   Meshy's golem stands turned ~15 deg round the up axis (left side forward: legs ~18, arms ~12, chest front ~9). golem_export.py now turns him back
   13 deg (YAW, pivots too) so he faces his route square; the walk's own alternating hip / chest twist stays. front_walk_before_after_v2038.gif / .jpg.
+- v2039 (5 Dec): Harley - "adjust his animation so that the bottom of his feet touch the ground properly". Soles stay flat (each foot undoes the
+  hips / thigh / shin turn) and his height each moment is set so the lowest sole sits exactly on the ground (golemGround: 64 points of a stride,
+  measured once per model). walk_feet_before_after_v2039.gif (side view, ground line), walk_side_sheet_v2039.jpg.

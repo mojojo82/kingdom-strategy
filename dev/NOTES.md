@@ -8243,3 +8243,14 @@ alternate the angle left and right like how it would in real life".
 - golemModel fetches the model with ?v=KS_BUILD so phones pick up the changed file instead of a cached one.
 - Checked headless (NOT a phone): dev/tests/golem_front.js - a golem walking straight down the screen at full zoom, 10 shots across a stride, before
   and after (art/originals/march_ships/halo7_golem/front_walk_before_after_v2038.gif); model loads, no page errors.
+
+## v2039 - Halo-7's feet stay on the ground (TEST), 5 Dec 2026
+Harley (after the side-view walk): "Can adjust his animation so that the bottom of his feet touch the ground properly".
+- Was: a fixed up-down bob (highest when his legs were spread - the wrong way round) and feet only partly turned back, so for most of the stride
+  both soles hung 1-5 cm (model scale) above the ground and the planted foot touched down only briefly, tilted.
+- Now: golemPose (the turns) / golemChain (the 13 parts) / golemGround: each foot undoes the turn of the hips, thigh and shin above it, so its
+  sole stays flat; his height at each point of the stride = whatever puts the lowest sole exactly on the ground (measured once per model at 64
+  points of a stride, plus standing). The stance foot is down for half the stride, the other lifts up to ~5% of his height on the swing.
+  Standing: no bob (it lifted his feet) - the chest still breathes.
+- Measured (dev/tests/golem_side.js, side view, 20 points of a stride): lowest sole 0.0 +-0.001 at every point (was 0.0 to 0.024 off the ground).
+  In-game shot (dev/tests/golem_front.js): draws, no page errors. Headless, NOT a phone.
