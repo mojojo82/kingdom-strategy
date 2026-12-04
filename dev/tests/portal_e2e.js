@@ -23,7 +23,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   fs.mkdirSync(OUT, { recursive: true });
   const at = (z) => P.evaluate(async (z) => { setMapZoom(z); const h = mapTileById(game.state.map, game.state.homeTileId), p = tileCenterPx({ x: h.x + 1.5, y: h.y + 0.5 }), vp = document.getElementById("mapviewport");
     vp.scrollLeft = p.x - vp.clientWidth / 2; vp.scrollTop = p.y - vp.clientHeight / 2; renderVisibleTiles(); await new Promise((r) => setTimeout(r, 1500)); renderVisibleTiles(); await new Promise((r) => setTimeout(r, 1200));
-    const el = document.querySelector(".tile.mycity .city-portal"), img = el && el.querySelector("img"), base = document.querySelector(".tile.mycity img.city-icon-img");
+    const el = document.querySelector(".tile.mycity .city-portal"), img = el && el.querySelector("span"), base = document.querySelector(".tile.mycity img.city-icon-img");
     const r = el && el.getBoundingClientRect(), rb = base && base.getBoundingClientRect(), sp = el && el.querySelector("span").getBoundingClientRect();
     return { zoom: mapZoom, skin: myCitySkinId(), portalInPage: !!el, shown: !!(el && getComputedStyle(el).display !== "none"), still: document.getElementById("mapworld").classList.contains("portal-still"),
       sameBoxAsPicture: !!(r && rb && Math.abs(r.left - rb.left) < 0.6 && Math.abs(r.width - rb.width) < 0.6 && Math.abs(r.bottom - rb.bottom) < 0.6),

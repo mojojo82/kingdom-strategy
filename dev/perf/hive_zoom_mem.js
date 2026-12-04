@@ -51,7 +51,8 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const L = layers.filter((l) => l.drawsContent), big = L.filter((l) => l.width * l.height * DSF * DSF > 20e6), px = L.filter((l) => !big.includes(l)).reduce((s, l) => s + l.width * l.height, 0); /* the map-sized layers are only drawn where they show - left out of the sum */
     const pg = await P.evaluate(() => { const w = document.getElementById("mapworld"); return { zoom: +mapZoom.toFixed(3), tilePx: +tilePxZ().toFixed(1), lod: mapLod(), bases: w.querySelectorAll(".tile.mycity, .tile.othercity").length,
       water: w.querySelectorAll(".city-water2").length, waterBooks: w.querySelectorAll(".bw-book").length, imgs: w.querySelectorAll("img").length,
-      sheets: Object.keys(typeof baseWaterSheets === "object" && baseWaterSheets ? baseWaterSheets : {}).length }; });
+      sheets: Object.keys(typeof baseWaterSheets === "object" && baseWaterSheets ? baseWaterSheets : {}).length,
+      animMPx: (() => { const seen = new Set(); let a = 0; document.getAnimations().forEach((an) => { const t = an.effect && an.effect.target; if (!t || seen.has(t) || !t.closest || !t.closest("#mapworld")) return; seen.add(t); const r = t.getBoundingClientRect(); a += r.width * r.height; }); return +(a * devicePixelRatio * devicePixelRatio / 1e6).toFixed(2); })() }; }); /* animMPx: the moving pictures' own size (each is its own layer) */
     const cpuT = () => { let t = 0; procsOf().forEach((k) => { try { const st = fs.readFileSync("/proc/" + k + "/stat", "utf8"), r = st.slice(st.lastIndexOf(")") + 2).split(" "); t += +r[11] + +r[12]; } catch (e) {} }); return t; };
     const c0 = cpuT(), w0 = Date.now(), WIN = +(process.env.WIN || 1500);
     const fps = await P.evaluate((WIN) => new Promise((res) => { const t = []; const f = (now) => { t.push(now); if (now - t[0] < WIN) requestAnimationFrame(f); else res(+((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1)); }; requestAnimationFrame(f); }), WIN);
@@ -67,9 +68,10 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
       await P.screenshot({ path: process.env.SHOT + "_" + T + ".png", clip: { x: 65, y: 250, width: 300, height: 400 } }); }
     await P.evaluate(() => { document.getAnimations().forEach((a) => { try { a.play(); } catch (e) {} }); });
     if (process.env.PATCH2) { await P.addScriptTag({ content: fs.readFileSync(process.env.PATCH2, "utf8") }); await P.evaluate(() => renderVisibleTiles()); await P.waitForTimeout(2500); /* the same view again with a candidate fix */
-      for (const T of [0.3, 0.9]) { await P.evaluate((T) => { document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = T * 1000; } catch (e) {} }); }, T); await frame(); await P.waitForTimeout(400);
+      for (const T of (process.env.SHOTT || "0.3,0.9").split(",").map(Number)) { await P.evaluate((T) => { document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = T * 1000; } catch (e) {} }); }, T); await frame(); await P.waitForTimeout(400);
         await P.screenshot({ path: process.env.SHOT + "_" + T + "_b.png", clip: { x: 65, y: 250, width: 300, height: 400 } }); }
       await P.evaluate(() => { document.getAnimations().forEach((a) => { try { a.play(); } catch (e) {} }); }); } }
+  if (process.env.PATCH2 && !process.env.SHOT) { await P.addScriptTag({ content: fs.readFileSync(process.env.PATCH2, "utf8") }); await P.evaluate(() => renderVisibleTiles()); await P.waitForTimeout(3000); await measure("same view, candidate fix"); }
   if (process.env.FIRST) { for (let i = 2; i <= +(process.env.FIRST || 1); i++) await measure("over hive, normal zoom #" + i); clearInterval(tick); fs.writeFileSync(OUT, JSON.stringify({ mode: MODE, patch: process.env.PATCH || null, rows, errors: errs }, null, 1)); await b.close(); return; } /* FIRST=n: only the hive at normal zoom, n times */
   /* pinch out with the fingers down, then lift; twice (two pinches, like zooming out by hand) */
   for (let pinch = 1; pinch <= 2; pinch++) { const D0 = 300; await touch("touchstart", D0); await frame();

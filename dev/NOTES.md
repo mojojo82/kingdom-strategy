@@ -8220,3 +8220,14 @@ Yesterday i never checked a zoom, i only checked that the fps was better".
   boxes, old/new switch works, no page errors.
 - Same trick still used by the Frost Gate portal (36-frame strip) and the castle flags - only one base each and only zoomed in; can get the
   same change if needed.
+
+## v2037 - castle flags and Frost Gate portal hold one frame each (TEST), 5 Dec 2026
+Harley: "Go ahead" (after v2036: the Royal Castle II flags and the Frost Gate IV / V portal used the same strip trick as the old base water).
+- Same fix as v2036's water: each flag / portal box steps its own background through its strip (cityStripKeyframes(n) + cityStripStyle;
+  background-position keyframes, step-end, same frames, same per-base offsets) on its own small layer, instead of sliding a picture of the
+  whole strip (flags 20 frames, portal 36 frames) behind the box. The flags / portal still only show at the same zooms as before.
+- Measured headless, phone 430x932 @3x (NOT a phone; dev/perf/hive_zoom_mem.js SKIN=... PATCH2=..., same view before / after, base water off):
+  25 Royal Castle IIs: the moving pictures 4.6 -> 0.4 M pixels, browser memory -39 MB; 25 Frost Gate Vs: 3.3 -> 0.2 M pixels, -76 MB.
+  Same look (paused at the same moment: the same frame; the portal resamples a touch sharper).
+- Tests: dev/tests/portal_e2e.js (looks at the box now): portal lined up on the picture, moving, hidden at zoom 0.5, back at 1.0, no errors.
+  Flags checked on a 25-castle hive: present and waving.
