@@ -1179,9 +1179,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .city-water2 { position:absolute; left:50%; transform:translateX(-50%); pointer-events:none; max-width:none; }
   .city-water2 img { position:absolute; display:block; max-width:none; pointer-events:none; }
   .city-water2 .bw-ring { opacity:0; transform-origin:50% 50%; will-change:transform, opacity; animation-timing-function:linear; animation-iteration-count:infinite; }
-  .city-water2.bw-book > span { position:absolute; overflow:hidden; } /* v2025: the base water flip-book (BW_BOOK) */
-  .city-water2.bw-book img { position:absolute; left:0; top:0; max-width:none; animation-name:bwBook; animation-iteration-count:infinite; animation-timing-function:step-end; }
-  @media (prefers-reduced-motion: reduce) { .city-water2.bw-book img { animation:none !important; } }
+  .city-water2.bw-book > span { position:absolute; overflow:hidden; background-repeat:no-repeat; background-position:0 0; will-change:transform; animation-name:bwBook; animation-iteration-count:infinite; animation-timing-function:step-end; } /* v2025: the base water flip-book (BW_BOOK). v2036: the frame-sized box steps its OWN background through the sheet - it used to move a picture of the whole 4 x 4 sheet, so every sea base held 16 frames in graphics memory (phones crashed zooming out over a bot hive); now each holds one frame, on its own layer so the steps don't repaint the map */
+  @media (prefers-reduced-motion: reduce) { .city-water2.bw-book > span { animation:none !important; } }
   @media (prefers-reduced-motion: reduce) { .city-water2 .bw-ring { animation:none !important; } }
   .city-drop-ghost { position:absolute; left:50%; bottom:0; pointer-events:none;
     width:calc(var(--tile-px) * 2.2); max-width:none; height:auto;
@@ -16166,7 +16165,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2035";
+var KS_BUILD = "v2036";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20571,7 +20570,7 @@ function baseWaterHtml(src, widthMul, isoBottomTiles, marginLeft, tileId) {
   var pct = function (b) { return "left:" + b[0].toFixed(2) + "%;top:" + b[1].toFixed(2) + "%;width:" + b[2].toFixed(2) + "%;height:" + b[3].toFixed(2) + "%"; };
   var st = "width:calc(var(--tile-px) * var(--city-w, 2.2) * " + widthMul.toFixed(3) + ");aspect-ratio:" + (1 / m.ar).toFixed(4) + ";bottom:calc(var(--tile-px) * " + (isoBottomTiles || 0).toFixed(3) + ")" + (marginLeft ? ";margin-left:" + marginLeft : "");
   if (m.bookUrl && m.bk) { var cph = 0, csid = String(tileId || ""); for (var ci = 0; ci < csid.length; ci++) cph = (cph * 31 + csid.charCodeAt(ci)) % 997; /* v2025: the flip-book, one moving picture per base, stepped by CSS (bwBook keyframes) - each base starts on its own frame */
-    return '<div class="city-water2 bw-book" style="' + st + '"><span style="' + pct(m.bbox) + '"><img src="' + m.bookUrl + '" alt="" draggable="false" style="width:' + (m.bk.cols * 100) + '%;height:' + (Math.ceil(m.bk.n / m.bk.cols) * 100) + '%;animation-duration:' + m.bk.dur + 's;animation-delay:' + (-(cph % m.bk.n) / m.bk.n * m.bk.dur).toFixed(3) + 's"></span></div>'; }
+    return '<div class="city-water2 bw-book" style="' + st + '"><span style="' + pct(m.bbox) + ';background-image:url(&quot;' + m.bookUrl + '&quot;);background-size:' + (m.bk.cols * 100) + '% ' + (Math.ceil(m.bk.n / m.bk.cols) * 100) + '%;animation-duration:' + m.bk.dur + 's;animation-delay:' + (-(cph % m.bk.n) / m.bk.n * m.bk.dur).toFixed(3) + 's"></span></div>'; } /* v2036: one frame per base in graphics memory (see .bw-book > span) */
   var h = '<div class="city-water2" style="' + st + '"><img src="' + m.gurl + '" alt="" draggable="false" style="' + pct(m.gbox) + '">';
   if (m.rbox) { var ph = 0, sid = String(tileId || ""); for (var i = 0; i < sid.length; i++) ph = (ph * 31 + sid.charCodeAt(i)) % 997; ph = ph / 997 * m.dur; /* neighbours don't pulse in step */
     for (var r = 0; r < m.rings; r++) h += '<img class="bw-ring" src="' + m.rurl + '" alt="" draggable="false" style="' + pct(m.rbox) + ';animation-name:' + m.kf + ';animation-duration:' + m.dur + 's;animation-delay:' + (-(r / m.rings) * m.dur - ph).toFixed(2) + 's">'; }
@@ -20591,7 +20590,7 @@ var BW_BOOK_KEY = "kingdom_baseWaterBook_v1", BW_BOOK = { on: true, n: 16, cols:
 try { BW_BOOK.on = localStorage.getItem(BW_BOOK_KEY) !== "0"; } catch (e) {} /* Dev Tools: old rings on this device, for comparing */
 function setBaseWaterBook(on) { BW_BOOK.on = !!on; try { localStorage.setItem(BW_BOOK_KEY, on ? "1" : "0"); } catch (e) {} baseWaterSheets = {}; try { renderBaseWaterBookBtn(); renderVisibleTiles(); } catch (e) {} }
 function bwBookKeyframes() { if (bwBookKeyframes.done) return; bwBookKeyframes.done = 1; var n = BW_BOOK.n, c = BW_BOOK.cols, r = Math.ceil(n / c), kf = "@keyframes bwBook {";
-  for (var f = 0; f <= n; f++) { var ff = Math.min(f, n - 1); kf += " " + (f / n * 100).toFixed(3) + "% { transform:translate(" + (-(ff % c) * 100 / c).toFixed(3) + "%," + (-Math.floor(ff / c) * 100 / r).toFixed(3) + "%); }"; }
+  for (var f = 0; f <= n; f++) { var ff = Math.min(f, n - 1); kf += " " + (f / n * 100).toFixed(3) + "% { background-position:" + (c > 1 ? (ff % c) * 100 / (c - 1) : 0).toFixed(3) + "% " + (r > 1 ? Math.floor(ff / c) * 100 / (r - 1) : 0).toFixed(3) + "%; }"; } /* v2036: steps the frame box's background (was: moved a whole-sheet picture) */
   var st = document.createElement("style"); st.textContent = kf + " }"; document.head.appendChild(st); }
 var BW_WAVES = { glow: 0.62, glowSize: 0.26, rim: 0.95, lineW: 0.034, lines: 3, lineA: 0.9, spacing: 0.24, wob: 0.03, glowCol: [0.36, 0.9, 1.0], rimCol: [0.92, 1.0, 1.0] };
 /* v1064: sea whitecaps, from Whitecap Lab (dev/labs/whitecap-lab.html). Each whitecap is a short flip-book (it forms, then crumbles from its edges),

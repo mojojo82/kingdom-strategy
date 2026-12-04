@@ -48,7 +48,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     let t = 0; out.forEach((k) => { if (all[k]) t += all[k].t; }); procs.last = out; return t; };
   const rssMB = () => { let kb = 0; (procs.last || new Set()).forEach((k) => { try { const m = /VmRSS:\s+(\d+)/.exec(fs.readFileSync("/proc/" + k + "/status", "utf8")); if (m) kb += +m[1]; } catch (e) {} }); return Math.round(kb / 1024); };
   const cpu = async (label, ms) => { const t0 = procs(), w0 = Date.now(); const r = await fps(ms || +(process.env.WIN || 6000)); const t1 = procs(), w1 = Date.now(); const row = { label, cpu: +((t1 - t0) / ((w1 - w0) / 1000)).toFixed(1), fps: r.fps, p95ms: r.p95ms, rssMB: rssMB() };
-    Object.assign(row, await P.evaluate(() => ({ layersMoving: document.querySelectorAll("#mapworld .bw-ring, #mapworld .bw-book canvas, #mapworld .bw-book img").length, waterBoxes: document.querySelectorAll("#mapworld .city-water2").length })));
+    Object.assign(row, await P.evaluate(() => ({ layersMoving: document.querySelectorAll("#mapworld .bw-ring, #mapworld .bw-book canvas, #mapworld .bw-book > span").length, waterBoxes: document.querySelectorAll("#mapworld .city-water2").length })));
     console.log(JSON.stringify(row)); return row; };
   const shoot = async (name, clip) => P.screenshot({ path: path.join(OUT, name), type: "jpeg", quality: 88, clip });
   /* frames at an exact speed (CLIPFPS a second of game time): CSS animations paused + set, the GL water's clock fixed, then a picture */

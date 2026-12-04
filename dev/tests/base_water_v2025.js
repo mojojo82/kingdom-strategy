@@ -38,12 +38,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   fs.mkdirSync(OUT, { recursive: true });
   await go(0, 0); await P.screenshot({ path: path.join(OUT, "hive_zoom1.jpg"), type: "jpeg", quality: 85 });
   await P.evaluate(() => setMapZoom(2.2)); await go(0, 0); await P.screenshot({ path: path.join(OUT, "hive_zoom22.jpg"), type: "jpeg", quality: 85 });
-  const r = await P.evaluate(() => ({ build: window.__bwT, water: document.querySelectorAll("#mapworld .city-water2").length, books: document.querySelectorAll("#mapworld .city-water2.bw-book img").length,
+  const r = await P.evaluate(() => ({ build: window.__bwT, water: document.querySelectorAll("#mapworld .city-water2").length, books: document.querySelectorAll("#mapworld .city-water2.bw-book > span").length,
     rings: document.querySelectorAll("#mapworld .bw-ring").length, decorWater: document.querySelectorAll(".map-decor-water .city-water2").length,
-    anim: (() => { const im = document.querySelector("#mapworld .bw-book img"); if (!im) return null; const cs = getComputedStyle(im); return [cs.animationName, cs.animationDuration, cs.animationTimingFunction, cs.width, cs.height]; })() }));
+    anim: (() => { const im = document.querySelector("#mapworld .bw-book > span"); if (!im) return null; const cs = getComputedStyle(im); return [cs.animationName, cs.animationDuration, cs.animationTimingFunction, cs.width, cs.height]; })() }));
   console.log(JSON.stringify(r, null, 1));
   /* Dev Tools switch: old rings on this device, then back */
-  const cnt = () => P.evaluate(() => ({ books: document.querySelectorAll("#mapworld .bw-book img").length, rings: document.querySelectorAll("#mapworld .bw-ring").length, btn: (document.getElementById("devBaseWaterBookBtn") || {}).textContent }));
+  const cnt = () => P.evaluate(() => ({ books: document.querySelectorAll("#mapworld .bw-book > span").length, rings: document.querySelectorAll("#mapworld .bw-ring").length, btn: (document.getElementById("devBaseWaterBookBtn") || {}).textContent }));
   await P.evaluate(() => document.getElementById("devBaseWaterBookBtn").click()); await P.waitForTimeout(4000); console.log("switched to old:", JSON.stringify(await cnt()));
   await P.evaluate(() => document.getElementById("devBaseWaterBookBtn").click()); await P.waitForTimeout(4000); console.log("back to new:", JSON.stringify(await cnt()));
   await P.screenshot({ path: path.join(OUT, "hive_zoom22_after.jpg"), type: "jpeg", quality: 85 });

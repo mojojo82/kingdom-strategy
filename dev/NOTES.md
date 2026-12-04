@@ -8204,3 +8204,19 @@ corner (dev/skins/watchtower_v2_touchup.py; Harley: "just manually touch up the 
 - Old picture kept: art/originals/skins/retired/watchtower_v1_f11a21df.png (test/assets copy left in place; LIVE uses its own assets/).
 - Checked headless (430x932 @2x, not a phone; city_skin_mock.js, new SELECT=1 / AT=sea options): real "tower" id selected on sea with the pad,
   and a tight 2x2 block with Sea Furnaces; base centred on the pad (within 1 px of the approved mockup); no page errors.
+
+## v2036 - base water no longer crashes phones zooming out over a bot hive (TEST), 5 Dec 2026
+Harley: "Web version on phone is crashing when zooming out while the screen is over the bot hive" -> "Looks like its the new base water.
+Yesterday i never checked a zoom, i only checked that the fps was better".
+- Cause (v2025 flip-book water): each sea base showed a picture of the WHOLE 4 x 4 sheet and slid it behind a frame-sized window, so every base
+  kept all 16 frames in graphics memory. Over a 25-base hive that's ~200 M pixels of moving layers at 3x (the old rings: ~78 M).
+- Fix: the frame-sized box steps its own background through the sheet (background-position keyframes, same frames, same timing, same per-base
+  offset), on its own layer (will-change) so the steps don't repaint the map. Each base now holds one frame. Same look (paused-frame compare).
+- Measured headless, phone 430x932 @3x with touch (NOT a phone; dev/perf/hive_zoom_mem.js: 25-Watchtower sea hive, two pinches out, lift,
+  zoom further; memory of all browser processes + moving layers):
+  peak memory while pinching over the hive 2312 -> 1940 MB, moving layers 202 -> 82 M pixels; over the hive at rest CPU 167 -> ~76 (100 = one
+  core) and 37 -> 60 fps (the candidate measured on its own, one run at a time).
+- Tests: dev/tests/base_water_v2025.js and dev/perf/bwgl_mock.js count the new frame boxes (.bw-book > span). base_water_v2025: 23 water
+  boxes, old/new switch works, no page errors.
+- Same trick still used by the Frost Gate portal (36-frame strip) and the castle flags - only one base each and only zoomed in; can get the
+  same change if needed.
