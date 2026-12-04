@@ -1,5 +1,5 @@
 /* City skin mockup on the real world map (headless Chromium, fake Firebase, 430x932 @2x - not a phone). My city + 3 neighbours in a row, any
-   skins (existing ids or new pictures), no other bases on screen.  node dev/tests/city_skin_mock.js OUT.png "tower,new:PATH.webp:Label,titan,..." */
+   skins (existing ids or new pictures), no other bases on screen.  node dev/tests/city_skin_mock.js OUT.png "tower,new:PATH.webp:Label[:scale],titan,..." */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
 const { chromium } = require(process.env.PW_PATH || "/opt/npm-tools/node_modules/playwright");
 const OUT = process.argv[2], LIST = (process.argv[3] || "tower,titan").split(",");
@@ -18,14 +18,14 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
   await P.fill("#ksE", "skin" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Mock"); await P.click("#ksGo"); await P.waitForTimeout(6000);
-  const skins = LIST.map((s, i) => { if (s.indexOf("new:") !== 0) return { id: s }; const [, p, label] = s.split(":"); return { id: "mock" + i, label: label || "Mock " + i, src: "data:image/webp;base64," + fs.readFileSync(p).toString("base64") }; });
+  const skins = LIST.map((s, i) => { if (s.indexOf("new:") !== 0) return { id: s }; const [, p, label, sc] = s.split(":"); return { id: "mock" + i, label: label || "Mock " + i, scale: +sc || 1.0, src: "data:image/webp;base64," + fs.readFileSync(p).toString("base64") }; });
   await P.evaluate((g) => { window.__guild = g[0]; window.__decor = g[1] ? g[1].split(",") : null; window.__spots = g[2] ? g[2].split(";").map((q) => q.split(",").map(Number)) : null; }, [+(process.env.GUILD || 0), process.env.DECOR || "", process.env.SPOTS || ""]);
   if (process.env.RESMIX) await P.evaluate((sea) => { /* RESMIX=nodes.json: about half the resource nodes on screen use these (sea) pictures instead - mockup only */
     Object.keys(sea).forEach((t) => { RES_NODE_ART["sea_" + t] = sea[t]; }); const orig = resNodeArtHtml; let n = 0;
     window.resNodeArtHtml = resNodeArtHtml = function (type) { n++; return orig((n % 2) && RES_NODE_ART["sea_" + type] ? "sea_" + type : type); }; }, JSON.parse(fs.readFileSync(process.env.RESMIX, "utf8")));
   const res = await P.evaluate(async (skins) => {
     document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove());
-    skins.forEach((s) => { if (s.src) CITY_SKINS[s.id] = { id: s.id, label: s.label, scale: 1.0, src: s.src }; });
+    skins.forEach((s) => { if (s.src) CITY_SKINS[s.id] = { id: s.id, label: s.label, scale: s.scale || 1.0, src: s.src }; });
     setScreen("world"); await new Promise((r) => setTimeout(r, 2500));
     const home = game.state.homeTileId, h = tileXY(home);
     Object.keys(occupiedTileIds).forEach((id) => { if (id !== home) { delete occupiedTileIds[id]; delete citySkinByTile[id]; } }); /* no other bases on screen */
