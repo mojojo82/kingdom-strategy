@@ -458,3 +458,9 @@ Harley (marked the turret's raised base): "Lower the turret. The reason im tryin
 
 > Lower the roof turret: remove most of the tall round raised base under it, so the turret sits low, almost directly on the roof, on just a thin flat ring, with the gun body close to the roof surface. Keep the turret's size and direction (barrels pointing to the upper left) and keep everything else in the picture exactly the same. Plain light grey background, no text, no labels.
 -> art/originals/skins/watchtower_v2/legs_dock_v6_gpt.webp (webp q0.95) - turret lowered onto a thin ring. Harley takes this one to Meshy.
+
+### Watchtower - turret pointing level along the channel (same chat, 4 Dec 2026)
+Harley drew a line from the turret down-left (along the grid): "The direction of the line should be the turret direction. Point straight not up".
+
+> Turn the roof turret so its twin barrels point straight out, level and horizontal (not raised up at all), towards the front-left: along the same direction as the water channel below, following the isometric grid, so on screen the barrels go down to the left over the front-left edge of the roof. Keep the turret low on its thin ring and keep everything else in the picture exactly the same. Plain light grey background, no text, no labels.
+-> art/originals/skins/watchtower_v2/legs_dock_v7_gpt.webp (webp q0.95) - turret level, pointing front-left along the channel. For Meshy.
