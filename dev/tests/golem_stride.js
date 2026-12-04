@@ -7,12 +7,12 @@ const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8");
 const fn = (name) => { const i = G.indexOf("function " + name + "("); if (i < 0) throw new Error(name); let d = 0, j = G.indexOf("{", i); for (let k = j; k < G.length; k++) { if (G[k] === "{") d++; else if (G[k] === "}" && --d === 0) return G.slice(i, k + 1); } };
 const grab = (re) => { const m = G.match(re); if (!m) throw new Error(String(re)); return m[0]; };
 const src = [grab(/var GOLEM_WALK = \{[^}]*\};/), "var TRAVEL_CONST = " + grab(/var TRAVEL_CONST = [0-9.]+/).split("=")[1] + ";",
-  ...["walkMul", "walkT", "walkRx", "walkRy", "walkRz", "walkUnturn", "golemPose", "golemChain"].map(fn)].join("\n");
+  ...["walkMul", "walkT", "walkRx", "walkRy", "walkRz", "walkUnturn", "golemPivots", "golemPose", "golemChain"].map(fn)].join("\n");
 const ctx = {}; vm.createContext(ctx); vm.runInContext(src, ctx);
 const M = JSON.parse(fs.readFileSync(path.join(ROOT, "art/models/golem_halo7.json"), "utf8")), mo = { M };
 const size = +(G.match(/id: *"golem"[^}]*?size: *([0-9.]+)/) || [])[1], m3d = +(G.match(/march3dSize = ([0-9.]+)/) || [])[1], uS = m3d * size / M.H; /* tiles per model unit */
 const W = ctx.GOLEM_WALK, T = 1 / W.hz, N = 2000, I = ctx.walkT(0, 0, 0), bi = { L: M.bones.findIndex((b) => b.n === "footL"), R: M.bones.findIndex((b) => b.n === "footR") };
-const footAt = (ph, side) => { const Mx = ctx.golemChain(mo, ctx.golemPose(ph, true, 0), I), m = Mx[bi[side]], v = M.bones[bi[side]].v; return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2] + m[3], m[4] * v[0] + m[5] * v[1] + m[6] * v[2] + m[7], m[8] * v[0] + m[9] * v[1] + m[10] * v[2] + m[11]]; };
+const footAt = (ph, side) => { const Mx = ctx.golemChain(mo, ctx.golemPose(mo, ph, true, 0), I), m = Mx[bi[side]], v = M.bones[bi[side]].v; return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2] + m[3], m[4] * v[0] + m[5] * v[1] + m[6] * v[2] + m[7], m[8] * v[0] + m[9] * v[1] + m[10] * v[2] + m[11]]; };
 /* the planted foot = the lower one (soles stay flat, so the foot's pivot height tells which is down) */
 let slide = [], side = [];
 for (let k = 0; k < N; k++) { const ph = 2 * Math.PI * k / N, dph = 2 * Math.PI / N, L = footAt(ph, "L"), R = footAt(ph, "R"), down = L[1] <= R[1] ? "L" : "R", a = footAt(ph, down), b = footAt(ph + dph, down), dt = T / N;

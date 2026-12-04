@@ -9,3 +9,6 @@
 - v2039 (5 Dec): Harley - "adjust his animation so that the bottom of his feet touch the ground properly". Soles stay flat (each foot undoes the
   hips / thigh / shin turn) and his height each moment is set so the lowest sole sits exactly on the ground (golemGround: 64 points of a stride,
   measured once per model). walk_feet_before_after_v2039.gif (side view, ground line), walk_side_sheet_v2039.jpg.
+- v2040 (5 Dec): Harley picked "1" (rework the step). Each foot follows a set path: on the ground it slides straight back at one steady speed for
+  58% of the stride, then lifts (~5% of his height) and swings forward; hip + knee angles solved to reach it (2-part leg IK). Body sway / twist moved
+  above the hips so the planted foot doesn't drift sideways. walk_step_before_after_v2040.gif, walk_side_sheet_v2040.jpg.

@@ -8254,3 +8254,16 @@ Harley (after the side-view walk): "Can adjust his animation so that the bottom 
   Standing: no bob (it lifted his feet) - the chest still breathes.
 - Measured (dev/tests/golem_side.js, side view, 20 points of a stride): lowest sole 0.0 +-0.001 at every point (was 0.0 to 0.024 off the ground).
   In-game shot (dev/tests/golem_front.js): draws, no page errors. Headless, NOT a phone.
+
+## v2040 - Halo-7's step reworked: planted foot slides straight back, the other lifts and swings (TEST), 5 Dec 2026
+Harley, after the march-speed measurement (feet pushed only ~0.09 tiles/s net; the planted foot slid forward for part of each step): "1." =
+"rework the step so the planted foot moves straight back at a steady rate, and the other foot lifts clearly and swings forward" (not yet:
+pace from each march's speed).
+- golemPose(mo, ...): each foot follows a path - stance 58% of the stride sliding straight back from +step to -step at one speed on the ground,
+  swing 42% lifting up to GOLEM_WALK.lift and easing forward; thigh + knee angles solved per frame to reach it (2-part leg IK, knee forward);
+  hips ride GOLEM_WALK.drop lower so the legs can reach; soles flat (v2039) and the ground fit (v2039) kept. The body's sway / twist now starts
+  above the hips (torso), so the planted foot no longer drifts sideways. Arms / chest / head follow the feet (s = how far the left foot leads).
+- Measured (dev/tests/golem_stride.js, the game's walk code, no browser): planted foot 0.488 tiles/s straight back, steady (was: net 0.09, sliding
+  forward 0.44 tiles per stride), no forward or sideways slip, step 0.30 tiles; lowest sole on the ground at all 20 side-view points
+  (dev/tests/golem_side.js). Marches still move 0.5 (infantry) to 1.41 (cavalry, diagonal) tiles/s at the same 0.8 strides a second, so fast
+  marches still glide - the pace-from-march-speed part was not asked for yet. In-game shot (golem_front.js): draws, no page errors. Headless, NOT a phone.
