@@ -438,3 +438,9 @@ Harley: "Redo that. The direction of the passage should be inline with isometric
 
 > Better, the channel direction is right now. But there are only 3 legs - the front corner (the corner nearest the viewer, at the bottom of the image) has no leg. Redraw it with FOUR legs, one on each of the base's four corners: left corner, front corner, right corner and back corner. The channel stays exactly as it is, straight through the middle, so the left and back legs stand on one side of it and the front and right legs on the other side. The cabin sits on all four legs, centered above the channel. Keep everything else the same. Plain light grey background, no text, no labels.
 -> art/originals/skins/watchtower_v2/legs_dock_v3_gpt.webp (1254x1254, webp q0.95 from the chat) - 4 legs, channel along the grid.
+
+### Watchtower - straighter channel + roof turret (same chat, 4 Dec 2026)
+Harley: "Straighten the axis of the passage so it runs parallel to the platform bade edges. Also try mounting a turrent on the top".
+
+> Two changes, keep everything else the same (4 legs, cabin, dock edges, ladder, style, angle): 1) The channel is a little crooked. Straighten it so both of its sides run exactly parallel to the platform's base edges beside it (the front-right and back-left edges), like a straight lane on the isometric grid: it enters at a right angle through the middle of the front-left edge and leaves at a right angle through the middle of the back-right edge, the same width all the way. 2) Mount a turret on top of the cabin: a rotating twin-barrel gun turret on a round armored base in the middle of the roof, in the same grey, gold and blue style; keep the antennas around it. Plain light grey background, no text, no labels.
+-> art/originals/skins/watchtower_v2/legs_dock_v4_turret_gpt.webp (1254x1254, webp q0.95 from the chat) - roof turret; channel measured within ~2 deg of the base edges (v3 was about the same).
