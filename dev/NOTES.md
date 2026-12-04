@@ -8189,3 +8189,18 @@ a test to see what we can achieve with a larger model on worldmap and how much w
 - Headless (dev/tests/golem_march.js, swiftshader = CPU graphics, NOT a phone - comparison only), zoom 1.0 frame time: 1 golem 46 ms, 5 77, 20 176,
   50 golems 387 ms vs 50 dragon ships 434 ms and 50 Voidspires 362 ms - about the cost of the ships we already use. Shots close / mid / far + a
   walk clip; no errors (first run caught a shader precision clash - fixed).
+
+## v2035 - new Watchtower replaces the old one (TEST), 5 Dec 2026
+Harley: "It completely replaces the old watchtower skin" (after the mockups on grass, on sea and tight against the Sea Furnace). His Meshy
+model of the ChatGPT concept (lookout cabin on 4 legs over a dry docking canal, low roof turret along the canal) -> Codex render with our lighting
+(v1) -> Codex squared the base outline with the same small round corner on all 4 corners (v2) -> Claude painted the black streaks off the front
+corner (dev/skins/watchtower_v2_touchup.py; Harley: "just manually touch up the black streaks on the static image"; Codex's v3 retexture was not used).
+- CITY_SKINS.tower keeps its id, so everyone on the Watchtower (and every base that falls back to it) gets the new picture.
+  test/assets/city-skins-tower-a0034464.webp, 900 px (= full zoom at 1.25 on a 3x phone). scale 1.25 (Harley: "decrease the skin size a tiny
+  amount so slightly more of the pad is visible"): the base covers 86% of the blue 3x3 pad's width, ~0.2 tile of pad showing each side, centred.
+- CITY_ART_BAKED.tower = fx 0.5067 fy 0.6176 aspect 0.9089 (measured the game's way; the same check gives Dragon Temple's baked values).
+- The old shared Skin Align nudge for "tower" (y -0.24, in the shared doc LIVE still reads) no longer applies: skinAlign() looks the Watchtower up
+  under "tower_v2" (SKIN_ALIGN_KEY; Dev Tools save there too). Old round-base water tuning removed -> default Shape water like the other square bases.
+- Old picture kept: art/originals/skins/retired/watchtower_v1_f11a21df.png (test/assets copy left in place; LIVE uses its own assets/).
+- Checked headless (430x932 @2x, not a phone; city_skin_mock.js, new SELECT=1 / AT=sea options): real "tower" id selected on sea with the pad,
+  and a tight 2x2 block with Sea Furnaces; base centred on the pad (within 1 px of the approved mockup); no page errors.
