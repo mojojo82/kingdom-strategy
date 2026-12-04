@@ -517,3 +517,8 @@ Result v3 (Codex, 5 Dec 2026 ~06:30 NZ; art/originals/skins/watchtower_v2/codex_
 anti-aliasing only), tower unchanged (74 px), smears and the left-corner lump gone. But Codex retextured the whole outer edge band (12.5% of the
 44 deg render): lighter, cleaner grey slab tops with whitish edges, flat unshaded bright-yellow triangles on the corners, and some yellow trim at the
 canal ends turned grey - the edge band no longer matches the darker, weathered slabs inside (codex_v1_v3_grass.jpg, codex_v3_corners_vs_v2.jpg).
+Harley on v3 (5 Dec 06:44): "How about you just manually touch up the black streaks on the static image instead". Claude painted the black
+streaks out of the v2 44 deg render by hand-tuned script (dev/skins/watchtower_v2_touchup.py: the grey corner faces rebuilt from a smooth fit
+of their clean pixels plus fine grain, the yellow chevron's lower edges re-cut along their fitted straight lines, the seam lines kept; alpha
+unchanged, 5,510 px changed) -> art/originals/skins/watchtower_v2/v2_touchup_v1.png (+ v2_touchup_front_before_after.jpg). The right-corner
+smear and the left-corner lump are still as Codex left them. v3 stays banked but unused.
