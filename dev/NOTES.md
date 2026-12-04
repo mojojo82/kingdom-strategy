@@ -8173,3 +8173,19 @@ Harley (after a side-by-side headless mockup, now vs no glow): "Yes remove the g
 - HERO_CARD_ART2 = the plain pictures (art/originals/heroes/cards_v5_card/plain/) instead of the glow ones (cards_v5_card/glow/, made by
   dev/heroes/cards_v2/rim_glow.py - kept, so it can come back). Same pictures otherwise; card videos unchanged.
 - dev/tests/hero_cards_v2023.js: 19 pictures load, none broken (only the 4 blocked web-font loads, same as before).
+
+## v2034 - Halo-7 golem as a world-map march model (test) (TEST), 4 Dec 2026
+Harley: "if we made a low poly version of halo 7 to use a large world map march model ..." -> "i dont want the model to be downsized in polys. this is
+a test to see what we can achieve with a larger model on worldmap and how much we have to compromise the look at all" -> sent Meshy's
+"stone golem lowpoly 3k" GLB: "here it is. do your thing".
+- Every triangle kept (3,158) + the full 2048 px texture. Game files art/models/golem_halo7.json (140 KB) + .webp (505 KB) = 645 KB vs the 4.4 MB GLB
+  (positions / uv stored as small whole numbers, normals worked out in the game, texture as WebP).
+- Rig (done here, not Codex): 13 rigid parts - hips, torso, head, thighs, shins, feet, upper arms (shoulder pads), forearms + fists. Found by growing seed
+  areas over the mesh surface, so fists and legs never mix; pivots where the parts meet. Each stone chunk follows one bone (no bending skin).
+- Walk cycle in code (golemBones / GOLEM_WALK): heavy stride, knees bend on the swing, feet stay flat, arms swing opposite, hips sway, torso twists;
+  idle breathing while parked. Faces his route (model +z), turns smoothly. Soft ground shadow.
+- Drawn by golemDraw - its own small WebGL program in the ship layer (textured, same light as the textured ships), no water wake. Bones posed on the GPU.
+- New march skin "Halo-7 Golem (test)" (Skins > Marches, size 0.62 = ~1.5 tiles tall) + stress tool "🗿 Golem".
+- Headless (dev/tests/golem_march.js, swiftshader = CPU graphics, NOT a phone - comparison only), zoom 1.0 frame time: 1 golem 46 ms, 5 77, 20 176,
+  50 golems 387 ms vs 50 dragon ships 434 ms and 50 Voidspires 362 ms - about the cost of the ships we already use. Shots close / mid / far + a
+  walk clip; no errors (first run caught a shader precision clash - fixed).
