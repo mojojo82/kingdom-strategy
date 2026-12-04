@@ -8093,3 +8093,11 @@ Harley sent a High Seas Hero screenshot: "Is ours darker or lighter?" -> ours wa
 - MAP_SEA_RGB (the sea the GPU land drawing paints) 50,112,151 -> 29,107,147; #mapviewport's gradient moved by the same amount
   (#2f6b93 -> #35759b became #1a668f -> #207097) so the map's edge has no seam; the map editor's Sea swatch too. Still one flat colour.
 - Headless check: the sea measures 28,106,146 on screen, base water old/new switch still works, no page errors.
+
+## v2027 - still soft patches on the sea (TEST), 4 Dec 2026
+Harley: "how do you think they get their odd dark patches in the seas?" -> "test headless. id only use if it really is \"Free\"" -> "let me look in game".
+- The sea (terrain GL, seaCol) gets soft dark / light patches like High Seas Hero's: two sizes of value noise from the map position (big
+  cloud-like areas ~4-5 tiles + small light blobs), about +-8% brightness, still (no movement), no picture. SEA_PATCHES = strength (0 = flat).
+- Cost, headless at 3x (dev/perf/sea_patch_cost.js, on/off interleaved x3): standing still the sea isn't redrawn (0 redraws / 8 s, CPU 85 vs
+  84); panning redraws it 2-5 times / 8 s, same CPU; one redraw timed to the end ~530-560 ms flat vs ~525-550 ms patches (software drawing -
+  same within noise); no extra memory.
