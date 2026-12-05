@@ -16245,7 +16245,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2045";
+var KS_BUILD = "v2046";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20847,21 +20847,25 @@ var SEA_PATCHES = 1; /* v2027 (Harley 4 Dec 2026, about High Seas Hero's sea: "h
    same CPU), redraws only 2-5 times in 8 s of panning and each takes the same time with or without patches; no extra memory. */
 var MAP_SEA_RGB = [29, 107, 147]; /* v1936: the sea colour the GPU land drawing paints (middle of #mapviewport's gradient). v2026 (Harley 4 Dec 2026, his High Seas Hero screenshot: "if we still use 1 color can you do a very touch closer to theirs in a mockup" -> "try the halfway in game"): halfway from our old [50, 112, 151] to High Seas Hero's [8, 101, 143] - less grey, deeper blue. Mockup: dev/tests/sea_colour_mock.js */
 try { mapGap.on = localStorage.getItem("kingdom_prototype_mapGap_v1") !== "0"; } catch (e) {}
+function landAtWorld(tx, ty, nbc) { /* v2046: land at a tile of our grid, also inside a neighbouring kingdom (same Supercontinent); nbc = terrNeighbourCells() */
+  var n = terrainN; if (tx >= 0 && ty >= 0 && tx < n && ty < n) return terrainArr[ty * n + tx];
+  var kx = Math.floor(tx / n), ky = Math.floor(ty / n); for (var i = 0; nbc && i < nbc.length; i += 2) if (nbc[i] === kx && nbc[i + 1] === ky) return terrainArr[(ty - ky * n) * n + (tx - kx * n)];
+  return 0;
+}
 function mapGapUpdate(spread, force) {
   var vp = document.getElementById("mapviewport"); if (!vp) return;
   if (!mapGap.on || !mapIso || typeof terrainArr === "undefined" || !terrainArr || !terrainN) { if (mapGap.land !== null) { vp.style.background = ""; mapGap.land = null; } return; }
   var now = performance.now(); if (!force && now - mapGap.t < 250) return; mapGap.t = now;
-  var g = isoGeom(), W = vp.clientWidth, H = vp.clientHeight, cx = vp.scrollLeft + W / 2, cy = vp.scrollTop + H / 2, land = 0, all = 0, N = 14;
+  var g = isoGeom(), W = vp.clientWidth, H = vp.clientHeight, cx = vp.scrollLeft + W / 2, cy = vp.scrollTop + H / 2, land = 0, all = 0, N = 14, nbc = terrNeighbourCells();
   for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
     var px = cx + ((i + 0.5) / N - 0.5) * W * spread, py = cy + ((j + 0.5) / N - 0.5) * H * spread;
     var a = (px - g.offX) / g.r2, b = (py - g.offY) / (g.r2 * ISO_K), tx = Math.round((a + b) / 2), ty = Math.round((b - a) / 2);
-    if (tx < 0 || ty < 0 || tx >= terrainN || ty >= terrainN) { all++; continue; }
-    all++; if (terrainArr[ty * terrainN + tx] > 0) land++;
+    all++; if (landAtWorld(tx, ty, nbc) > 0) land++; /* v2046: a neighbouring kingdom's land counts too */
   }
   var isLand = land * 2 >= all;
   if (isLand && !(terrGLWanted() && terrGL.cv && terrGL.cv.parentNode)) { /* v1936: the per-chunk land drawing leaves the sea see-through - if any sea is on screen, the back colour stays sea blue (the GPU drawing paints its own sea) */
     for (var sj = 0; sj < 10 && isLand; sj++) for (var si = 0; si < 10; si++) { var sx = cx + ((si + 0.5) / 10 - 0.5) * W, sy = cy + ((sj + 0.5) / 10 - 0.5) * H, sa = (sx - g.offX) / g.r2, sb = (sy - g.offY) / (g.r2 * ISO_K), stx = Math.round((sa + sb) / 2), sty = Math.round((sb - sa) / 2);
-      if (stx < 0 || sty < 0 || stx >= terrainN || sty >= terrainN || !terrainArr[sty * terrainN + stx]) { isLand = false; break; } } }
+      if (!landAtWorld(stx, sty, nbc)) { isLand = false; break; } } }
   if (isLand !== mapGap.land) { mapGap.land = isLand; vp.style.background = isLand ? MAP_GAP_LAND : ""; }
 }
 function renderVisibleTiles() {
@@ -21733,7 +21737,10 @@ var TERR_GL_FS = "#version 300 es\nprecision highp float; precision highp int; p
   " float a = th(X, Y, s), b = th(X + 1, Y, s), c = th(X, Y + 1, s), d = th(X + 1, Y + 1, s); return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }\n" +
   "vec3 seaCol(float x, float y) { if (uSeaPat <= 0.0) return uSea; float b = tn(x * 0.21, y * 0.21, 21) * 0.65 + tn(x * 0.55, y * 0.55, 22) * 0.35, s = smoothstep(0.6, 0.85, tn(x * 1.7, y * 1.7, 23));" +
   " return uSea * (1.0 + ((b - 0.5) * 0.2 + s * 0.06) * uSeaPat); }\n" /* v2027: soft still dark / light patches on the sea (High Seas Hero), from the map position - no picture; SEA_PATCHES = strength, 0 = flat */ +
-  "int at(int x, int y) { if (x < 0 || y < 0 || x >= uN || y >= uN) return 0; return int(texelFetch(uT, ivec2(x, y), 0).r); }\n" /* v1868: outside the kingdom is sea (clamping drew a land line out to the edge of the world) */ +
+  "uniform ivec2 uNb[8]; uniform int uNbN;\n" +
+  "int at(int x, int y) { if (x < 0 || y < 0 || x >= uN || y >= uN) { int kx = int(floor(float(x) / float(uN))), ky = int(floor(float(y) / float(uN))); bool nb = false;" +
+  " for (int i = 0; i < 8; i++) { if (i < uNbN && uNb[i] == ivec2(kx, ky)) nb = true; } if (!nb) return 0; x -= kx * uN; y -= ky * uN; } return int(texelFetch(uT, ivec2(x, y), 0).r); }\n" /* v1868: outside the kingdom is sea (clamping drew a land line out to the edge of the world).
+     v2046 (Harley: "Cant see any land in vanaheim"): a neighbouring kingdom on the atlas has the same Supercontinent land as ours (every kingdom does), so its square reads our land map shifted by one kingdom */ +
   "uniform sampler2D uPG, uPS, uPD, uPN; uniform float uPer; uniform int uPaint;\n" +
   "vec3 pt(sampler2D s, float wx, float wy) { float m = clamp((texture(uPN, vec2(wx, wy) * 0.11).r - 0.5) * 9.0 + 0.5, 0.0, 1.0); vec3 c = vec3(0.0);" + " if (m > 0.0) c += texture(s, vec2(wx, wy) / uPer).rgb * m; if (m < 1.0) c += texture(s, vec2(wy + 0.37, 0.61 - wx) / (uPer * 1.13)).rgb * (1.0 - m); return c * 255.0; }\n" /* v1910: painted ground - two copies at different angle / scale, switched by a slow noise TEXTURE (no maths) so the repeat doesn't show */ +
   "vec3 g2(float wx, float wy) { float m = clamp((tn(wx * 0.45, wy * 0.45, 9) - 0.5) * 3.0 + 0.5, 0.0, 1.0); float W = uG2W;" +
@@ -21812,7 +21819,7 @@ function terrGLInit() {
     gl.useProgram(p); terrGL.prog = p;
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var al = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-    ["uT", "uG2", "uN", "uIso", "uHd", "uScale", "uH", "uTexN", "uG2W", "uG2Per", "uSoft", "uOrig", "uGeo", "uGrass", "uDirt", "uSand", "uForest", "uSea", "uSeaPat"].forEach(function (k) { terrGL.L[k] = gl.getUniformLocation(p, k); });
+    ["uT", "uG2", "uN", "uIso", "uHd", "uScale", "uH", "uTexN", "uG2W", "uG2Per", "uSoft", "uOrig", "uGeo", "uGrass", "uDirt", "uSand", "uForest", "uSea", "uSeaPat", "uNb", "uNbN"].forEach(function (k) { terrGL.L[k] = gl.getUniformLocation(p, k); });
     gl.uniform3f(terrGL.L.uSea, MAP_SEA_RGB[0] / 255, MAP_SEA_RGB[1] / 255, MAP_SEA_RGB[2] / 255); /* v1936 */ gl.uniform1f(terrGL.L.uSeaPat, SEA_PATCHES); /* v2027 */
     var flat = function (a) { var o = []; a.forEach(function (c) { o.push(c[0], c[1], c[2]); }); return new Float32Array(o); };
     gl.uniform3fv(terrGL.L.uGrass, flat(TERR_GRASS)); gl.uniform3fv(terrGL.L.uDirt, flat(TERR_DIRT)); gl.uniform3fv(terrGL.L.uSand, flat(TERR_SAND)); gl.uniform3fv(terrGL.L.uForest, flat(TERR_FOREST));
@@ -21829,12 +21836,13 @@ function terrGLInit() {
   cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); try { window.ksCrumb && window.ksCrumb("GPU CONTEXT LOST"); } catch (x) {} terrGLFail("graphics context lost"); });
   terrGL.cv = cv; terrGL.gl = gl; terrGL.rev = -1; terrGL.key = ""; terrGL.box = null; terrGL.g2ok = false; return true;
 }
+function terrNeighbourCells() { var o = []; try { atlasNeighbours(CURRENT_SERVER_ID).forEach(function (k) { o.push(k.dx | 0, k.dy | 0); }); } catch (e) {} return o; } /* v2046: [dx, dy, ...] of the kingdoms next to ours (their land is drawn too) */
 function terrGLRender(force) {
   if (!terrainEnsure() || !terrGLInit()) return false;
   var gl = terrGL.gl, L = terrGL.L, vp = document.getElementById("mapviewport"), layer = terrainLayer(); if (!vp || !layer) return false;
   if (terrGL.cv.parentNode !== layer) layer.appendChild(terrGL.cv);
   var vw = Math.min(vp.clientWidth, window.innerWidth), vh = Math.min(vp.clientHeight, window.innerHeight), sl = vp.scrollLeft, st = vp.scrollTop, b = terrGL.box;
-  var key = mapZoom + "|" + (mapIso ? 1 : 0) + "|" + terrainN + "|" + vw + "x" + vh + "|" + (grass2Tex ? 1 : 0);
+  var nbs = terrNeighbourCells(), key = mapZoom + "|" + (mapIso ? 1 : 0) + "|" + terrainN + "|" + vw + "x" + vh + "|" + (grass2Tex ? 1 : 0) + "|" + nbs.join(",");
   var inside = b && sl >= b.x + 8 && st >= b.y + 8 && sl + vw <= b.x + b.w - 8 && st + vh <= b.y + b.h - 8;
   if (!force && inside && key === terrGL.key && terrGL.rev === terrainRev) return true;
   var t0 = performance.now();
@@ -21848,6 +21856,7 @@ function terrGLRender(force) {
   var s = tilePxZ(), p = s + gapPxZ(), ov = terrainOverviewWanted(), ON = p >= 10 ? 8 : p >= 5 ? 4 : 2;
   if (mapIso) { var g = isoGeom(); gl.uniform4f(L.uGeo, g.offX, g.offY, g.r2, ISO_K); } else { var o0 = padPxZ() + s / 2; gl.uniform4f(L.uGeo, o0, o0, p, 0); }
   var paintNow = terrPaintOn && terrPaintReady(gl); if (terrGL.L.uPaint) gl.uniform1i(terrGL.L.uPaint, paintNow ? 1 : 0); /* v1910 */
+  if (L.uNb) { var nbf = new Int32Array(16); for (var ni = 0; ni < nbs.length && ni < 16; ni++) nbf[ni] = nbs[ni]; gl.uniform2iv(L.uNb, nbf); gl.uniform1i(L.uNbN, Math.min(8, nbs.length / 2)); } /* v2046: neighbours' land */
   gl.uniform1f(L.uSoft, terrSoftOn ? 1 : 0); gl.uniform1i(L.uIso, mapIso ? 1 : 0); gl.uniform1i(L.uN, terrainN); gl.uniform1i(L.uHd, !ov && grass2Tex ? 1 : 0); gl.uniform1f(L.uTexN, ov ? ON : 0);
   gl.uniform1f(L.uScale, b.w / W); gl.uniform1f(L.uH, H); gl.uniform2f(L.uOrig, b.x, b.y); gl.uniform1f(L.uG2W, grass2Tex ? grass2Tex.w : 1);
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);

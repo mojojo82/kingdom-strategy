@@ -8321,3 +8321,13 @@ Harley: "Most games like this use random locations within a general area. Im try
   0.03 ms, 0.18 ms for a chunk that has moved nodes (once, when it is first built).
 - Unity: unity_bridge __u_nodeMoves sends the moves; WorldMap.cs draws the moved nodes (NodeAt).
 - Tests (headless, NOT a phone): dev/tests/nodes_wander_v2045.js PASS 6/6 runs in different spots; dev/tests/gather_v2030.js PASS.
+
+## v2046 - neighbouring kingdoms show their land (TEST), 5 Dec 2026
+Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanaheim".
+- Cause: the GPU land drawing (TERR_GL_FS) treated every tile outside our own kingdom as sea, so neighbours were always plain (shaded) sea.
+- Fix: every kingdom has the same Supercontinent land, so a neighbouring kingdom's square on the atlas (atlasNeighbours: Vanaheim, the "Kingdom 1"
+  placeholder) now reads our land map shifted by one kingdom (shader uniforms uNb / uNbN, terrNeighbourCells). Their shading, dashed edge and name
+  are unchanged, so their land shows a little darker than ours. The map's background colour (seen while pinching) counts their land too (landAtWorld).
+- Note: every kingdom has ~100 tiles of open sea along its edges, so right at the border (e.g. X:616 Y:1199) it is still sea - the land starts further in.
+- Checked headless (NOT a phone): zoomed right out both neighbours show the continent; halfway out Vanaheim's coast shows; GPU land on, no shader
+  errors (dev screenshots only).
