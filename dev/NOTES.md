@@ -8303,3 +8303,21 @@ Harley: "Why not rename it internally" (after v2043 renamed only what players se
 - Older notes above keep the old paths as history.
 - Checks: golem_export.py rebuilds both renamed files byte for byte; golem_stride.js same numbers; golem_front.js: the model loads from the new
   files and draws in game, no page errors (headless, NOT a phone).
+
+## v2045 - wandering resource nodes (TEST), 5 Dec 2026
+Harley: "Most games like this use random locations within a general area. Im trying to think how to do that without increasing cost anywhere"
+-> his rules: within 5 tiles, no timer, moves at the daily reset, "dont do any of it if it causes more cost"; picked the version with a tiny note per moved node.
+- A node gathered EMPTY comes back at its daily refill (the fade sweep, 24 h after its last gatherer left) on a new tile within 5 tiles of its home
+  (where the seed first put it), inside the same 20x20 chunk. A node only partly gathered refills where it is (as before). No timer.
+- Cost: the chunk's shared document keeps one note per moved node, mv: { "home x,y": "tile x,y" } (~20 bytes), written in the SAME write as the
+  refill. No extra reads, no extra writes (measured: refill-in-place sweep 3 reads / 2 writes, move sweep 3 reads / 2 writes - the same).
+- Every phone lays a chunk's nodes out from the seed + those notes (nodeChunkLayout); nodes that never moved stay exactly where they were. A node
+  keeps its type (from its home); level + amount come from the tile it is on, like every node. Never onto another node, a live tile, a sea fort /
+  the cove / a bot alliance, or under a base. The jump is reflected at the chunk's edges, so nodes stay evenly spread (40 rounds of moving every
+  node in 36 chunks: edge density 0.0645 vs middle 0.0604, node count 900 -> 900, none further than 5 from home, never two on one tile).
+- A march sent to a node that moves before it arrives: "The node had moved to a new spot nearby - your march came home." (1 s, nothing written).
+- Other kingdoms' maps seen across the border still show their nodes on the seed tiles (we don't read their chunk documents - that would cost reads).
+- Frame cost (dev/tests/nodes_wander_bench.js, headless): panning renderVisibleTiles median 4.1 -> 3.9-4.0 ms (no change); building a chunk
+  0.03 ms, 0.18 ms for a chunk that has moved nodes (once, when it is first built).
+- Unity: unity_bridge __u_nodeMoves sends the moves; WorldMap.cs draws the moved nodes (NodeAt).
+- Tests (headless, NOT a phone): dev/tests/nodes_wander_v2045.js PASS 6/6 runs in different spots; dev/tests/gather_v2030.js PASS.

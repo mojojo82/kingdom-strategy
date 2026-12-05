@@ -8539,6 +8539,7 @@ var MAP_CHUNK = 20, MAP_CHUNK_KEEP = 400;
 function WorldMap(size, seed, populatedSize) {
   this.isWorld = true; this.size = size; this.seed = seed; this.pop = Math.min(size, populatedSize == null ? size : populatedSize);
   this.length = size * size; this.chunks = {}; this.count = 0; this.tick = 0; this.legacy = null;
+  this.mv = {}; /* v2045: moved-node notes per chunk (from the shared chunk documents) */
 }
 WorldMap.prototype.toJSON = function () { return undefined; }; /* never serialised into saves */
 WorldMap.prototype.chunk = function (cx, cy) {
@@ -8556,9 +8557,24 @@ WorldMap.prototype.chunk = function (cx, cy) {
     c.tiles[yy * w + xx] = t; c.pristine[yy * w + xx] = { garrison: t.garrison, amountLeft: t.amountLeft };
     if (t.type === "resource") c.res.push(t);
   }
+  c.mvSig = ""; if (this.mv && this.mv[k]) this.layoutNodes(c); /* v2045: nodes that have moved */
   this.chunks[k] = c; this.count++;
   if (this.count > MAP_CHUNK_KEEP) this.evict();
   return c;
+};
+WorldMap.prototype.layoutNodes = function (c) { /* v2045: put this chunk's nodes where nodeChunkLayout says (the same tile objects are changed). true = a tile changed */
+  var mv = this.mv && this.mv[c.key], sig = nodeMovesSig(mv);
+  if (c.mvSig === sig) return false; c.mvSig = sig;
+  if (c.x0 < this.pop && c.y0 < this.pop) return false; /* the old hand-made corner (gone since v1904) */
+  var lay = nodeChunkLayout(this.seed, c.x0 / MAP_CHUNK, c.y0 / MAP_CHUNK, mv), changed = false;
+  for (var i = 0; i < c.tiles.length; i++) {
+    var t = c.tiles[i]; if (t.type !== "empty" && t.type !== "resource") continue;
+    var home = lay.spots[t.id], type = home ? proceduralTile(this.seed, +home.split(",")[0], +home.split(",")[1]).resourceType : null;
+    if (home) { if (t.type === "resource" && t.resourceType === type) continue; t.type = "resource"; t.resourceType = type; t.amountLeft = resNodeAmount(t.x, t.y); t.garrison = null; t.gather = null; c.pristine[i] = { garrison: null, amountLeft: t.amountLeft }; changed = true; }
+    else if (t.type === "resource") { t.type = "empty"; delete t.resourceType; delete t.amountLeft; delete t.garrison; delete t.gather; c.pristine[i] = { garrison: undefined, amountLeft: undefined }; changed = true; }
+  }
+  if (changed) c.res = c.tiles.filter(function (t) { return t.type === "resource"; });
+  return changed;
 };
 WorldMap.prototype.chunkChanged = function (c) { for (var i = 0; i < c.tiles.length; i++) { var t = c.tiles[i], p = c.pristine[i]; if (t.amountLeft !== p.amountLeft || t.garrison !== p.garrison || t.gather) return true; } return false; };
 WorldMap.prototype.evict = function () { /* drop the least recently used chunks that hold no changes, down to 90% of the cap */
@@ -8626,6 +8642,64 @@ function proceduralTile(seed, x, y) {
   if (mapHash(seed, x, y, 1) < 0.0631) return { id: id, x: x, y: y, type: "resource", resourceType: PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)], amountLeft: resNodeAmount(x, y), garrison: null };
   return { id: id, x: x, y: y, type: "empty" };
 }
+/* v2045 (Harley, 5 Dec 2026): WANDERING NODES. A node gathered EMPTY comes back at its daily refill (the fade sweep, 24 h after its last gatherer left) on a
+   new tile within NODE_WANDER_R tiles of its home (where the seed first put it), inside the same 20x20 map chunk. Harley's rule: no extra cost - the chunk's
+   shared document keeps one short note per moved node, mv: { "home x,y": "tile x,y" }, written in the SAME write as the refill (no extra reads or writes).
+   Every phone lays a chunk's nodes out from the seed + those notes (nodeChunkLayout); nodes that never moved stay exactly where the seed puts them, and a
+   node that was only partly gathered just refills where it is. A node keeps its type (from its home); its level and amount come from the tile it is on, like
+   every node. The jump is reflected at the chunk's edges, so the nodes stay spread evenly over the kingdom however often they move. */
+var NODE_WANDER_R = 5, NODE_MV_VER = 0;
+function nodeSpotHidden(x, y) { return typeof fortSeaCovers === "function" && (fortSeaCovers(x, y) || coveCovers(x, y) || botClearCovers(x, y)); } /* same rule as WorldMap.chunk: no nodes under the sea forts, the cove, bot alliances */
+function nodeMovesSig(mv) { return mv ? Object.keys(mv).sort().map(function (h) { return h + ">" + mv[h]; }).join(";") : ""; }
+function nodeChunkLayout(seed, cx, cy, mv) { /* -> { spots: { tile id: home id }, homes: { home id: tile id } } - where this chunk's nodes are now */
+  var S = MAP_CHUNK, x0 = cx * S, y0 = cy * S, spots = {}, homes = {}, moved = [];
+  for (var y = y0; y < y0 + S; y++) for (var x = x0; x < x0 + S; x++) {
+    if (proceduralTile(seed, x, y).type !== "resource") continue;
+    var h = x + "," + y, to = mv && mv[h], t = to && /^(\d+),(\d+)$/.exec(to);
+    if (t && +t[1] >= x0 && +t[1] < x0 + S && +t[2] >= y0 && +t[2] < y0 + S) { moved.push([h, to, +t[1], +t[2]]); continue; }
+    if (!nodeSpotHidden(x, y)) { spots[h] = h; homes[h] = h; }
+  }
+  moved.forEach(function (p) { if (spots[p[1]] || nodeSpotHidden(p[2], p[3])) return; spots[p[1]] = p[0]; homes[p[0]] = p[1]; }); /* a node that never moved keeps its tile; then in tile order */
+  return { spots: spots, homes: homes };
+}
+function nodeWanderPick(seed, hx, hy, cur, taken, day) { /* a new tile for the node from home (hx, hy): within NODE_WANDER_R, reflected into the home's chunk, free; null if none */
+  var R = NODE_WANDER_R, S = MAP_CHUNK, x0 = Math.floor(hx / S) * S, y0 = Math.floor(hy / S) * S;
+  for (var j = 0; j < 16; j++) {
+    var salt = 40000 + (day % 50000) * 40 + j * 2;
+    var vx = hx - x0 + Math.floor(mapHash(seed, hx, hy, salt) * (2 * R + 1)) - R, vy = hy - y0 + Math.floor(mapHash(seed, hx, hy, salt + 1) * (2 * R + 1)) - R;
+    if (vx < 0) vx = -1 - vx; else if (vx >= S) vx = 2 * S - 1 - vx;
+    if (vy < 0) vy = -1 - vy; else if (vy >= S) vy = 2 * S - 1 - vy;
+    var x = x0 + vx, y = y0 + vy, id = x + "," + y;
+    if (id === cur || taken(id) || nodeSpotHidden(x, y) || (typeof baseCenterNear === "function" && baseCenterNear(x, y))) continue; /* not where it was, not on another node, a live tile, a fort / cove / bot area or under a base */
+    return id;
+  }
+  return null;
+}
+function nodeEntryEmptied(e) { if (!e || typeof e.amountLeft !== "number") return false; return (e.g ? (e.g.a0 | 0) - (e.g.cap | 0) : e.amountLeft) <= 0; } /* a node's shared entry: was it gathered empty? */
+function nodeWanderMoves(chunkId, fd, gone, now) { /* the refill sweep: which refilled tiles were nodes gathered EMPTY -> [[home, new tile, or null = back home], ...] */
+  var M = game.state.map; if (!M || !M.isWorld || !NODE_WANDER_R) return [];
+  var p = String(chunkId).split("_"), cx = +p[0], cy = +p[1]; if (cx * MAP_CHUNK < M.pop && cy * MAP_CHUNK < M.pop) return [];
+  var tiles = (fd && fd.tiles) || {}, lay = null, out = [], day = Math.floor(now / 86400000);
+  gone.forEach(function (id) {
+    if (!nodeEntryEmptied(tiles[id])) return;
+    lay = lay || nodeChunkLayout(M.seed, cx, cy, (fd && fd.mv) || null);
+    var home = lay.spots[id]; if (!home) return;
+    var h = home.split(","), to = nodeWanderPick(M.seed, +h[0], +h[1], id, function (t) { return !!lay.spots[t] || (!!tiles[t] && gone.indexOf(t) < 0); }, day);
+    if (!to) return;
+    delete lay.spots[id]; lay.spots[to] = home; lay.homes[home] = to;
+    out.push([home, to === home ? null : to]);
+  });
+  return out;
+}
+function nodeMovesNote(chunkId, mv) { /* the chunk document's moved-node notes arrived (listener / fresh read): remember them, re-lay the chunk if it's built. true = tiles changed */
+  var M = game && game.state && game.state.map; if (!M || !M.isWorld || !M.mv) return false;
+  if (!(mv && typeof mv === "object" && Object.keys(mv).length)) mv = null;
+  if (nodeMovesSig(M.mv[chunkId]) === nodeMovesSig(mv)) return false;
+  if (mv) M.mv[chunkId] = mv; else delete M.mv[chunkId];
+  NODE_MV_VER++;
+  var c = M.chunks[chunkId]; return !!(c && M.layoutNodes(c));
+}
+function nodeMovesRedraw() { clearTimeout(nodeMovesRedraw.t); nodeMovesRedraw.t = setTimeout(function () { try { renderVisibleTiles(); } catch (e) {} }, 60); }
 
 // ---- Dev-only speed multiplier (NOT for the final build) ----
 // A single accelerated clock shared by the engine (build/train/march timers,
@@ -10407,7 +10481,14 @@ function createGame(opts) {
       march.status = "acting"; march.actionEnd = gT + gDur;
       log("March #" + march.id + " is gathering " + tile.resourceType + " (" + gTake + " in " + Math.round(gDur / 60000) + " min).");
       return;
-    } else { log("March #" + march.id + " found nothing at the target."); }
+    } else {
+      log("March #" + march.id + " found nothing at the target.");
+      if (march.action === "gather") { /* v2045: wandering nodes - the node it was sent to moved at its daily refill before the march got there */
+        state.battleReports.unshift({ id: state.nextBattleReportId++, marchId: march.id, time: now(), tileId: tile.id, tileType: "resource", resourceType: null, win: false, atkPower: 0, defPower: 0, attackerArmy: Object.assign({}, march.army), defenderArmy: {}, attackerLosses: {}, defenderLosses: {}, loot: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey), homeTileId: state.homeTileId, note: "⛏️ The node had moved to a new spot nearby - your march came home." });
+        if (state.battleReports.length > BATTLE_REPORTS_MAX) state.battleReports.length = BATTLE_REPORTS_MAX;
+        march.result = { report: null, loot: {} }; march.status = "acting"; march.actionEnd = Math.min(now(), march.arriveAt || now()) + 1000; return;
+      }
+    }
     march.result = { report: report, loot: loot };
     march.status = "acting";
     march.actionEnd = Math.min(now(), march.arriveAt || now()) + 5000; /* v833: timeline runs from the real arrival time, so a march resolved late (player was offline) still has its true schedule */
@@ -16164,7 +16245,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2044";
+var KS_BUILD = "v2045";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27190,6 +27271,7 @@ function chunkRegionTiles(chunkId) {
 /* v864: original tile values now live with each chunk (game.state.map.pristineOf) - no whole-map copy */
 
 function applyChunkDataToLocalMap(chunkId, data) {
+  try { if (nodeMovesNote(chunkId, data && data.mv)) nodeMovesRedraw(); } catch (e) { console.error(e); } /* v2045: wandering nodes - lay the chunk out first */
   var tilesData = (data && data.tiles) || {};
   chunkRegionTiles(chunkId).forEach(function (tile) {
     var entry = tilesData[tile.id];
@@ -27493,6 +27575,9 @@ function resolveMarchAgainstSharedWorld(m, G) {
   var ref = cloudDb.doc(serverPrefix() + "chunks/" + chunkId);
   var holder = PLAYER_ID || worldLeaseHolderFallback;
   function finishWith(chunkExists, chunkData) {
+    try { if (nodeMovesNote(chunkId, chunkData && chunkData.mv)) nodeMovesRedraw(); } catch (e) { console.error(e); } /* v2045: the fresh chunk may say the node has moved */
+    var here = mapTileById(game.state.map, m.tileId);
+    if (!here || (here.type !== "npc" && here.type !== "resource")) { G.resolveArrival(m); return Promise.resolve(); } /* the node moved away before the march got there: nothing to write */
     var tilesData = (chunkData && chunkData.tiles) || {};
     var authoritative = tilesData[m.tileId] || null;
     G.resolveArrival(m, authoritative);
@@ -28935,7 +29020,7 @@ function runWorldFadeSweep() {
         if (!res.acquired) return null;
         return ref.get().then(function (fresh) {
           if (!fresh.exists) return null;
-          var freshTiles = (fresh.data() && fresh.data().tiles) || {};
+          var freshData = fresh.data() || {}, freshTiles = freshData.tiles || {};
           var newTiles = Object.assign({}, freshTiles);
           var changed = false;
           // Re-check against the freshly-read data (not the snapshot from
@@ -28945,9 +29030,12 @@ function runWorldFadeSweep() {
           Object.keys(newTiles).forEach(function (id) {
             if (tileIsFadeEligible(newTiles[id], id)) { delete newTiles[id]; changed = true; gone.push(id); }
           });
-          if (changed && typeof ref.updateIn === "function") return ref.updateIn(gone.map(function (id) { return [["tiles", id], { __delete: true }]; })); /* v2030: remove just those tiles */
-          if (changed) return ref.set({ tiles: newTiles });
-          return null;
+          if (!changed) return null;
+          /* v2045: wandering nodes - a node that was gathered EMPTY comes back on a new tile near its home: its note goes in this same write (no extra write) */
+          var moves = []; try { moves = nodeWanderMoves(doc.id, freshData, gone, now); } catch (e) { console.error(e); moves = []; }
+          if (typeof ref.updateIn === "function") return ref.updateIn(gone.map(function (id) { return [["tiles", id], { __delete: true }]; }).concat(moves.map(function (p) { return [["mv", p[0]], p[1] === null ? { __delete: true } : p[1]]; }))); /* v2030: remove just those tiles */
+          var mvAll = Object.assign({}, freshData.mv || {}); moves.forEach(function (p) { if (p[1] === null) delete mvAll[p[0]]; else mvAll[p[0]] = p[1]; });
+          return ref.set(Object.keys(mvAll).length ? { tiles: newTiles, mv: mvAll } : { tiles: newTiles }); /* (no updateIn: the whole document - keep the notes) */
         });
       }).catch(function (e) { console.error("World fade sweep failed for chunk", doc.id, e && e.code, e && e.message); });
     }));
