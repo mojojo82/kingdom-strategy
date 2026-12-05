@@ -8365,3 +8365,22 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   "Shadows: N made · N waiting · N failed (last: reason)" so the phone can show what happened.
 - Reproduced headless (NOT a phone), dev/tests/city_shadow_retry_v2048.js: the shadow's 2D canvas refused for the first ~15 s, then allowed.
   v2047: base + node shadows stay missing after it recovers (3 stuck entries). v2048: 8 failed tries, then all 4 shadows made, base + 6 nodes shaded.
+
+## v2049 - Blackwatch march ship, boats on the dread wake, Halo-6 Golem not a test (6 Dec 2026)
+- Harley: "the uploaded model replace crimson voidspire and that march skin gets renamed to Blackwatch. Also make all "boat" march skins use the
+  dreadwake as their default wake method. also remove the "test" from halo 7 as its not a test but an actual march skin".
+- Blackwatch: the "Voidspire · Crimson" march skin (id voidspire_crimson kept, so formations that had it get the new ship) now draws Harley's Meshy
+  sci-fi battleship as is: 3,000 triangles, its 4K colour texture at 1K (art/models/blackwatch_ship.json 117 KB / .webp 213 KB; dev/glb/glb_to_model.py
+  --ship, bow already at -x), size 1.15 (Ghost Galleon's). Plain Voidspire until it loads. Skins list picture rendered from the model
+  (render_ship.py --tex, side view, 300 px webp). Original + notes: art/originals/march_ships/blackwatch_battleship/. Water settings MARCH_WATER.blackwatch_ship.
+  Stress tool: new "⚓ Blackwatch" ship option (the old code-built test ship is now "🛡️ Blackwatch II").
+- Wake per skin: MARCH_SKINS aura (4 = dread wake) on Voidspire, Blackwatch, Ghost Galleon, Voidspire Gilded. marchShipAura(skin) picks each ship's
+  wake; marchGLDraw groups ships by wake (water wake only for ships without one, dread / gold wake ribbons per group, marchAuraDraw takes the group's
+  mode). Off at the castle zoom as before, and back to the water wake if the effect fails to build. Stress tool wake button: "✨ Skin's own" (default)
+  / cone / stream / streaks / dread / gold on every ship / "💧 Water wake" on every ship. The golem has no wake; the hidden test ships (trade cargo
+  ships, Sky Gunship, Blackwatch II) keep the water wake.
+- "Halo-6 Golem (test)" -> "Halo-6 Golem" (Harley wrote Halo 7; the march golem is Halo-6 since v2043, Halo-7 is the hero).
+- Unity: draws every march as the plain Voidspire (no skins / wakes yet) - engine copy updated only.
+- Checked headless (NOT a phone), dev/tests/blackwatch_march_v2049.js: Skins list shows Blackwatch (new picture), Ghost Galleon, Voidspire · Gilded,
+  Halo-6 Golem; each boat's ships sail with the dread wake, the Blackwatch model + texture load; water mode and the castle zoom give the water wake /
+  none; no errors.
