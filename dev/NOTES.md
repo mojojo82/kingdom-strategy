@@ -8351,3 +8351,17 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Checked headless (NOT a phone), dev/tests/hand_pines_v2047.js: 72 painted pieces all on the canvas, the one in front of a stump stays a picture,
   the stump stays a picture, erase + repaint redraws (72 -> 71 -> 72); render pass ~1.0-1.8 ms -> ~0.8-1.0 ms, pan step (with layout) ~3.1-4.3 ms
   -> ~2.0-2.7 ms (74 pictures -> 2). The forest cove itself: same 336 trees on the canvas / 86 kept as pictures as v2046, trees pixel-identical.
+
+## v2048 - base shadows that failed once are tried again (6 Dec 2026)
+- Harley (phone screenshot at X:817 Y:367): "Some bases missing their shadow" - his Watchtower and a Sea Furnace load-bot base had no cast shadow,
+  the nodes next to them did.
+- Headless every city skin makes and draws its shadow (dev/tests/city_shadows_check.js: 11 of 11), so it is not the art or the skins. The weak spot:
+  castShadowGet put an empty entry in its cache before making a shadow, and if making it failed in any way (picture load error, no 2D canvas,
+  empty toBlob, an exception - all swallowed) that entry stayed for the whole session: that picture never got a shadow until the game was reloaded.
+  On an iPhone a 2D canvas / toBlob can fail when canvas memory is tight (the game has big canvases: 3D layer, land, tap bubble...), so bases whose
+  shadow was asked for at a bad moment stay bare. Can't see his phone, so this is the likely cause, not a confirmed one.
+- Fix: any failure is retried after 2 s, 4 s, 6 s ... (up to 8 tries; also when the picture gives no answer within 15 s); the two scratch canvases
+  are emptied right after use (iPhone frees canvas memory late otherwise); a late answer still counts. Map perf panel: new line
+  "Shadows: N made · N waiting · N failed (last: reason)" so the phone can show what happened.
+- Reproduced headless (NOT a phone), dev/tests/city_shadow_retry_v2048.js: the shadow's 2D canvas refused for the first ~15 s, then allowed.
+  v2047: base + node shadows stay missing after it recovers (3 stuck entries). v2048: 8 failed tries, then all 4 shadows made, base + 6 nodes shaded.

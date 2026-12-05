@@ -13919,29 +13919,46 @@ function resNodeArtHtml(type, onLand) {
 var CAST_SHADOW_KEY = "kingdom_prototype_castShadow_v1", castShadowOn = true;
 try { castShadowOn = localStorage.getItem(CAST_SHADOW_KEY) !== "0"; } catch (e) {}
 var CAST_SUN_ELEV = 53.6, CAST_SUN_AZ = 32.5, castShadowCache = {}, castShadowTimer = null;
+/* v2048 (Harley 6 Dec, phone screenshot: his Watchtower and a Sea Furnace base with no shadow, nodes fine): a shadow that failed to be made was never
+   tried again - the cache kept an empty entry for that picture for the whole session. Headless every skin makes its shadow, so on the phone it
+   failed once (likely iPhone canvas memory: a 2D canvas or toBlob can fail when memory is tight; or the picture never finished loading). Now any
+   failure (load error, no answer within 15 s, no 2D canvas, empty blob, an exception) is retried after 2 s, 4 s, 6 s ... (up to 8 tries), the two
+   scratch canvases are emptied straight after use (iPhone frees canvas memory late otherwise), and the Map perf panel shows made / waiting / failed. */
+var castShadowStat = { made: 0, failed: 0, last: "" };
+function castShadowFail(key, tok, why) {
+  var c = castShadowCache[key]; if (!c || c.tok !== tok) return; /* a newer try owns this entry */
+  castShadowStat.failed++; castShadowStat.last = why;
+  castShadowCache[key] = { n: c.n, retryAt: Date.now() + 2000 * c.n };
+}
 function castShadowGet(src, fy) {
   if (!castShadowOn || !src) return null;
   var key = (src.length > 300 ? src.length + ":" + src.slice(-160) : src) + "|" + fy.toFixed(3), c = castShadowCache[key];
-  if (c) return c.u ? c : null;
-  castShadowCache[key] = {};
+  if (c) { if (c.u) return c; if (!c.retryAt || c.n >= 8 || Date.now() < c.retryAt) return null; } /* v2048: failed - try again later */
+  var tok = {}; castShadowCache[key] = { n: (c ? c.n : 0) + 1, tok: tok };
   var im = new Image();
+  setTimeout(function () { castShadowFail(key, tok, "no answer"); }, 15000); /* v2048: the picture never loaded (no onload / onerror) */
+  im.onerror = function () { castShadowFail(key, tok, "load error"); };
   im.onload = function () {
+    var t = null, cv = null, free = function () { if (t) { t.width = 0; t.height = 0; } if (cv) { cv.width = 0; cv.height = 0; } }; /* v2048 */
     try {
       var sc = Math.min(1, 300 / im.naturalWidth), W = Math.max(1, Math.round(im.naturalWidth * sc)), H = Math.max(1, Math.round(im.naturalHeight * sc)), by = fy * H;
       var E = MAP_ELEV_DEG * Math.PI / 180, L = 1 / Math.cos(E) / Math.tan(CAST_SUN_ELEV * Math.PI / 180), az = CAST_SUN_AZ * Math.PI / 180;
       var KX = L * Math.sin(az), KY = L * Math.cos(az) * Math.sin(E); /* a point h px above the ground line lands KX*h left and KY*h up of its foot */
       var pad = 4, mx = Math.ceil(KX * by) + pad, my = pad, cw = W + mx + pad, ch = H + 2 * pad;
-      var t = document.createElement("canvas"); t.width = W; t.height = H; var tx = t.getContext("2d");
+      t = document.createElement("canvas"); t.width = W; t.height = H; var tx = t.getContext("2d"); if (!tx) throw new Error("no 2D canvas");
       tx.drawImage(im, 0, 0, W, H); tx.globalCompositeOperation = "source-in"; tx.fillStyle = "rgb(20,32,8)"; tx.fillRect(0, 0, W, H);
-      var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; var x = cv.getContext("2d");
+      cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; var x = cv.getContext("2d"); if (!x) throw new Error("no 2D canvas");
       if (by > 1) { x.setTransform(1, 0, KX, KY, mx - KX * by, my + (1 - KY) * by); x.drawImage(t, 0, 0, W, by, 0, 0, W, by); }
       x.setTransform(1, 0, 0, 1, mx, my); if (H - by > 1) x.drawImage(t, 0, by, W, H - by, 0, by, W, H - by);
+      t.width = 0; t.height = 0; t = null;
       cv.toBlob(function (bl) {
-        if (!bl) return;
-        castShadowCache[key] = { u: URL.createObjectURL(bl), w: cw / W, dx: cw / W / 2 - mx / W - 0.5, b: (ch - my - H) / W };
+        free();
+        if (!bl) { castShadowFail(key, tok, "empty picture"); return; }
+        var cur = castShadowCache[key]; if (cur && cur.u) return; /* a late answer still counts unless another try already made it */
+        castShadowCache[key] = { u: URL.createObjectURL(bl), w: cw / W, dx: cw / W / 2 - mx / W - 0.5, b: (ch - my - H) / W }; castShadowStat.made++;
         if (!castShadowTimer) castShadowTimer = setTimeout(function () { castShadowTimer = null; try { renderVisibleTiles(); } catch (e) {} }, 60);
       }, "image/png");
-    } catch (e) {}
+    } catch (e) { free(); castShadowFail(key, tok, (e && e.message) || "error"); }
   };
   im.src = src; return null;
 }
@@ -16245,7 +16262,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2047";
+var KS_BUILD = "v2048";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -38726,6 +38743,7 @@ function mapPerfTick() {
     "<b>" + F.n + " FPS</b> · worst frame " + Math.round(F.worst) + " ms · zoom " + mapZoom.toFixed(2) + " (" + stage + ") · LOD " + mapLod() + " · " + KS_BUILD,
     "Ships: " + marchStat.loaded + " loaded · " + marchStat.drawn + " drawn · " + marchStat.onScreen + " on screen · arrows " + marchStat.strips + " · markers " + Object.keys(marchMarkerEls).length,
     "Code ms/frame: march " + per("updateMarchMarkers") + " (3D ships " + per("marchGLDraw") + ") · tiles " + per("renderVisibleTiles") + " · castles " + per("baseIconsDraw") + " · decor " + per("decorRender") + " · foam " + per("seaFoamTick") + " · land " + per("terrainRenderRange"),
+    "Shadows: " + castShadowStat.made + " made · " + Object.keys(castShadowCache).filter(function (k) { return !castShadowCache[k].u; }).length + " waiting · " + castShadowStat.failed + " failed" + (castShadowStat.last ? " (last: " + castShadowStat.last + ")" : "") + (castShadowOn ? "" : " · OFF on this device"),
     "Map: " + (w ? w.getElementsByTagName("*").length : 0) + " elements · " + cvn + " canvases " + (cpx / 1e6).toFixed(1) + " MP · castles " + baseIcons.list.length + " · live " + Object.keys(marchSrcSubs).length + " listeners, " + marchUpdN + " updates/s" + (marchLivePaused ? " (paused)" : "")
   ];
   el.querySelector(".mp-lines").innerHTML = lines.map(function (l) { return "<div>" + l + "</div>"; }).join("");
