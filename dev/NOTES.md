@@ -8384,3 +8384,20 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Checked headless (NOT a phone), dev/tests/blackwatch_march_v2049.js: Skins list shows Blackwatch (new picture), Ghost Galleon, Voidspire · Gilded,
   Halo-6 Golem; each boat's ships sail with the dread wake, the Blackwatch model + texture load; water mode and the castle zoom give the water wake /
   none; no errors.
+
+## v2050 - kingdom border in the Lord Rush style (6 Dec 2026)
+- Harley sent a Lord Rush recording ("Analyse the dotted border"), then "Begin on these" on the four changes. Measured from his recording (3x phone,
+  full-size frames): one pale cream line rgb(234,234,170) on each shared edge, no outline, square ends, ~7 px wide, ~28 px dashes, ~16 px gaps, the
+  same size on screen at every zoom; the neighbour's side ~80% darker (rgb 26,27,11 next to grass 131,137,63); the neighbour's name big, bold, white,
+  turned to run along the border on its side, only when zoomed out.
+- drawMapBorder: every kingdom edge is drawn ONCE (edgeLine, keyed by its two corners - ours and a neighbour's used to be two lines on top of each
+  other, gold + white, each with a dark line under it) as one cream line 7 px / 28 / 16, fixed on screen (shrinks only when a whole edge is shorter
+  than ~900 px on screen, down to 30%). Neighbour shading rgba(8,9,4,.82) (was rgba(8,20,40,.32)); on the iso map #mapBorder now sits above the bases,
+  nodes and name tags (z 99995, below the ships), so everything on the neighbour's side is darkened like Lord Rush. Neighbour names along the shared
+  edge (kd-label.along: 30 px bold white, turned to the edge, on the neighbour's side), from the castle zoom (tile 14 px) out to just before the World
+  zoom (tile 1.5 px), repeated along the edge at fixed spots ~a screen width apart (never jump on a redraw). The names in the middle of each kingdom now
+  all fade in at the World zoom (neighbours' were at least .8 always - only visible that far out anyway). Province lines / names unchanged.
+- Performance: same as before (measured earlier: 0.3-0.5 ms per redraw, only on zoom / long pans); 4 line strips per shared edge -> 1.
+- Checked headless (NOT a phone), dev/tests/kingdom_border_v2050.js, our edge facing Vanaheim: 1 line 7 px at zoom 1.6 / 0.35 / 0.15, shading
+  rgba(8,9,4,.82) above the bases, "Vanaheim" along the border (34.8 deg) at 0.35 and 0.15, none at 1.6 / 0.03; no errors. Side by side with his
+  recording: same look.

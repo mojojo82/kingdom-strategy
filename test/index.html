@@ -908,7 +908,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   /* v1954 (Harley's Map perf panel test: "Route arrows" were the cost - ~470 strips at the castle zoom, each its own layer sliding every frame): from the
      castle zoom outwards the arrows stand still (no flow animation, no own layer) - drawn once with the map instead of every frame. Closer in they flow as before. */
   #mapworld.far .march-path::before { animation:none !important; will-change:auto !important; transform:none !important; }
-  #mapBorder .kd-shade { position:absolute; background:rgba(8,20,40,.32); }
+  #mapBorder .kd-shade { position:absolute; background:rgba(8,9,4,.82); } /* v2050 (Lord Rush): the neighbour's side ~80% darker (was a light navy tint, .32) */
+  #mapworld.iso #mapBorder { z-index:99995; } /* v2050: above the bases, nodes and name tags (so the neighbour's side is darkened too), below the ships */
+  #mapBorder .kd-label.along { color:#fff; font-weight:800; letter-spacing:.3px; line-height:1.05; }
   #mapworld.pinch-gpu { will-change:transform; } /* v1914 */
   #mapBorder .kd-label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:800; letter-spacing:.5px; color:rgba(255,255,255,.8); text-align:center; transition:opacity .25s; } /* v1915: no text glow */
   #mapBorder .kd-label.mine { color:#f0c95f; }
@@ -16262,7 +16264,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2049";
+var KS_BUILD = "v2050";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20326,28 +20328,52 @@ function drawMapBorder() { /* v865: four thin dashed lines (a picture the size o
   if (!box) { box = document.createElement("div"); box.id = "mapBorder"; world.insertBefore(box, world.firstChild); }
   var g = mapIso ? isoGeom() : null, p = tilePxZ() + gapPxZ();
   function corner(x, y) { return mapIso ? isoCenterG(g, x, y) : { x: padPxZ() + (x + 0.5) * p - gapPxZ() / 2, y: padPxZ() + (y + 0.5) * p - gapPxZ() / 2 }; }
-  var sw = Math.max(1.5, 2.2 * mapZoom), dash = Math.max(6, 12 * mapZoom), gap = Math.max(4, 8 * mapZoom), html = "";
+  var html = "", shades = "", labels = "";
+  /* v2050 (Harley 6 Dec, Lord Rush recording: "Begin on these" - one thick cream line that stays the same size on screen, their dash and gap sizes, the
+     neighbour's side darkened ~80%, the neighbour's name running along the border): measured from his recording (3x phone): one cream line rgb(234,234,170)
+     on each shared edge (no dark under-line, square ends), 7 px wide, 28 px dashes, 16 px gaps - the same size at every zoom (it only shrinks once a
+     whole kingdom edge is shorter than ~900 px on screen, down to 30%). Every edge is drawn once (ours and a neighbour's used to be two lines on top of
+     each other, gold + white). */
+  var KD_LINE_COL = "rgb(234,234,170)", drawn = {};
   /* v1912 (Harley: crash while pinching out, crash note "why: pinching", zoom 0.79): each border line and each neighbour's shading was ONE element
      the size of a whole kingdom (layers up to 45,000 x 63,000 px) - a pinch has to stretch them all. Now only the part within 1.5 screens of the
      view is drawn (same look), and mapBorderKeep() redraws them when the view moves past that. */
   var vpb = document.getElementById("mapviewport"), oL = parseFloat(world.style.marginLeft) || 0, oT = parseFloat(world.style.marginTop) || 0, vw = vpb ? vpb.clientWidth : 800, vh = vpb ? vpb.clientHeight : 800;
   var R = { x0: (vpb ? vpb.scrollLeft : 0) - oL - 1.5 * vw, y0: (vpb ? vpb.scrollTop : 0) - oT - 1.5 * vh }; R.x1 = R.x0 + 4 * vw; R.y1 = R.y0 + 4 * vh; box._r = R; box._z = mapZoom;
-  function outline(ox, oy, mine) { /* the dotted edge of a kingdom whose tile (0,0) sits at (ox,oy) in our tile grid (v1083: ours in gold) */
-    var pts = [[-0.5, -0.5], [n - 0.5, -0.5], [n - 0.5, n - 0.5], [-0.5, n - 0.5]].map(function (c) { return corner(c[0] + ox, c[1] + oy); });
-    for (var i = 0; i < 4; i++) {
-      var A0 = pts[i], B0 = pts[(i + 1) % 4], full = Math.sqrt((B0.x - A0.x) * (B0.x - A0.x) + (B0.y - A0.y) * (B0.y - A0.y)), ang = Math.atan2(B0.y - A0.y, B0.x - A0.x);
-      var cl = clipSegToRect(A0, B0, R); if (!cl || !full) continue;
-      var per = dash + gap, d0 = Math.floor(full * cl[0] / per) * per, d1 = full * cl[1]; /* start on a whole dash so the pattern doesn't shift */
-      var A = { x: A0.x + (B0.x - A0.x) * d0 / full, y: A0.y + (B0.y - A0.y) * d0 / full }, len = d1 - d0;
-      [["rgba(0,0,0,.35)", sw + 2], [mine ? "rgba(240,201,95,.95)" : "rgba(255,255,255,.75)", sw]].forEach(function (L) {
-        html += '<div style="position:absolute;left:' + A.x + 'px;top:' + (A.y - L[1] / 2) + 'px;width:' + len + 'px;height:' + L[1] + 'px;transform-origin:0 50%;transform:rotate(' + ang + 'rad);background:repeating-linear-gradient(90deg,' + L[0] + ' 0 ' + dash + 'px,transparent ' + dash + 'px ' + (dash + gap) + 'px);border-radius:' + L[1] + 'px;"></div>';
-      });
-    }
-    return pts;
+  function edgeLine(c0, c1) { /* one kingdom edge between two corners in tile units, drawn once however many kingdoms share it */
+    var key = [c0[0] + "_" + c0[1], c1[0] + "_" + c1[1]].sort().join("|"); if (drawn[key]) return; drawn[key] = 1;
+    var A0 = corner(c0[0], c0[1]), B0 = corner(c1[0], c1[1]), full = Math.sqrt((B0.x - A0.x) * (B0.x - A0.x) + (B0.y - A0.y) * (B0.y - A0.y)), ang = Math.atan2(B0.y - A0.y, B0.x - A0.x);
+    var cl = clipSegToRect(A0, B0, R); if (!cl || !full) return;
+    var k = Math.max(0.3, Math.min(1, full / 900)), sw = Math.max(1.5, 7 * k), dash = Math.max(6, 28 * k), gap = Math.max(4, 16 * k);
+    var per = dash + gap, d0 = Math.floor(full * cl[0] / per) * per, d1 = full * cl[1]; /* start on a whole dash so the pattern doesn't shift */
+    var A = { x: A0.x + (B0.x - A0.x) * d0 / full, y: A0.y + (B0.y - A0.y) * d0 / full }, len = d1 - d0;
+    html += '<div style="position:absolute;left:' + A.x + 'px;top:' + (A.y - sw / 2) + 'px;width:' + len + 'px;height:' + sw + 'px;transform-origin:0 50%;transform:rotate(' + ang + 'rad);background:repeating-linear-gradient(90deg,' + KD_LINE_COL + ' 0 ' + dash + 'px,transparent ' + dash + 'px ' + (dash + gap) + 'px);"></div>';
+  }
+  function outline(ox, oy) { /* the dotted edge of a kingdom whose tile (0,0) sits at (ox,oy) in our tile grid */
+    var c = [[-0.5, -0.5], [n - 0.5, -0.5], [n - 0.5, n - 0.5], [-0.5, n - 0.5]].map(function (q) { return [q[0] + ox, q[1] + oy]; });
+    for (var i = 0; i < 4; i++) edgeLine(c[i], c[(i + 1) % 4]);
+    return c.map(function (q) { return corner(q[0], q[1]); });
   }
   /* v870: neighbours - same size, shaded, dotted edge, name in the middle. v1083: every kingdom on the atlas, with its player count; names fade in as you zoom out */
   var tp = tilePxZ(), nameA = Math.max(0, Math.min(1, (4 - tp) / 2.5)); /* 0 at normal zoom, 1 once tiles are ~1px (the World zoom) */
-  function kdLabel(cx, cy, fs, name, sub, mine) { return '<div class="kd-label' + (mine ? ' mine' : '') + '" style="left:' + cx + 'px;top:' + cy + 'px;font-size:' + fs.toFixed(1) + 'px;opacity:' + (mine ? nameA : Math.max(nameA, 0.8)).toFixed(2) + ';">' + escapeHtml(name) + (sub ? '<span class="kd-sub" style="font-size:' + Math.max(9, fs * 0.45).toFixed(1) + 'px">' + escapeHtml(sub) + '</span>' : '') + '</div>'; }
+  /* v2050: the neighbour's name also runs along the shared border on its own side (Lord Rush), from the castle zoom out to just before the World zoom
+     (where the names in the middle of each kingdom take over); repeated along the edge (~a screen width apart, fixed spots so they never jump) so a whole one is on screen wherever the border is */
+  var alongA = Math.max(0, Math.min(1, (14 - tp) / 4)) * Math.max(0, Math.min(1, (tp - 1.5) / 1.5));
+  function kdLabel(cx, cy, fs, name, sub, mine) { return '<div class="kd-label' + (mine ? ' mine' : '') + '" style="left:' + cx + 'px;top:' + cy + 'px;font-size:' + fs.toFixed(1) + 'px;opacity:' + nameA.toFixed(2) + ';">' + escapeHtml(name) + (sub ? '<span class="kd-sub" style="font-size:' + Math.max(9, fs * 0.45).toFixed(1) + 'px">' + escapeHtml(sub) + '</span>' : '') + '</div>'; } /* v2050: the neighbours' too only fade in at the World zoom (was at least .8 always - only visible that far out anyway) */
+  function alongLabels(k) {
+    if (alongA <= 0.01 || Math.abs(k.dx) + Math.abs(k.dy) !== 1) return;
+    var e = k.dx === 1 ? [[n - 0.5, -0.5], [n - 0.5, n - 0.5]] : k.dx === -1 ? [[-0.5, -0.5], [-0.5, n - 0.5]] : k.dy === 1 ? [[-0.5, n - 0.5], [n - 0.5, n - 0.5]] : [[-0.5, -0.5], [n - 0.5, -0.5]];
+    var A = corner(e[0][0], e[0][1]), B = corner(e[1][0], e[1][1]), L = Math.sqrt((B.x - A.x) * (B.x - A.x) + (B.y - A.y) * (B.y - A.y)); if (!L) return;
+    var ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, C = corner((n - 1) / 2 + k.dx * n, (n - 1) / 2 + k.dy * n), nx = -uy, ny = ux;
+    if (nx * (C.x - A.x) + ny * (C.y - A.y) < 0) { nx = -nx; ny = -ny; } /* towards the neighbour */
+    var deg = Math.atan2(uy, ux) * 180 / Math.PI; if (deg > 90) deg -= 180; if (deg < -90) deg += 180; /* reads left to right */
+    var sub = kingdomSubLine(k.id), fs = 30 * Math.max(0.45, Math.min(1, L / 900)), off = fs * (sub ? 1.15 : 0.85) + 6, step = Math.max(420, Math.min(vw, vh) * 0.95); /* close enough that one whole name is always on screen where the border crosses it */
+    for (var t = step / 2; t < L; t += step) {
+      var px = A.x + ux * t, py = A.y + uy * t; if (px < R.x0 || px > R.x1 || py < R.y0 || py > R.y1) continue;
+      labels += '<div class="kd-label along" style="left:' + (px + nx * off).toFixed(1) + 'px;top:' + (py + ny * off).toFixed(1) + 'px;font-size:' + fs.toFixed(1) + 'px;opacity:' + alongA.toFixed(2) + ';transform:translate(-50%,-50%) rotate(' + deg.toFixed(2) + 'deg);">' + escapeHtml(k.name) + (sub ? '<span class="kd-sub" style="font-size:' + Math.max(10, fs * 0.45).toFixed(1) + 'px">' + escapeHtml(sub) + '</span>' : '') + '</div>';
+    }
+  }
+  var mpts = outline(0, 0); /* ours first, so a shared edge's dashes start from our corner */
   atlasNeighbours(CURRENT_SERVER_ID).forEach(function (k) {
     var q = [[-0.5, -0.5], [n - 0.5, -0.5], [n - 0.5, n - 0.5], [-0.5, n - 0.5]].map(function (c) { return corner(c[0] + k.dx * n, c[1] + k.dy * n); });
     var x0 = Math.min.apply(null, q.map(function (v) { return v.x; })), y0 = Math.min.apply(null, q.map(function (v) { return v.y; }));
@@ -20360,15 +20386,16 @@ function drawMapBorder() { /* v865: four thin dashed lines (a picture the size o
         if (in1) out.push(P1); if (in1 !== in2) { var tt = (lim - P1[k]) / (P2[k] - P1[k]); out.push([P1[0] + (P2[0] - P1[0]) * tt, P1[1] + (P2[1] - P1[1]) * tt]); } }
       cp = out; });
     var sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity; cp.forEach(function (v) { sx0 = Math.min(sx0, v[0]); sy0 = Math.min(sy0, v[1]); sx1 = Math.max(sx1, v[0]); sy1 = Math.max(sy1, v[1]); });
-    if (cp.length >= 3 && sx1 - sx0 > 1 && sy1 - sy0 > 1) html += '<div class="kd-shade" style="left:' + sx0 + 'px;top:' + sy0 + 'px;width:' + (sx1 - sx0) + 'px;height:' + (sy1 - sy0) + 'px;clip-path:polygon(' + cp.map(function (v) { return (v[0] - sx0).toFixed(1) + 'px ' + (v[1] - sy0).toFixed(1) + 'px'; }).join(',') + ');"></div>';
+    if (cp.length >= 3 && sx1 - sx0 > 1 && sy1 - sy0 > 1) shades += '<div class="kd-shade" style="left:' + sx0 + 'px;top:' + sy0 + 'px;width:' + (sx1 - sx0) + 'px;height:' + (sy1 - sy0) + 'px;clip-path:polygon(' + cp.map(function (v) { return (v[0] - sx0).toFixed(1) + 'px ' + (v[1] - sy0).toFixed(1) + 'px'; }).join(',') + ');"></div>';
     outline(k.dx * n, k.dy * n);
     var c = corner((n - 1) / 2 + k.dx * n, (n - 1) / 2 + k.dy * n), fs = Math.max(13, Math.min(34, (x1 - x0) / 9));
-    html += kdLabel(c.x, c.y, fs, k.name, kingdomSubLine(k.id), false);
+    labels += kdLabel(c.x, c.y, fs, k.name, kingdomSubLine(k.id), false);
+    alongLabels(k);
   });
-  var mpts = outline(0, 0, true), mc = corner((n - 1) / 2, (n - 1) / 2), mx0 = Math.min.apply(null, mpts.map(function (v) { return v.x; })), mx1 = Math.max.apply(null, mpts.map(function (v) { return v.x; }));
-  if (nameA > 0.01) html += kdLabel(mc.x, mc.y, Math.max(13, Math.min(34, (mx1 - mx0) / 9)), serverDisplayName(CURRENT_SERVER_ID), kingdomSubLine(CURRENT_SERVER_ID), true);
+  var mc = corner((n - 1) / 2, (n - 1) / 2), mx0 = Math.min.apply(null, mpts.map(function (v) { return v.x; })), mx1 = Math.max.apply(null, mpts.map(function (v) { return v.x; }));
+  if (nameA > 0.01) labels += kdLabel(mc.x, mc.y, Math.max(13, Math.min(34, (mx1 - mx0) / 9)), serverDisplayName(CURRENT_SERVER_ID), kingdomSubLine(CURRENT_SERVER_ID), true);
   try { var pv = document.getElementById("mapProvinces"); if (pv) pv.style.opacity = (1 - nameA).toFixed(2); } catch (e) {} /* province names make way for the kingdom names */
-  box.innerHTML = html;
+  box.innerHTML = shades + html + labels; /* v2050: the dark shading under the lines, the names on top */
 }
 // Re-lays-out every currently-rendered tile div after a zoom change — their
 // left/top inline styles are only ever set once at creation time otherwise
