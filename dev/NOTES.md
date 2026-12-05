@@ -8337,3 +8337,17 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   create / update march records with id bot_load_N_..., ownerId bot_load_N and loadBot: true. Players still write only their own; LIVE unchanged.
 - Note: the PC tab's admin account is now the same account Harley plays on his phone (Mitsu, 820,368), so opening it takes the "active device" -
   tap "Reconnect this device" on the phone; the crowd driver keeps writing from the inactive PC tab (the game's own tick only runs on the active one).
+
+## v2047 - hand-painted pines go on the forest cove's canvas (6 Dec 2026)
+- Harley: "Im going to manually paint in pine trees eventually so i need those to goto the same canvas as where the other pine trees are".
+- Forest-cove pieces (sprite palette size "Forest": pine, pairs, threes, clump, bushes, ferns, log, stumps, rocks) placed by hand are now drawn on
+  the cove canvas ("cove sheet", v1918) together with the cove's own trees, back to front - not as one picture each. decorOnSheet / coveHandList;
+  the sheet is used whenever the cove OR any hand-painted piece is near the screen; decorRev (bumped by decorSet and by the shared sprite list
+  arriving) redraws it when pieces are painted, erased, moved or undone. Other sprites (scatter, hills, landmarks, forts) are unchanged.
+- Depth: same rule as the cove - a painted piece just in front of a base or another sprite stays its own picture. Resource nodes are left out of that
+  check for hand-painted pieces (like the painted-forest tree sheet, v1163): nodes sit on ~6% of tiles, so 41 of 72 test pieces stayed pictures with
+  them in. A node standing just behind a painted tree now shows on top of it. The cove's own rule is unchanged (no nodes inside the cove).
+- Note: painted sprites don't stop nodes appearing on or right next to them (only the cove does); one shared map doc per painted piece.
+- Checked headless (NOT a phone), dev/tests/hand_pines_v2047.js: 72 painted pieces all on the canvas, the one in front of a stump stays a picture,
+  the stump stays a picture, erase + repaint redraws (72 -> 71 -> 72); render pass ~1.0-1.8 ms -> ~0.8-1.0 ms, pan step (with layout) ~3.1-4.3 ms
+  -> ~2.0-2.7 ms (74 pictures -> 2). The forest cove itself: same 336 trees on the canvas / 86 kept as pictures as v2046, trees pixel-identical.

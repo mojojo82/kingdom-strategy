@@ -16245,7 +16245,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2046";
+var KS_BUILD = "v2047";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22189,14 +22189,27 @@ var COVE_SHEET_KEY = "kingdom_prototype_coveSheet_v1", coveSheet = { cv: null, b
 try { coveSheet.on = localStorage.getItem(COVE_SHEET_KEY) !== "0"; } catch (e) {} /* Dev Tools switch (this device): Harley A/B on his phone */
 function coveSheetImg(src) { var im = coveSheet.imgs[src]; if (!im) { im = coveSheet.imgs[src] = new Image(); im.decoding = "async"; im.onload = function () { coveSheet.key = ""; try { renderVisibleTiles(); } catch (e) {} }; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
 function coveSheetFree() { var cv = coveSheet.cv; if (cv) { cv.style.display = "none"; if (cv.width > 1) { cv.width = 1; cv.height = 1; } } coveSheet.key = ""; coveSheet.box = null; coveSheet.keep = null; }
-function coveObjAt(x, y) { var id = x + "," + y; if (id === game.state.homeTileId || occupiedTileIds[id]) return true; var dk = mapDecor[x + "_" + y]; if (dk && !dk.cove) return true; if (mapDecor.cove_lm && coveLmAt(x, y)) return true; var t = mapTileAt(game.state.map, x, y); return !!(t && t.type === "resource"); }
-function coveSheetUpdate(world, CV) { /* returns the set of cove keys that stay pictures, or null = sheet not in use (all pictures) */
-  var C = FOREST_COVE; if (!coveSheet.on || !mapIso || !CV || !C.items || C.x < 0) { coveSheetFree(); return null; }
-  var g = isoGeom(), corners = [[C.x, C.y], [C.x + C.S, C.y], [C.x, C.y + C.S], [C.x + C.S, C.y + C.S]].map(function (q) { return isoCenterG(g, q[0], q[1]); });
-  var bx0 = Math.min.apply(null, corners.map(function (c) { return c.x; })), bx1 = Math.max.apply(null, corners.map(function (c) { return c.x; })), by0 = Math.min.apply(null, corners.map(function (c) { return c.y; })), by1 = Math.max.apply(null, corners.map(function (c) { return c.y; }));
-  if (bx1 < CV.x0 || bx0 > CV.x1 || by1 < CV.y0 || by0 > CV.y1) { coveSheetFree(); return null; }
+function coveObjAt(x, y, noNodes) { var id = x + "," + y; if (id === game.state.homeTileId || occupiedTileIds[id]) return true; var dk = mapDecor[x + "_" + y]; if (dk && !decorOnSheet(dk)) return true; if (mapDecor.cove_lm && coveLmAt(x, y)) return true; if (noNodes) return false; var t = mapTileAt(game.state.map, x, y); return !!(t && t.type === "resource"); }
+/* v2047 (Harley 6 Dec: "Im going to manually paint in pine trees eventually so i need those to goto the same canvas as where the other pine trees are"): forest-cove pieces
+   (size "Forest": pines, groves, bushes, logs, stumps, rocks) placed by hand with the sprite palette go on the cove sheet too, drawn back to front with the cove's own trees.
+   Same rule as the cove: a piece just in front of a base / node / other sprite stays its own picture so depth still works. decorRev = bumped whenever painted sprites change. */
+var decorRev = 0;
+function decorOnSheet(d) { var sp = d && DECOR_SPRITES[d.s]; return !!(sp && (d.cove || (!d.fixed && sp.size === "Forest"))); }
+function coveHandList() { /* keys of the hand-painted sheet pieces, worked out again only when sprites change */
+  if (coveSheet.handRev === decorRev && coveSheet.handOf === mapDecor && coveSheet.hand) return coveSheet.hand;
+  var out = []; for (var k in mapDecor) { var d = mapDecor[k]; if (!d.cove && decorOnSheet(d)) out.push(k); }
+  coveSheet.hand = out; coveSheet.handRev = decorRev; coveSheet.handOf = mapDecor; return out;
+}
+function coveSheetUpdate(world, CV) { /* returns the set of sheet keys that stay pictures, or null = sheet not in use (all pictures) */
+  var C = FOREST_COVE; if (!coveSheet.on || !mapIso || !CV) { coveSheetFree(); return null; }
+  var g = isoGeom(), hand = coveHandList(), near = false;
+  if (C.items && C.x >= 0) { var corners = [[C.x, C.y], [C.x + C.S, C.y], [C.x, C.y + C.S], [C.x + C.S, C.y + C.S]].map(function (q) { return isoCenterG(g, q[0], q[1]); });
+    var bx0 = Math.min.apply(null, corners.map(function (c) { return c.x; })), bx1 = Math.max.apply(null, corners.map(function (c) { return c.x; })), by0 = Math.min.apply(null, corners.map(function (c) { return c.y; })), by1 = Math.max.apply(null, corners.map(function (c) { return c.y; }));
+    near = !(bx1 < CV.x0 || bx0 > CV.x1 || by1 < CV.y0 || by0 > CV.y1); }
+  for (var hi = 0; hi < hand.length && !near; hi++) { var hd = mapDecor[hand[hi]], hc = isoCenterG(g, hd.x, hd.y); if (hc.x > CV.x0 - 200 && hc.x < CV.x1 + 200 && hc.y > CV.y0 - 200 && hc.y < CV.y1 + 200) near = true; } /* v2047 */
+  if (!near) { coveSheetFree(); return null; }
   var vp = document.getElementById("mapviewport"), vw = Math.min(vp.clientWidth, window.innerWidth), vh = Math.min(vp.clientHeight, window.innerHeight), sl = vp.scrollLeft, st = vp.scrollTop, b = coveSheet.box;
-  var sig = mapZoom + "|" + vw + "x" + vh + "|" + C.injKey + "|" + g.offX + "|" + g.offY;
+  var sig = mapZoom + "|" + vw + "x" + vh + "|" + C.injKey + "|" + g.offX + "|" + g.offY + "|" + decorRev + (hand.length ? "|" + Object.keys(occupiedTileIds).length + "|" + game.state.homeTileId : ""); /* v2047 */
   var inside = b && sl >= b.x + 8 && st >= b.y + 8 && sl + vw <= b.x + b.w - 8 && st + vh <= b.y + b.h - 8;
   if (inside && sig === coveSheet.key && coveSheet.cv && coveSheet.cv.parentNode) { coveSheet.cv.style.display = ""; return coveSheet.keep; }
   var t0 = performance.now();
@@ -22206,12 +22219,14 @@ function coveSheetUpdate(world, CV) { /* returns the set of cove keys that stay 
   var res = Math.min(window.devicePixelRatio || 1, mapZoom < 1 ? 1.5 : 2), W = Math.round(b.w * res), H = Math.round(b.h * res); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   cv.style.left = b.x + "px"; cv.style.top = b.y + "px"; cv.style.width = b.w + "px"; cv.style.height = b.h + "px";
   var ctx = cv.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.setTransform(res, 0, 0, res, -b.x * res, -b.y * res); ctx.imageSmoothingEnabled = true;
-  var keep = {}, cache = {}, list = [], missing = 0, jt = 2 * g.r2;
-  for (var k in mapDecor) { var d = mapDecor[k]; if (!d.cove) continue; var sp = DECOR_SPRITES[d.s], c = isoCenterG(g, d.x, d.y);
+  var keep = {}, cache = {}, cacheH = {}, list = [], missing = 0, jt = 2 * g.r2;
+  for (var k in mapDecor) { var d = mapDecor[k]; if (!decorOnSheet(d)) continue; var sp = DECOR_SPRITES[d.s], c = isoCenterG(g, d.x, d.y); /* v2047: hand-painted forest pieces too */
     var w = 2 * g.r2 / sp.fw * (sp.scale || 1), h = w * (sp.aspect || 1);
     if (sp.jit) c = { x: c.x + (thash(d.x, d.y, 21) - 0.5) * 0.4 * jt, y: c.y + (thash(d.x, d.y, 22) - 0.5) * 0.4 * jt * ISO_K };
     var L = c.x - sp.fx * w, T = c.y - sp.fy * h; if (L > b.x + b.w || L + w < b.x || T > b.y + b.h || T + h < b.y) continue;
-    var kp = false; for (var q = 0; q < TREE_FRONT.length && !kp; q++) { var ox = d.x - TREE_FRONT[q][0], oy = d.y - TREE_FRONT[q][1], id = ox + "," + oy, v = cache[id]; if (v === undefined) v = cache[id] = coveObjAt(ox, oy); if (v) kp = true; }
+    /* v2047: hand-painted pieces ignore resource nodes here (like the painted-forest tree sheet, v1163): nodes can sit anywhere round them (6% of tiles), so most pieces would
+       stay pictures. A node just behind a painted tree shows on top of it (small art: reads as the node standing in the forest). The cove keeps its own rule (no nodes inside it). */
+    var hp = !d.cove, cc = hp ? cacheH : cache, kp = false; for (var q = 0; q < TREE_FRONT.length && !kp; q++) { var ox = d.x - TREE_FRONT[q][0], oy = d.y - TREE_FRONT[q][1], id = ox + "," + oy, v = cc[id]; if (v === undefined) v = cc[id] = coveObjAt(ox, oy, hp); if (v) kp = true; }
     if (kp) { keep[k] = 1; continue; }
     list.push([d.x + d.y, d.x, sp.src, L, T, w, h]); }
   list.sort(function (u, v2) { return u[0] - v2[0] || u[1] - v2[1]; });
@@ -22297,11 +22312,11 @@ function decorRender(minX, maxX, minY, maxY) {
   var vp = document.getElementById("mapviewport"), CV = vp ? { x0: vp.scrollLeft - 160, y0: vp.scrollTop - 80, x1: vp.scrollLeft + vp.clientWidth + 160, y1: vp.scrollTop + vp.clientHeight + 260 } : null; /* v1916: forest cove pieces only exist while near the screen (hundreds of them) */
   var CG = mapIso ? isoGeom() : null, CGK = CG ? CG.offX + "|" + CG.offY + "|" + CG.r2 : "";
   var CK = null; try { CK = coveSheetUpdate(world, show ? CV : null); } catch (e) { console.error(e); CK = null; } /* v1918: cove trees drawn into one canvas; CK = the ones that stay pictures */
-  function coveOff(d) { if (!d.cove || !CV) return false; if (CK && !CK["cove_" + d.x + "_" + d.y]) return true; if (d._gk !== CGK) { var c = CG ? isoCenterG(CG, d.x, d.y) : tileCenterPx(d); d._cx = c.x; d._cy = c.y; d._gk = CGK; } return d._cx < CV.x0 || d._cx > CV.x1 || d._cy < CV.y0 || d._cy > CV.y1; } /* v1917: centre worked out once per zoom */
-  Object.keys(decorEls).forEach(function (k) { var d = mapDecor[k]; if (!show || !d || d.s !== decorEls[k].dataset.s || d.x < minX - M || d.x > maxX + M || d.y < minY - M || d.y > maxY + M || coveOff(d)) { if (decorEls[k]._water) decorEls[k]._water.remove(); decorEls[k].remove(); delete decorEls[k]; } });
+  function coveOff(d, k) { if (!CV || !decorOnSheet(d)) return false; if (CK && !CK[k]) return true; if (!d.cove) return false; if (d._gk !== CGK) { var c = CG ? isoCenterG(CG, d.x, d.y) : tileCenterPx(d); d._cx = c.x; d._cy = c.y; d._gk = CGK; } return d._cx < CV.x0 || d._cx > CV.x1 || d._cy < CV.y0 || d._cy > CV.y1; } /* v1917: centre worked out once per zoom */
+  Object.keys(decorEls).forEach(function (k) { var d = mapDecor[k]; if (!show || !d || d.s !== decorEls[k].dataset.s || d.x < minX - M || d.x > maxX + M || d.y < minY - M || d.y > maxY + M || coveOff(d, k)) { if (decorEls[k]._water) decorEls[k]._water.remove(); decorEls[k].remove(); delete decorEls[k]; } });
   if (!show) return;
   Object.keys(mapDecor).forEach(function (k) {
-    var d = mapDecor[k]; if (d.x < minX - M || d.x > maxX + M || d.y < minY - M || d.y > maxY + M || coveOff(d)) return;
+    var d = mapDecor[k]; if (d.x < minX - M || d.x > maxX + M || d.y < minY - M || d.y > maxY + M || coveOff(d, k)) return;
     var el = decorEls[k];
     if (!el) { el = document.createElement("img"); el.className = "map-decor" + (/^(hill|crag)_/.test(d.s) || DECOR_SPRITES[d.s].water || DECOR_SPRITES[d.s].flat ? " flat" : ""); el.alt = ""; el.decoding = "async"; el.dataset.s = d.s; el.src = DECOR_SPRITES[d.s].src; world.appendChild(el); decorEls[k] = el; }
     if (!d.cove || el._gk !== CGK) { decorPlace(el, d); el._gk = CGK; } /* v1917: cove pieces only re-placed when the zoom changed */
@@ -22319,7 +22334,7 @@ function decorWrite(k) { /* push one sprite (or its removal) to the shared map *
   var d = mapDecor[k], ref = cloudDb.doc(serverPrefix() + "mapdecor/" + k);
   (d ? ref.set({ s: d.s, x: d.x, y: d.y, t: Date.now() }) : ref.delete()).then(done, function (e) { done(); console.error("sprite write failed", e && e.message); });
 }
-function decorSet(k, d) { if (d) mapDecor[k] = d; else delete mapDecor[k]; decorWrite(k); try { renderVisibleTiles(); } catch (e) {} }
+function decorSet(k, d) { if (d) mapDecor[k] = d; else delete mapDecor[k]; decorRev++; decorWrite(k); try { renderVisibleTiles(); } catch (e) {} }
 function decorHitAt(x, y) { /* the sprite whose footprint covers tile (x,y) - the nearest (drawn on top) wins */
   var best = null, bz = -1e9;
   Object.keys(mapDecor).forEach(function (k) { var d = mapDecor[k]; if (d.fixed) return; var bk = decorBlock(d); if (x >= bk.x0 && x <= bk.x1 && y >= bk.y0 && y <= bk.y1 && bk.x1 + bk.y1 > bz) { bz = bk.x1 + bk.y1; best = k; } });
@@ -22351,7 +22366,7 @@ function startDecorSync() {
     var next = {};
     qsnap.docs.forEach(function (doc) { if (!doc.exists) return; var d = doc.data(); if (d && DECOR_SPRITES[d.s] && isFinite(d.x) && isFinite(d.y)) next[doc.id] = { s: d.s, x: d.x | 0, y: d.y | 0 }; });
     Object.keys(decorPending).forEach(function (k) { if (mapDecor[k]) next[k] = mapDecor[k]; else delete next[k]; }); /* my own writes still on their way win over an older echo */
-    mapDecor = next; decorSaveLocal(); try { renderVisibleTiles(); } catch (e) {}
+    mapDecor = next; decorRev++; decorSaveLocal(); try { renderVisibleTiles(); } catch (e) {}
   }, function (e) { console.error("Sprite sync error:", e && e.code, e && e.message); });
 }
 (function initSpritePalette() {
