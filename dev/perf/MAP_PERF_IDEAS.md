@@ -36,6 +36,10 @@ Headless numbers (main-thread busy ms per second):
      `im.style.animation = "none"; void im.offsetWidth;` = a FORCED layout (~8 a second; layouts drop 12 -> 4/s with animations paused). Fix with no look
      change: restart without the forced reflow (Web Animations `im.animate(...)`, or alternate two identical keyframes wcapRun / wcapRun2), and move it with
      transform instead of left/top.
+     MEASURED (dev/perf/whitecap_restart_cost.js, headless, 3 x 8 s each way): a restart takes ~1.4-1.75 ms now, ~0.83-1.04 ms with the
+     two-keyframes swap; ~8 restarts a second -> saves ~5 ms per second of main thread (~0.5% headless, maybe 1-2% on a phone). Layout count stays
+     ~11.6/s (the left/top move still needs one, just not forced); moving with transform might save about the same again. Verdict: tiny - only
+     worth doing alongside other work, not on its own.
    - **Top bar panel `#uiClassicTop`, ~4 writes/s with the SAME value** (uiSkin top code, v1925): the skip check compares `d.style.cssText` (the browser
      adds spaces + a trailing ";") with the new css (no trailing ";"), so it never matches and rewrites every time. One-line fix (strip ";" too).
    - Rest: FPS counter text / colour (~3/s, dev display), power number, tasks badge, forge button text, tile info (~1/s each). Fine.
