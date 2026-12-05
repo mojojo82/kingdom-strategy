@@ -8331,3 +8331,9 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Note: every kingdom has ~100 tiles of open sea along its edges, so right at the border (e.g. X:616 Y:1199) it is still sea - the land starts further in.
 - Checked headless (NOT a phone): zoomed right out both neighbours show the continent; halfway out Vanaheim's coast shows; GPU land on, no shader
   errors (dev screenshots only).
+- v2046 follow-up (Harley: "I wanted those ships still running"): the 900-ship load crowd had stopped since v1967 (2 Dec) - TEST's strict rules let an
+  account create only its OWN march records, and the crowd's ships belong to bot_load_N owners (LC.run got permission-denied on every create; the 900
+  records left were 1 Dec ones, long past their return). TEST-only rule exception (tools/build-rules.js MARCH_STRICT, Harley OK'd): the admin may
+  create / update march records with id bot_load_N_..., ownerId bot_load_N and loadBot: true. Players still write only their own; LIVE unchanged.
+- Note: the PC tab's admin account is now the same account Harley plays on his phone (Mitsu, 820,368), so opening it takes the "active device" -
+  tap "Reconnect this device" on the phone; the crowd driver keeps writing from the inactive PC tab (the game's own tick only runs on the active one).

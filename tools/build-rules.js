@@ -79,6 +79,9 @@ const ALLY_STRICT = (kp) => `      match /alliances/{aid} { allow read: if signe
       match /allytags/{t} { allow read: if signedIn(); allow write: if false; }
 `, MARCH_STRICT = `      match /marches/{d} {
         allow read: if signedIn();
+        // Harley 5 Dec 2026 (TEST only - the strict rules): the load-test crowd (dev/load/live_crowd.js, run from his admin tab) - the admin may write the
+        // test bots' ship records (owner bot_load_N, loadBot: true). Players still write only their own.
+        allow create, update: if isAdmin() && d.matches('bot_load_[0-9]+_.*') && request.resource.data.get('loadBot', false) == true && request.resource.data.get('ownerId', '').matches('bot_load_[0-9]+');
         allow create: if open() && signedIn() && request.resource.data.ownerId == request.auth.uid && d.matches(request.auth.uid + '_.*');
         allow update: if open() && signedIn() && (resource.data.ownerId == request.auth.uid
                       || (resource.data.get('resolved', false) != true && request.resource.data.ownerId == resource.data.ownerId && request.resource.data.get('resolvedBy', '') == request.auth.uid
