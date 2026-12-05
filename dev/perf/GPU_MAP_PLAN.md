@@ -80,3 +80,14 @@ handler, and the Map perf panel line. `terrGLDrawBox` can stay (the old path use
 - 6 Dec 2026 - Harley asked how Lord Rush avoids redraws; analysis of his recording; he chose to prototype "without committing",
   staged (land first). v2052 = stage 1 on TEST behind the switch. He will test it for a few days, then decide: keep going (stage 2),
   tweak, or revert to the current map.
+
+## Overlap with the banked perf list (dev/perf/MAP_PERF_IDEAS.md)
+- Item 1 (3D monster layer redraws on every scroll step): still worth doing now - helps today's map AND stage 1 (with the prototype on,
+  panning redraws the land every frame; the monster layer redrawing every frame too doubles the graphics work). Would be superseded
+  only if stage 5 merges monsters into the one live canvas.
+- Item 2 (monster layer 30x a second on a still map): HOLD for the GPU map decision. Merged into one live canvas, animated monsters would
+  force the whole screen (land too) to redraw 30x a second - so the right fix there is option b (each monster's idle loop baked into a
+  sprite sheet), which is exactly how stage 5 would draw them anyway.
+- Item 3 (full-screen tap bubble canvas): no overlap (screen overlay, not the map) - do any time.
+- Item 4: the whitecaps part (forced re-measure on each restart) HOLD - stage 5 would move whitecaps onto the chip; the top bar part
+  (rewritten with the same value ~4x a second) has no overlap - do any time.

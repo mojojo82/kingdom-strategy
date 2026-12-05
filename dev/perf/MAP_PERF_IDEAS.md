@@ -44,6 +44,11 @@ Headless numbers (main-thread busy ms per second):
      adds spaces + a trailing ";") with the new css (no trailing ";"), so it never matches and rewrites every time. One-line fix (strip ";" too).
    - Rest: FPS counter text / colour (~3/s, dev display), power number, tasks badge, forge button text, tile info (~1/s each). Fine.
 
+## Overlap with the graphics-chip map prototype (dev/perf/GPU_MAP_PLAN.md, 6 Dec)
+- Do any time (no overlap / helps both): item 1, item 3, item 4's top bar part.
+- Hold until Harley decides on the GPU map: item 2 (would become baked monster sprite loops in stage 5) and item 4's whitecaps part
+  (whitecaps move onto the chip in stage 5).
+
 ## Checked, not worth it
 - Nodes into one canvas like the trees: a still map costs ~1 ms a second for ~105 nodes (renderVisibleTiles once a second); nothing per frame.
 - Whitecaps (16 `wcap`, `wcapRun` + transform transitions): compositor-only, the phone's graphics chip animates them.
