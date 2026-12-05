@@ -380,6 +380,18 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
   - LIVE still has the old loose rules (ALLY_LOOSE / MARCH_LOOSE) because the LIVE game is older and writes these itself. **When TEST is copied to LIVE, switch LIVE to the strict rules in build-rules.js (KBODY_LIVE = KB(true, ...)).**
   - Still trusted: a foreign phone's march RESOLUTION (army / loot it writes for an offline owner) - task "World PvP through the referee" moves that to the server.
 
+## Stress-test ships on demand (load crowd)
+- Harley (5 Dec 2026): "Stop it now. But ill have you turn it on at a moments notice. Mainly when im testing other things". Turn it ON / OFF when he asks.
+- What: dev/load/live_crowd.js drives up to 900 bot ships on Atlantis TEST from the 3,000 test bases (owner bot_load_N, kept on the map on purpose).
+- Start: open https://mojojo82.github.io/kingdom-strategy/test/ in the built-in browser on Harley's PC (signed in as his admin account; the game runs in
+  the phone-view iframe: `w = document.querySelector("iframe").contentWindow`), wait ~25 s, then `w.eval(await (await fetch(".../dev/load/live_crowd.js")).text())`
+  and `w.LC.run(900, { x: <his base x>, y: <his base y>, r: 100 })` (don't await it - the browser tool times out at 45 s; poll `w.LC.status()`).
+  His phone base was 820,368 on 5 Dec (check game.state.homeTileId in the PC tab - same account).
+- **The PC tab is the SAME account as his phone (Mitsu)**: opening it takes the "active device" - tell him to tap "Reconnect this device" on the phone once
+  the ships are out. The crowd keeps writing from the inactive PC tab (the game's own tick only runs on the active device). It runs only while that tab is open.
+- Stop: `await w.LC.stop()` (deletes every loadBot ship; check `marches where loadBot == true` is 0), then close the tab. Bases stay; `LC.teardown()` would remove them too.
+- Cost: ~15,000 writes an hour at 900 ships (~US$0.60 a day). Needs the TEST rule exception in tools/build-rules.js MARCH_STRICT (admin may write bot_load_N ships, added 5 Dec).
+
 ## Server bots (v1971)
 - Harley (2 Dec 2026): bots in four levels - Easy / Medium / Hard / Very Hard - that act like players while the game is getting ready (later an automatic rule will decide when a server gets bots; for now an admin switches them on per kingdom). They live on the map (bot alliances + lone bots), are the Arena's opponents, can be raided for resources, and send merchant ships.
 - Levels (BOT_TIERS in test/index.html, made by `botTierSave`): Easy TH 4-7, 2-3 Epic/Rare heroes lv 8-15, no stars, 1-2 Elite/Super Rare weapons lv 1-3, no research, 2-5k T1 troops; Medium TH 8-12, 3-4 heroes (<=1 Legendary) lv 18-30, 1-2 stars, weapons lv 4-8; Hard TH 13-17, 4-5 heroes (1-2 Legendary) lv 35-50, 3 stars, weapons lv 10-15, Esper maybe; Very Hard TH 18-24, 5 heroes (2-3 Legendary) lv 55-70, 4-5 stars, weapons lv 15-25, Esper. Never a VIP hero. Measured power medians ~0.33M / 1.3M / 4.9M / 12.9M (Easy is higher than the first 80-200k guess because weapons carry a lot of power).
