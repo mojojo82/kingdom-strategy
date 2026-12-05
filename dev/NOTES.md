@@ -8401,3 +8401,14 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Checked headless (NOT a phone), dev/tests/kingdom_border_v2050.js, our edge facing Vanaheim: 1 line 7 px at zoom 1.6 / 0.35 / 0.15, shading
   rgba(8,9,4,.82) above the bases, "Vanaheim" along the border (34.8 deg) at 0.35 and 0.15, none at 1.6 / 0.03; no errors. Side by side with his
   recording: same look.
+
+## v2051 - the neighbour's name lies flat on the map (6 Dec 2026)
+- Harley: "Small difference about the way lord writes the neighbouring text. It appears to be laid flat as if it is 2d drawing existing on the isometric
+  plane" - checked on his recording: "Empire # 20"'s upright strokes lean along the map's other diagonal (the "0" is a slanted oval), i.e. the text
+  lies on the ground.
+- alongLabels: the name is drawn with a CSS matrix instead of a plain turn - baseline along the edge's direction on screen, the letters' upright
+  strokes along the OTHER ground direction (as long per tile, so the same scale both ways), tops pointing up the screen, never mirrored (so it reads
+  left to right); moved off the line along the ground too, a little further out (fs x 1.4 / 0.95 + 8 px). Same on both edge directions (Vanaheim to
+  the south: letters lean up-right; Kingdom 1 to the west: lean up-left, exactly like Lord Rush's).
+- Checked headless (NOT a phone), dev/tests/kingdom_border_v2050.js (now also the west edge): matrices det > 0 (not mirrored), names read left to
+  right, side by side with his recording; no errors. Unity: the same - the TextMesh lies on the ground (LookRotation(down, up-the-screen axis)).
