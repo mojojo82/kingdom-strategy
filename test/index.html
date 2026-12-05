@@ -5347,6 +5347,11 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                     <input type="checkbox" id="devMapPerfPanelToggle"> 📈 Map perf panel on the world map - live numbers + switches (this phone, stays on until you untick it)
                   </label>
                 </div>
+                <div class="dev-tools-row">
+                  <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
+                    <input type="checkbox" id="devGpuLandToggle"> 🧪 Graphics-chip map PROTOTYPE - stage 1: the land follows the view live while you pinch / pan (this phone; untick = the map as before)
+                  </label>
+                </div>
                 <div class="dev-tools-row" id="devMapPerfRow" style="flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);">
                   <span>🗺️ Map speed test - switch off one thing at a time and watch the FPS (this device, resets on reload):</span>
                 </div>
@@ -16264,7 +16269,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2051";
+var KS_BUILD = "v2052";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -21888,22 +21893,54 @@ function terrGLInit() {
   terrGL.cv = cv; terrGL.gl = gl; terrGL.rev = -1; terrGL.key = ""; terrGL.box = null; terrGL.g2ok = false; return true;
 }
 function terrNeighbourCells() { var o = []; try { atlasNeighbours(CURRENT_SERVER_ID).forEach(function (k) { o.push(k.dx | 0, k.dy | 0); }); } catch (e) {} return o; } /* v2046: [dx, dy, ...] of the kingdoms next to ours (their land is drawn too) */
-function terrGLRender(force) {
-  if (!terrainEnsure() || !terrGLInit()) return false;
-  var gl = terrGL.gl, L = terrGL.L, vp = document.getElementById("mapviewport"), layer = terrainLayer(); if (!vp || !layer) return false;
-  if (terrGL.cv.parentNode !== layer) layer.appendChild(terrGL.cv);
-  var vw = Math.min(vp.clientWidth, window.innerWidth), vh = Math.min(vp.clientHeight, window.innerHeight), sl = vp.scrollLeft, st = vp.scrollTop, b = terrGL.box;
-  var nbs = terrNeighbourCells(), key = mapZoom + "|" + (mapIso ? 1 : 0) + "|" + terrainN + "|" + vw + "x" + vh + "|" + (grass2Tex ? 1 : 0) + "|" + nbs.join(",");
-  var inside = b && sl >= b.x + 8 && st >= b.y + 8 && sl + vw <= b.x + b.w - 8 && st + vh <= b.y + b.h - 8;
-  if (!force && inside && key === terrGL.key && terrGL.rev === terrainRev) return true;
-  var t0 = performance.now();
+/* v2052 (Harley 6 Dec, after a Lord Rush recording: "Id want to prototype this without committing. Test it and decide if its what i want or needs
+   tweaking or revert back to our current" - staged, stage 1): GRAPHICS-CHIP MAP PROTOTYPE, stage 1 = live land. Dev Tools switch (this device, off by
+   default; off = the map exactly as before). When on, the land is no longer a picture inside the map that is stretched while you pinch and redrawn when
+   you pass its edge: the same land drawing (TERR_GL_FS, same graphics-chip copy of the land map) goes into ONE canvas the size of the screen (+80 px round it),
+   which sits behind the map pieces and is drawn again on every frame the view moves - scroll, pinch, zoom - at the view's live position and zoom. So
+   pinching and panning never show a stretched land picture or empty sea. Bases, nodes, trees, borders and names are still the page's own pieces
+   (stage 2 moves them onto the graphics chip too). */
+var GPU_LAND_KEY = "kingdom_gpuMapProto_v1", gpuLand = { on: false, sig: "", cheap: "", raf: 0, draws: 0, frames: 0 };
+try { gpuLand.on = localStorage.getItem(GPU_LAND_KEY) === "1"; } catch (e) {}
+function gpuLandRender(force) {
+  var vp = document.getElementById("mapviewport"), world = document.getElementById("mapworld"), cv = terrGL.cv; if (!vp || !world || !cv || !world.offsetWidth) return false;
+  if (cv.parentNode !== vp) { vp.insertBefore(cv, vp.firstChild); gpuLand.sig = ""; } /* in the scrolling view but NOT inside the map (the map is the part a pinch stretches) */
+  if (terrBack.cv) { terrBack.cv.remove(); terrBack.cv = null; terrBack.rev = -1; }
+  var vw = vp.clientWidth, vh = vp.clientHeight, sl = vp.scrollLeft, st = vp.scrollTop, M = 80; if (!vw || !vh) return false; /* margin: a fast flick moves the view up to ~80 px before the next drawing */
+  var cheap = sl + "|" + st + "|" + world.style.transform + "|" + mapZoom + "|" + vw + "x" + vh + "|" + terrainRev + "|" + (grass2Tex ? 1 : 0) + "|" + (terrPaintOn ? 1 : 0) + "|" + (terrGL.g2ok ? 1 : 0);
+  if (!force && cheap === gpuLand.cheap) return true; gpuLand.cheap = cheap;
+  /* the canvas covers the view + a margin, kept inside the map's scroll area where it can be (so it never keeps making the view scroll further). Its SIZE
+     never changes with the zoom - resizing a WebGL canvas again and again is what crashed Harley's iPhone (v1877 / v1907) */
+  var cw = Math.max(vw, world.offsetLeft + world.offsetWidth), ch = Math.max(vh, world.offsetTop + world.offsetHeight);
+  var Wc = vw + 2 * M, Hc = vh + 2 * M, left = Math.max(0, Math.min(sl - M, cw - Wc)), top = Math.max(0, Math.min(st - M, ch - Hc));
+  /* where the map really is on screen right now (a pinch stretches it with a CSS transform): map pixel w -> screen wr.left + w * s */
+  var vr = vp.getBoundingClientRect(), wr = world.getBoundingClientRect(), s = wr.width / world.offsetWidth; if (!(s > 0)) return false;
+  var sx0 = vr.left + vp.clientLeft + left - sl, sy0 = vr.top + vp.clientTop + top - st; /* the canvas's top-left on screen */
+  var res = 1, W = Math.round(Wc * res), H = Math.round(Hc * res), b = { x: (sx0 - wr.left) / s, y: (sy0 - wr.top) / s, w: Wc / s, h: Hc / s };
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  cv.style.left = left + "px"; cv.style.top = top + "px"; cv.style.width = Wc + "px"; cv.style.height = Hc + "px";
+  terrGLDrawBox(b, W, H); gpuLand.draws++;
+  return true;
+}
+function gpuLandLoop() { /* every frame while it's on: draws only when the view moved (scroll / pinch / zoom) or the land changed */
+  gpuLand.raf = 0; if (!gpuLand.on) return;
+  gpuLand.raf = requestAnimationFrame(gpuLandLoop); gpuLand.frames++;
+  if (typeof appScreen !== "undefined" && appScreen !== "world") return;
+  try { if (terrGLWanted() && terrainEnsure() && terrGLInit()) gpuLandRender(false); } catch (e) { console.warn("GPU map prototype:", e && e.message); }
+}
+function setGpuLand(on) {
+  gpuLand.on = !!on; try { localStorage.setItem(GPU_LAND_KEY, on ? "1" : "0"); } catch (e) {}
+  gpuLand.cheap = ""; terrGL.key = ""; terrGL.box = null;
+  if (on) { if (!gpuLand.raf) gpuLand.raf = requestAnimationFrame(gpuLandLoop); }
+  else { if (gpuLand.raf) cancelAnimationFrame(gpuLand.raf); gpuLand.raf = 0; var layer = terrainLayer(); if (terrGL.cv && layer) layer.appendChild(terrGL.cv); }
+  try { terrGLRender(true); } catch (e) {} try { renderVisibleTiles(); } catch (e) {}
+  var t = document.getElementById("devGpuLandToggle"); if (t) t.checked = gpuLand.on;
+}
+if (gpuLand.on) setTimeout(function () { if (gpuLand.on && !gpuLand.raf) gpuLand.raf = requestAnimationFrame(gpuLandLoop); }, 0);
+function terrGLDrawBox(b, W, H) { /* v2052: the land drawing itself (was the end of terrGLRender) - box b in map pixels, canvas W x H */
+  var gl = terrGL.gl, L = terrGL.L, t0 = performance.now(), nbs = terrNeighbourCells();
   if (terrGL.rev !== terrainRev) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, terrGL.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, terrainN, terrainN, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, terrainArr); terrGL.rev = terrainRev; }
   if (!terrGL.g2ok && grass2Tex) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, terrGL.g2); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, grass2Tex.w, grass2Tex.w, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(grass2Tex.d.buffer, grass2Tex.d.byteOffset, grass2Tex.d.length)); terrGL.g2ok = true; }
-  if (mapIso && terrBackOn) { try { terrBackdrop(layer); } catch (e) { console.warn("land backdrop", e); } } else if (terrBack.cv) { terrBack.cv.remove(); terrBack.cv = null; terrBack.rev = -1; } /* v1870: blurry whole-kingdom land under the sharp layer */
-  var mx = Math.round(vw * 0.35), my = Math.round(vh * 0.35); b = terrGL.box = { x: Math.round(sl - mx), y: Math.round(st - my), w: vw + 2 * mx, h: vh + 2 * my }; terrGL.key = key;
-  var res = 1, W = Math.round(b.w * res), H = Math.round(b.h * res), cv = terrGL.cv; /* v1871: 1 pixel per screen point (was up to 2x2) - the soft grass looks the same and the canvas uses a quarter of the memory (iPhone crashes while zooming out with land on) */
-  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  cv.style.left = b.x + "px"; cv.style.top = b.y + "px"; cv.style.width = b.w + "px"; cv.style.height = b.h + "px";
   var s = tilePxZ(), p = s + gapPxZ(), ov = terrainOverviewWanted(), ON = p >= 10 ? 8 : p >= 5 ? 4 : 2;
   if (mapIso) { var g = isoGeom(); gl.uniform4f(L.uGeo, g.offX, g.offY, g.r2, ISO_K); } else { var o0 = padPxZ() + s / 2; gl.uniform4f(L.uGeo, o0, o0, p, 0); }
   var paintNow = terrPaintOn && terrPaintReady(gl); if (terrGL.L.uPaint) gl.uniform1i(terrGL.L.uPaint, paintNow ? 1 : 0); /* v1910 */
@@ -21912,6 +21949,22 @@ function terrGLRender(force) {
   gl.uniform1f(L.uScale, b.w / W); gl.uniform1f(L.uH, H); gl.uniform2f(L.uOrig, b.x, b.y); gl.uniform1f(L.uG2W, grass2Tex ? grass2Tex.w : 1);
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
   terrGL.lastMs = performance.now() - t0; terrGL.draws = (terrGL.draws || 0) + 1;
+}
+function terrGLRender(force) {
+  if (!terrainEnsure() || !terrGLInit()) return false;
+  if (gpuLand.on) return gpuLandRender(force); /* v2052: graphics-chip map prototype - the land follows the view live */
+  var gl = terrGL.gl, L = terrGL.L, vp = document.getElementById("mapviewport"), layer = terrainLayer(); if (!vp || !layer) return false;
+  if (terrGL.cv.parentNode !== layer) layer.appendChild(terrGL.cv);
+  var vw = Math.min(vp.clientWidth, window.innerWidth), vh = Math.min(vp.clientHeight, window.innerHeight), sl = vp.scrollLeft, st = vp.scrollTop, b = terrGL.box;
+  var nbs = terrNeighbourCells(), key = mapZoom + "|" + (mapIso ? 1 : 0) + "|" + terrainN + "|" + vw + "x" + vh + "|" + (grass2Tex ? 1 : 0) + "|" + nbs.join(",");
+  var inside = b && sl >= b.x + 8 && st >= b.y + 8 && sl + vw <= b.x + b.w - 8 && st + vh <= b.y + b.h - 8;
+  if (!force && inside && key === terrGL.key && terrGL.rev === terrainRev) return true;
+  if (mapIso && terrBackOn) { try { terrBackdrop(layer); } catch (e) { console.warn("land backdrop", e); } } else if (terrBack.cv) { terrBack.cv.remove(); terrBack.cv = null; terrBack.rev = -1; } /* v1870: blurry whole-kingdom land under the sharp layer */
+  var mx = Math.round(vw * 0.35), my = Math.round(vh * 0.35); b = terrGL.box = { x: Math.round(sl - mx), y: Math.round(st - my), w: vw + 2 * mx, h: vh + 2 * my }; terrGL.key = key;
+  var res = 1, W = Math.round(b.w * res), H = Math.round(b.h * res), cv = terrGL.cv; /* v1871: 1 pixel per screen point (was up to 2x2) - the soft grass looks the same and the canvas uses a quarter of the memory (iPhone crashes while zooming out with land on) */
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  cv.style.left = b.x + "px"; cv.style.top = b.y + "px"; cv.style.width = b.w + "px"; cv.style.height = b.h + "px";
+  terrGLDrawBox(b, W, H);
   return true;
 }
 /* v1870 (Harley's recording: zooming out showed bare sea round the edges until the fingers lifted - during a pinch the map is only stretched,
@@ -24794,6 +24847,7 @@ var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = false; /* v1915: removed
     setMapZoom(p.startZoom * f, p.m0x, p.m0y, true); /* v1911 (Harley: fps drops zooming on his phone): the zoom no longer renders the map pieces itself - they were done twice (once at the zoom's scroll, once here) */
     viewport.scrollLeft = Math.max(0, p.wx * mapZoom - p.midX); viewport.scrollTop = Math.max(0, p.wy * mapZoom - p.midY);
     renderVisibleTiles();
+    if (gpuLand.on) { try { gpuLandRender(false); } catch (e) {} } /* v2052 prototype: same frame as the new zoom */
     try { if (marchGL.ok) { marchGL.ox = undefined; updateMarchMarkers(true); } } catch (e) {}
     zoomDiag.code = performance.now() - t0; zoomDiag.relT0 = t0;
   }
@@ -24823,6 +24877,7 @@ var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = false; /* v1915: removed
           p.rafPending = false;
           if (pinch !== p) return;
           world.style.transform = "translate3d(" + (p.midX - p.m0x).toFixed(1) + "px," + (p.midY - p.m0y).toFixed(1) + "px,0) scale(" + pinchFactor(p).toFixed(4) + ")";
+          if (gpuLand.on) { try { gpuLandRender(false); } catch (e) {} } /* v2052 prototype: the land drawn at the live zoom in the same frame as the stretch */
           baseIcons.pin = { ox: p.ox, oy: p.oy, tx: p.midX - p.m0x, ty: p.midY - p.m0y, f: pinchFactor(p) }; try { baseIconsDraw(); } catch (e) {} /* v1944: flat castles / pins (and your crown pin) keep their size */
         });
       }
@@ -38789,13 +38844,14 @@ function mapPerfTick() {
     "<b>" + F.n + " FPS</b> · worst frame " + Math.round(F.worst) + " ms · zoom " + mapZoom.toFixed(2) + " (" + stage + ") · LOD " + mapLod() + " · " + KS_BUILD,
     "Ships: " + marchStat.loaded + " loaded · " + marchStat.drawn + " drawn · " + marchStat.onScreen + " on screen · arrows " + marchStat.strips + " · markers " + Object.keys(marchMarkerEls).length,
     "Code ms/frame: march " + per("updateMarchMarkers") + " (3D ships " + per("marchGLDraw") + ") · tiles " + per("renderVisibleTiles") + " · castles " + per("baseIconsDraw") + " · decor " + per("decorRender") + " · foam " + per("seaFoamTick") + " · land " + per("terrainRenderRange"),
-    "Shadows: " + castShadowStat.made + " made · " + Object.keys(castShadowCache).filter(function (k) { return !castShadowCache[k].u; }).length + " waiting · " + castShadowStat.failed + " failed" + (castShadowStat.last ? " (last: " + castShadowStat.last + ")" : "") + (castShadowOn ? "" : " · OFF on this device"),
+    "GPU map prototype: " + (gpuLand.on ? "ON · land drawn " + gpuLand.draws + " times (last " + (terrGL.lastMs || 0).toFixed(1) + " ms)" : "off") + " · " + "Shadows: " + castShadowStat.made + " made · " + Object.keys(castShadowCache).filter(function (k) { return !castShadowCache[k].u; }).length + " waiting · " + castShadowStat.failed + " failed" + (castShadowStat.last ? " (last: " + castShadowStat.last + ")" : "") + (castShadowOn ? "" : " · OFF on this device"),
     "Map: " + (w ? w.getElementsByTagName("*").length : 0) + " elements · " + cvn + " canvases " + (cpx / 1e6).toFixed(1) + " MP · castles " + baseIcons.list.length + " · live " + Object.keys(marchSrcSubs).length + " listeners, " + marchUpdN + " updates/s" + (marchLivePaused ? " (paused)" : "")
   ];
   el.querySelector(".mp-lines").innerHTML = lines.map(function (l) { return "<div>" + l + "</div>"; }).join("");
   mapPerfT = {}; F.n = 0; F.worst = 0; marchUpdN = 0;
 }
 setInterval(mapPerfTick, 1000);
+(function () { var g = document.getElementById("devGpuLandToggle"); if (g) { g.checked = gpuLand.on; g.onchange = function (e) { setGpuLand(e.target.checked); }; } })(); /* v2052 */
 (function () { var t = document.getElementById("devMapPerfPanelToggle"); if (t) { t.checked = mapPerfPanelOn; t.onchange = function (e) { mapPerfPanel(e.target.checked); }; } if (mapPerfPanelOn) setTimeout(function () { mapPerfPanel(true); }, 1500); })();
 (function () { var t = document.getElementById("devHcChakraToggle"), on = false; try { on = localStorage.getItem("ks_hcChakra") === "1"; } catch (e) {} /* v1147 */
   function apply(v) { document.body.classList.toggle("hc-chakra", v); t.checked = v; if (heroDetailKey) setTimeout(hcFit, 50); }

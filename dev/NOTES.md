@@ -8412,3 +8412,18 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   the south: letters lean up-right; Kingdom 1 to the west: lean up-left, exactly like Lord Rush's).
 - Checked headless (NOT a phone), dev/tests/kingdom_border_v2050.js (now also the west edge): matrices det > 0 (not mirrored), names read left to
   right, side by side with his recording; no errors. Unity: the same - the TextMesh lies on the ground (LookRotation(down, up-the-screen axis)).
+
+## v2052 - PROTOTYPE: graphics-chip map, stage 1 = the land follows the view live (6 Dec 2026)
+- Harley (after a Lord Rush recording: zooming / panning with no redraw): "Id want to prototype this without committing. Test it and decide if its
+  what i want or needs tweaking or revert back to our current" - picked "Staged": land first, then nodes, bases and trees.
+- Dev Tools switch "🧪 Graphics-chip map PROTOTYPE" (this device, localStorage kingdom_gpuMapProto_v1, OFF by default; off = the map exactly as before).
+  When on, the land drawing (same TERR_GL_FS shader, same graphics-chip copy of the land map) goes into ONE canvas the size of the view + 80 px, inside
+  #mapviewport but outside #mapworld (the part a pinch stretches), and is drawn again every frame the view moves: scroll, pinch (in the same frame as the
+  pinch stretch), zoom. The view's live position / zoom come from the map's own on-screen box (getBoundingClientRect / offsetWidth), so the land always
+  matches the pieces on top. Pinching out never shows a stretched land picture or empty sea; bases / nodes / trees are still page pieces (stage 2) and
+  still appear when the fingers lift. The canvas size never changes with the zoom (resizing WebGL canvases crashed his iPhone, v1877 / v1907).
+  terrGLRender's drawing part split out as terrGLDrawBox (box + canvas size) - the old path calls it unchanged. Map perf panel: a "GPU map prototype"
+  line (land draws + last ms).
+- Checked headless (NOT a phone; swiftshader - no timing meaning), dev/tests/gpu_map_proto_v2052.js: at rest ON = OFF picture (0.07% pixels differ),
+  nodes on the same spots; a pinch-out held at 0.4x: OFF = the old picture stretched with bare ground round it, ON = full sharp land and coast;
+  panning redraws; canvas 590x934 at zooms 1.2 / 0.5 / 0.2 / 0.08 / 0.75; turning it off puts the old canvas back; no errors.
