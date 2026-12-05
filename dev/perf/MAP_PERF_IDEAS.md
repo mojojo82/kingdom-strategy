@@ -29,9 +29,16 @@ Headless numbers (main-thread busy ms per second):
    top of everything; every tap - including the start of every map drag (pointerdown) - clears and redraws the whole screen-sized canvas for 340 ms.
    Fix: a small canvas (~90x90 px, bubble R up to 20 px + sparks) at the finger, one per live tap, removed when it ends. Same look. Frees the memory
    (matters: past iPhone crashes were memory).
-4. **Style recalcs on a still map** (small). ~86 style recalculations a second on a still map (more than one per frame; ~66 with animations paused).
-   Something writes styles every frame even when nothing changes (suspects: updateMarchMarkers / monster shadows `mon-shd3`, FPS counter text,
-   `mapMailPulse`). Find with a MutationObserver on style attributes; only write when the value changes. A few % of a frame.
+4. **Style recalcs on a still map** (small). ~86 style recalculations + ~12 layouts a second on a still map. Found (MutationObserver, 5 s, ~52 page
+   changes a second):
+   - **Whitecaps, ~2/3** (`wcPlace`, ~17 style writes/s on `div.wcap` + 17 on its img + 7 picture swaps): each of the 16 foam streaks plays its 1.5 s
+     strip once, then is moved to a new random sea spot and restarted (~11 a second). That is the look - keep it. But every restart does
+     `im.style.animation = "none"; void im.offsetWidth;` = a FORCED layout (~8 a second; layouts drop 12 -> 4/s with animations paused). Fix with no look
+     change: restart without the forced reflow (Web Animations `im.animate(...)`, or alternate two identical keyframes wcapRun / wcapRun2), and move it with
+     transform instead of left/top.
+   - **Top bar panel `#uiClassicTop`, ~4 writes/s with the SAME value** (uiSkin top code, v1925): the skip check compares `d.style.cssText` (the browser
+     adds spaces + a trailing ";") with the new css (no trailing ";"), so it never matches and rewrites every time. One-line fix (strip ";" too).
+   - Rest: FPS counter text / colour (~3/s, dev display), power number, tasks badge, forge button text, tile info (~1/s each). Fine.
 
 ## Checked, not worth it
 - Nodes into one canvas like the trees: a still map costs ~1 ms a second for ~105 nodes (renderVisibleTiles once a second); nothing per frame.
