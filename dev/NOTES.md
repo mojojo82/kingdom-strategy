@@ -8612,3 +8612,18 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Headless (dev/tests/bonewake_lazy_v2066.js): new player (Blackwatch II) to the world map = 0 Bonewake downloads (v2065: 3); equip Bonewake +
   Conquest = its 4 files load and it draws the same as v2065 (sails moving); only errors = the Google Fonts the test blocks on purpose.
 - LIVE: copy test/assets/ -> assets/ with the page when Harley says.
+
+## v2067 - only the equipped fortress skin downloads (TEST)
+- Harley (7 Dec 2026): "its not specific to bonewake, the only fortress skin that should be getting downloaded on the worldmap is the skin the
+  player has equipped".
+- All 13 fortress skins' pictures moved out of the page into test/assets/ as load-when-needed files (tools/split-art.py, 34 pictures; page
+  25.8 MB (v2065) -> 19.9 MB). Mecha's head part (6 KB) and its 1x1 placeholder stay in the page (under the tool's 8 KB limit).
+- Blackwatch II is no longer always loaded: `fsDefault()` replaces the 19 Arena fallbacks `arenaAnim.aiFortressSkin || FORTRESS_SKINS[0]`
+  and loads it only when a fight uses it. The Black Tide flags were loaded at start (im.src) - now lazy, loaded by fsEnsure with the skin.
+- preloadConquestAssets (2.5 s after start) now loads your equipped skin (only that one), so Conquest opens with it ready.
+- Still loads all skins, as before: the Arena warm-up (opponents can have any skin), the skin list and the skin editor.
+- Headless (dev/tests/fortress_lazy_v2067.js, old build vs new): new player on the world map = only Blackwatch II's 2 files (v2065: Bonewake's
+  sheet); after equipping Bonewake and restarting = only Bonewake's files, Blackwatch II not loaded; Conquest shots of Bonewake, Blackwatch II,
+  Crawler B, Walker, Mecha, Black Tide, Sanctum match v2065; Arena warm-up loads all 13 (flags 3/3); no errors.
+- Start-up memory (dev/perf/startup_memory.js, headless, 2 runs each): at the sign-in screen ~430-480 MB (v2065) -> ~365 MB; peak ~530 -> ~400 MB.
+- LIVE: copy test/assets/ -> assets/ with the page when Harley says.
