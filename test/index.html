@@ -8629,6 +8629,7 @@ function buildMap(size, seed, populatedSize) { return new WorldMap(size, seed, p
 // can be built on its own and comes out the same on every phone. ~7% of tiles are resource nodes.
 function mapHash(seed, x, y, salt) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1442695041) + Math.imul(salt | 0, 2246822519)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 /* v1879 (Harley): 5% fewer resource nodes - 7% -> 6.65% of tiles (~100k -> ~95k in the kingdom); same hash, so the nodes that stay are where they were */
+/* v2064 (Harley 6 Dec 2026: "Reduce resources nodes by 5k"): 6.31% -> 5.96% of tiles - Atlantis 91,558 -> 86,549 nodes (-5,009); same hash again */
 var PROC_RES_TYPES = ["food", "wood", "stone", "gold"];
 /* v1883 (Harley): resource node levels 1-10 - low levels in the outer kingdom, high levels towards the centre (like Kingshot's Badlands -> Plains ->
    Fertile Land), and the high levels open up as the server ages. resNodeBaseLevel = the node's real level (fixed by position: distance from the kingdom
@@ -8665,7 +8666,7 @@ function gatherSide(g) { if (!g) return ""; if (typeof PLAYER_ID !== "undefined"
 function marchParked(m) { return !!m && m.action === "gather" && m.status === "acting" && !!(m.result && m.result.gather); } /* a gatherer sitting on its node: drawn as the node's flag, not a ship */
 function proceduralTile(seed, x, y) {
   var id = x + "," + y;
-  if (mapHash(seed, x, y, 1) < 0.0631) return { id: id, x: x, y: y, type: "resource", resourceType: PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)], amountLeft: resNodeAmount(x, y), garrison: null };
+  if (mapHash(seed, x, y, 1) < 0.0596) return { id: id, x: x, y: y, type: "resource", resourceType: PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)], amountLeft: resNodeAmount(x, y), garrison: null };
   return { id: id, x: x, y: y, type: "empty" };
 }
 /* v2045 (Harley, 5 Dec 2026): WANDERING NODES. A node gathered EMPTY comes back at its daily refill (the fade sweep, 24 h after its last gatherer left) on a
@@ -16288,7 +16289,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2063";
+var KS_BUILD = "v2064";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */

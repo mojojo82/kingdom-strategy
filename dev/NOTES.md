@@ -8568,3 +8568,7 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   (the model file already had it) so phones fetch the new one instead of a cached 2048.
 - Checked headless (430x932 @3x, NOT a phone): dev/tests/golem_front.js before / after - looks the same at full zoom
   (art/originals/march_ships/halo6_golem/texture_1024_compare_v2063.png); no page errors. Unity has no golem model (engine copy only).
+
+## v2064 - 5,000 fewer resource nodes (6 Dec 2026)
+- Harley: "Reduce resources nodes by 5k". proceduralTile node chance 6.31% -> 5.96% of tiles. Counted in the real TEST page (headless, Atlantis seed 918200609, whole 1200x1200 kingdom): 91,558 -> 86,549 (-5,009). Vanaheim / the next kingdom: -4,904 / -5,045. Same hash, so every node that stays is where it was; no other code read the old number. Unity reads the share from the page (unity_bridge __u_nodeRules), so its map follows.
+- Headless only (no console errors); not tested on a phone.
