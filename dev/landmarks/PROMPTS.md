@@ -195,3 +195,21 @@ Calm blue sea background, no text, no labels, square image.
 ```
 
 Results (ChatGPT, 1254x1254 webp + png copies): art/originals/sea_fort/seafort_concepts_A_v1 (A1 Harbour Citadel, A2 Beacon Sanctuary, A3 Arch Fortress, A4 Star Sea-Fort) and seafort_concepts_B_v1 (B1 Sea Gate, B2 Cliff Hold, B3 Tidal Ruin Stronghold, B4 Brass Pontoon Fort). Next (HANDOVER "New map items from scratch"): Harley picks one -> Codex models it in Blender (model only, no ChatGPT restyle for 6x6 items) -> map mockup -> replaces the Sky-Bastion placeholder on the 16 trade forts.
+
+### B4 Brass Pontoon Fort picked (Harley 6 Dec 2026)
+Harley circled B4: "Lets work on this. Remove the wheel and change the steps so they dont protrude off the edge. When i get meshy to make it ill request a square footprint. No flags". 3D by Meshy (Harley's choice). Same chat as Grid B.
+
+Redraw 1 (calm sea):
+```
+Redraw ONLY the bottom-right design (4. BRASS PONTOON FORT) as one large image: centred, filling about 85% of the frame, same high isometric view (about 44 degrees from above), same art style, colours, soft lighting from the lower right and level of detail. Keep everything else about it the same (cream stone towers and halls, navy roofs, gold trim, brass pontoons, the cyan gyroscope crystal, the crane, the anchor, the dock with the moored merchant ship, tiny figures and crates), with only these changes:
+- remove the big paddle wheel completely: that side of the hull is plain brass-and-navy pontoon plating like the rest of the hull
+- the stairs / gangway down to the dock must NOT stick out past the edge of the fort: build the steps into the fort's own edge (recessed into the deck or running along the side wall), fully inside the footprint, with nothing protruding
+- NO flags anywhere: no flags and no flagpoles (the banners hanging flat on the tower walls can stay)
+Calm blue sea background, no text, no labels, square image.
+```
+
+Redraw 2 (same chat, white background for Meshy image-to-3D):
+```
+Now the exact same building from this last image (same design, same view, same colours and details) prepared for turning into a 3D model: on a plain flat white background, with no sea around it, no splashes, no reflections and no shadow on the ground, and the whole brass pontoon hull shown complete down to its bottom. Keep the water inside the inner harbour basin as a flat blue surface. The moored ship stays at its dock. One single object, centred, everything fully inside the frame with space around it, soft even lighting, every part clearly separated, no text, square image.
+```
+Results: art/originals/sea_fort/seafort_b4_redraw_v1 (on sea: wheel gone, stairs now run down inside the walls to an inner harbour basin, no flags/flagpoles, wall banners kept) and seafort_b4_white_v1 (same on white, full pontoons, for Meshy). Harley will ask Meshy for a square footprint.
