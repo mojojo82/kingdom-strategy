@@ -8480,3 +8480,11 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   STWD hive with v2056, and with Dev Tools "no Layers (will-change)" too; only "no Bases (full art)" stops it. So the bases' moving-part layers are not
   what runs the phone out of memory. The game is back to v2055 exactly (class, CSS, switch and Dev Tools row removed; the test tools stay).
 - Next: dev/perf/mem_breakdown.js - headless memory split by process and by Chrome's own accounting (JS heap, page objects, pictures, layers, graphics).
+- Memory breakdown (headless Chrome 430x932 @3x, NOT a phone; dev/perf/mem_breakdown.js + dev/perf/base_pictures.js):
+  - The "~1.7 GB" earlier was every Chrome process's RSS added up (shared memory counted more than once). Counted once (PSS): empty page ~180 MB (Chrome
+    itself); game on the world map ~740 MB; over a 25-base mixed-skin hive ~970 MB (game page 656 + graphics process 178 + Chrome's own ~140).
+  - Inside the game page over the hive: decoded pictures ~230 MB (was ~100 MB before the hive appeared), compositor ~265 MB (incl. tiles 47), page text +
+    arrays ~140 MB (the page's 25 MB of text with its embedded pictures; land map / WebGL data 56 MB), script source 44 MB, JS heap ~21 MB, page elements
+    ~22 MB, WebGL 26 MB, canvases 14-30 MB. Graphics process: textures (layers, canvases, pictures) ~170-180 MB.
+  - The hive's bases decoded at full size (Safari decodes at full size): 26 bases / 11 skins = 28 pictures, ~101 MB - base water flip-book sheets 66 MB
+    (one ~1550 x 1070 sheet per skin, all 16 frames decoded although each base shows one), base art 25 MB, Frost Gate portals 6.7 MB, flags 2.9 MB.
