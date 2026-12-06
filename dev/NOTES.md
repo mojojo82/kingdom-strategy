@@ -8586,3 +8586,10 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 
 ## (no version) - weapon draw findings written up (7 Dec 2026)
 - Harley: "Write down our findings about this topic. Might be something i revisit later". Saved to the Overlord project as claude/weapon-draw-findings.md: how the draw / tiers / cost curve work, ticket sources ranked, the max-out and first-Legendary test results, why blue (Elite) maxes in ~3 weeks (75% of draws over 5 weapons + Lv 50 cap + same cost for every tier; 3 HSH tiers merged into one, HSH's low tiers go to Lv 200), the tested cost options A-D (x2 day ~40, x3 ~62, x4 ~83, ramp after Lv 20 ~60) and the HSH-style options (Lv 200 cap, split out a grey Standard tier, more weapons). Nothing changed in the game. Open: HSH's weapons per tier and its Common / Rare / Elite odds.
+
+## v2065 - the Dark Knight test sheet is no longer downloaded at start (7 Dec 2026)
+- Harley: "Im trying to prevent the occasional crash that happens when opening the app. The crash happens before the splash screen ever comes up. Start by removing the dark knight download".
+- dev/perf/startup_images.js (new): v2064 opening the page = the 25.8 MB page (16 MB of it 375 embedded pictures), 46 picture files shown (~3.3 MB) and 18 files the splash pre-downloads into the cache (~4.1 MB) - one of them the dev-only Dark Knight look test sheet (1.3 MB file, 13.5 MB decoded), fetched for every player on every start although only its Dev Tools switch uses it.
+- Fix: its ksA() call is lazy (ksA(path, true)), so it is not on KS_ASSETS any more; the picture still loads when the Dev Tools "Dark Knight preview" is on (lazyImgLoad, unchanged). Measured: splash pre-download 18 files / 4,123 KB -> 17 files / 2,830 KB; no request for the knight sheet at start.
+- Note: the splash's pre-download starts after the page's code has arrived (the splash is already up), so this file can't be what crashes before the splash shows - the page itself (25.8 MB, parsed before anything is drawn) is the main suspect for that.
+- Headless only, not tested on a phone.

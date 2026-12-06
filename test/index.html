@@ -16289,7 +16289,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2064";
+var KS_BUILD = "v2065";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -29891,7 +29891,7 @@ function drawBossAnim(ctx, x, feetY, size) { // size = on-screen height from the
    Looks only: no stats, no attacks, not an enemy - just so Harley can judge whether to carry on with this boss. Sheet from
    art/originals/dark_knight_idle_hailuo.mp4 via dev/knight/idle_sheet.py (green key, glow dimmed, mirrored to face the fortress). This device only. */
 var KNIGHT_IDLE = { img: new Image(), tw: 219, th: 241, cols: 8, n: 58, fps: 12, feet: 240 };
-lazyImgSrc(KNIGHT_IDLE.img, ksA("assets/knight-idle-x-9ce84932.webp")); /* v1932: the dev-only Dark Knight look test - 13.5 MB, loads only when its Dev Tools switch is on */
+lazyImgSrc(KNIGHT_IDLE.img, ksA("assets/knight-idle-x-9ce84932.webp", true)); /* v1932: the dev-only Dark Knight look test - 13.5 MB, loads only when its Dev Tools switch is on. v2065 (Harley: "Start by removing the dark knight download"): no longer on the splash's start-up download list either (ksA lazy) - that fetched the 1.3 MB file for every player on every start */
 var KNIGHT_PREVIEW_KEY = "ks_knightPreview", KNIGHT_SIZE_KEY = "ks_knightSize", KNIGHT_SIZE_DEFAULT = 110;
 var knightPreviewOn = false, knightSize = KNIGHT_SIZE_DEFAULT;
 try { knightPreviewOn = localStorage.getItem(KNIGHT_PREVIEW_KEY) === "1"; var _ks = parseFloat(localStorage.getItem(KNIGHT_SIZE_KEY)); if (_ks > 0) knightSize = _ks; } catch (e) {}
