@@ -131,3 +131,8 @@ Result v1 (Codex, ~9:20; art/originals/nodes/timber_meshy/codex_v1_*): model unt
 orientation matches the current node. Darker, browner and more muted than the current soft-style node. Game copy for the mockup:
 wood_meshy_400.webp (trimmed 1740x1786 -> 400x411; fx 0.5, fy 0.68, fw 1, aspect 1.0264, measured from the ground's side corners - the same
 measure gives the current node's 0.6953 / 1.0263). In-game side by side: mock_side_by_side_v1.png.
+Harley (9:39): "im trying to avoid any prompt work on this" ... "can you manually edit the values to brighten it up a bit and then the grass, try to
+get it closer to the actual land grass". No prompts: dev/nodes/adjust_timber.py (whole picture gamma 0.80, saturation x1.10, a little warmer;
+ground grass only - olive greens inside the ground diamond, the pines left alone - moved to the painted land's grass, H .193 S .60 V .60 measured
+from the game screen). Result art/originals/nodes/timber_meshy/adjusted_v1_2000.png + wood_meshy_adj_400.webp (same fx/fy/aspect); mockup on
+painted land mock_adjusted_v1.webp.
