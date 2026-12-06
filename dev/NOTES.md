@@ -8545,3 +8545,15 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   all boxes ticked". The old "Shadows / glows" switch only removed CSS glows (filter / box-shadow); the cast shadows had their own button only.
 - New first switch "no Cast shadows": hides the shadow pictures and castShadowGet makes no new ones while it's on. "no Shadows / glows" -> "no Glows".
 - dev/tests/castshd_switch_v2061.js: 4 bases on land -> 38 shadows; on -> 0 shown, none made; off -> 38 back; no page errors.
+
+## v2062 - graphics-chip land ON by default (fixes the iPhone crash on fast zoom-outs) (6 Dec 2026)
+- Crash hunt result (Harley's phone, crash notes v2057-v2061): the phone crashes mid-pinch after a few fast pinch-outs from close in (zoom 1.8-2.4), with
+  every speed-test switch on too; the game's own counters stay normal (canvases ~1 Mpx, 2 WebGL, pictures ~220) - the memory is Safari's. Not new:
+  v2053 (test link) crashes too with a lot of rapid pinching. Land tests: old CPU land pieces (GPU land drawing off) crash FASTEST, the normal one-picture
+  graphics-chip land inside the map crashes after a few pinches, the land OUTSIDE the map (v2052 prototype) doesn't crash, even with every picture on.
+  So Safari runs out shrinking the land picture(s) with the huge map (~230,000 px wide at zoom 2) while the fingers are down.
+- Harley: "We can try it. If it doesnt work ill just reverse it" -> the v2052 prototype is the normal way on TEST: gpuLand on by default, new key
+  kingdom_gpuMapProto_v2 (on unless "0", so phones that had the test switch off start on). Dev Tools switch renamed "Graphics-chip land (ON by default
+  since v2062)" - untick = the old way on this device. Looks the same at rest (v2052: 0.07% pixels differ); sharper while pinching / panning.
+- dev/tests/gpu_land_default_v2062.js: fresh device -> on, land canvas in #mapviewport, drawing; untick -> old way, saved "0", kept after a reload;
+  tick -> back on, saved "1"; no page errors. dev/tests/gpu_map_proto_v2052.js still passes (on / off / zooms / pan).
