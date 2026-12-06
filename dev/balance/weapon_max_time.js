@@ -93,7 +93,7 @@ const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD
     [30, 90, 180, 360].forEach((d) => { const x = res[0]["d" + d]; if (x) console.log("  day " + d + " (trial 1): draws " + x.draws + ", lowest Elite Lv " + x.eliteMin + ", lowest SR Lv " + x.srMin + ", SR average Lv " + x.srAvg); });
   }
   fs.mkdirSync(path.join(__dirname, "results"), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, "results/weapon_max_time.json"), JSON.stringify(out, null, 1));
+  fs.writeFileSync(path.join(__dirname, LEGONLY ? "results/weapon_first_legendary.json" : "results/weapon_max_time.json"), JSON.stringify(out, null, 1));
   if (errs.length) console.log("page errors:", errs.slice(0, 3));
   await b.close();
 })();
