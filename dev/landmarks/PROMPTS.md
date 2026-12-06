@@ -160,3 +160,38 @@ Royal stables v4 - start from royal_stables_v3.blend (keep the outlines, roof co
 (3) Fix while you're in there: the patch of roof tiles behind the tower (left side) that is still the old dark royal blue -> same roof blue as the rest; and make the outline strokes on the curved roof edges smooth and continuous (no jagged / broken dotted look).
 Also export the AO pass on its own as royal-stables-v4-ao.png (greyscale, same framing) so I can tune it later.
 ```
+
+## Sea sanctuary / fort for the outer regions (Harley 6 Dec 2026)
+Harley: "Concepts for a reusable sanctuary/fort for the outer regions. Im going to use the same one. They all will be in the sea." The 16 outer-province trade forts (v1965, Sky-Bastion placeholder, 6x6 tiles, the trade ships sail between them). ChatGPT, two fresh chats, no attachments, same shared-style lines (from the landmark grids) + sea-fort lines.
+
+### Grid A - chat https://chatgpt.com/c/6b14b0ef-9918-83ec-a977-45037caf8677
+```
+Concept art for my mobile strategy game's world map: four designs for ONE reusable SEA FORT / SANCTUARY - a large capturable stronghold that stands in the open sea and is the trade port of a map region. The same building will be copied into all 16 outer regions, with trade ships sailing between them. Make a 2x2 grid, one design per cell, all four in ONE shared style so they clearly belong to the same game:
+- high isometric view (about 44 degrees from above), soft daylight from the lower right, painterly semi-realistic premium mobile-game render, no black outlines
+- shared look: warm cream stone, navy-blue roof tiles, gold trim, navy and gold banners; one glowing cyan tech accent each (a beacon crystal, runes or brass machinery)
+- each stands on its own rocky foundation or sea walls rising straight out of calm blue water (no land or beach around it), with a roughly square footprint (it fills a 6x6 tile area), an UNEVEN, interesting silhouette, partly OPEN so you look down into it (courtyard, harbour basin, terraces), a pier or dock where one merchant ship is moored, and small signs of life (tiny figures, cargo crates, a crane, lit braziers)
+- it must read clearly when small on a phone screen and still look good when the same building appears many times on the map
+Cells:
+1. HARBOUR CITADEL: a ring of sea walls around an inner harbour basin with a merchant ship inside, a central keep with a tall lighthouse whose beacon glows cyan, cranes and warehouses on the quay
+2. BEACON SANCTUARY: a stepped temple-fortress on a rocky islet, terraces climbing to a huge cyan beacon crystal held in a gold frame, a long stone jetty with a moored ship
+3. ARCH FORTRESS: a fortified platform raised on massive stone sea arches, cannon bastions at the corners, a market deck with tents and crates, a ship passing under one arch
+4. STAR SEA-FORT: a five-pointed star bastion fort built straight out of the sea, gun platforms on each point, a round central tower with a gold dome, a gated water entrance with a dock
+Calm blue sea background, no text, no labels, square image.
+```
+
+### Grid B - chat https://chatgpt.com/c/6b14b105-7450-83ec-a146-2f41cd503626
+```
+Concept art for my mobile strategy game's world map: four designs for ONE reusable SEA FORT / SANCTUARY - a large capturable stronghold that stands in the open sea and is the trade port of a map region. The same building will be copied into all 16 outer regions, with trade ships sailing between them. Make a 2x2 grid, one design per cell, all four in ONE shared style so they clearly belong to the same game:
+- high isometric view (about 44 degrees from above), soft daylight from the lower right, painterly semi-realistic premium mobile-game render, no black outlines
+- shared look: warm cream stone, navy-blue roof tiles, gold trim, navy and gold banners; one glowing cyan tech accent each (a beacon crystal, runes or brass machinery)
+- each stands on its own rocky foundation or sea walls rising straight out of calm blue water (no land or beach around it), with a roughly square footprint (it fills a 6x6 tile area), an UNEVEN, interesting silhouette, partly OPEN so you look down into it (courtyard, harbour basin, terraces), a pier or dock where one merchant ship is moored, and small signs of life (tiny figures, cargo crates, a crane, lit braziers)
+- it must read clearly when small on a phone screen and still look good when the same building appears many times on the map
+Cells:
+1. SEA GATE: two tall towers linked by a high stone bridge, a chained harbour gate between them that ships sail through, a small walled dock beside one tower
+2. CLIFF HOLD: a fortress on top of a tall rocky sea stack, a spiral stair and a brass lift running down to docks at the waterline
+3. TIDAL RUIN STRONGHOLD: a half-sunken ancient temple with a newer fortress built on top of it, glowing cyan runes in the flooded halls you can see into
+4. BRASS PONTOON FORT: a fortress riding on huge brass-and-wood pontoons with paddle wheels and anchors, gangways down to moored ships
+Calm blue sea background, no text, no labels, square image.
+```
+
+Results (ChatGPT, 1254x1254 webp + png copies): art/originals/sea_fort/seafort_concepts_A_v1 (A1 Harbour Citadel, A2 Beacon Sanctuary, A3 Arch Fortress, A4 Star Sea-Fort) and seafort_concepts_B_v1 (B1 Sea Gate, B2 Cliff Hold, B3 Tidal Ruin Stronghold, B4 Brass Pontoon Fort). Next (HANDOVER "New map items from scratch"): Harley picks one -> Codex models it in Blender (model only, no ChatGPT restyle for 6x6 items) -> map mockup -> replaces the Sky-Bastion placeholder on the 16 trade forts.
