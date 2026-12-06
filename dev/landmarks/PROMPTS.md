@@ -213,3 +213,12 @@ Redraw 2 (same chat, white background for Meshy image-to-3D):
 Now the exact same building from this last image (same design, same view, same colours and details) prepared for turning into a 3D model: on a plain flat white background, with no sea around it, no splashes, no reflections and no shadow on the ground, and the whole brass pontoon hull shown complete down to its bottom. Keep the water inside the inner harbour basin as a flat blue surface. The moored ship stays at its dock. One single object, centred, everything fully inside the frame with space around it, soft even lighting, every part clearly separated, no text, square image.
 ```
 Results: art/originals/sea_fort/seafort_b4_redraw_v1 (on sea: wheel gone, stairs now run down inside the walls to an inner harbour basin, no flags/flagpoles, wall banners kept) and seafort_b4_white_v1 (same on white, full pontoons, for Meshy). Harley will ask Meshy for a square footprint.
+
+Redraw 3 (Harley: "Remove the ship, and the flames"; same chat, edit of the white version):
+```
+Edit this last image (the fort on the white background), keeping everything else exactly the same - same design, view, colours, details and white background:
+- remove the moored merchant ship completely; the empty dock stays
+- remove ALL flames and fire: no burning braziers, no torches, no lit fires anywhere (the turret tops where the braziers were end in plain stone and gold caps)
+One single object, centred, fully inside the frame, no text, square image.
+```
+Result: art/originals/sea_fort/seafort_b4_white_v2 (no ship, no flames - braziers became gold caps; the Meshy input).
