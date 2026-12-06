@@ -8673,3 +8673,17 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   the soil edge along the front left as it is). 400x411 webp; fx 0.5, fy 0.68, fw 1, aspect 1.0264 (measured from the ground's side corners).
   All files: art/originals/nodes/timber_meshy/ (render, v1, v2, mockups); the old v1869 soft-style node: art/originals/nodes/wood_v2/style3_keyed.png.
 - Headless (dev/tests/timber_node_v2070.js): painted land, a timber node on grass at zoom 1.8 and 0.75 - picture 400x411, cast shadow on, no errors.
+
+## v2071 - Sea Fort replaces the Sky-Bastion on the 16 outer trade forts (TEST, 7 Dec 2026)
+Harley: "heres the potential fortress that will take the place of all the outer forts" (Meshy harbor fortress, made from the B4 Brass Pontoon Fort
+concept) -> "use 3 for all the outer low level forts around the map".
+- New DECOR_SPRITES.seafort (+ seafort_land, no waves, for a trade fort with no sea near its province); FORT_SEAS tradefort0-15 use it. The inner
+  Sky-Bastion (fortsea2, with its turning guns) and the 6x6 Fortress (fortsea) are unchanged. BASE_WATER2_SKIN.seafort = diamond waves like fortress6.
+- Art: Codex 44 deg render of the Meshy model (untouched, standard light from the lower right, no restyle; dev/landmarks/PROMPTS.md).
+  Size = Harley's pick "3" of three: 1200 px / 289 px right-sized ("no backup pixels") / 600 px city-skin size stretched to the 6x6 block.
+  test/assets/decor-seafort-76526411.webp, 600x560, 96 KB, ~1.3 MB in memory (the Sky-Bastion picture is 1200x956, 240 KB, ~4.4 MB);
+  lazy file (not on the splash list). fx 0.4997, fy 0.5919, fw 0.9983 (hull side corners), aspect 0.9333. No guns.
+- On screen: 289 points wide at zoom 1, 722 at zoom 2.5 (3x phone: 866 / 2167 dots) - a little soft at max zoom (comparison:
+  art/originals/sea_fort/meshy_v1/mock_3sizes_z1.webp / _z2.5.webp).
+- Headless (dev/tests/seafort_v2071.js, NOT a phone): all 16 trade forts are Sea Forts (16 in the sea, 0 on land on the headless map), the
+  picture loads at 600x560 with its waves, not on the splash list, inner Sky-Bastion keeps its guns, no errors.
