@@ -8602,3 +8602,13 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   pictures as base64 text (16 MB); all of them unpacked would be ~219 MB (biggest: strips like 7748x278 = 8.6 MB each).
 - The Google Fonts stylesheets sit above the splash and block the first paint, so on a slow connection that spike can come before the splash
   is drawn. Still a suspect, not proven - the boot breadcrumbs (offered) would show where it dies.
+
+## v2066 - Bonewake only loads when it's needed (TEST)
+- Harley (7 Dec 2026): Bonewake "only should be loaded if the player has it equipped". Its moving-parts sheet was on the splash download list
+  (every player downloaded it at start), and its pictures (plus Bonewake 2's) were packed into the page as text.
+- Now: the sheet is load-when-needed (ksA(..., 1)), and both skins' 6 pictures moved out of the page into test/assets/ (tools/split-art.py
+  ~serpentCqImg ~serpentAnim ~serpent2CqImg ~serpent2Anim; page -0.3 MB). The v1931 rule decides when they load (fsEnsure): your equipped
+  skin, an Arena opponent's skin / the Arena warm-up, the skin list and the skin editor.
+- Headless (dev/tests/bonewake_lazy_v2066.js): new player (Blackwatch II) to the world map = 0 Bonewake downloads (v2065: 3); equip Bonewake +
+  Conquest = its 4 files load and it draws the same as v2065 (sails moving); only errors = the Google Fonts the test blocks on purpose.
+- LIVE: copy test/assets/ -> assets/ with the page when Harley says.
