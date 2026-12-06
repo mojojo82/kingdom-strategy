@@ -254,3 +254,7 @@ untouched, 44 deg, CPU, 2000 px - seafort-meshy-v1-lit-nolines.png, -topdown.png
 seafort_meshy_v1.blend stays in the Codex outputs folder (178 MB). Game copy seafort_meshy_v1_1200.webp (dev/landmarks/seafort_game_copy.py:
 trimmed 1788x1670 -> 1200x1121; fx 0.4997, fy 0.5919, fw 0.9983, aspect 0.9340 from the hull's side corners). Mockup in place of the Sky-Bastion
 (trade fort 0 at 1148,708, painted land, square base water like fortress6, no turning guns): mock_compare_z0.75.webp, mock_compare_z1.8.webp.
+Size comparison (Harley 11:05: "3 comparison points"): 1 = the 1200 px game copy, 2 = "no backup pixels" (picture px = its on-screen width at zoom 1:
+289 x 270 - measured in points, like the timber node's 144 px), 3 = city-skin size (600 x 560, the median CITY_SKINS width; newer skins are ~900)
+stretched to the 6x6 size. The fort is 289 points (866 phone dots at 3x) wide at zoom 1 and 722 points (2167 dots) at zoom 2.5.
+mock_3sizes_z1.webp / mock_3sizes_z2.5.webp (crops at real phone pixels), numbers in mock_3sizes_info.json, script dev/landmarks/seafort_3sizes_mock.js.
