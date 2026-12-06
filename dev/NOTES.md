@@ -8515,3 +8515,10 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   plus cast shadows off / old waves / graphics-chip map on when set - so every crash test shows what was really switched off.
 - dev/tests/mapperf_persist_v2059.js: border + bases ticked -> reload -> still ticked, border hidden, crash note "border, bases"; unticked -> saved {};
   no page errors. (Sign-out still wipes them, like every kingdom_* setting.)
+
+## Test link: v2053 as it was - test/v2053.html (6 Dec 2026, no version bump)
+- Harley (crash hunt, after the list of today's versions): "every change after that, reverse it. I want to play that version as it was".
+- https://mojojo82.github.io/kingdom-strategy/test/v2053.html = v2053's test/index.html exactly (git 34cafb50), next to the TEST page so every picture
+  loads the same way; the only edit: no jump / "New version ready" banner to the newer version. TEST itself (test/index.html) stays on v2059.
+- Same server and accounts as TEST: an account played there runs v2053's code and saves with it. Checked headless: loads at that address, stays
+  v2053, no banner, no page errors. Delete the file when the test is done.
