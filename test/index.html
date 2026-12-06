@@ -369,7 +369,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   function startAssets() { aStarted = true; aTot = KS_ASSETS.length; if (!aTot) return;
     KS_ASSETS.forEach(function (u) { var fin = function () { aDone++; go(0.55 + 0.4 * aDone / aTot, 300); };
       try { fetch(u).then(function (r) { return r.blob(); }).then(fin, fin); } catch (e) { fin(); } }); }
-  function hide() { if (done) return; done = true; var el = document.getElementById("ksSplash"); if (!el) return;
+  function hide() { if (done) return; done = true; window.ksSplashGone = true; /* v2068: team sheets wait for this (ksAfterMapShown) */ var el = document.getElementById("ksSplash"); if (!el) return;
     try { localStorage.setItem("ksLoadMs", String(Date.now() - t0)); } catch (e) {}
     go(1, 250); setTimeout(function () { el.classList.add("out"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700); }, 280); }
   var iv = setInterval(function () {
@@ -13294,7 +13294,7 @@ function createGame(opts) {
     if (state.conquestRoster.indexOf(key) !== -1) return { ok: false, reason: "already_equipped" };
     if (state.conquestRoster.length >= 5) return { ok: false, reason: "roster_full" };
     state.conquestRoster.push(key);
-    try { if (typeof heroSheetsWarm === "function") heroSheetsWarm([key]); } catch (e) {} /* v1578: load a newly equipped hero's sheet now */
+    try { if (typeof heroSheetsWarm === "function") ksAfterMapShown(function () { heroSheetsWarm([key]); }); } catch (e) {} /* v1578: load a newly equipped hero's sheet now (v2068: not before the world map) */
     state.heroCooldowns[key] = def.conquestSkills[0].cooldown;
     return { ok: true };
   }
@@ -16289,7 +16289,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2067";
+var KS_BUILD = "v2068";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -16610,7 +16610,7 @@ function hideCloudSaveTooLargeWarning() {
         lastCloudWrittenJson = JSON.stringify(stateForOwnSave()); // matches what the cloud actually has RIGHT NOW, before the merge below — so if the merge changes anything, the next periodic sync correctly sees a diff and pushes it up, instead of mistaking the merge for "nothing changed"
         if (localNewer) lastCloudWrittenJson = null; /* v1473: push the newer save up on the next sync */
         try { mergeLegacyHeroPosOffsets(); } catch (e) {} // now that cloud state is authoritative, merge in any legacy entry cloud never learned about — see mergeLegacyHeroPosOffsets' comment for the race this closes
-        try { heroSheetsWarm(game.state.conquestRoster); } catch (e) {} /* v1578: the cloud save's team (may differ from this device's) */
+        try { ksAfterMapShown(function () { heroSheetsWarm(game.state.conquestRoster); }); } catch (e) {} /* v1578: the cloud save's team (may differ from this device's); v2068: once the world map is up */
         try { render(); } catch (e) {} // render() is defined later in this file but always exists by the time this promise resolves
         try { renderHeroPosOffsetControls(); } catch (e) {} // defined later in this file but always exists by the time this promise resolves — keeps Dev Tools sliders in sync if the panel happens to be open
       } else {
@@ -33631,11 +33631,11 @@ var IDLE_HILL_COLORS = { day: "#7a8a96", night: "#182234", snow: "#9fb3c4", rain
 // ===== v490 animated hero sprites (idle / run / attack sheets) =====
 var HERO_ANIMS = {
   // v1100: the 3D knight (Meshy model + Mixamo slash/run/hit, hand-keyed charge + hop; tools dev/knight, originals art/originals). Rows: idle 8, run 16, attack 11 (one 0.5 s swing, hit lands on frame 5), hit 10 (big hits), charge 2 (wind-up: crouch, push-off), hop 9.
-  gareth: { src: ksA("assets/hero-anims-gareth-c76a98e8.webp"), cw: 181, ch: 134, ax: 72.85, ay: 129.31, fps: { idle: 8, run: 24, attack: 22, hit: 20 }, rows: { idle: [0, 8], run: [1, 16], attack: [2, 11], hit: [3, 10], charge: [4, 2], hop: [5, 9] }, once: { hit: true }, noBlend: { run: true }, sizeMul: 0.75, impact: 5, slash: { from: 3, to: 6.6, cx: -25.8, cy: -7.8, R: 64.0, w: 22.0, a0: -2.25, a1: 0.26 }, dispH: 35.53, model3d: true, barLift: 9,
+  gareth: { src: ksA("assets/hero-anims-gareth-c76a98e8.webp", 1), cw: 181, ch: 134, ax: 72.85, ay: 129.31, fps: { idle: 8, run: 24, attack: 22, hit: 20 }, rows: { idle: [0, 8], run: [1, 16], attack: [2, 11], hit: [3, 10], charge: [4, 2], hop: [5, 9] }, once: { hit: true }, noBlend: { run: true }, sizeMul: 0.75, impact: 5, slash: { from: 3, to: 6.6, cx: -25.8, cy: -7.8, R: 64.0, w: 22.0, a0: -2.25, a1: 0.26 }, dispH: 35.53, model3d: true, barLift: 9,
     slashFx: { style: "colossal", alpha: 0.6, from: 2.8, to: 6.9, cols: [[255, 255, 255], [160, 215, 255], [70, 130, 255]], arc: { cx: 8, cy: -55, R: 70, inner: 0.62, a0: -2.35, a1: 0.8, from: 2.6, to: 6.4 } } }, // v1102: Colossal steel blue swept as a big crescent over his head (Harley: "colossal steel blue but the overhead slash effect"); arc in sheet px from his feet
   roran: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/roran/roran_anim_v2.webp", wrap: 14, /* v1512: Atlas redo from his card design (one throw; spear leaves his hand on frame 14 at 21 fps = 0.667 s, was 0.675 s); shell + shellStyle "spear" = Arena throws the lance from his hand too */ cw: 234, ch: 140, ax: 84.78, ay: 137.07, fps: { idle: 8, run: 8, attack: 21 }, rows: { idle: [0, 41], run: [0, 41], attack: [2, 26] }, once: { attack: true }, sizeMul: 1, dispH: 33.83, model3d: true, hand: [62, 77.6], release: 14, shell: true, shellStyle: "spear", spear: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/roran/roran_spear_v2.webp" /* v1569: ChatGPT copy of the spear he holds */ }, // v1123: 3D Roran (dev/roran) - Blender Gareth-look frames, idle made from scratch, Mixamo throw
   lyra: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/lyra/lyra_anim_v1.webp", wrap: 15, cw: 202, ch: 142, ax: 45.76, ay: 140.19, fps: { idle: 8, run: 8, attack: 24 }, rows: { idle: [0, 41], run: [0, 41], attack: [2, 28] }, once: { attack: true }, sizeMul: 1, dispH: 34.85, hand: [60, 96], release: 16, shell: true, shellStyle: "arrow" }, /* v1512: Lyra's first real animation (Atlas, from her card design): draws and looses an arrow - it leaves the bow on frame 16 (0.667 s) as a rose-crimson arrow (drawLyraArrow) */
-  kessa: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/kessa/kessa_anim_v2.webp", cw: 115, ch: 114, ax: 65.89, ay: 111.42, wrap: 15, fps: { idle: 8, run: 8, attack: 16, cast: 16, castMiss: 16 }, rows: { idle: [0, 41], run: [0, 41], attack: [2, 15], cast: [3, 15], castMiss: [3, 15] }, seq: {"cast":[0,1,2,3,4,5,6,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,10,11,12,13,14],"castMiss":[0,1,2,3,4,5,6,7,8,9,7,8,9,7,8,9,10,11,12,13,14]}, once: { attack: true, cast: true, castMiss: true }, sizeMul: 1, dispH: 27.98, model3d: true, hand: [38.4, 89.0], castHand: [45.1, 91.7], bolt: ksA("assets/hero-anims-x-96267376.png") }, /* v1120: 3D Kessa rendered in Harley's Blender (dev/kessa): idle / attack (orb leaves the palm on frame 6) / cast = Arc Burst wind-up, held cast while the bolt lasts, recovery */
+  kessa: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/kessa/kessa_anim_v2.webp", cw: 115, ch: 114, ax: 65.89, ay: 111.42, wrap: 15, fps: { idle: 8, run: 8, attack: 16, cast: 16, castMiss: 16 }, rows: { idle: [0, 41], run: [0, 41], attack: [2, 15], cast: [3, 15], castMiss: [3, 15] }, seq: {"cast":[0,1,2,3,4,5,6,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,7,8,9,10,11,12,13,14],"castMiss":[0,1,2,3,4,5,6,7,8,9,7,8,9,7,8,9,10,11,12,13,14]}, once: { attack: true, cast: true, castMiss: true }, sizeMul: 1, dispH: 27.98, model3d: true, hand: [38.4, 89.0], castHand: [45.1, 91.7], bolt: ksA("assets/hero-anims-x-96267376.png", 1) }, /* v1120: 3D Kessa rendered in Harley's Blender (dev/kessa): idle / attack (orb leaves the palm on frame 6) / cast = Arc Burst wind-up, held cast while the bolt lasts, recovery */
   bram: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/bram/bram_anim_v1.webp", wrap: 21, cw: 186, ch: 140, ax: 50.33, ay: 137.79, fps: { idle: 8, run: 12, attack: 24 }, rows: { idle: [0, 41], run: [1, 12], attack: [2, 24] }, sizeMul: 1.4, dispH: 33.09, impact: 12 }, /* v1545 (Harley: "really tiny"): sizeMul 1 -> 1.4, ~90% of Torvald's height. v1480: Bram Kettleback (H3 Max clips; dev/heroes/build_hero_frames.py + build_hero_anim.py, per-clip scale). Run = one 1 s stride; attack = jab + piston punch in 1 s, the hit lands on frame 12 (the punch). 491 KB file. */
   juno: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/juno/juno_anim_v1.webp", wrap: 21, cw: 187, ch: 139, ax: 76.77, ay: 128.26, fps: { idle: 8, run: 8, attack: 24 }, rows: { idle: [0, 41], run: [0, 41], attack: [1, 25] }, once: { attack: true }, sizeMul: 1, dispH: 34.12, hand: [52.8, 58.8], release: 8, shell: true }, /* v1476: Juno Rivet (MiniMax H3 Max clips, dev/heroes/build_hero_frames.py + build_hero_anim.py). Separate file, 567 KB. Attack = the whole 5 s shot at 5x so it fits the 1 s basic rhythm; the shell leaves the muzzle on frame 8. Cell = every frame's box incl. smoke, so she stands ~27 CSS px */
   pip: { src: (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/heroes/pip/pip_anim_v1.webp", wrap: 21, cw: 104, ch: 120, ax: 33.63, ay: 117.91, fps: { idle: 8, run: 8, attack: 24 }, rows: { idle: [0, 41], run: [0, 41], attack: [1, 20] }, once: { attack: true }, sizeMul: 1, dispH: 29.45, hand: [63.5, 89.6], release: 11, shell: true, shellStyle: "flare" }, /* v1499: Pip Larkspur (H3 Max idle v1 + attack v3, dev/heroes/build_hero_frames.py + build_hero_anim.py). Attack = raise + aim, then lower (H3 Max's own flash/smoke frames cut out); the flare round leaves the muzzle on frame 11 */
@@ -41932,8 +41932,9 @@ function preloadConquestAssets() {
   try {
     img(function () { return fortressSkin().cq; }); /* v2067: your equipped fortress skin (only that one), ready before you open Conquest */
     heroSheetKeys((game.state && game.state.conquestRoster) || []).forEach(function (k) { img(function () { heroAnimImg(k); return heroAnimImgCache[k]; }); }); /* v1578: your team only */
-    Object.keys(HERO_CHARGE).forEach(function (k) { img(function () { heroChargeImg(k); return heroChargeImgCache[k]; }); });
-    Object.keys(HERO_HOP).forEach(function (k) { img(function () { heroHopImg(k); return heroHopImgCache[k]; }); });
+    var inTeam = function (k) { return ((game.state && game.state.conquestRoster) || []).indexOf(k) >= 0; }; /* v2068: Gareth's charge + hop only when he's in your team (they unpacked his whole sheet for everyone) */
+    Object.keys(HERO_CHARGE).filter(inTeam).forEach(function (k) { img(function () { heroChargeImg(k); return heroChargeImgCache[k]; }); });
+    Object.keys(HERO_HOP).filter(inTeam).forEach(function (k) { img(function () { heroHopImg(k); return heroHopImgCache[k]; }); });
     /* v1932: GARETH_EXTRA_ANIMS (the retired attack changer, always off since v1790) no longer preloaded */
     Object.keys(ENEMY_SKINS).filter(function (k) { return k === ENEMY_INFANTRY_SKIN; }).forEach(function (k) { img(function () { if (!enemySkinImgs[k]) { /* v1932 (Harley: no orc in the levels): only the infantry skin in use */ enemySkinImgs[k] = new Image(); enemySkinImgs[k].src = ENEMY_SKINS[k].src; } return enemySkinImgs[k]; }); });
     Object.keys(BEAM_TURRET_IMG).forEach(function (k) { img(function () { return beamTurretImg(k); }); });
@@ -41949,7 +41950,18 @@ function preloadConquestAssets() {
     if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 50);
   })();
 }
-setTimeout(preloadConquestAssets, 2500);
+/* v2068 (Harley: "dont start loading a player's team until the world map ... including gareth"): nothing of your team (hero sheets) or Conquest
+   loads during the splash or the sign-in screen - ksAfterMapShown runs it once the splash has gone and you're signed in (the world map is up).
+   window-held so it works even when called before this line has run (an equip during sign-up). The Unity port has no splash element. */
+function ksMapIsShown() { var ks = window.KS_BACKEND; if (ks && (ks.status === "loading" || ks.status === "signin")) return false; /* still connecting / on the sign-in screen */
+  return (!!window.ksSplashGone || !document.getElementById("ksSplash")) && !document.getElementById("ksAuth"); }
+function ksAfterMapShown(fn) {
+  if (window.__ksMapShown) { setTimeout(fn, 0); return; }
+  (window.__ksMapQ = window.__ksMapQ || []).push(fn); if (window.__ksMapPoll) return; window.__ksMapPoll = true;
+  (function poll() { var ok = false; try { ok = ksMapIsShown(); } catch (e) {} if (!ok) { setTimeout(poll, 250); return; }
+    window.__ksMapShown = true; var q = window.__ksMapQ || []; window.__ksMapQ = []; q.forEach(function (f) { try { f(); } catch (e) { console.warn("after map:", e && e.message); } }); })();
+}
+ksAfterMapShown(function () { setTimeout(preloadConquestAssets, 800); });
 // v807: Arena assets are warmed up when the player reaches the Arena leaderboard (its landing view), not at game start, so the battle screen has nothing to decode when they pick a fight.
 var arenaPreloadStarted = false;
 function preloadArenaAssets() {

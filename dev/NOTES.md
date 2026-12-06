@@ -8627,3 +8627,16 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   Crawler B, Walker, Mecha, Black Tide, Sanctum match v2065; Arena warm-up loads all 13 (flags 3/3); no errors.
 - Start-up memory (dev/perf/startup_memory.js, headless, 2 runs each): at the sign-in screen ~430-480 MB (v2065) -> ~365 MB; peak ~530 -> ~400 MB.
 - LIVE: copy test/assets/ -> assets/ with the page when Harley says.
+
+## v2068 - your team loads only once the world map is up (TEST)
+- Harley (7 Dec 2026): "dont start loading a player's team until the world map ... including gareth".
+- Before (v2067, headless): Gareth's sheet and Kessa's bolt were on the splash download list (every player, any team), Lyra / the team's sheets
+  were asked for during the splash (cloud-save warm-up), and 2.5 s after start the Conquest warm-up unpacked Gareth's whole sheet (~9.3 MB) for
+  his hop / charge even when he wasn't in the team.
+- Now: `ksAfterMapShown(fn)` runs fn once the splash has gone and you're signed in (KS_BACKEND not "loading" / "signin", no #ksAuth; the
+  splash sets window.ksSplashGone). The Conquest warm-up (preloadConquestAssets, incl. the equipped fortress), the cloud-save team warm-up and
+  the equip warm-up all go through it. Gareth's sheet + Kessa's bolt are load-when-needed (ksA(..., 1)); his charge / hop pictures load only
+  when he's in your team. Server engine: no timers there, so the queue just never runs (pictures aren't needed for refereeing).
+- Headless (dev/tests/team_after_map_v2068.js - every hero-sheet request notes whether the map was up at that moment): new player, returning
+  player and a team without Gareth = 0 sheet requests before the world map; without Gareth his sheet never loads (also after opening Conquest);
+  Conquest draws the team; fortress test (v2067) unchanged; no errors.
