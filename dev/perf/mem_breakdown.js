@@ -55,11 +55,15 @@ const procMem = () => { const o = {}; for (const p of procs()) { try { const cmd
   rows.push(await dump("game open (start screen)"));
   await P.evaluate(() => { setScreen("world"); setMapZoom(1); centerMapOnHome(); renderVisibleTiles(); }); await P.waitForTimeout(4000);
   rows.push(await dump("world map, at home, zoom 1"));
-  const hive = await P.evaluate(async () => { const h = mapTileById(game.state.map, game.state.homeTileId), MIX = CITY_SKIN_ORDER.filter((q) => CITY_SKINS[q]), ids = [];
-    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const x = h.x + 8 + i * 3, y = h.y + j * 3, id = x + "," + y; if (occupiedTileIds[id]) continue; ids.push(id); try { applyCityRecord(id, { owner: "bot_mb_" + ids.length, sk: MIX[ids.length % MIX.length], bn: "[STWD] bot" + ids.length }); } catch (e) {} }
-    centerMapOnTile((h.x + 8) + "," + h.y); renderVisibleTiles(); return ids.length; });
+  const hive = await P.evaluate(async () => { /* v2057: 25 bases, every one a different skin in turn, on open sea (as dev/perf/hive_zoom_mem.js) so every run has the same hive */
+    const h = mapTileById(game.state.map, game.state.homeTileId), n = mapSizeTiles(), MIX = CITY_SKIN_ORDER.filter((q) => CITY_SKINS[q]), ids = [];
+    const sea = (x, y) => { for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) if (terrainAt(x + dx, y + dy) > 0) return false; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const t = mapTileAt(game.state.map, x + i * 3, y + j * 3); if (!t || t.type !== "empty" || occupiedTileIds[(x + i * 3) + "," + (y + j * 3)]) return false; } return true; };
+    let c = null; for (let r = 12; r < 500 && !c; r += 3) for (let a = 0; a < 48 && !c; a++) { const x = Math.round(h.x + r * Math.cos(a / 48 * 6.283)), y = Math.round(h.y + r * Math.sin(a / 48 * 6.283)); if (x > 12 && y > 12 && x < n - 12 && y < n - 12 && sea(x, y)) c = { x, y }; }
+    if (!c) c = { x: h.x + 8, y: h.y };
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const id = (c.x + i * 3) + "," + (c.y + j * 3); if (occupiedTileIds[id]) continue; try { applyCityRecord(id, { owner: "bot_mb_" + ids.length, sk: MIX[ids.length % MIX.length], bn: "[STWD] bot" + ids.length }); } catch (e) {} ids.push(id); }
+    window.__mbC = c; centerMapOnTile(c.x + "," + c.y); renderVisibleTiles(); return ids.length; });
   await P.waitForTimeout(5000); rows.push(Object.assign(await dump("over a " + hive + "-base mixed hive, zoom 1"), {}));
-  await P.evaluate(() => { setMapZoom(0.45); renderVisibleTiles(); }); await P.waitForTimeout(3000); rows.push(await dump("same spot, zoom 0.45"));
-  await P.evaluate(() => { setMapZoom(0.12); renderVisibleTiles(); }); await P.waitForTimeout(3000); rows.push(await dump("same spot, zoom 0.12"));
+  await P.evaluate(() => { setMapZoom(0.45); centerMapOnTile(window.__mbC.x + "," + window.__mbC.y); renderVisibleTiles(); }); await P.waitForTimeout(3000); rows.push(await dump("same spot, zoom 0.45"));
+  await P.evaluate(() => { setMapZoom(0.12); centerMapOnTile(window.__mbC.x + "," + window.__mbC.y); renderVisibleTiles(); }); await P.waitForTimeout(3000); rows.push(await dump("same spot, zoom 0.12"));
   fs.writeFileSync(OUT, JSON.stringify({ rows, errors: errs.slice(0, 4) }, null, 1)); console.log("errors", errs.length ? errs.slice(0, 3) : "none"); await b.close();
 })();
