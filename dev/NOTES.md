@@ -8557,3 +8557,5 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   since v2062)" - untick = the old way on this device. Looks the same at rest (v2052: 0.07% pixels differ); sharper while pinching / panning.
 - dev/tests/gpu_land_default_v2062.js: fresh device -> on, land canvas in #mapviewport, drawing; untick -> old way, saved "0", kept after a reload;
   tick -> back on, saved "1"; no page errors. dev/tests/gpu_map_proto_v2052.js still passes (on / off / zooms / pan).
+- Harley (v2062 on his phone): "Through normal zooming, no crashes. If i were to zoom like a maniac probably, but in the past i never played like that on purpose".
+  HANDOVER: new "World map on phones - the 6 Dec 2026 crash hunt" lessons.
