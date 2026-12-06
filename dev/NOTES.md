@@ -8656,3 +8656,12 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   "Kingdom Strategy" as page title / manifest name. Now: apple-mobile-web-app-title, <title> and manifest.webmanifest name + short_name =
   "Overlord Battle" (GAME_NAME). Only the name tags changed - LIVE stays v1865 (no update prompt for players); its in-game texts (splash etc.)
   come with the next copy from TEST. Icons already on a phone keep their old name until re-added.
+
+## (no version) - picture size vs screen size measured (7 Dec 2026, Harley: "some sprites have a bts image far bigger than their displayed size")
+- dev/perf/sprite_scale.js (headless 430x932 @3x; results dev/perf/results_sprite_scale_v2069.json): every picture drawn on screen, its own
+  pixels (one frame for sheets) / the phone pixels it covers. World map at zoom 1, Conquest with every hero, Heroes list.
+- Per side: hero card portraits in the Conquest team bar ~3-5x, top-bar item icons (192 px) ~4-5x, resource nodes 2.8x, map monsters 2.2x,
+  city skins 2.1x (1.2x zoomed in), fortress 1.8x, map buttons 1.5-1.9x, hero sheets avg 1.6x (Tom 2.1, Baelgor 1.9 ... Aurek 0.8, Halo-7 0.9),
+  enemies 0.8x, Conquest backgrounds 0.5-0.7x (stretched).
+- By memory the hero sheets dominate: all 23 = ~300 MB unpacked (right-sized ~170 MB); Tom's sheet alone 60 MB (13 MB right-sized). Each
+  sheet is also kept twice (the <img> + a same-size ImageBitmap copy, heroBmpMake v1780).
