@@ -912,7 +912,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapworld.iso #mapBorder { z-index:99995; } /* v2050: above the bases, nodes and name tags (so the neighbour's side is darkened too), below the ships */
   #mapBorder .kd-label.along { color:#fff; font-weight:800; letter-spacing:.3px; line-height:1.05; }
   #mapworld.pinch-gpu { will-change:transform; } /* v1914 */
-  #mapworld.pinch-still *, #mapworld.pinch-still *::before, #mapworld.pinch-still *::after { will-change:auto !important; animation-play-state:paused !important; } /* v2056: while 2 fingers pinch - no per-base layers (see pinchStillOn) */
   #mapBorder .kd-label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:800; letter-spacing:.5px; color:rgba(255,255,255,.8); text-align:center; transition:opacity .25s; } /* v1915: no text glow */
   #mapBorder .kd-label.mine { color:#f0c95f; }
   #kdBanner { position:absolute; left:50%; top:86px; transform:translate(-50%,-6px); z-index:30; pointer-events:none; opacity:0; transition:opacity .45s, transform .45s; background:rgba(8,14,26,.85); border:1.5px solid #f0c95f; color:#f0c95f; font-weight:800; font-size:14px; letter-spacing:.4px; padding:4px 14px; border-radius:999px; white-space:nowrap; }
@@ -5347,11 +5346,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-row">
                   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
                     <input type="checkbox" id="devMapPerfPanelToggle"> 📈 Map perf panel on the world map - live numbers + switches (this phone, stays on until you untick it)
-                  </label>
-                </div>
-                <div class="dev-tools-row">
-                  <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
-                    <input type="checkbox" id="devPinchStillToggle"> 🛟 Still map while pinching - water / flags / fires pause and bases stop being separate layers while 2 fingers are down (stops the crash zooming out over hives; this phone)
                   </label>
                 </div>
                 <div class="dev-tools-row">
@@ -16276,7 +16270,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2056";
+var KS_BUILD = "v2057";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24825,13 +24819,6 @@ function renderBaseWaterBookBtn() { var b = document.getElementById("devBaseWate
    so iPhone Safari scales the picture it already has instead of re-drawing everything sharp at every new size each frame. Zooming in looks a
    little soft until the fingers lift. Dev Tools switch to compare (this device). */
 var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = false; /* v1915: removed again - made no difference on Harley's phone */
-/* v2056 (Harley 6 Dec: crash zooming out over the STWD bot hive; Dev Tools "no Bases (full art)" stopped it - "Maybe the memory is just being overloaded now"):
-   yesterday's and today's builds measured the same over a hive (no one change did it). The cost is per base: its water / flags / fire frames are moving
-   layers (will-change, v2036 / v2037), so its picture on top of them becomes a layer too - headless, 26-base mixed hive at 3x: 91 layers; each base picture
-   ~1 M pixels of graphics memory, and a pinch out shows the margin's bases too. While two fingers pinch, the map's moving parts pause and drop their own
-   layers (class pinch-still), so the bases are drawn into the map's one picture: mid-pinch 107-115 -> 24-26 layers, 73 -> 36 M layer pixels (headless). Everything moves again when the
-   fingers lift. Dev Tools switch to compare (this device). */
-var PINCH_STILL_KEY = "kingdom_pinchStill_v1", pinchStillOn = true; try { pinchStillOn = localStorage.getItem(PINCH_STILL_KEY) !== "0"; } catch (e) {}
 (function initMapPinchZoom() {
   var viewport = document.getElementById("mapviewport");
   if (!viewport) return;
@@ -24853,7 +24840,7 @@ var PINCH_STILL_KEY = "kingdom_pinchStill_v1", pinchStillOn = true; try { pinchS
   function pinchMid(touches, rect) { return { x: (touches[0].clientX + touches[1].clientX) / 2 - rect.left, y: (touches[0].clientY + touches[1].clientY) / 2 - rect.top }; }
   function pinchFactor(p) { var z = Math.max(mapZoomMin(), Math.min(MAP_ZOOM_MAX, p.startZoom * p.latestFactor)); return z / p.startZoom; }
   function pinchEnd() {
-    var p = pinch; if (!p) return; pinch = null; world.classList.remove("pinch-gpu"); world.classList.remove("pinch-still"); /* v2056 */
+    var p = pinch; if (!p) return; pinch = null; world.classList.remove("pinch-gpu");
     var f = pinchFactor(p);
     world.style.transform = ""; world.style.transformOrigin = "";
     baseIcons.pin = null; baseIcons.pinList = null; try { baseIconsDraw(); } catch (e) {} /* v1944; v1982: back to the normal list (the map is redrawn at the new zoom straight after, in the same frame) */
@@ -24877,7 +24864,7 @@ var PINCH_STILL_KEY = "kingdom_pinchStill_v1", pinchStillOn = true; try { pinchS
       };
       try { mapGapUpdate(3, true); } catch (e) {} /* v1919: the colour of the gaps a zoom out will reveal */
       try { baseIconsPinchStart(); } catch (e) { baseIcons.pinList = null; } /* v1982: bases change stage live while pinching */
-      world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px"; zoomDiag.pinching = true; zoomDiag.pw = 0; if (pinchGpuOn) world.classList.add("pinch-gpu"); if (pinchStillOn) world.classList.add("pinch-still"); /* v2056 */
+      world.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px"; zoomDiag.pinching = true; zoomDiag.pw = 0; if (pinchGpuOn) world.classList.add("pinch-gpu");
     } else if (e.touches.length > 2) pinchEnd();
   }, { passive: true });
   viewport.addEventListener("touchmove", function (e) {
@@ -38872,7 +38859,6 @@ function mapPerfTick() {
 }
 setInterval(mapPerfTick, 1000);
 (function () { var g = document.getElementById("devGpuLandToggle"); if (g) { g.checked = gpuLand.on; g.onchange = function (e) { setGpuLand(e.target.checked); }; } })(); /* v2052 */
-(function () { var g = document.getElementById("devPinchStillToggle"); if (g) { g.checked = pinchStillOn; g.onchange = function (e) { pinchStillOn = !!e.target.checked; try { localStorage.setItem(PINCH_STILL_KEY, pinchStillOn ? "1" : "0"); } catch (x) {} }; } })(); /* v2056 */
 (function () { var t = document.getElementById("devMapPerfPanelToggle"); if (t) { t.checked = mapPerfPanelOn; t.onchange = function (e) { mapPerfPanel(e.target.checked); }; } if (mapPerfPanelOn) setTimeout(function () { mapPerfPanel(true); }, 1500); })();
 (function () { var t = document.getElementById("devHcChakraToggle"), on = false; try { on = localStorage.getItem("ks_hcChakra") === "1"; } catch (e) {} /* v1147 */
   function apply(v) { document.body.classList.toggle("hc-chakra", v); t.checked = v; if (heroDetailKey) setTimeout(hcFit, 50); }

@@ -8474,3 +8474,9 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   Dev Tools switch off = no class (saved "0"); no page errors. Unity: its own map has no pinch-still (engine copy only).
 - Frame times over the same hive (JANK=1, 3 pinches each, headless software drawing - only for before / after): v2055 worst pinch frame 33-100 ms
   (avg 21-59), lift 467-650 ms; v2056 50 ms every time (avg 20-25), lift 450-500 ms - no extra jank from the layers being dropped.
+
+## v2057 - v2056's "still map while pinching" taken out again (6 Dec 2026)
+- Harley: "For now undo that. The change didnt work (nor does no layers) what is using up 1.7gb memory?" - the phone still crashes zooming out over the
+  STWD hive with v2056, and with Dev Tools "no Layers (will-change)" too; only "no Bases (full art)" stops it. So the bases' moving-part layers are not
+  what runs the phone out of memory. The game is back to v2055 exactly (class, CSS, switch and Dev Tools row removed; the test tools stay).
+- Next: dev/perf/mem_breakdown.js - headless memory split by process and by Chrome's own accounting (JS heap, page objects, pictures, layers, graphics).
