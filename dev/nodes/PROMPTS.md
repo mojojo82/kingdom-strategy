@@ -136,3 +136,6 @@ get it closer to the actual land grass". No prompts: dev/nodes/adjust_timber.py 
 ground grass only - olive greens inside the ground diamond, the pines left alone - moved to the painted land's grass, H .193 S .60 V .60 measured
 from the game screen). Result art/originals/nodes/timber_meshy/adjusted_v1_2000.png + wood_meshy_adj_400.webp (same fx/fy/aspect); mockup on
 painted land mock_adjusted_v1.webp.
+v2 (Harley 9:52: "dont touch that outline. but you can tweak the grass"): the land on screen is nearly one even colour (V spread 0.03) while the
+render's grass varied a lot (0.10), so its bright blades read lime - v2 keeps half of the grass's own light/dark variation, centred on the land's
+colour (S .60, V .59). The soil edge along the front of the patch is left as it is. adjusted_v2_2000.png, wood_meshy_adj2_400.webp, mock_adjusted_v2.webp.

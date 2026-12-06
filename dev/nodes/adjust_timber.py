@@ -1,7 +1,7 @@
 """Timber node (Meshy/Codex render): manual colour edit, no prompts (Harley 7 Dec 2026: "manually edit the values to brighten it up a bit and then
 the grass, try to get it closer to the actual land grass"). 1) whole picture: gamma 0.80, saturation x1.10, red x1.03 / blue x0.98.
 2) ground grass only (olive greens, hue .11-.245, inside the ground diamond - the pines are bluer greens and their tips stand above it): hue -> .193,
-saturation and value shifted to the painted land's grass (H .193 S .60 V .60, measured from the game screen), value by an even shift so the texture stays."""
+saturation and value centred on the painted land's grass (H .193 S .60 V .59, measured from the game screen), keeping half of the grass's own light/dark variation (v2)."""
 import sys, numpy as np
 from PIL import Image
 def rgb2hsv(r):
@@ -30,8 +30,11 @@ hsv = rgb2hsv(out); h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
 ss = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1)
 w = ss(0.11, 0.145, h) * (1 - ss(0.215, 0.245, h)) * ss(0.15, 0.28, s) * ss(0.05, 0.12, v) * inside * (al > 0)
 m = w > 0.5
-dv = 0.60 - v[m].mean(); ks = 0.60 / max(1e-3, s[m].mean())
-nh = h + (0.193 - h) * w; ns = np.clip(s * (1 + (ks - 1) * w), 0, 1); nv = np.clip(v + dv * w, 0, 1)
+# v2 (Harley: "tweak the grass" - it read a little lime): the land on screen is nearly one even colour (V spread 0.03), the render's grass
+# varies a lot (0.10) so its bright blades went lime. Keep about half of the grass's own light/dark variation, centred on the land's colour.
+sm, vm = s[m].mean(), v[m].mean(); KEEP = 0.5
+ts = 0.60 + (s - sm) * KEEP; tv = 0.59 + (v - vm) * KEEP
+nh = h + (0.193 - h) * w; ns = np.clip(s + (ts - s) * w, 0, 1); nv = np.clip(v + (tv - v) * w, 0, 1); dv = 0.59 - vm; ks = 0.60 / max(1e-3, sm)
 out = hsv2rgb(np.stack([nh, ns, nv], -1))
 Image.fromarray((np.dstack([np.clip(out, 0, 1), al]) * 255).astype(np.uint8), "RGBA").save(dst)
 print("grass px", int(m.sum()), "value shift", round(float(dv), 3), "sat x", round(float(ks), 2), "diamond centre", (round(cx), round(cy)), "half", (round(hw), round(hh)))
