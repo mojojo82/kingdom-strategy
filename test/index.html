@@ -13957,7 +13957,7 @@ function castShadowFail(key, tok, why) {
   castShadowCache[key] = { n: c.n, retryAt: Date.now() + 2000 * c.n };
 }
 function castShadowGet(src, fy) {
-  if (!castShadowOn || !src) return null;
+  if (!castShadowOn || !src || mapPerfOff.castshd) return null; /* v2061: speed-test switch */
   var key = (src.length > 300 ? src.length + ":" + src.slice(-160) : src) + "|" + fy.toFixed(3), c = castShadowCache[key];
   if (c) { if (c.u) return c; if (!c.retryAt || c.n >= 8 || Date.now() < c.retryAt) return null; } /* v2048: failed - try again later */
   var tok = {}; castShadowCache[key] = { n: (c ? c.n : 0) + 1, tok: tok };
@@ -16288,7 +16288,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2060";
+var KS_BUILD = "v2061";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -38804,7 +38804,8 @@ function devInvasionClear() {
 (function () { var t = document.getElementById("devTerrCellsToggle"); if (!t) return; t.checked = !TERR_USE_CHUNKS; t.onchange = function () { try { if (t.checked) localStorage.setItem("ks_terrCells", "1"); else localStorage.removeItem("ks_terrCells"); } catch (e) {} location.reload(); }; })(); /* v1160 */
 (function () { var t = document.getElementById("devMapProfToggle"); t.onchange = function (e) { mapProfSet(e.target.checked); }; })(); /* v1153 */
 /* v1154: live switches to find what makes the map slow; v1952: one shared table + mapPerfSet so the Dev Tools row and the Map perf panel stay in step */
-var MAP_PERF_V = { shadows: ["Shadows / glows", "#mapworld *, #mapworld *::before, #mapworld *::after, #myPin * { filter:none !important; box-shadow:none !important; }"],
+var MAP_PERF_V = { castshd: ["Cast shadows", ".cast-shd { display:none !important; }"], /* v2061 (Harley: "That shadow is still on while all boxes ticked"): the shadows under bases / nodes - not shown and not made */
+    shadows: ["Glows", "#mapworld *, #mapworld *::before, #mapworld *::after, #myPin * { filter:none !important; box-shadow:none !important; }"],
     anims: ["Animations", "#mapworld *, #mapworld *::before, #mapworld *::after, #mapSeaFoam * { animation-play-state:paused !important; }"],
     decor: ["Painted sprites", ".map-decor { display:none !important; }"],
     forest: ["Forests", ".map-forest { display:none !important; }"],

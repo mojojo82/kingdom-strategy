@@ -8539,3 +8539,9 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - https://mojojo82.github.io/kingdom-strategy/test/v2046.html = yesterday's last version (git 506b0ea2) exactly, next to the TEST page; only edit: no jump /
   "New version ready" banner. It has no graphics-chip map switch (that came in v2052), no speed-test border switches, no alloc line in the crash note.
 - Same server and accounts as TEST (plays and saves with v2046's code). Checked headless: loads, stays v2046, no banner, no page errors.
+
+## v2061 - speed test: "no Cast shadows" switch; "Shadows / glows" renamed "Glows" (6 Dec 2026)
+- Harley (all speed-test boxes ticked, node shadows still on the map): "Why does shadows say 50? I had them turned off" -> "That shadow is still on while
+  all boxes ticked". The old "Shadows / glows" switch only removed CSS glows (filter / box-shadow); the cast shadows had their own button only.
+- New first switch "no Cast shadows": hides the shadow pictures and castShadowGet makes no new ones while it's on. "no Shadows / glows" -> "no Glows".
+- dev/tests/castshd_switch_v2061.js: 4 bases on land -> 38 shadows; on -> 0 shown, none made; off -> 38 back; no page errors.
