@@ -8440,3 +8440,13 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   picture; the model + texture load; dread wake; 40 Voidspires on screen: ship drawing avg 5.9 ms -> 5.7 ms, median 3.2 -> 2.2 ms (no extra cost);
   no errors.
 - Unity: draws every march as the plain Voidspire (no skins yet) - engine copy updated only.
+
+## v2054 - top bar: VIP badge under the power number, avatar centred in the blue bar (6 Dec 2026)
+- Harley (Heroes screenshot): "On this ui move the vip level under the power number. Then make sure the avatar is centered vertically against the blue bar".
+- Measured first (headless, 430x932): on the plain blue panel (Classic look; every screen - Conquest's top panel is the same box, 4..63) the avatar's centre
+  was 4.8 px above the panel's (28.7 vs 33.5) and the VIP badge hung over the avatar's bottom edge.
+- uiTopApply (Classic look only): the avatar is centred in the panel (0 px off now); the VIP badge moves out of the avatar into the top bar (uiVipHome,
+  class in-bar) and gets its own row under the power number, left edge on the number, same size as before; power + badge are centred together in the panel
+  (label at 8, badge bottom at 59 of 4..63). The Blue look (art frame) and PC keep the badge on the avatar as before. uiSkin() added to the re-layout key.
+- Checked headless (NOT a phone): dev/tests/topbar_vip_v2054.js on Heroes / World / City / Conquest (avatar 0 px off centre, badge at x 96 = the number's left);
+  tapping the badge still opens VIP (phone tap + PC click), PC unchanged (badge still on the avatar); no errors.

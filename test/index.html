@@ -3275,6 +3275,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
     font-family:'KS Title','Lilita One',sans-serif; font-size:10.5px; line-height:12px; letter-spacing:.03em; color:#fff; -webkit-text-stroke:.13em #5a3408; paint-order:stroke fill; white-space:nowrap; cursor:pointer; }
   #vipPill.dot::after { content:""; position:absolute; top:-5px; right:-5px; width:9px; height:9px; border-radius:50%; background:#d9412b; border:1.5px solid #fff; }
   body:not(.ui-blue-top) #vipPill { bottom:1px; } /* the PC top bar clips its avatar box */
+  #vipPill.in-bar { left:0; top:0; bottom:auto; transform:none; } /* v2054: in the top bar under the power number (Classic blue panel), placed by uiTopApply */
   #vipWin { position:fixed; inset:0; z-index:2147482050; display:none; flex-direction:column; overflow-x:clip; background:#0e1a33; color:#4a2a10; padding-top:calc(env(safe-area-inset-top,0px) + 6px); box-sizing:border-box; font-family:var(--bodyfont,system-ui); }
   #vipWin > .ksbar { flex:none; }
   #vipWin .vw-tabs { flex:none; display:flex; gap:5px; padding:8px 8px 0; }
@@ -16269,7 +16270,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2053";
+var KS_BUILD = "v2054";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -43508,11 +43509,14 @@ function uiJobsCss(jobs, prefix) { /* placement rules for a list of fit jobs (v1
   });
   return css;
 }
+/* v2054: the VIP badge sits on the avatar (PC, the Blue look) or in the top bar under the power number (the Classic blue panel - placed by uiTopApply) */
+function uiVipHome(inBar) { var vp = document.getElementById("vipPill"), av = document.getElementById("avatarWrap"), tb = document.getElementById("topbar"); if (!vp || !av || !tb) return;
+  var want = inBar ? tb : av; if (vp.parentNode !== want) want.appendChild(vp); vp.classList.toggle("in-bar", !!inBar); }
 /* v1284 (Harley: the Blue top bar on every screen, not just Conquest): the same top art at the same place, clipped just under the bar's frame
    (art row 87 - the Conquest header frame below it stays Conquest-only), and the bar's items placed with the same numbers on every screen */
 var uiTopSheet = (function () { var st = document.createElement("style"); st.id = "uiTopPos"; document.head.appendChild(st); return st; })(), uiTopKey = "";
 function uiTopApply() {
-  var on = document.body.classList.contains("ui-blue-top"); if (!on) { if (uiTopSheet.textContent) uiTopSheet.textContent = ""; uiTopKey = ""; return; }
+  var on = document.body.classList.contains("ui-blue-top"); if (!on) { uiVipHome(false); if (uiTopSheet.textContent) uiTopSheet.textContent = ""; uiTopKey = ""; return; }
   var q = function (s) { return document.querySelector(s); }, qa = function (s) { return [].slice.call(document.querySelectorAll(s)); }, k = window.innerWidth / 430, TOPY = -28 * k;
   var cq = document.body.classList.contains("ui-blue") && document.body.getAttribute("data-screen") === "conquest", ti = document.getElementById("uiSkinTopImg"); /* v1761: the Conquest header frame only on Conquest (the Arena keeps its Back bar) */
   ti.style.width = (430 * k) + "px"; ti.style.top = TOPY + "px"; ti.style.clipPath = cq ? "" : "inset(0 0 " + ((UI_SKIN_TOP_H - 87) * k).toFixed(2) + "px 0)";
@@ -43523,14 +43527,24 @@ function uiTopApply() {
     if (!d) { d = document.createElement("div"); d.id = "uiClassicTop"; d.className = "clp"; L.appendChild(d); }
     var b = tbE.getBoundingClientRect().bottom, css = "left:5px;width:" + (window.innerWidth - 10) + "px;top:4px;height:" + Math.max(0, b - 8) + "px";
     if (d.style.cssText.replace(/\s/g, "") !== css.replace(/\s/g, "")) d.style.cssText = css; })();
-  var key = [window.innerWidth, document.body.getAttribute("data-screen"), document.body.classList.contains("ui-blue"), (q("#topbar") || {}).offsetHeight, (q("#powerBadge") || {}).offsetWidth, qa("#resbar .res").map(function (e) { return e.offsetParent ? e.offsetWidth : 0; }).join(",")].join("|");
+  var key = [window.innerWidth, document.body.getAttribute("data-screen"), document.body.classList.contains("ui-blue"), uiSkin() /* v2054: the VIP badge moves with the look */, (q("#topbar") || {}).offsetHeight, (q("#powerBadge") || {}).offsetWidth, qa("#resbar .res").map(function (e) { return e.offsetParent ? e.offsetWidth : 0; }).join(",")].join("|");
   if (key === uiTopKey) return; uiTopKey = key;
   var jobs = []; function fit(el, x, y, w, h, base, sub, stretch) { if (el) jobs.push({ el: el, x: x * k, y: base + y * k, w: w * k, h: h * k, sub: sub, stretch: stretch }); }
   /* v1281 (Harley: the top bar's player data doesn't sit in its frame; avatar should fill its frame, same shape): frame insides measured off the art */
-  fit(q("#avatarWrap"), 12.9, 33.6, 46.2, 46.2, TOPY, null, true); /* v1282 (Harley: left side 1-2 px over the frame): inside the glow of the frame's inner line on all 4 sides (line centres 11.6 / 60.2 / 31.9 / 80.6) */ fit(q("#resBtn"), 379.1, 36.7, 38.1, 38.1, TOPY); (function () { /* v1283 (Harley: power number too big, must fit 4 digits + letter e.g. 888.8M): one fixed size for every value - worked out for the widest
+  /* v2054 (Harley 6 Dec, Heroes screenshot: "move the vip level under the power number. Then make sure the avatar is centered vertically against
+     the blue bar"): on the plain blue panel (Classic look - every screen, Conquest's top panel is the same box) the avatar is centred in the panel
+     (it sat 4.8 px high), and the VIP badge leaves the avatar for a row of its own under the power number, the two centred together in the panel.
+     The Blue look (its art frame) keeps the old places. */
+  var clsTop = uiSkin() === "classic", tbEl = q("#topbar"), panT = 4, panH = tbEl ? Math.max(0, tbEl.getBoundingClientRect().bottom - 8) : 0; uiVipHome(clsTop);
+  if (clsTop && panH > 0) fit(q("#avatarWrap"), 12.9, (panT + (panH - 46.2 * k) / 2) / k, 46.2, 46.2, 0, null, true);
+  else fit(q("#avatarWrap"), 12.9, 33.6, 46.2, 46.2, TOPY, null, true); /* v1282 (Harley: left side 1-2 px over the frame): inside the glow of the frame's inner line on all 4 sides (line centres 11.6 / 60.2 / 31.9 / 80.6) */ fit(q("#resBtn"), 379.1, 36.7, 38.1, 38.1, TOPY); (function () { /* v1283 (Harley: power number too big, must fit 4 digits + letter e.g. 888.8M): one fixed size for every value - worked out for the widest
     value "888.8M" - and left-aligned, instead of blowing short values like "1.5M" up to fill the box */
     var pb = q("#powerBadge"), pv = q("#powerValue"); if (!pb || !pv) return; var real = pv.textContent; pv.textContent = "888.8M"; var w = pb.offsetWidth, h = pb.offsetHeight; pv.textContent = real;
-    var sc = Math.min(88 * k / w, 38 * k / h), r0 = uiSkinLayoutBox(pb); jobs.push({ el: pb, x: 67 * k, y: TOPY + (37 + (38 - h * sc / k) / 2) * k, w: w * sc, h: h * sc, fixedScale: sc }); })();
+    var sc = Math.min(88 * k / w, 38 * k / h), r0 = uiSkinLayoutBox(pb), vp = q("#vipPill"), av = q("#avatarWrap");
+    if (clsTop && panH > 0 && vp && vp.offsetHeight) { /* v2054: power + VIP badge, centred together in the panel; the badge under the number, its size as it was on the avatar */
+      var sv = av && av.offsetWidth ? 46.2 * k / av.offsetWidth : 0.9, gap = 4 * k, ph = h * sc, vh = vp.offsetHeight * sv, top = panT + (panH - (ph + gap + vh)) / 2, nx = uiSkinLayoutBox(pv).left - r0.left;
+      jobs.push({ el: pb, x: 67 * k, y: top, w: w * sc, h: ph, fixedScale: sc }); jobs.push({ el: vp, x: 67 * k + nx * sc, y: top + ph + gap, w: vp.offsetWidth * sv, h: vh, fixedScale: sv }); return; }
+    jobs.push({ el: pb, x: 67 * k, y: TOPY + (37 + (38 - h * sc / k) / 2) * k, w: w * sc, h: h * sc, fixedScale: sc }); })();
   var RX = [[161.2, 42, 69.6, 27.5], [240.5, 42.4, 69.6, 27.2], [319.9, 42.4, 48.2, 27.2]];
   qa("#resbar .res").filter(function (e) { return e.offsetParent; }).forEach(function (e, i) { var t = RX[i]; if (t) fit(e, t[0] + 2, t[1] + 1.5, t[2] - 4, t[3] - 3, TOPY); }); /* only the shown pills (the first ones in the bar are hidden) */
   var css = uiJobsCss(jobs, "body.ui-blue-top ");
