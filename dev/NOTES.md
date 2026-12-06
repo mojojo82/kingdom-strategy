@@ -8427,3 +8427,16 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Checked headless (NOT a phone; swiftshader - no timing meaning), dev/tests/gpu_map_proto_v2052.js: at rest ON = OFF picture (0.07% pixels differ),
   nodes on the same spots; a pinch-out held at 0.4x: OFF = the old picture stretched with bare ground round it, ON = full sharp land and coast;
   panning redraws; canvas 590x934 at zooms 1.2 / 0.5 / 0.2 / 0.08 / 0.75; turning it off puts the old canvas back; no errors.
+
+## v2053 - new Voidspire march ship (Harley's Meshy alien spire battleship) (6 Dec 2026)
+- Harley: "replacement march skin for the Voidspire" (his Meshy "alien spire battleship 3k tris" GLB).
+- The Voidspire march skin (id voidspire kept - the DEFAULT ship of every march: players, bots, rallies, world marches) now draws the Meshy ship as is:
+  3,079 triangles, its 4K colour texture at 1K (art/models/voidspire_ship.json 120 KB / .webp 371 KB; dev/glb/glb_to_model.py --ship, bow (the spear)
+  already at -x), size 1 (the old Voidspire's length), dread wake as before. The old code-built Voidspire draws until the model loads, and stays as
+  Voidspire · Gilded's shape (Gilded unchanged). Skins list picture rendered from the model (render_ship.py --tex, side view, 300 px webp).
+  Original + notes: art/originals/march_ships/voidspire_alien_spire/. Water settings MARCH_WATER.voidspire_ship. Stress tool: new "🔮 Voidspire" option.
+- dev/glb/glb_to_model.py: takes the material's base-colour picture (this GLB lists its normal map first - the old images[0] would have been the bump map).
+- Checked headless (NOT a phone; swiftshader - ms only for before / after), dev/tests/voidspire_march_v2053.js on v2052 and v2053: Skins list shows the new
+  picture; the model + texture load; dread wake; 40 Voidspires on screen: ship drawing avg 5.9 ms -> 5.7 ms, median 3.2 -> 2.2 ms (no extra cost);
+  no errors.
+- Unity: draws every march as the plain Voidspire (no skins yet) - engine copy updated only.
