@@ -15,3 +15,6 @@
 - v2041 (5 Dec): beam attack on bases (Harley: "fire a beam from his body ... continuous until the attack is complete ... a heroic powerful pose").
   beam_attack_v2041.gif (arrive, wind-up, beam for the whole 5 s attack, stop), beam_attack_sheet_v2041.jpg, beam_pose_v2041.png (the pose up close).
 - v2042: beam straightened (beam_straight_v2042.png, before / after).
+- v2063 (6 Dec): Harley - "Yes shrink golem texture". art/models/golem_halo6.webp is now 1024 px (Lanczos from the 2048 one, webp q90, 208 KB; was
+  2048 px / 505 KB - ~21 MB of graphics memory with mipmaps -> ~5 MB). The 2048 texture is kept here: golem_halo6_tex_2048_v2034.webp.
+  texture_1024_compare_v2063.png = full zoom on a 3x phone (headless), before / after - the same at that size.

@@ -8559,3 +8559,12 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   tick -> back on, saved "1"; no page errors. dev/tests/gpu_map_proto_v2052.js still passes (on / off / zooms / pan).
 - Harley (v2062 on his phone): "Through normal zooming, no crashes. If i were to zoom like a maniac probably, but in the past i never played like that on purpose".
   HANDOVER: new "World map on phones - the 6 Dec 2026 crash hunt" lessons.
+
+## v2063 - Halo-6 Golem texture 2048 -> 1024 (6 Dec 2026)
+- Harley: "Yes shrink golem texture" (after the march model check: the golem was the only 2K march texture, ~21 MB of graphics memory once a golem
+  march is on screen; the others are 1024).
+- art/models/golem_halo6.webp: 1024 x 1024 (Lanczos, webp q90) 208 KB, was 2048 / 505 KB -> ~5 MB on the graphics chip with mipmaps (-16 MB).
+  The 2048 texture is kept in art/originals/march_ships/halo6_golem/golem_halo6_tex_2048_v2034.webp. golemModel loads the texture with ?v=KS_BUILD
+  (the model file already had it) so phones fetch the new one instead of a cached 2048.
+- Checked headless (430x932 @3x, NOT a phone): dev/tests/golem_front.js before / after - looks the same at full zoom
+  (art/originals/march_ships/halo6_golem/texture_1024_compare_v2063.png); no page errors. Unity has no golem model (engine copy only).
