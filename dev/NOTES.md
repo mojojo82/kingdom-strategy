@@ -8593,3 +8593,12 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Fix: its ksA() call is lazy (ksA(path, true)), so it is not on KS_ASSETS any more; the picture still loads when the Dev Tools "Dark Knight preview" is on (lazyImgLoad, unchanged). Measured: splash pre-download 18 files / 4,123 KB -> 17 files / 2,830 KB; no request for the knight sheet at start.
 - Note: the splash's pre-download starts after the page's code has arrived (the splash is already up), so this file can't be what crashes before the splash shows - the page itself (25.8 MB, parsed before anything is drawn) is the main suspect for that.
 - Headless only, not tested on a phone.
+
+## (no version) - start-up memory measured (7 Dec 2026, Harley: "25mb seems strange to crash on")
+- dev/perf/startup_memory.js (headless Chromium, not Safari - a guide only). v2065 TEST: page process 97 MB empty -> ~300 MB about a second
+  after the big code block arrives (a +120 MB jump before any game code runs, partly temporary) -> ~419 MB at the sign-in screen.
+- Why 25.8 MB becomes hundreds: the page is 24.3 MB of inline code, 22 MB of it one block holding 6,540 emoji / special characters, so the
+  browser keeps that block at 2 bytes per character (44 MB a copy, plus download / parser / compiled copies). 62% of the page is 375 embedded
+  pictures as base64 text (16 MB); all of them unpacked would be ~219 MB (biggest: strips like 7748x278 = 8.6 MB each).
+- The Google Fonts stylesheets sit above the splash and block the first paint, so on a slow connection that spike can come before the splash
+  is drawn. Still a suspect, not proven - the boot breadcrumbs (offered) would show where it dies.
