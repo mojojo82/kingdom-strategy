@@ -8572,3 +8572,9 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 ## v2064 - 5,000 fewer resource nodes (6 Dec 2026)
 - Harley: "Reduce resources nodes by 5k". proceduralTile node chance 6.31% -> 5.96% of tiles. Counted in the real TEST page (headless, Atlantis seed 918200609, whole 1200x1200 kingdom): 91,558 -> 86,549 (-5,009). Vanaheim / the next kingdom: -4,904 / -5,045. Same hash, so every node that stays is where it was; no other code read the old number. Unity reads the share from the page (unity_bridge __u_nodeRules), so its map follows.
 - Headless only (no console errors); not tested on a phone.
+
+## (no version) - how long a new player takes to max Elite and Super Rare weapons (6 Dec 2026)
+- Harley: "Run headless test to see how long it takes new player max out super rare and elite weapons". New script dev/balance/weapon_max_time.js: brand-new accounts in the real TEST engine (v2064), 5 check-ins a day; Idle Chest + Recon tickets from the real engine (Date.now follows the sim clock so Recon's 8 h windows turn over), real weaponDraw / levelUpWeapon. Added by rule: Daily Tasks + 2nd activity chest (70/day); scenario B also the New-Player event, Season Pass free track, Arena daily milestone, Conquest Sprint, Forge Frenzy. No gems, shops, Siege, festivals, Training Ground or research. 10 accounts each.
+- 5 Elite + 6 Super Rare weapons, max Lv 50 (1,170 fragments each). Tickets/day ~275 first week, ~360 after (B ~300 / ~377).
+- All Elite at Lv 50: day 21 (A, range 21-22), day 20 (B). All Super Rare at Lv 50: day 128 (A, 126-130), day 123 (B, 122-125). Super Rare enters the pool day 4; pool Lv 15 day 26-27. Day 30: lowest Super Rare ~Lv 18-20; day 90: ~Lv 42.
+- Results: dev/balance/results/weapon_max_time.json.
