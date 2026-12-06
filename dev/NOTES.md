@@ -8650,3 +8650,9 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   Skin + portal pictures kept in art/originals/skins/retired/frostgate4/.
 - Headless (dev/tests/retire_bonewake_fg4_v2069.js): Skins page Fortress = 12 skins without Bonewake, City = 9 without Frost Gate IV; a save
   on Bonewake -> Blackwatch II; a saved Frost Gate IV -> Frost Gate V; Bonewake 2 draws in Conquest with its moving sails; no errors.
+
+## (LIVE, no version) - LIVE's home-screen name is now "Overlord Battle" (7 Dec 2026)
+- Harley: "update the name of kingdom test to the real name". LIVE (v1865) still said "Kingdom TEST" under the home-screen icon and
+  "Kingdom Strategy" as page title / manifest name. Now: apple-mobile-web-app-title, <title> and manifest.webmanifest name + short_name =
+  "Overlord Battle" (GAME_NAME). Only the name tags changed - LIVE stays v1865 (no update prompt for players); its in-game texts (splash etc.)
+  come with the next copy from TEST. Icons already on a phone keep their old name until re-added.
