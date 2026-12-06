@@ -8665,3 +8665,11 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   enemies 0.8x, Conquest backgrounds 0.5-0.7x (stretched).
 - By memory the hero sheets dominate: all 23 = ~300 MB unpacked (right-sized ~170 MB); Tom's sheet alone 60 MB (13 MB right-sized). Each
   sheet is also kept twice (the <img> + a same-size ImageBitmap copy, heroBmpMake v1780).
+
+## v2070 - new timber node in TEST (Meshy model, adjusted v2)
+- Harley (7 Dec 2026): "put the 'Adjusted v2' in. ill check it then decide if i keep it or tweak it further".
+- RES_NODE_ART.wood = the Meshy lumberjack workshop (Codex 44 deg render, model untouched) with Claude's hand edit, no prompts
+  (dev/nodes/adjust_timber.py: brighter + a little warmer overall; ground grass moved to the painted land's colour, half its own variation kept;
+  the soil edge along the front left as it is). 400x411 webp; fx 0.5, fy 0.68, fw 1, aspect 1.0264 (measured from the ground's side corners).
+  All files: art/originals/nodes/timber_meshy/ (render, v1, v2, mockups); the old v1869 soft-style node: art/originals/nodes/wood_v2/style3_keyed.png.
+- Headless (dev/tests/timber_node_v2070.js): painted land, a timber node on grass at zoom 1.8 and 0.75 - picture 400x411, cast shadow on, no errors.
