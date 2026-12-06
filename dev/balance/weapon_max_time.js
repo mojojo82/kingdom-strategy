@@ -35,7 +35,9 @@ const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD
       noDraw: WEAPON_DEFS.filter((w) => !w.visualOnly && w.noDraw).map((w) => w.id + ":" + w.rarity) };
   });
   console.log("TEST " + info.v + " | max level " + info.max + " | Elite " + info.elite.length + " (" + info.elite.join(", ") + ") | Super Rare " + info.sr.length + " (" + info.sr.join(", ") + ")" + (info.noDraw.length ? " | not in the draw: " + info.noDraw.join(", ") : ""));
-  const out = { when: new Date().toISOString(), version: info.v, trials: TRIALS, weapons: info, scenarios: {} };
+  /* WCOST (with GAMEFILE = a copy whose weaponLevelUpCost asks window.__wcost): a test cost rule, body of function (L, wid, c, rarity) -> fragments */
+  if (process.env.WCOST) { await P.evaluate((src) => { window.__wcost = new Function("L", "wid", "c", "rar", src); }, process.env.WCOST); console.log("test cost rule: " + process.env.WCOST); }
+  const out = { when: new Date().toISOString(), version: info.v, trials: TRIALS, weapons: info, wcost: process.env.WCOST || null, scenarios: {} };
   for (const sc of ["A", "B"]) {
     const res = await P.evaluate(([sc, TRIALS, MAXD, LEGONLY]) => {
       const START = Date.UTC(2026, 0, 5, 0, 0, 0), SESS = [7.5, 11, 14.5, 18, 21.5];
@@ -93,7 +95,7 @@ const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD
     [30, 90, 180, 360].forEach((d) => { const x = res[0]["d" + d]; if (x) console.log("  day " + d + " (trial 1): draws " + x.draws + ", lowest Elite Lv " + x.eliteMin + ", lowest SR Lv " + x.srMin + ", SR average Lv " + x.srAvg); });
   }
   fs.mkdirSync(path.join(__dirname, "results"), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, LEGONLY ? "results/weapon_first_legendary.json" : "results/weapon_max_time.json"), JSON.stringify(out, null, 1));
+  if (!process.env.WCOST) fs.writeFileSync(path.join(__dirname, LEGONLY ? "results/weapon_first_legendary.json" : "results/weapon_max_time.json"), JSON.stringify(out, null, 1));
   if (errs.length) console.log("page errors:", errs.slice(0, 3));
   await b.close();
 })();
