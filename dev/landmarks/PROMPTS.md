@@ -232,3 +232,10 @@ Edit this last image, keeping everything else exactly the same. The brass pontoo
 Same white background, no ship, no flames, no flags. One single object, centred, fully inside the frame, no text, square image.
 ```
 Result: art/originals/sea_fort/seafort_b4_white_v3 (hull now a straight square box with flat panels - no balloon; round pontoon look lost).
+
+Redraw 5 (Harley, circling the right front pontoon on v2: "This front bulge is what i meant. Look at the other side" - v3's flat hull was the wrong fix;
+same chat, art/originals/sea_fort/seafort_b4_white_v2.png attached):
+```
+Edit the attached image (the fort with round brass pontoons), keeping everything else exactly the same - same design, view, colours, details and white background. Only one change: the round brass pontoon along the RIGHT front side (to the right of the anchor, where a ship used to be moored) bulges / balloons out much further than the pontoons on the other sides. Make that right front pontoon the same as the LEFT front pontoon: the same round tube shape, the same size and thickness, and sticking out from under the deck by the same small amount, so the hull is even all the way round and the footprint is square. Keep the round pontoon look (do not turn it into flat panels). No ship, no flames, no flags. One single object, centred, fully inside the frame, no text, square image.
+```
+Result: art/originals/sea_fort/seafort_b4_white_v4 (round pontoons kept; the right front pontoon now matches the left - no bulge). v3 (flat hull) was the wrong fix.
