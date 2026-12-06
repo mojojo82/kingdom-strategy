@@ -8488,3 +8488,11 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
     ~22 MB, WebGL 26 MB, canvases 14-30 MB. Graphics process: textures (layers, canvases, pictures) ~170-180 MB.
   - The hive's bases decoded at full size (Safari decodes at full size): 26 bases / 11 skins = 28 pictures, ~101 MB - base water flip-book sheets 66 MB
     (one ~1550 x 1070 sheet per skin, all 16 frames decoded although each base shows one), base art 25 MB, Frost Gate portals 6.7 MB, flags 2.9 MB.
+- Harley's crash note (dev account, v2057, graphics-chip map off): pinch: yes, zoom 2.44 (the pinch started almost fully zoomed in), tiles 23, imgs 46,
+  land canvas 732x1215 - and "It crashes over the sea too with no bases around". Headless (Chrome) a pinch out from 2.44 over open sea stays flat (~880 MB);
+  the map itself is 281,611 x 195,638 px at 2.44 (86,561 x 60,135 at 0.75), unchanged for a month.
+- What grew (dev/perf/mem_breakdown.js, same 25-base mixed-skin sea hive, total PSS MB - at home / over the hive / same spot zoom 0.45 / zoom 0.12):
+  v2024 678/796/743/737, v2025 688/1004/888/932, v2028 696/988/1015/907, v2031 694/1024/913/951, v2034 691/967/984/877, v2037 673/918/897/927,
+  v2045 681/891/868/905, v2049 673/892/870/882. The step is v2025 (new base water: one 16-frame flip-book per sea skin, ~1550 x 1070, decoded ~6 MB each,
+  kept for the whole session; also an extra ~15 MB WebGL and a 16 MB canvas that stay after zooming away). v2036/37 won some back; today's versions add nothing.
+- Asked Harley to try Dev Tools > World map > Map look > "Waves: old" on the phone (zoom out from close in) before changing the water.
