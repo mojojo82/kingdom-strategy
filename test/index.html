@@ -5354,7 +5354,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                   </label>
                 </div>
                 <div class="dev-tools-row" id="devMapPerfRow" style="flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);">
-                  <span>🗺️ Map speed test - switch off one thing at a time and watch the FPS (this device, resets on reload):</span>
+                  <span>🗺️ Map speed test - switch off one thing at a time and watch the FPS (this device, stays on after a restart until you untick it):</span>
                 </div>
                 <div class="dev-tools-row">
                   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
@@ -16270,7 +16270,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2058";
+var KS_BUILD = "v2059";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -38738,7 +38738,8 @@ function devInvasionClear() {
   var note = document.getElementById("devCrumbNote"); if (note && prev) { var txt = prev; try { var o = JSON.parse(prev); txt = Object.keys(o).map(function (k) { return k + ": " + o[k]; }).join("\n"); } catch (e) {} note.textContent = "Map state ~1 s before the last reload/crash:\n" + txt; } /* v1874: one item per line (the JSON line was cut off) */
   var crumb = window.ksCrumb = function (why) {
     try { if (document.body.getAttribute("data-screen") !== "world") return;
-      var c = { v: KS_BUILD, at: new Date().toTimeString().slice(0, 8), zoom: +mapZoom.toFixed(4), tilePx: +tilePxZ().toFixed(1), lod: mapLod(), land: terrainStress ? "on" : "off", gpu: terrGLWanted() ? "on" : "off", glMs: terrGL.lastMs ? +terrGL.lastMs.toFixed(1) : 0, glCv: terrGL.cv ? terrGL.cv.width + "x" + terrGL.cv.height : "-", back: terrBack.cv ? "yes" : "no", soft: terrSoftOn ? 1 : 0, shadows: castShadowOn ? document.querySelectorAll(".cast-shd").length : "off", tiles: Object.keys(mapTileEls).length, imgs: document.querySelectorAll("#mapworld img").length, els: document.getElementsByTagName("*").length, pinch: (document.getElementById("mapworld").style.transform || "").indexOf("scale") >= 0 ? "yes" : "no" };
+      var c = { v: KS_BUILD, at: new Date().toTimeString().slice(0, 8), zoom: +mapZoom.toFixed(4), tilePx: +tilePxZ().toFixed(1), lod: mapLod(), land: terrainStress ? "on" : "off", gpu: terrGLWanted() ? "on" : "off", glMs: terrGL.lastMs ? +terrGL.lastMs.toFixed(1) : 0, glCv: terrGL.cv ? terrGL.cv.width + "x" + terrGL.cv.height : "-", back: terrBack.cv ? "yes" : "no", soft: terrSoftOn ? 1 : 0, shadows: castShadowOn ? document.querySelectorAll(".cast-shd").length : "off", tiles: Object.keys(mapTileEls).length, imgs: document.querySelectorAll("#mapworld img").length, els: document.getElementsByTagName("*").length, pinch: (document.getElementById("mapworld").style.transform || "").indexOf("scale") >= 0 ? "yes" : "no",
+        switchedOff: (Object.keys(mapPerfOff).filter(function (q) { return mapPerfOff[q]; }).join(", ") || "none") + (castShadowOn ? "" : ", cast shadows") + (typeof BW_BOOK === "object" && !BW_BOOK.on ? ", new waves" : "") + (typeof gpuLand === "object" && gpuLand.on ? " (graphics-chip map ON)" : "") }; /* v2059: which Dev Tools test switches were on */
       if (why) c.why = why; c.ms = Date.now() % 100000;
       localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {}
   };
@@ -38803,15 +38804,17 @@ var MAP_PERF_V = { shadows: ["Shadows / glows", "#mapworld *, #mapworld *::befor
     markers: ["Ship markers", "#mapworld .march-marker { display:none !important; }"], /* v1952 */
     ships3d: ["3D ships", "#marchGL { display:none !important; }"], /* v1948: also skips drawing them (devNoShips3d) */
     live: ["Live march updates", ""] }; /* v1952: stops listening to the map patches' marches (ships already loaded keep sailing) - shows what the database updates cost */
-var mapPerfStyle = null;
+var mapPerfStyle = null, MAP_PERF_KEY = "kingdom_mapPerfOff_v1"; /* v2059 (Harley: "those toggles dont stay ticked. When game restarts theyre off. There is a chance they are unticking during tests thus causing a crash"): the switches are saved on this device and come back after a restart (the crash note lists the ones that were on) */
 function mapPerfSet(k, v) {
   mapPerfOff[k] = !!v; if (k === "ships3d") window.devNoShips3d = mapPerfOff[k]; if (k === "live") marchLivePause(mapPerfOff[k]);
   if (!mapPerfStyle) { mapPerfStyle = document.createElement("style"); document.head.appendChild(mapPerfStyle); }
   mapPerfStyle.textContent = Object.keys(mapPerfOff).filter(function (q) { return mapPerfOff[q] && MAP_PERF_V[q][1]; }).map(function (q) { return MAP_PERF_V[q][1]; }).join("\n");
   document.querySelectorAll("input[data-mpk]").forEach(function (c) { c.checked = !!mapPerfOff[c.getAttribute("data-mpk")]; });
+  try { var sv = {}; Object.keys(mapPerfOff).forEach(function (q) { if (mapPerfOff[q]) sv[q] = 1; }); localStorage.setItem(MAP_PERF_KEY, JSON.stringify(sv)); } catch (e) {} /* v2059 */
   try { updateMarchMarkers(true); } catch (e) {} try { renderVisibleTiles(); } catch (e) {}
 }
 function mapPerfSwitchesHtml() { return Object.keys(MAP_PERF_V).map(function (k) { return '<label class="mp-sw"><input type="checkbox" data-mpk="' + k + '"' + (mapPerfOff[k] ? " checked" : "") + '> no ' + MAP_PERF_V[k][0] + '</label>'; }).join(""); }
+try { var mpSaved = JSON.parse(localStorage.getItem(MAP_PERF_KEY) || "{}") || {}; Object.keys(mpSaved).forEach(function (k) { if (mpSaved[k] && MAP_PERF_V[k]) { try { mapPerfSet(k, true); } catch (e) { mapPerfOff[k] = true; } } }); } catch (e) {} /* v2059: back on after a restart */
 (function () { var row = document.getElementById("devMapPerfRow"); if (!row) return; var d = document.createElement("div"); d.style.cssText = "display:flex;flex-wrap:wrap;gap:4px 10px;"; d.innerHTML = mapPerfSwitchesHtml(); row.appendChild(d); })();
 document.addEventListener("change", function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-mpk")) mapPerfSet(t.getAttribute("data-mpk"), t.checked); });
 /* v1952 (Harley: "Why not add a perf tool for the map so i can diagnose"): a floating panel on the world map with live numbers and the switches above.

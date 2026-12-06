@@ -8506,3 +8506,12 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - New Dev Tools > Performance > Map speed test switches (this device, reset on reload): "no Kingdom border" (#mapBorder hidden) and "no Border on top
   (v2050)" (border back under the bases as before v2050, names along the edge hidden). Shadows can already be turned off ("Cast shadows: on (this phone)").
 - dev/tests/border_switch_v2058.js: both switches listed, border hidden / z-index 1 while on, back to 99995 off; no page errors.
+
+## v2059 - Map speed test switches stay on after a restart; the crash note lists them (6 Dec 2026)
+- Harley: "those toggles dont stay ticked. When game restarts theyre off. There is a chance they are unticking during tests thus causing a crash"
+  (screenshot: the Map speed test list).
+- The switches are saved on this device (kingdom_mapPerfOff_v1) and turned back on at start-up until you untick them (row text says so now).
+- The crash note ("Map state ~1 s before the last reload/crash", Dev Tools > Performance) has a new line switchedOff: the speed-test switches that were on,
+  plus cast shadows off / old waves / graphics-chip map on when set - so every crash test shows what was really switched off.
+- dev/tests/mapperf_persist_v2059.js: border + bases ticked -> reload -> still ticked, border hidden, crash note "border, bases"; unticked -> saved {};
+  no page errors. (Sign-out still wipes them, like every kingdom_* setting.)
