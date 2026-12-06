@@ -8455,3 +8455,20 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Harley: "Do you remember the green rectangle i asked you to place under the land" (v1919's green gaps: #mapviewport's back colour is grass green when the view
   is mostly land) -> "Can you toggle it off for a moment. I need to confirm something". TEMPORARY: mapGap.on = false on every device (the Dev Tools switch still
   turns it on for this device). Put back when Harley says (remove the v2055 line after the mapGap localStorage read).
+
+## v2056 - still map while pinching: fixes the crash zooming out over the STWD bot hive (6 Dec 2026)
+- Harley: "Getting a crash on web version phone while zooming out" (tomhector) -> Dev Tools speed test "no Bases (full art)" stopped it: "Thats the cause.
+  Im testing over the stwd hive" -> "Maybe the memory is just being overloaded now".
+- Not one of today's changes: headless (NOT a phone; Chrome, not Safari) yesterday's v2046 and today's v2055 measure the same zooming out - plain map
+  (layers, canvas sizes, memory ~1.0 GB peak) and a 25-Watchtower hive (dev/perf/hive_zoom_mem.js: ~75-77 M layer pixels, ~1.7 GB). The graphics-chip
+  map switch was a red herring (with it off, the land code is v2046's).
+- Cause: every base's moving water / flags / fire frames are their own layers (will-change, v2036 / v2037), so the base picture drawn on top of them
+  becomes a layer too (Chrome: "Overlap") - 26-base mixed-skin hive at 3x: 91 layers, the base pictures alone ~24-31 M pixels; a pinch out also shows the
+  bases in the margin. A real bot hive (random skins) is heavier than our 25-Watchtower test one.
+- Fix: while two fingers are on the map it gets class pinch-still: every moving part on it pauses and drops its own layer (will-change: auto,
+  animation paused), so the bases are drawn into the map's one picture. Removed the moment the fingers lift (everything moves on from where it paused).
+  Dev Tools > Performance: "Still map while pinching" (this phone, on by default) to compare.
+- Measured headless (430x932 @3x, dev/perf/hive_zoom_mem.js SKIN=mix - new option: every base a different skin; LIST=1 / 2 list the layers' owners):
+  mid-pinch over the hive 107-115 -> 24-26 layers, 72.7 -> 36.1 M layer pixels (~145 MB less graphics memory at 4 bytes a pixel); at rest unchanged.
+- dev/tests/pinch_still_v2056.js: class on while 2 fingers are down (water frame: will-change auto, animation paused), off on lift (zoom changed 1 -> 0.8),
+  Dev Tools switch off = no class (saved "0"); no page errors. Unity: its own map has no pinch-still (engine copy only).

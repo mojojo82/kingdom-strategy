@@ -25,12 +25,12 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   const hive = await P.evaluate(async (SKIN) => { /* SKIN=id: the hive's skin (default the Watchtower) */ /* 5 x 5 Watchtowers on open sea, 3 tiles apart (as bwgl_mock.js) */
     const h = mapTileById(game.state.map, game.state.homeTileId), n = mapSizeTiles(), sea = (x, y) => { for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) if (terrainAt(x + dx, y + dy) > 0) return false; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const t = mapTileAt(game.state.map, x + i * 3, y + j * 3); if (!t || t.type !== "empty") return false; } return true; };
     let c = null; for (let r = 12; r < 500 && !c; r += 3) for (let a = 0; a < 48 && !c; a++) { const x = Math.round(h.x + r * Math.cos(a / 48 * 6.283)), y = Math.round(h.y + r * Math.sin(a / 48 * 6.283)); if (x > 12 && y > 12 && x < n - 12 && y < n - 12 && sea(x, y)) c = { x, y }; }
-    if (!c) return null; const ids = []; let k = 0;
+    if (!c) return null; const ids = [], MIX = SKIN === "mix" ? CITY_SKIN_ORDER.filter((q) => CITY_SKINS[q]) : null, skOf = (k) => MIX ? MIX[k % MIX.length] : SKIN; let k = 0; /* v2056: SKIN=mix - every base a different skin, like a real bot hive (bots pick random skins) */
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const id = (c.x + i * 3) + "," + (c.y + j * 3); ids.push(id);
-      await cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(id)).set({ owner: "bot_hive_" + k, claimedAt: Date.now() - 864e5, sk: SKIN, bn: "[STWD] bot" + k });
+      await cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(id)).set({ owner: "bot_hive_" + k, claimedAt: Date.now() - 864e5, sk: skOf(k), bn: "[STWD] bot" + k });
       const xy = tileXY(id), pid = Math.floor(xy[0] / PATCH_TILES) + "_" + Math.floor(xy[1] / PATCH_TILES), ref = cloudDb.doc(serverPrefix() + "patches/" + pid), snap = await ref.get(), d = (snap && snap.exists && snap.data()) || { b: {} };
-      d.b = d.b || {}; d.b[tileIdToDocId(id)] = { o: "bot_hive_" + k, sk: SKIN, bn: "[STWD] bot" + k }; await ref.set(d); k++; }
-    ids.forEach((id, i) => { try { applyCityRecord(id, { owner: "bot_hive_" + i, sk: SKIN, bn: "[STWD] bot" + i }); } catch (e) {} });
+      d.b = d.b || {}; d.b[tileIdToDocId(id)] = { o: "bot_hive_" + k, sk: skOf(k), bn: "[STWD] bot" + k }; await ref.set(d); k++; }
+    ids.forEach((id, i) => { try { applyCityRecord(id, { owner: "bot_hive_" + i, sk: skOf(i), bn: "[STWD] bot" + i }); } catch (e) {} });
     return { c, ids };
   }, process.env.SKIN || "tower");
   if (!hive) { console.log("no sea spot"); await b.close(); return; }
@@ -57,7 +57,15 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const c0 = cpuT(), w0 = Date.now(), WIN = +(process.env.WIN || 1500);
     const fps = await P.evaluate((WIN) => new Promise((res) => { const t = []; const f = (now) => { t.push(now); if (now - t[0] < WIN) requestAnimationFrame(f); else res(+((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1)); }; requestAnimationFrame(f); }), WIN);
     const cpu = +((cpuT() - c0) / ((Date.now() - w0) / 1000)).toFixed(1); /* CPU of all the browser's processes, 100 = one core (headless draws in software) */
-    const row = Object.assign({ label, fps, cpu, rssMB: rss(), peakMB: peak, heapMB: await heap(), layers: L.length, bigLayers: big.length, layerMPx: +(px * DSF * DSF / 1e6).toFixed(1) }, pg); rows.push(row); console.log(JSON.stringify(row)); peak = 0; };
+    let byKind = null; if (process.env.LIST) { byKind = {}; await cdp.send("DOM.enable").catch(() => {}); for (const l of L) { let nm = "(none)"; if (l.backendNodeId) { try { const d = await cdp.send("DOM.describeNode", { backendNodeId: l.backendNodeId }), at = d.node.attributes || [], g = (k) => { const i = at.indexOf(k); return i >= 0 ? at[i + 1] : ""; }; nm = d.node.nodeName.toLowerCase() + (g("id") ? "#" + g("id") : g("class") ? "." + g("class").split(" ").slice(0, 2).join(".") : (d.node.parentId ? "" : "")); } catch (e) { nm = "gone"; } }
+        const o = byKind[nm] || (byKind[nm] = { n: 0, mpx: 0 }); o.n++; o.mpx += l.width * l.height * DSF * DSF / 1e6; }
+      byKind = Object.entries(byKind).sort((a, b) => b[1].mpx - a[1].mpx).slice(0, 14).map(([k, v]) => k + " x" + v.n + " " + v.mpx.toFixed(1) + "M");
+      if (process.env.LIST === "2") { const top = L.slice().sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 10); for (const l of top) { let why = [], who = "";
+          try { why = (await cdp.send("LayerTree.compositingReasons", { layerId: l.layerId })).compositingReasonIds || []; } catch (e) {}
+          if (l.backendNodeId) { try { const r = await cdp.send("DOM.resolveNode", { backendNodeId: l.backendNodeId }); const o = await cdp.send("Runtime.callFunctionOn", { objectId: r.object.objectId, returnByValue: true,
+              functionDeclaration: "function(){ var e=this, s=[]; for (var i=0;i<4&&e&&e.tagName;i++,e=e.parentElement) s.push(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ').slice(0,2).join('.'):'')); return s.join(' < ')+' | style:'+(this.getAttribute&&(this.getAttribute('style')||'').slice(0,90)); }" }); who = o.result.value; } catch (e) { who = "?"; } }
+          byKind.push("  LAYER " + Math.round(l.width) + "x" + Math.round(l.height) + " " + (l.width * l.height * DSF * DSF / 1e6).toFixed(1) + "M [" + why.join(",") + "] " + who); } } } /* v2056: LIST=1 - which elements the layers belong to */
+    const row = Object.assign({ label, fps, cpu, rssMB: rss(), peakMB: peak, heapMB: await heap(), layers: L.length, bigLayers: big.length, layerMPx: +(px * DSF * DSF / 1e6).toFixed(1) }, pg, byKind ? { byKind } : {}); rows.push(row); console.log(JSON.stringify(row)); peak = 0; };
   const go = async () => { await P.evaluate((c) => centerMapOnTile(c.x + "," + c.y), hive.c); await P.waitForTimeout(3500); };
   const touch = (type, d) => P.evaluate(([type, d]) => { const vp = document.getElementById("mapviewport"), r = vp.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const t = (id, x) => new Touch({ identifier: id, target: vp, clientX: x, clientY: cy }), list = type === "touchend" ? [] : [t(1, cx - d / 2), t(2, cx + d / 2)];
@@ -71,6 +79,14 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
       for (const T of (process.env.SHOTT || "0.3,0.9").split(",").map(Number)) { await P.evaluate((T) => { document.getAnimations().forEach((a) => { try { a.pause(); a.currentTime = T * 1000; } catch (e) {} }); }, T); await frame(); await P.waitForTimeout(400);
         await P.screenshot({ path: process.env.SHOT + "_" + T + "_b.png", clip: { x: 65, y: 250, width: 300, height: 400 } }); }
       await P.evaluate(() => { document.getAnimations().forEach((a) => { try { a.play(); } catch (e) {} }); }); } }
+  if (process.env.JANK) { /* v2056: JANK=1 - frame times while a pinch starts and goes out (fingers down), then the lift; worst and average frame */
+    const res = []; for (let rep = 0; rep < 3; rep++) { await P.evaluate(() => { window.__fr = []; let last = performance.now(); const f = (t) => { window.__fr.push(t - last); last = t; if (window.__fr.length < 400) window.__frRaf = requestAnimationFrame(f); }; window.__frRaf = requestAnimationFrame(f); });
+      await P.waitForTimeout(300); await touch("touchstart", 300); for (const f of [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5]) { await touch("touchmove", 300 * f); await P.waitForTimeout(60); }
+      await P.waitForTimeout(300); const mid = await P.evaluate(() => window.__fr.length); await touch("touchend", 0); await P.waitForTimeout(1200);
+      const fr = await P.evaluate(() => { cancelAnimationFrame(window.__frRaf); return window.__fr; }); const pin = fr.slice(4, mid), lift = fr.slice(mid);
+      res.push({ pinchMax: Math.round(Math.max(...pin)), pinchAvg: +(pin.reduce((a, b) => a + b, 0) / pin.length).toFixed(1), liftMax: Math.round(Math.max(...lift)) });
+      await go(); await P.evaluate(() => { setMapZoom(1); }); await go(); await P.waitForTimeout(1500); }
+    console.log(JSON.stringify({ jank: res })); fs.writeFileSync(OUT, JSON.stringify({ jank: res, errors: errs }, null, 1)); clearInterval(tick); await b.close(); return; }
   if (process.env.PATCH2 && !process.env.SHOT) { await P.addScriptTag({ content: fs.readFileSync(process.env.PATCH2, "utf8") }); await P.evaluate(() => renderVisibleTiles()); await P.waitForTimeout(3000); await measure("same view, candidate fix"); }
   if (process.env.FIRST) { for (let i = 2; i <= +(process.env.FIRST || 1); i++) await measure("over hive, normal zoom #" + i); clearInterval(tick); fs.writeFileSync(OUT, JSON.stringify({ mode: MODE, patch: process.env.PATCH || null, rows, errors: errs }, null, 1)); await b.close(); return; } /* FIRST=n: only the hive at normal zoom, n times */
   /* pinch out with the fingers down, then lift; twice (two pinches, like zooming out by hand) */
