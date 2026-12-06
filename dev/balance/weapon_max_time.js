@@ -11,7 +11,7 @@
    No research (Field Logistics would make Idle Chest drops a little faster). TRIALS accounts per scenario (draws are random).
    node dev/balance/weapon_max_time.js [trials=8] [maxDays=900]  -> results/weapon_max_time.json */
 const fs = require("fs"), path = require("path");
-const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD = +process.argv[3] || 900;
+const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD = +process.argv[3] || 900, LEGONLY = process.env.LEG === "1";   /* LEG=1: stop at the first Legendary fragment */
 (async () => {
   const { chromium } = require(process.env.PW_PATH || "playwright");
   const CHROME = process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
@@ -37,8 +37,9 @@ const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD
   console.log("TEST " + info.v + " | max level " + info.max + " | Elite " + info.elite.length + " (" + info.elite.join(", ") + ") | Super Rare " + info.sr.length + " (" + info.sr.join(", ") + ")" + (info.noDraw.length ? " | not in the draw: " + info.noDraw.join(", ") : ""));
   const out = { when: new Date().toISOString(), version: info.v, trials: TRIALS, weapons: info, scenarios: {} };
   for (const sc of ["A", "B"]) {
-    const res = await P.evaluate(([sc, TRIALS, MAXD]) => {
+    const res = await P.evaluate(([sc, TRIALS, MAXD, LEGONLY]) => {
       const START = Date.UTC(2026, 0, 5, 0, 0, 0), SESS = [7.5, 11, 14.5, 18, 21.5];
+      const LEG = WEAPON_DEFS.filter((w) => !w.visualOnly && !w.noDraw && w.rarity === "Legendary").map((w) => w.id);
       const ELITE = WEAPON_DEFS.filter((w) => !w.visualOnly && !w.noDraw && w.rarity === "Elite").map((w) => w.id), SR = WEAPON_DEFS.filter((w) => !w.visualOnly && !w.noDraw && w.rarity === "Super Rare").map((w) => w.id);
       /* B's event tickets by day (item weapon_tickets x 10): New-Player event tasks d2/d5/d7/d9/d11/d13/d14 + chests d2/d5/d9/d12 (LIVEOPS.np) */
       const NP = { 2: 10 + 10, 5: 10 + 20, 7: 20, 9: 10 + 20, 11: 20, 12: 30, 13: 10, 14: 20 };
@@ -46,8 +47,8 @@ const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD
       for (let t = 0; t < TRIALS; t++) {
         let simTime = START; const g = createGame({ now: () => simTime, mapSize: 5, seed: 100 + t, combatSeed: 900 + t }), s = g.state;
         const realNow = Date.now; Date.now = () => simTime;   /* Recon's 8 h windows (and the daily day) read Date.now - give them the sim clock */
-        const r = { elite: null, sr: null, poolLv4: null, poolLv15: null, src: { chest: 0, recon: 0, daily: 0, events: 0 }, perDay: [] };
-        for (let day = 0; day < MAXD && (r.elite == null || r.sr == null); day++) {
+        const r = { elite: null, sr: null, leg: null, legDraws: null, legPity: false, poolLv4: null, poolLv15: null, lv15Draws: null, src: { chest: 0, recon: 0, daily: 0, events: 0 }, perDay: [] };
+        for (let day = 0; day < MAXD && (LEGONLY ? r.leg == null : (r.elite == null || r.sr == null)); day++) {
           let got = 0;
           for (const hr of SESS) {
             const target = START + (day * 24 + hr) * 3600000; if (target > simTime) { simTime = target; g.tick(); }
@@ -65,12 +66,13 @@ const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD
                 g.addWeaponTickets(ev); r.src.events += ev; got += ev;
               }
             }
-            if ((s.weaponTickets || 0) > 0) g.weaponDraw(s.weaponTickets);
+            if ((s.weaponTickets || 0) > 0) { const pity0 = s.weaponPity || 0, d0 = s.weaponDraws || 0; const dr = g.weaponDraw(s.weaponTickets);   /* (some Legendary weapons are owned from the start - go by what the draw gave) */
+              if (r.leg == null && dr && dr.got && dr.got.some((x) => LEG.indexOf(x.id) >= 0)) { r.leg = day + 1; r.legDraws = s.weaponDraws; r.legPity = pity0 + (s.weaponDraws - d0) >= 5000; } }
             ELITE.concat(SR).forEach((id) => { for (let n = 0; n < 60; n++) if (!g.levelUpWeapon(id).ok) break; });
           }
           r.perDay.push(got);
           const lv = (id) => g.weaponLevel(id) || 0, pl = (function () { var d = s.weaponDraws || 0, l = 1; while (l < 15 && d >= (l < 1 ? 0 : 10 * Math.round(17 * Math.pow(l, 1.5)))) l++; return l; })();
-          if (r.poolLv4 == null && pl >= 4) r.poolLv4 = day + 1; if (r.poolLv15 == null && pl >= 15) r.poolLv15 = day + 1;
+          if (r.poolLv4 == null && pl >= 4) r.poolLv4 = day + 1; if (r.poolLv15 == null && pl >= 15) { r.poolLv15 = day + 1; r.lv15Draws = s.weaponDraws; }
           if (r.elite == null && ELITE.every((id) => lv(id) >= WEAPON_MAX_LEVEL)) r.elite = day + 1;
           if (r.sr == null && SR.every((id) => lv(id) >= WEAPON_MAX_LEVEL)) r.sr = day + 1;
           if ((day + 1) % 30 === 0) r["d" + (day + 1)] = { draws: s.weaponDraws, eliteMin: Math.min.apply(null, ELITE.map(lv)), srMin: Math.min.apply(null, SR.map(lv)), srAvg: +(SR.reduce((a, id) => a + lv(id), 0) / SR.length).toFixed(1) };
@@ -79,13 +81,14 @@ const ROOT = path.join(__dirname, "../.."), TRIALS = +process.argv[2] || 8, MAXD
         delete r.perDay; runs.push(r);
       }
       return runs;
-    }, [sc, TRIALS, MAXD]);
+    }, [sc, TRIALS, MAXD, LEGONLY]);
     out.scenarios[sc] = res;
     const med = (a) => { const x = a.filter((v) => v != null).sort((p, q) => p - q); return x.length ? x[Math.floor((x.length - 1) / 2)] : null; }, rng = (a) => { const x = a.filter((v) => v != null); return x.length ? Math.min(...x) + "-" + Math.max(...x) : "-"; };
     const E = res.map((r) => r.elite), S = res.map((r) => r.sr);
     console.log("\nScenario " + sc + ": tickets/day first week " + Math.round(res[0].ticketsDay.first7) + ", days 8-30 " + Math.round(res[0].ticketsDay.d8to30) + ", later " + Math.round(res[0].ticketsDay.after30));
     console.log("  all Elite at max: day " + med(E) + " (range " + rng(E) + ")   all Super Rare at max: day " + med(S) + " (range " + rng(S) + ")" + (S.some((v) => v == null) ? " - some not done by day " + MAXD : ""));
     console.log("  Super Rare in the pool (pool Lv 4) from day " + med(res.map((r) => r.poolLv4)) + "; pool Lv 15 from day " + med(res.map((r) => r.poolLv15)));
+    const L = res.map((r) => r.leg); console.log("  first Legendary fragment: day " + med(L) + " (range " + rng(L) + "), pulls at the time " + med(res.map((r) => r.legDraws)) + " (range " + rng(res.map((r) => r.legDraws)) + "), by pity in " + res.filter((r) => r.legPity).length + " of " + res.length);
     console.log("  sources over the run (trial 1): " + JSON.stringify(res[0].src));
     [30, 90, 180, 360].forEach((d) => { const x = res[0]["d" + d]; if (x) console.log("  day " + d + " (trial 1): draws " + x.draws + ", lowest Elite Lv " + x.eliteMin + ", lowest SR Lv " + x.srMin + ", SR average Lv " + x.srAvg); });
   }

@@ -8578,3 +8578,8 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - 5 Elite + 6 Super Rare weapons, max Lv 50 (1,170 fragments each). Tickets/day ~275 first week, ~360 after (B ~300 / ~377).
 - All Elite at Lv 50: day 21 (A, range 21-22), day 20 (B). All Super Rare at Lv 50: day 128 (A, 126-130), day 123 (B, 122-125). Super Rare enters the pool day 4; pool Lv 15 day 26-27. Day 30: lowest Super Rare ~Lv 18-20; day 90: ~Lv 42.
 - Results: dev/balance/results/weapon_max_time.json.
+
+## (no version) - first Legendary weapon fragment for a new player (7 Dec 2026)
+- Harley: "How many days to draw 1 legendary weapon shard". dev/balance/weapon_max_time.js gained LEG=1 (stop at the first Legendary fragment the draw gives; some Legendary weapons are owned from the start, so it goes by the draw's result). 60 new accounts per scenario, same income rules as before (real Idle Chest / Recon, real weaponDraw).
+- Legendary is only in the pool at pool Lv 15 (8,910 tickets drawn, day 26-27), at 0.04% a pull, with the pity at 5,000 pulls.
+- First Legendary fragment: everyday free player day 32 (range 27-40, at 10,690 pulls); active free player day 31 (26-38). The pity gave it in 5-6 of 60 accounts.
