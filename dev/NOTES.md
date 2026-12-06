@@ -8472,3 +8472,5 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   mid-pinch over the hive 107-115 -> 24-26 layers, 72.7 -> 36.1 M layer pixels (~145 MB less graphics memory at 4 bytes a pixel); at rest unchanged.
 - dev/tests/pinch_still_v2056.js: class on while 2 fingers are down (water frame: will-change auto, animation paused), off on lift (zoom changed 1 -> 0.8),
   Dev Tools switch off = no class (saved "0"); no page errors. Unity: its own map has no pinch-still (engine copy only).
+- Frame times over the same hive (JANK=1, 3 pinches each, headless software drawing - only for before / after): v2055 worst pinch frame 33-100 ms
+  (avg 21-59), lift 467-650 ms; v2056 50 ms every time (avg 20-25), lift 450-500 ms - no extra jank from the layers being dropped.
