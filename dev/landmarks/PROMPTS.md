@@ -222,3 +222,13 @@ Edit this last image (the fort on the white background), keeping everything else
 One single object, centred, fully inside the frame, no text, square image.
 ```
 Result: art/originals/sea_fort/seafort_b4_white_v2 (no ship, no flames - braziers became gold caps; the Meshy input).
+
+Redraw 4 (Harley: "see the front edge kind of balloons out?"; same chat, edit of white v2):
+```
+Edit this last image, keeping everything else exactly the same. The brass pontoon hull balloons out along the front edges (the front corner and the right front side bulge out well past the stone deck above them). Make the hull straight and even all the way round:
+- the pontoons sit tight under the deck, flush with the walls above them (overhanging only slightly), the same size and thickness on every side
+- straight front edges and a crisp, square front corner, like the back corners - no bulge, no rounded balloon shape
+- the whole footprint is a clean square
+Same white background, no ship, no flames, no flags. One single object, centred, fully inside the frame, no text, square image.
+```
+Result: art/originals/sea_fort/seafort_b4_white_v3 (hull now a straight square box with flat panels - no balloon; round pontoon look lost).
