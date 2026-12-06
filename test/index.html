@@ -16270,7 +16270,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2054";
+var KS_BUILD = "v2055";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -20904,6 +20904,7 @@ var SEA_PATCHES = 1; /* v2027 (Harley 4 Dec 2026, about High Seas Hero's sea: "h
    same CPU), redraws only 2-5 times in 8 s of panning and each takes the same time with or without patches; no extra memory. */
 var MAP_SEA_RGB = [29, 107, 147]; /* v1936: the sea colour the GPU land drawing paints (middle of #mapviewport's gradient). v2026 (Harley 4 Dec 2026, his High Seas Hero screenshot: "if we still use 1 color can you do a very touch closer to theirs in a mockup" -> "try the halfway in game"): halfway from our old [50, 112, 151] to High Seas Hero's [8, 101, 143] - less grey, deeper blue. Mockup: dev/tests/sea_colour_mock.js */
 try { mapGap.on = localStorage.getItem("kingdom_prototype_mapGap_v1") !== "0"; } catch (e) {}
+mapGap.on = false; /* v2055 TEMPORARY (Harley 6 Dec: "Can you toggle it off for a moment. I need to confirm something"): green gaps off on every device - remove this line to give the Dev Tools switch back */
 function landAtWorld(tx, ty, nbc) { /* v2046: land at a tile of our grid, also inside a neighbouring kingdom (same Supercontinent); nbc = terrNeighbourCells() */
   var n = terrainN; if (tx >= 0 && ty >= 0 && tx < n && ty < n) return terrainArr[ty * n + tx];
   var kx = Math.floor(tx / n), ky = Math.floor(ty / n); for (var i = 0; nbc && i < nbc.length; i += 2) if (nbc[i] === kx && nbc[i + 1] === ky) return terrainArr[(ty - ky * n) * n + (tx - kx * n)];

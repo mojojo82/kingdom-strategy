@@ -8450,3 +8450,8 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   (label at 8, badge bottom at 59 of 4..63). The Blue look (art frame) and PC keep the badge on the avatar as before. uiSkin() added to the re-layout key.
 - Checked headless (NOT a phone): dev/tests/topbar_vip_v2054.js on Heroes / World / City / Conquest (avatar 0 px off centre, badge at x 96 = the number's left);
   tapping the badge still opens VIP (phone tap + PC click), PC unchanged (badge still on the avatar); no errors.
+
+## v2055 - green gaps over land OFF for a moment (6 Dec 2026)
+- Harley: "Do you remember the green rectangle i asked you to place under the land" (v1919's green gaps: #mapviewport's back colour is grass green when the view
+  is mostly land) -> "Can you toggle it off for a moment. I need to confirm something". TEMPORARY: mapGap.on = false on every device (the Dev Tools switch still
+  turns it on for this device). Put back when Harley says (remove the v2055 line after the mapGap localStorage read).
