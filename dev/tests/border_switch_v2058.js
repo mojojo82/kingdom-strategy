@@ -1,0 +1,30 @@
+/* v2058: Map speed test switches "no Kingdom border" / "no Border on top (v2050)" render and work. Headless (NOT a phone). */
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
+const { chromium } = require(process.env.PW_PATH || "playwright");
+const G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html"), "utf8");
+const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [];
+  const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); });
+  await ctx.exposeFunction("__fbcall", call);
+  await ctx.route(/mojojo82\.github\.io/, require(path.join(ROOT, "dev/tests/siteroute.js"))(G));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const P = await ctx.newPage(); P.on("pageerror", (e) => errs.push(e.message));
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
+  await P.fill("#ksE", "ps" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
+  await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "PinchStill"); await P.click("#ksGo"); await P.waitForTimeout(8000);
+  await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate, #ksUpdBanner").forEach((e) => e.remove()); setScreen("world"); setMapZoom(1); centerMapOnHome(); renderVisibleTiles(); });
+  await P.waitForTimeout(2500);
+  const out = await P.evaluate(() => { const bd = document.getElementById("mapBorder"), r = {};
+    r.switches = [...document.querySelectorAll('input[data-mpk="border"], input[data-mpk="borderTop"]')].length;
+    r.html = mapPerfSwitchesHtml().includes('data-mpk="border"') && mapPerfSwitchesHtml().includes('data-mpk="borderTop"');
+    r.before = { display: getComputedStyle(bd).display, z: getComputedStyle(bd).zIndex };
+    mapPerfSet("border", true); r.off = { display: getComputedStyle(bd).display }; mapPerfSet("border", false);
+    mapPerfSet("borderTop", true); r.low = { display: getComputedStyle(bd).display, z: getComputedStyle(bd).zIndex }; mapPerfSet("borderTop", false);
+    r.after = { display: getComputedStyle(bd).display, z: getComputedStyle(bd).zIndex }; r.build = KS_BUILD; return r; });
+  const ok = out.html && out.before.z === "99995" && out.off.display === "none" && out.low.z === "1" && out.after.z === "99995" && out.after.display !== "none";
+  console.log(JSON.stringify(out, null, 1)); console.log(ok ? "PASS" : "FAIL", "errors", errs.length ? errs.slice(0, 4) : "none"); await b.close(); process.exit(ok && !errs.length ? 0 : 1);
+})();

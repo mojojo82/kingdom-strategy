@@ -8496,3 +8496,13 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   v2045 681/891/868/905, v2049 673/892/870/882. The step is v2025 (new base water: one 16-frame flip-book per sea skin, ~1550 x 1070, decoded ~6 MB each,
   kept for the whole session; also an extra ~15 MB WebGL and a 16 MB canvas that stay after zooming away). v2036/37 won some back; today's versions add nothing.
 - Asked Harley to try Dev Tools > World map > Map look > "Waves: old" on the phone (zoom out from close in) before changing the water.
+
+## v2058 - two border switches in the Map speed test (crash hunt) (6 Dec 2026)
+- Harley: "Waves setting doesnt change result. Also crashes over the land. Things to inspect. I asked you to make changes to the missing shadows today
+  and also to the borders of the map and the map text".
+- Inspected: shadows (v2048) - the crash note had shadows: 0 (none on screen when it died); retries stop after 8 tries per picture, canvases are emptied
+  after use, nothing else is kept. Border (v2050/51) - at close zoom the edge pieces are clipped to ~4 screens round the view (as v1912/13), the names along
+  the edge only show between tile sizes ~1.5 and 14 px; the one big change is the border now sits ABOVE everything on the map (z-index 99995, was 1).
+- New Dev Tools > Performance > Map speed test switches (this device, reset on reload): "no Kingdom border" (#mapBorder hidden) and "no Border on top
+  (v2050)" (border back under the bases as before v2050, names along the edge hidden). Shadows can already be turned off ("Cast shadows: on (this phone)").
+- dev/tests/border_switch_v2058.js: both switches listed, border hidden / z-index 1 while on, back to 99995 off; no page errors.
