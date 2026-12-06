@@ -8533,3 +8533,9 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   The crash note ("Map state ~1 s before the last reload/crash", Dev Tools > Performance) has two new lines: alloc (that summary) and pageImgs.
 - dev/tests/alloc_note_v2060.js: 3 pinch-outs from 2.44 -> note "pinches 3 | canvases made 32, alive 23 (6.3 Mpx) ... webgl 2 ... blob pictures 16";
   new Image() still an Image; no page errors.
+
+## Test link: v2046 as it was - test/v2046.html (6 Dec 2026, no version bump)
+- Harley: "Lets first try an older version on another link. The original version from yesterday u suggested".
+- https://mojojo82.github.io/kingdom-strategy/test/v2046.html = yesterday's last version (git 506b0ea2) exactly, next to the TEST page; only edit: no jump /
+  "New version ready" banner. It has no graphics-chip map switch (that came in v2052), no speed-test border switches, no alloc line in the crash note.
+- Same server and accounts as TEST (plays and saves with v2046's code). Checked headless: loads, stays v2046, no banner, no page errors.
