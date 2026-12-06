@@ -8640,3 +8640,13 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
 - Headless (dev/tests/team_after_map_v2068.js - every hero-sheet request notes whether the map was up at that moment): new player, returning
   player and a team without Gareth = 0 sheet requests before the world map; without Gareth his sheet never loads (also after opening Conquest);
   Conquest draws the team; fortress test (v2067) unchanged; no errors.
+
+## v2069 - Bonewake and Frost Gate IV removed (TEST)
+- Harley (7 Dec 2026, screenshots of the Skins page circling them): "Remove these 2 from the game".
+- Bonewake (fortress "serpent"): FORTRESS_SKINS entry and its own pictures removed; saves using it become Blackwatch II at load (the v1716
+  retired list). Its moving-parts sheet stays - Bonewake 2 shares it. Pictures kept in art/originals/ships/retired/bonewake/.
+- Frost Gate IV (city "frostgate4"): CITY_SKINS / CITY_SKIN_ORDER / CITY_ART_BAKED / CITY_PORTALS entries removed; anyone using it gets
+  Frost Gate V (CITY_SKIN_RENAMED, like Frost Gate I-III in v2012 - this device's choice, the cloud copy and other players' city docs).
+  Skin + portal pictures kept in art/originals/skins/retired/frostgate4/.
+- Headless (dev/tests/retire_bonewake_fg4_v2069.js): Skins page Fortress = 12 skins without Bonewake, City = 9 without Frost Gate IV; a save
+  on Bonewake -> Blackwatch II; a saved Frost Gate IV -> Frost Gate V; Bonewake 2 draws in Conquest with its moving sails; no errors.
