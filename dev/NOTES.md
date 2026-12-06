@@ -8522,3 +8522,14 @@ Harley (phone, looking from Atlantis into Vanaheim): "Cant see any land in vanah
   loads the same way; the only edit: no jump / "New version ready" banner to the newer version. TEST itself (test/index.html) stays on v2059.
 - Same server and accounts as TEST: an account played there runs v2053's code and saves with it. Checked headless: loads at that address, stays
   v2053, no banner, no page errors. Delete the file when the test is done.
+
+## v2060 - the crash note counts what the game has made (crash hunt) (6 Dec 2026)
+- Harley: green gaps back on -> "Still crashing"; the v2053 test link (Safari, near-empty account crazyflowern) "can crash on 2053 but it takes ALOT of
+  rapid pinch zooming" - so it builds up with pinching and is older than today's versions; his busy accounts crash after 2-3 pinch-outs; the graphics-chip
+  map prototype (on) doesn't crash. Chrome frees memory at once, so headless shows nothing piling up (dev/perf/pinch_alloc.js: 0 new canvases / pictures /
+  blobs per pinch, memory flat) - the phone has to tell us.
+- New first script ksAllocWatch: counts canvases made (and, with WeakRef, the ones still alive and the detached ones still waiting to be freed - iPhones
+  free canvas memory late - with their pixels and peaks), WebGL / 2D contexts, Image objects, blob pictures made / freed, and pinches (pinchEnd).
+  The crash note ("Map state ~1 s before the last reload/crash", Dev Tools > Performance) has two new lines: alloc (that summary) and pageImgs.
+- dev/tests/alloc_note_v2060.js: 3 pinch-outs from 2.44 -> note "pinches 3 | canvases made 32, alive 23 (6.3 Mpx) ... webgl 2 ... blob pictures 16";
+  new Image() still an Image; no page errors.

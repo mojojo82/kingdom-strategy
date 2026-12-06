@@ -14,6 +14,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Overlord TEST">
 <meta name="theme-color" content="#0b0f16">
+<script id="ksAllocWatch">
+/* v2060 (Harley 6 Dec crash hunt: the phone crashes after pinch-zooming - "Something invisible seems to be eating memory"; v2053 crashes too with a lot of
+   rapid pinching, so it builds up): counts what the game makes - canvases (alive, and detached ones still waiting to be freed: iPhones free them late),
+   WebGL contexts, picture objects, blob pictures - plus pinches. ksAllocSnap() is written into the crash note (Dev Tools > Performance) every 0.7 s. */
+var KS_ALLOC = { canvases: 0, live: [], webgl: 0, ctx2d: 0, images: 0, blobs: 0, revoked: 0, pinches: 0, peakMpx: 0, peakDetMpx: 0 };
+(function () {
+  try { var ce = Document.prototype.createElement; Document.prototype.createElement = function (n) { var e = ce.apply(this, arguments); try { if (typeof n === "string" && n.length === 6 && n.toLowerCase() === "canvas") { KS_ALLOC.canvases++; if (typeof WeakRef === "function") KS_ALLOC.live.push(new WeakRef(e)); } } catch (x) {} return e; }; } catch (e) {}
+  try { var gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { var r = gc.apply(this, arguments); try { if (r && !this.__ksCtx) { this.__ksCtx = 1; if (/webgl/i.test(k)) KS_ALLOC.webgl++; else KS_ALLOC.ctx2d++; } } catch (x) {} return r; }; } catch (e) {}
+  try { var OI = window.Image; if (OI) { var NI = function (w, h) { KS_ALLOC.images++; return arguments.length ? new OI(w, h) : new OI(); }; NI.prototype = OI.prototype; window.Image = NI; } } catch (e) {}
+  try { var cu = URL.createObjectURL, ru = URL.revokeObjectURL; URL.createObjectURL = function () { KS_ALLOC.blobs++; return cu.apply(URL, arguments); }; URL.revokeObjectURL = function () { KS_ALLOC.revoked++; return ru.apply(URL, arguments); }; } catch (e) {}
+})();
+function ksAllocSnap() {
+  var A = KS_ALLOC, n = 0, px = 0, det = 0, dpx = 0, keep = [];
+  for (var i = 0; i < A.live.length; i++) { var c = A.live[i].deref(); if (!c) continue; keep.push(A.live[i]); n++; var a = (c.width || 0) * (c.height || 0); px += a; if (!c.isConnected) { det++; dpx += a; } }
+  A.live = keep; A.peakMpx = Math.max(A.peakMpx, px / 1e6); A.peakDetMpx = Math.max(A.peakDetMpx, dpx / 1e6);
+  return "pinches " + A.pinches + " | canvases made " + A.canvases + ", alive " + n + " (" + (px / 1e6).toFixed(1) + " Mpx, peak " + A.peakMpx.toFixed(1) + "), waiting to be freed " + det + " (" + (dpx / 1e6).toFixed(1) + " Mpx, peak " + A.peakDetMpx.toFixed(1) + ") | webgl " + A.webgl + ", 2d " + A.ctx2d + " | pictures made " + A.images + " | blob pictures " + A.blobs + " (freed " + A.revoked + ")";
+}
+</script>
 <script id="ksPhoneView">
 /* v1285 (Harley, working from his PC: "temporarily switch the PC view to a complete mobile view"): on a wide screen, with the "Phone view" switch on
    (this browser only), the page shows the real game inside a phone-sized frame in the middle - the game inside sees a 430 px wide screen, so it is the
@@ -16270,7 +16288,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2059";
+var KS_BUILD = "v2060";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24840,7 +24858,7 @@ var PINCH_GPU_KEY = "kingdom_pinchGpu_v1", pinchGpuOn = false; /* v1915: removed
   function pinchMid(touches, rect) { return { x: (touches[0].clientX + touches[1].clientX) / 2 - rect.left, y: (touches[0].clientY + touches[1].clientY) / 2 - rect.top }; }
   function pinchFactor(p) { var z = Math.max(mapZoomMin(), Math.min(MAP_ZOOM_MAX, p.startZoom * p.latestFactor)); return z / p.startZoom; }
   function pinchEnd() {
-    var p = pinch; if (!p) return; pinch = null; world.classList.remove("pinch-gpu");
+    var p = pinch; if (!p) return; pinch = null; world.classList.remove("pinch-gpu"); try { KS_ALLOC.pinches++; } catch (e) {} /* v2060 */
     var f = pinchFactor(p);
     world.style.transform = ""; world.style.transformOrigin = "";
     baseIcons.pin = null; baseIcons.pinList = null; try { baseIconsDraw(); } catch (e) {} /* v1944; v1982: back to the normal list (the map is redrawn at the new zoom straight after, in the same frame) */
@@ -38739,7 +38757,7 @@ function devInvasionClear() {
   var crumb = window.ksCrumb = function (why) {
     try { if (document.body.getAttribute("data-screen") !== "world") return;
       var c = { v: KS_BUILD, at: new Date().toTimeString().slice(0, 8), zoom: +mapZoom.toFixed(4), tilePx: +tilePxZ().toFixed(1), lod: mapLod(), land: terrainStress ? "on" : "off", gpu: terrGLWanted() ? "on" : "off", glMs: terrGL.lastMs ? +terrGL.lastMs.toFixed(1) : 0, glCv: terrGL.cv ? terrGL.cv.width + "x" + terrGL.cv.height : "-", back: terrBack.cv ? "yes" : "no", soft: terrSoftOn ? 1 : 0, shadows: castShadowOn ? document.querySelectorAll(".cast-shd").length : "off", tiles: Object.keys(mapTileEls).length, imgs: document.querySelectorAll("#mapworld img").length, els: document.getElementsByTagName("*").length, pinch: (document.getElementById("mapworld").style.transform || "").indexOf("scale") >= 0 ? "yes" : "no",
-        switchedOff: (Object.keys(mapPerfOff).filter(function (q) { return mapPerfOff[q]; }).join(", ") || "none") + (castShadowOn ? "" : ", cast shadows") + (typeof BW_BOOK === "object" && !BW_BOOK.on ? ", new waves" : "") + (typeof gpuLand === "object" && gpuLand.on ? " (graphics-chip map ON)" : "") }; /* v2059: which Dev Tools test switches were on */
+        switchedOff: (Object.keys(mapPerfOff).filter(function (q) { return mapPerfOff[q]; }).join(", ") || "none") + (castShadowOn ? "" : ", cast shadows") + (typeof BW_BOOK === "object" && !BW_BOOK.on ? ", new waves" : "") + (typeof gpuLand === "object" && gpuLand.on ? " (graphics-chip map ON)" : ""), alloc: (function () { try { return ksAllocSnap(); } catch (e) { return "-"; } })(), pageImgs: document.images.length }; /* v2059: which Dev Tools test switches were on; v2060: what had been made (ksAllocSnap) */
       if (why) c.why = why; c.ms = Date.now() % 100000;
       localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {}
   };
