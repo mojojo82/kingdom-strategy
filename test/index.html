@@ -388,7 +388,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family: var(--bodyfont); font-size:14px; }
-  :root { --bodyfont: "Chakra Petch", "Segoe UI", -apple-system, Roboto, Arial, sans-serif; }
+  :root { --bodyfont: "Lilita One", "Chakra Petch", "Segoe UI", -apple-system, Roboto, Arial, sans-serif; } /* v2073 (Harley 8 Dec): Lilita One is the game's font everywhere */
   body[data-bodyfont="orig"] { --bodyfont: "Segoe UI", -apple-system, Roboto, Arial, sans-serif; }
   /* v1341 WHITE TEXT PASS (Harley: "do a white on rice pass"), the Archero rule: buttons/chips/tags on cyan or gold/tan get WHITE text with a dark
      outline in their own family colour (teal on cyan, brown on gold); active tabs on bright cream/gold plates (City tabs, Skins tab, Chat tab,
@@ -4014,7 +4014,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mailBackdrop { display:none; position:fixed; inset:0; z-index:100049; background:rgba(0,0,0,.5); }
   /* v915: mailbox redesign. One markup, two looks: #mailPanel.sk-a = game UI (navy / gold / cyan, dashed), #mailPanel.sk-b = parchment scroll (ribbon tabs, wax seals).
      .v-list / .v-detail say which view is showing. The look is a per-device choice (localStorage ksMailSkin). */
-  #mailPanel { display:none; position:fixed; z-index:100050; flex-direction:column; box-sizing:border-box; font-family:'Chakra Petch',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  #mailPanel { display:none; position:fixed; z-index:100050; flex-direction:column; box-sizing:border-box; font-family:var(--bodyfont),system-ui,-apple-system,'Segoe UI',sans-serif; }
   body.mail-open #mailPanel { display:flex; } body.mail-open #mailBackdrop { display:block; }
   #mailPanel *, #mailPanel *::before, #mailPanel *::after { box-sizing:border-box; }
   #mailPanel button { font-family:inherit; cursor:pointer; white-space:nowrap; transition:none; }
@@ -4903,7 +4903,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body[data-screen="city"] #researchModeContent > h2 #rpCount.tag, html body[data-screen="city"] #researchModeContent > h2 #rpCount.tag * { color:#6b3a12 !important; -webkit-text-stroke:0 transparent !important; text-shadow:none !important; paint-order:normal !important; }
 </style>
 </head>
-<body data-screen="world" data-sub="">
+<body data-screen="world" data-sub="" data-bodyfont="lilita">
 <div id="bookmarkSheet"></div><div id="miniToast"></div>
 <div id="spritePalette">
   <div class="sp-head">🗿 Sprites</div>
@@ -5856,11 +5856,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
             <div class="dev-sub">
               <div class="dev-sub-header" data-target="devSubHeroCard"><span class="dev-sub-arrow">▸</span> 🃏 Hero card</div>
               <div class="dev-sub-body" id="devSubHeroCard" style="display:none;">
-                <div class="dev-tools-row">
-                  <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
-                    <input type="checkbox" id="devHcChakraToggle"> Hero card font: Chakra Petch (off = clean system font, the default; the rest of the game is unaffected)
-                  </label>
-                </div>
                 <div class="dev-tools-row">
                   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
                     <input type="checkbox" id="devHcExpToggle"> Hero card: show Expedition skills on the Skills tab (hidden by default)
@@ -16288,7 +16283,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2072";
+var KS_BUILD = "v2073";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -38893,9 +38888,8 @@ function mapPerfTick() {
 setInterval(mapPerfTick, 1000);
 (function () { var g = document.getElementById("devGpuLandToggle"); if (g) { g.checked = gpuLand.on; g.onchange = function (e) { setGpuLand(e.target.checked); }; } })(); /* v2052 */
 (function () { var t = document.getElementById("devMapPerfPanelToggle"); if (t) { t.checked = mapPerfPanelOn; t.onchange = function (e) { mapPerfPanel(e.target.checked); }; } if (mapPerfPanelOn) setTimeout(function () { mapPerfPanel(true); }, 1500); })();
-(function () { var t = document.getElementById("devHcChakraToggle"), on = false; try { on = localStorage.getItem("ks_hcChakra") === "1"; } catch (e) {} /* v1147 */
-  function apply(v) { document.body.classList.toggle("hc-chakra", v); t.checked = v; if (heroDetailKey) setTimeout(hcFit, 50); }
-  apply(on); t.onchange = function (e) { apply(e.target.checked); try { localStorage.setItem("ks_hcChakra", e.target.checked ? "1" : "0"); } catch (er) {} }; })();
+/* v2073: the Dev Tools "Hero card font: Chakra Petch" switch is gone (no font switching, Harley 8 Dec) - the card keeps its clean system font */
+try { localStorage.removeItem("ks_hcChakra"); } catch (e) {}
 (function () { var t = document.getElementById("devHcExpToggle"); t.checked = hcShowExpedition; t.onchange = function (e) { hcShowExpedition = e.target.checked; try { localStorage.setItem("ks_hcShowExp", hcShowExpedition ? "1" : "0"); } catch (er) {} if (heroDetailKey) renderHeroDetail(); }; })(); /* v1146 */
 (function () { /* v1142 (Harley): try the hero card text at normal width - this phone only, remembered */ var t = document.getElementById("devHcFontToggle"), on = false; try { on = localStorage.getItem("ks_hcSquash") === "1"; } catch (e) {}
   function apply(v) { document.body.classList.toggle("hc-squash", v); t.checked = v; if (typeof heroDetailKey !== "undefined" && heroDetailKey) hcFit(); }
@@ -42176,18 +42170,10 @@ function lilitaLoad() {
     t.onclick = function () { if (it.k === "profile") openGovProfile(); else if (it.k === "shop") ksShopOpen(); else if (it.k === "events") ksEvOpen(); else if (it.k === "devtools") devScreenOpen(); else setScreen("more", it.k); };
     m.appendChild(t);
   });
-  var ft = document.createElement("div"); ft.className = "mm-tile"; m.appendChild(ft);
-  function applyBodyFont(v) {
-    if (v === "lilita") lilitaLoad(); /* v1340 */
-    document.body.setAttribute("data-bodyfont", v);
-    ft.innerHTML = '<span class="ic">🔤</span>Font: ' + (v === "orig" ? "Original" : v === "lilita" ? "Lilita One" : "Chakra Petch");
-  }
-  var savedFont = "chakra"; try { savedFont = localStorage.getItem("bodyFont") || "chakra"; } catch (e) {}
-  applyBodyFont(savedFont);
-  ft.onclick = function () {
-    var cur = document.body.getAttribute("data-bodyfont"), nv = cur === "chakra" ? "lilita" : cur === "lilita" ? "orig" : "chakra"; /* v1340: Chakra -> Lilita -> Original */
-    applyBodyFont(nv); try { localStorage.setItem("bodyFont", nv); } catch (e) {}
-  };
+  /* v2073 (Harley 8 Dec 2026: "all versions of the game should be using Lilita one as the main font by default. Also the ability to change the
+     font needs to be removed from everyone (admin too)"): the More > Font tile (Chakra Petch / Lilita One / Original, v1340) is gone - the
+     game is always in Lilita One; an old saved choice is dropped */
+  lilitaLoad(); document.body.setAttribute("data-bodyfont", "lilita"); try { localStorage.removeItem("bodyFont"); } catch (e) {}
   renderBottomNav();
 })();
 (function worldOverlayLayout() {

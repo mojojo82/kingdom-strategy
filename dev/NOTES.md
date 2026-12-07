@@ -8699,3 +8699,14 @@ concept) -> "use 3 for all the outer low level forts around the map".
   Noted, not changed: Conquest at 16:9 also has ~11 px more than fits (its bottom row's padding), and 114 px at 360x640 - a no-scroll rule
   would cut those off, so it was left as it is.
 - Also in the Unity version (engine rebuilt): dragging the Arena UI at the iPhone size no longer moves it.
+
+## v2073 - Lilita One is the game's only font (8 Dec 2026)
+- Harley: "all versions of the game should be using Lilita one as the main font by default. Also the ability to change the font needs to be
+  removed from everyone (admin too). the ability to change it was just when i was still trying to find the look of the game."
+- The page starts in Lilita (<body data-bodyfont="lilita">, :root --bodyfont Lilita One first, Chakra Petch only as a fallback for missing
+  characters); the More > Font tile (Chakra / Lilita / Original, v1340) is removed and an old saved choice (localStorage bodyFont) is dropped.
+  The Lilita-mode looks from v1340 (outlined labels, Conquest header widths, canvas text in Lilita) are now everyone's look.
+- The Dev Tools "Hero card font: Chakra Petch" switch is removed too; the hero card keeps its own clean system font (Harley's v1147 choice).
+- The mail panel's fixed Chakra Petch now follows the game font.
+- Headless (NOT a phone), 16:9 and iPhone: Conquest, Heroes and More all in Lilita One, no Font tile, no Dev Tools font switch, no errors.
+  Unity (engine rebuilt) shows the same.
