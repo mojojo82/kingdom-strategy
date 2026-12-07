@@ -8728,3 +8728,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - The rest was Unity's (unity_bridge / DomView, kingdom-unity): the fit measured boxes Unity hadn't laid out yet; it now follows Unity's
   layout, and on a first visit the controls stay hidden until it's done (~1.3 s on the PC) instead of being seen settling for ~2 s.
 - Headless (NOT a phone), iPhone shape: first visit after load traced, no errors.
+
+## v2076 - the Arena follows the Mobile look (8 Dec 2026)
+- Harley (Unity): "in arena 'mobile UI' is still using the original blue UI. so when a player goes to the arena, it should show the same UI as
+  whatever conquest is set at" - "if it says mobile UI then its supposed to be the flat basic blue one, not the high tech one".
+- Options > UI style "Mobile" (uiSkin "classic") drew Conquest with the flat blue panels (uiClassicPanels + uiClassicCss), but the Arena fight
+  kept the Blue (high-tech) frame art. Now the Mobile rules cover the Arena fight too (ui-blue is only on for Conquest or the Arena fight):
+  frame art off, the same rounded panels (placed round the Arena's own canvas, skill bar, grids, slots, Forge and Stats), blue buttons,
+  dark slots, 5 card slots. "Blue" is unchanged (high-tech frame on both).
+- Headless (NOT a phone), iPhone shape: Mobile Conquest / Arena before, during and after a fight, no errors. Unity (engine rebuilt) checked.
