@@ -8719,3 +8719,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Left on More: Shop, Arena, Espers, Fortress Defense, Skins, Stats, World Chat, The Gauntlet, Marches, Event Log, Fortress, PvP Simulator,
   Boss Simulator, Options (+ Dev Tools for admins).
 - Headless (NOT a phone), iPhone shape: 14 tiles, no errors. Unity (engine rebuilt) shows the same 14.
+
+## v2075 - Conquest's skill bar built on entering (8 Dec 2026)
+- Harley (Unity): "first time visiting conquest after a fresh load, the ui in conquest mode seemingly 'organizing' itself into position".
+- Part of it is the web's too: the skill bar (renderConquest: header, icon grid, skill bar) was only built by the 1 s render tick, so on the
+  first visit it arrived up to 1 s after the screen showed (headless trace: icon grid +159 ms, skill bar +588 ms) and the Blue/Classic frame
+  and its panels were fitted again round it. Now the Conquest mode tab calls renderConquest() on entering: everything at +12 ms, one fit.
+- The rest was Unity's (unity_bridge / DomView, kingdom-unity): the fit measured boxes Unity hadn't laid out yet; it now follows Unity's
+  layout, and on a first visit the controls stay hidden until it's done (~1.3 s on the PC) instead of being seen settling for ~2 s.
+- Headless (NOT a phone), iPhone shape: first visit after load traced, no errors.

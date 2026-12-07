@@ -16283,7 +16283,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2074";
+var KS_BUILD = "v2075";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -16726,7 +16726,7 @@ function renderModeTabs() {
       if (mapMode === "skins") renderSkinsScreen();
       document.getElementById("allianceModeContent").style.display = mapMode === "alliance" ? "" : "none";
       if (mapMode === "alliance") { var alp = document.getElementById("alliancePanel"), alc = document.getElementById("allianceModeContent"); if (alp && alp.parentNode !== alc) alc.appendChild(alp); if (alp) alp.style.display = "block"; ALLY.msg = ""; ALLY.openT = performance.now(); renderAlliancePanel(); } /* v896: desktop tab */
-      if (mapMode === "conquest") { try { ptMountButton(); } catch (e) {} heroSheetsRelease(game.state.conquestRoster); heroSheetsWarm(game.state.conquestRoster); ensureConquestStarted(); startIdleAnim(); } else stopIdleAnim();
+      if (mapMode === "conquest") { try { ptMountButton(); } catch (e) {} heroSheetsRelease(game.state.conquestRoster); heroSheetsWarm(game.state.conquestRoster); ensureConquestStarted(); startIdleAnim(); try { renderConquest(); } catch (e) {} } else stopIdleAnim(); /* v2075 (Harley, Unity: the first Conquest visit after loading "organizing itself into position"): the skill bar (and header, icon grid) built on entering, not at the next 1 s tick - it arrived up to 1 s later and the Blue/Classic frame re-fitted round it */
       // Freshly entering the Arena tab (not just re-clicking it while
       // already there) always lands on the leaderboard, with a newly
       // rolled set of AI governors — leaving arenaView alone on a same-tab
