@@ -8687,3 +8687,15 @@ concept) -> "use 3 for all the outer low level forts around the map".
   art/originals/sea_fort/meshy_v1/mock_3sizes_z1.webp / _z2.5.webp).
 - Headless (dev/tests/seafort_v2071.js, NOT a phone): all 16 trade forts are Sea Forts (16 in the sea, 0 on land on the headless map), the
   picture loads at 600x560 with its waves, not on the splash list, inner Sky-Bastion keeps its guns, no errors.
+
+## v2072 - Arena UI can no longer be dragged (8 Dec 2026, Harley's list #287)
+- Harley: "its possible to pull and scroll the UI in arena ... some text hiding under the ui, like a Victory ... that can be removed".
+- Cause: the Arena fight screen's old result / log lines (#arenaResult "Victory! (+N pts)", #arenaLog, #arenaHitLog) sat below the Blue
+  screen, under the UI. They made the page ~50 px taller than the screen, so the whole Arena UI could be dragged (web, PC, phone).
+- Fix: on the Blue screens (body.ui-blue) those three lines are display:none. The result still shows as the banner on the battlefield
+  (WINNER / DRAW / the Boss Rush level + damage), unchanged.
+- Headless (NOT a phone), Arena fight at 16:9 (430x764), 20:9 (430x956), iPhone (430x932), 360x800, 390x844, 414x896: the page no longer
+  scrolls (before: 826 px of content in a 776 px box on iPhone). Only 360x640 (very old small phones) still has 19 px more than fits.
+  Noted, not changed: Conquest at 16:9 also has ~11 px more than fits (its bottom row's padding), and 114 px at 360x640 - a no-scroll rule
+  would cut those off, so it was left as it is.
+- Also in the Unity version (engine rebuilt): dragging the Arena UI at the iPhone size no longer moves it.

@@ -16288,7 +16288,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2071";
+var KS_BUILD = "v2072";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -43372,6 +43372,10 @@ var uiSkinKey = "", uiSkinEls = [];
     'body.ui-blue #layout, ' + B + '#conquestModeContent { animation:none !important; }\n' +
     /* v1269 (Harley's FPS test: the glows cost the frames): no text glow in the Blue style - not on our own labels, and not on text that changes all the
        time (header counters, timers, Forge numbers), which had to be re-glowed over the see-through frame on every change */
+    /* v2072 (Harley, list #287: "its possible to pull and scroll the UI in arena ... some text hiding under the ui, like a Victory ... that can be removed"):
+       the Arena's old result / log lines sat below the Blue screen, under the UI - they made the page ~50px taller than the screen, so the whole
+       Arena UI could be dragged. The fight's result shows as the banner on the battlefield (WINNER / DRAW / the Boss Rush level + damage). */
+    B + ':is(#arenaResult, #arenaLog, #arenaHitLog) { display:none !important; }\n' +
     B + ':is(.idle-header, .idle-header *, .cd-text, .skill-icon-wrap, .skill-auto-btn, #idleStatsBtn, #idleForgeBtn, #idleForgeBtn *, #topbar *, #bottomNav *) { text-shadow:none !important; }\n' + B + '.layout, ' + B + '#topbar { position:relative; z-index:1; }\n' + B + '#bottomNav { z-index:5; }\n' +
     B + '.ig-cell { border-radius:3px !important; overflow:hidden; }\n' + /* v1267: rounded 3 px instead of a cut-corner clip-path - the clip made every animated tile repaint */
     B + '.ig-cell :is(.ig-bgfill, .ig-fxbg) { -webkit-mask-image:none !important; mask-image:none !important; border-radius:0 !important; }\n' +
