@@ -8710,3 +8710,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - The mail panel's fixed Chakra Petch now follows the game font.
 - Headless (NOT a phone), 16:9 and iPhone: Conquest, Heroes and More all in Lilita One, no Font tile, no Dev Tools font switch, no errors.
   Unity (engine rebuilt) shows the same.
+
+## v2074 - seven tiles off the More screen (8 Dec 2026)
+- Harley (screenshot, circled): "remove them from the more screen on all versions of the game for every user as these options are all
+  accessible in other parts of the game now. eventually the more screen may not exist if we find a home for every option here".
+- Gone from More: Events (map Events button), Alliance, Cards, Weapons, Intel & Recon (map buttons), Reports (Mailbox Wars / Reports tabs),
+  Profile (tap the avatar). MORE_ITEMS keeps their entries (the screens' title bars read their names from it); initMoreMenu skips MORE_GONE.
+- Left on More: Shop, Arena, Espers, Fortress Defense, Skins, Stats, World Chat, The Gauntlet, Marches, Event Log, Fortress, PvP Simulator,
+  Boss Simulator, Options (+ Dev Tools for admins).
+- Headless (NOT a phone), iPhone shape: 14 tiles, no errors. Unity (engine rebuilt) shows the same 14.
