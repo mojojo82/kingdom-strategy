@@ -8794,4 +8794,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Tests (headless, NOT a phone): new dev/tests/page_chest_e2e.js - chest ready + tab dot, tap opens it at once, server pays exactly 100, game shows the
   wallet, second tap and a forged call pay nothing, Boss Rush chest pays its own 100. evclaim_game_test.js still passes.
 - Also dev/balance/f2p_power.js (new): max-effort free player power timeline with every free reward source - first year: 30M day ~45, 100M day
-  ~104-110, 150M day ~320, 200M not in a year (troop training was blocked in those runs; 2-year run with troops + Fortress Defense in progress).
+  ~104-110, 150M day ~320, 200M not in a year (troop training was blocked in those runs). Final run (troops trained once the Town Hall is maxed +
+  Fortress Defense 3 runs a day): 10M day 10, 30M day 45, 50M day 66, 100M day 95, 150M day 262, 200M day 355. Fortress tree maxed ~day 90 (61M),
+  Town Hall 30 ~day 240, then troops add ~0.35M a day (41M by day 355). Results: dev/balance/results/f2p_power_v3*.json/log.
