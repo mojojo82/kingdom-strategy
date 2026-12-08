@@ -1,0 +1,240 @@
+/* v2081 Free-player POWER timeline (Harley, 9 Dec 2026: "free to play player with maximum effort, how many days/weeks/months to reach certain
+   milestones in power 30m, 100m, 200m"). A brand-new account in the real TEST engine (same base as f2p_timeline.js: 5 check-ins a day, Conquest
+   fights ~3 h a day, everything else runs on the clock) PLUS every free reward a max-effort player can collect, at the default live-ops numbers
+   (test/index.html LIVEOPS_DEFAULT + functions/core.js): daily tasks + chests, gem tasks (monsters / camps / Arena / rallies / login), Conquest
+   level gems, Arena (bottom rank bracket) + Arena shop, VIP login XP + VIP chest + VIP store, Hero Shop, Event Shop, Featured Hero Week, Boss Rush,
+   Forge Frenzy, Conquest Sprint, Season Pass free track, New Player Path, festivals, Hero Collection, Weekly Chest, trade ships (4 a day, raids
+   assumed to even out), alliance (Siege 3 a week, mid tier + bottom rank; donations -> alliance store), Sword of Power (Essence), Overlord Gear
+   (Arcsteel), troops (all 3 buildings kept training at their best tier with spare resources).
+   Gems are spent every day on the best power per gem first (VIP Valor, Essence, universal fragments, hero chests, books, featured shards ...).
+   NOT counted (so a real player can be a bit faster): Gauntlet, World-map gathering / monster + camp loot, paid anything, gem rerolls.
+   Output: daily power + breakdown, and the day each power milestone was reached. node dev/balance/f2p_power.js [days=365] */
+const fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "../.."), DAYS = +process.argv[2] || 365, MILESTONES = [10e6, 30e6, 50e6, 100e6, 150e6, 200e6];
+const C = require(path.join(ROOT, "functions/core.js"));
+(async () => {
+  const { chromium } = require(process.env.PW_PATH || "/opt/npm-tools/node_modules/playwright");
+  const CHROME = process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+  const GAME = fs.readFileSync(process.env.GAMEFILE || path.join(ROOT, "test/index.html"), "utf8"), FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8");
+  const store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
+  const b = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
+  const ctx = await b.newContext({ viewport: { width: 430, height: 932 } });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); });
+  await ctx.exposeFunction("__fbcall", call);
+  await ctx.route(/mojojo82\.github\.io/, require(path.join(__dirname, "../tests/siteroute.js"))(GAME));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const P = await ctx.newPage(); P.on("pageerror", (e) => process.stderr.write("PAGEERR " + e.message + "\n"));
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/"); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
+  const START = Date.UTC(2026, 11, 9, 0, 0, 0), U0 = Math.floor(START / 86400000);
+  await P.evaluate((START) => {
+    let simTime = START; const realNow = Date.now;
+    window.__simNow = (fn) => { Date.now = () => simTime; try { return fn(); } finally { Date.now = realNow; } };
+    const g = window.__f2p = window.__simNow(() => createGame({ now: () => simTime, mapSize: 5, seed: 1, combatSeed: 777 })), s = g.state;
+    window.__f2pClock = { get: () => simTime, add: (ms) => { simTime += ms; }, start: START };
+    s.idle.fortressCannonEnabled = true; s.idle.fortressCannonTargetMode = "front"; setEquipBonus({});
+    if (typeof heroBonusTotal === "function") window.heroBonusTotal = function (k) { var st = g.state, tb = 0, wb = 0; if (k === "atk" || k === "hp" || k === "def") { if (st.training) tb = tgBonusOf(st)[k]; if (typeof weaponBonusOf === "function") wb = weaponBonusOf(st); } return (heroBonus[k] || 0) + (equipBonus[k] || 0) + tb + wb; };
+    /* wallet the server holds in the real game (gems, tokens, medals, coins, Arcsteel, VIP) + this sim's bookkeeping */
+    window.__W = { gems: 0, tok: 0, medals: 0, coins: 0, arc: 0, vipXp: 0, vipSt: 0, spXp: 0, spSeason: -1, spGot: 0, hc: {}, hcN: {}, wk: {}, lastLvl: 1,
+      earned: { gems: 0, tok: 0, medals: 0, coins: 0, arc: 0, essence: 0 }, spent: {}, gemsBy: {} };
+    window.__f2pLog = { reached: {}, days: [] };
+  }, START);
+
+  /* ---------- in-page helpers (defined once) ---------- */
+  await P.evaluate(() => {
+    const g = window.__f2p, s = g.state, W = window.__W, H = HERO_DEFS;
+    const FEAT = ["caelum", "roran", "kessa", "halo7", "ironlily", "baelgor", "zarek", "tom"];
+    window.__feat = (w) => { LIVEOPS.fhw.hero = FEAT[((w % FEAT.length) + FEAT.length) % FEAT.length]; };
+    const fragsNeed = (k) => { try { return g.heroFragsToMax(k); } catch (e) { return 0; } };
+    /* grant a reward list; gems / tokens / medals / coins / Arcsteel / VIP XP go to the wallet */
+    const grant = window.__grant = (items, src) => { Object.keys(items || {}).forEach((id) => { const q = Math.floor(items[id] || 0); if (q <= 0) return;
+      if (id === "gems") { W.gems += q; W.earned.gems += q; W.gemsBy[src || "?"] = (W.gemsBy[src || "?"] || 0) + q; return; }
+      if (id === "event_tokens") { W.tok += q; W.spXp += q; W.earned.tok += q; return; }
+      if (id === "arena_medals") { W.medals += q; W.earned.medals += q; return; }
+      if (id === "arcsteel") { W.arc += q; W.earned.arc += q; return; }
+      if (id === "vipXp") { W.vipXp += q; return; }
+      if (id === "tradeVoucher" || id === "coins") { if (id === "coins") { W.coins += q; W.earned.coins += q; } return; }
+      if (id === "essence") W.earned.essence += q;
+      g.grantCat(id, q); }); };
+    /* use bag items: universal fragments, hero / weapon selectors, equipment chests */
+    window.__useItems = () => {
+      const roster = s.conquestRoster || [];
+      const pickHero = (list) => { list = list.filter((k) => fragsNeed(k) > 0); if (!list.length) return null; list.sort((a, b) => ((roster.indexOf(b) >= 0) - (roster.indexOf(a) >= 0)) || ((s.heroes[a].stars | 0) - (s.heroes[b].stars | 0))); return list[0]; };
+      [["ufrag_rare", "Rare"], ["ufrag_epic", "Epic"], ["ufrag_legendary", "Legendary"]].forEach(([id, tier]) => { for (let n = 0; n < 200 && g.giCount(id) > 0; n++) { const k = pickHero(g.ufragHeroes ? g.ufragHeroes(tier) : Object.keys(H).filter((x) => H[x].rarity === tier && !H[x].vipOnly && s.heroes[x].owned)); if (!k || !g.useGear(id, Math.min(g.giCount(id), fragsNeed(k)), k).ok) break; } });
+      for (let n = 0; n < 50 && g.giCount("chest_hero") > 0; n++) { const k = pickHero(g.giSelectHeroes()); if (!k || !g.useGear("chest_hero", 1, k).ok) break; }
+      const RANK = { "Legendary": 4, "Epic": 3, "Super Rare": 2, "Elite": 1 };
+      for (let n = 0; n < 50 && g.giCount("chest_weapon") > 0; n++) {
+        const ws = WEAPON_DEFS.filter((w) => !w.visualOnly && w.rarity).sort((a, b) => (RANK[b.rarity] - RANK[a.rarity]) || ((((s.weaponFrags || {})[a.id] || 0) > 0) - (((s.weaponFrags || {})[b.id] || 0) > 0)));
+        if (!g.useGear("chest_weapon", 1, ws[0].id).ok) break; }
+      ["chest_eq_4", "chest_eq_3", "chest_eq_2"].forEach((id) => { for (let n = 0; n < 50 && g.giCount(id) > 0; n++) { const r = g.useGear(id, 1); if (!r.ok) { if (r.reason === "inventory_full") { g.equipBest(); g.dismantleUpTo(2); if (!g.useGear(id, 1).ok) break; } else break; } } });
+    };
+    /* buy from a weekly-stock shop in the given order: rows = [{ key, price, stock, grant: items, ok: () => bool }] */
+    window.__shop = (rows, cur, wk) => { rows.forEach((r) => { if (r.ok && !r.ok()) return; const k = wk + ":" + r.key; W.spent[k] = W.spent[k] || 0;
+      while (W.spent[k] < r.stock && W[cur] >= r.price && (!r.ok || r.ok())) { W[cur] -= r.price; W.spent[k]++; grant(r.grant, "shop"); } }); };
+    window.__fragsNeed = fragsNeed;
+  });
+
+  const SESSIONS = [7.5, 11, 14.5, 18, 21.5], ONLINE_MIN = +(process.env.ONLINE_MIN || 36);
+  /* the normal check-in: same as f2p_timeline.js, plus troops, Sword, gear, every hero (not only the 5 in Conquest), all skills, all speedups */
+  const act = () => window.__simNow(() => {
+    const g = window.__f2p, s = g.state, H = HERO_DEFS, W = window.__W;
+    try { g.collectBucket && g.collectBucket(); } catch (e) {}
+    try { g.reconSync(); (s.recon.missions || []).forEach((m) => { if (g.reconIsReady(m)) g.reconClaim(m.id); }); (s.recon.missions || []).forEach((m) => { if (m.status === "available") g.reconStart(m.id); }); } catch (e) {}
+    Object.keys(H).forEach((k) => { if (!s.heroes[k].owned && !H[k].vipOnly && H[k].class !== "governor") g.recruitHero(k); });
+    window.__useItems();
+    const fighters = Object.keys(s.heroes).filter((k) => s.heroes[k].owned && H[k].class !== "governor");
+    fighters.sort((a, b) => (s.heroes[b].level + 10 * (s.heroes[b].stars || 0)) - (s.heroes[a].level + 10 * (s.heroes[a].stars || 0)));
+    s.conquestRoster = fighters.slice(0, 5);
+    /* Valor: the 5 in Conquest first (lowest first), then everyone (power counts every hero) */
+    for (let n = 0; n < 5000; n++) { const lo = s.conquestRoster.filter((k) => s.heroes[k].level < H[k].maxLevel).sort((a, b) => s.heroes[a].level - s.heroes[b].level)[0]; if (!lo || !g.levelUpHero(lo).ok) break; }
+    for (let n = 0; n < 5000; n++) { const lo = fighters.filter((k) => s.heroes[k].level < H[k].maxLevel).sort((a, b) => s.heroes[a].level - s.heroes[b].level)[0]; if (!lo || !g.levelUpHero(lo).ok) break; }
+    fighters.forEach((k) => { for (let n = 0; n < 30; n++) if (!g.starUpHero(k).ok) break; });
+    /* Books: Conquest skills of the 5 first, then every skill (Conquest + Expedition both count for power), cheapest first */
+    const skills = (list, groups) => { for (let n = 0; n < 400; n++) { let best = null; list.forEach((k) => groups.forEach((grp) => { const lv = s.heroes[k].skillLevels && s.heroes[k].skillLevels[grp]; if (!lv) return; const nmax = grp === "conquest" && H[k].conquestSkills ? H[k].conquestSkills.length : lv.length;
+      for (let i = 0; i < nmax; i++) { if (lv[i] >= 5) continue; const c = g.heroSkillCost(lv[i]); if (!best || c < best.c) best = { k, grp, i, c }; } })); if (!best || !g.levelUpHeroSkill(best.k, best.grp, best.i).ok) break; } };
+    skills(s.conquestRoster, ["conquest"]); skills(fighters, ["conquest", "expedition"]);
+    if ((s.weaponTickets || 0) > 0) g.weaponDraw(s.weaponTickets);
+    WEAPON_DEFS.forEach((w) => { for (let n = 0; n < 60; n++) if (!g.levelUpWeapon(w.id).ok) break; });
+    const wl = WEAPON_DEFS.filter((w) => !w.visualOnly && g.weaponLevel(w.id) > 0).sort((a, b) => g.weaponLevel(b.id) - g.weaponLevel(a.id));
+    s.equippedWeapons = wl.slice(0, 3).map((w) => w.id);
+    for (let n = 0; n < 20000; n++) { const r = g.forgeOnce(); if (!r.ok) { if (r.reason === "inventory_full") { g.equipBest(); g.dismantleUpTo(2); continue; } break; } }
+    g.equipBest(); g.dismantleUpTo(2);
+    /* Sword of Power: lowest lane first, claim milestones */
+    if (s.training) { for (let n = 0; n < 2000; n++) { const t = s.training, k = ["atk", "hp", "def"].sort((a, b) => t[a] - t[b])[0]; if (!g.trainUpgrade(k).ok) break; try { if (g.trainInfo().msReady) g.trainClaimMilestone(); } catch (e) {} } }
+    /* Overlord Gear (Town Hall 22+): the cheapest next step */
+    if (s.buildings.townhall.level >= 22) { if (!s.govGear) s.govGear = {}; for (let n = 0; n < 500; n++) { const pc = Object.keys(GOV_GEAR_PIECES).map((k) => ({ k, st: typeof s.govGear[k] === "number" ? s.govGear[k] : -1 })).filter((x) => x.st + 1 < GOV_GEAR_COST.length).sort((a, b) => a.st - b.st)[0];
+      if (!pc) break; const c = GOV_GEAR_COST[pc.st + 1]; if (W.arc < c) break; W.arc -= c; s.govGear[pc.k] = pc.st + 1; } }
+    /* buildings: Town Hall first, then the lowest of the rest (troop buildings included) */
+    const BLD = ["academy", "barracks", "archery", "stable", "goldmine", "farm", "sawmill", "quarry", "warehouse", "wall", "infirmary", "commandcenter"];
+    for (let n = 0; n < 4; n++) { if (g.startUpgrade("townhall").ok) continue; const c = BLD.filter((k) => s.buildings[k] && !s.buildings[k].upgrading).sort((a, b) => s.buildings[a].level - s.buildings[b].level); let started = false; for (const k of c) { if (g.startUpgrade(k).ok) { started = true; break; } } if (!started) break; }
+    if (!s.researchQueue) {
+      const fk = Object.keys(FORTRESS1_TREE).map((k) => ({ k, lv: ((s.fortressTech || {})[k] || 0) + 1 })).filter((x) => x.lv <= FORTRESS1_TREE[x.k].maxLevel).sort((a, b) => fortressNodeCost(a.k, a.lv) - fortressNodeCost(b.k, b.lv));
+      let ok = false; for (const x of fk) { if (g.researchFortress(x.k).ok) { ok = true; break; } }
+      if (!ok) { const tk = Object.keys(TECH_DEFS).map((k) => ({ k, lv: ((s.tech || {})[k] || 0) + 1 })).filter((x) => x.lv <= TECH_DEFS[x.k].maxLevel).sort((a, b) => g.techCostFor(a.k, a.lv) - g.techCostFor(b.k, b.lv)); for (const x of tk) { if (g.researchTech(x.k).ok) break; } }
+    }
+    /* troops: every training building busy at its best tier, with resources beyond the next Town Hall level */
+    const th = s.buildings.townhall.level, thc = (() => { try { return g.costFor("townhall", th + 1) || {}; } catch (e) { return {}; } })();
+    ["barracks", "archery", "stable"].forEach((bk) => { const bd = s.buildings[bk]; if (!bd || bd.level < 1 || (bd.queue && bd.queue.length)) return;
+      const tier = g.maxTrainableTier(bk); if (tier < 1) return; const type = BUILDING_DEFS[bk].trains, key = tier > 1 ? type + "_t" + tier : type, unit = g.troopCost(key, 1) || {};
+      let n = g.trainCap(bk); Object.keys(unit).forEach((r) => { if (unit[r] > 0) n = Math.min(n, Math.floor(Math.max(0, (s.resources[r] || 0) - (thc[r] || 0)) / unit[r])); });
+      if (n >= 1) g.queueTraining(bk, n, tier); });
+    /* speedups: research ones on research, construction on buildings, training on troops; general ones on research while Research Points wait, else buildings */
+    const sp = s.speedups || {}, fam = (k) => k.split("_")[0];
+    const rpWaiting = () => { if (!s.researchQueue) return false; const fk = Object.keys(FORTRESS1_TREE).map((k) => ({ k, lv: ((s.fortressTech || {})[k] || 0) + 1 })).filter((x) => x.lv <= FORTRESS1_TREE[x.k].maxLevel).map((x) => fortressNodeCost(x.k, x.lv)).sort((a, b) => a - b)[0]; return fk != null && s.researchPoints >= fk; };
+    Object.keys(sp).sort((a, b) => (g.SPEEDUP_SEC[b] || 0) - (g.SPEEDUP_SEC[a] || 0)).forEach((k) => { const f = fam(k);
+      for (let n = 0; n < 500 && (sp[k] || 0) > 0; n++) { let r = { ok: false };
+        if ((f === "research" || (f === "general" && rpWaiting())) && s.researchQueue) r = g.useSpeedup(k, "research");
+        if (!r.ok && (f === "construction" || f === "general")) { const bk = Object.keys(s.buildings).filter((x) => s.buildings[x].upgrading).sort((a, b) => (a === "townhall" ? -1 : b === "townhall" ? 1 : 0))[0]; if (bk) r = g.useSpeedup(k, "build", bk); }
+        if (!r.ok && f === "training") { const bk = ["barracks", "archery", "stable"].filter((x) => s.buildings[x].queue && s.buildings[x].queue.length)[0]; if (bk) r = g.useSpeedup(k, "train", bk); }
+        if (!r.ok) break; } });
+  });
+
+  /* ---------- once a day: every free reward source ---------- */
+  const dailyRewards = (info) => window.__simNow(() => {
+    const g = window.__f2p, s = g.state, W = window.__W, L = LIVEOPS, grant = window.__grant, { d, U, wd, w, trade, power } = info;
+    const lvl = (s.idle.chapter - 1) * 20 + s.idle.levelNum;
+    window.__feat(w);
+    /* daily tasks: all 12 + all 5 chests (the engine pays Valor / tickets / speedups / shards / books / Universal Epic; gems + tokens here) */
+    try { const D = g.dailySync(); g.dailyList().forEach((t) => { D.p[t.id] = t.need; }); g.dailyList().forEach((t) => { if (g.dailyClaimTask(t.id).ok) grant({ gems: 40 }, "daily tasks"); }); [0, 1, 2, 3, 4].forEach((i) => { const r = g.dailyClaimChest(i); if (r.ok && i === 4) grant({ gems: 500 }, "daily tasks"); }); } catch (e) { W.err = "daily " + e.message; }
+    grant({ event_tokens: (L.dailyTok || []).reduce((a, x) => a + x, 0) }, "daily");
+    /* gem tasks (monsters 20, camps 20, Arena wins 10, rallies 10, login) */
+    const GA = { monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 } };
+    Object.keys(GA).forEach((k) => grant({ gems: GA[k].g * GA[k].n }, "gem tasks"));
+    /* Conquest level gems (50 a new level) */
+    if (lvl > W.lastLvl) { grant({ gems: 50 * (lvl - W.lastLvl) }, "conquest levels"); W.lastLvl = lvl; }
+    /* Arena: 10 wins = all 4 milestones; bottom bracket daily rank */
+    L.arena.ms.forEach((m) => grant(m.items, "arena")); grant(L.arena.rankD[L.arena.rankD.length - 1].items, "arena");
+    if (wd === 1 && d > 0) grant(Object.assign({ item_ufrag_legendary: 3 }, L.arena.rankW[L.arena.rankW.length - 1].items), "arena");
+    /* VIP: login streak XP + the VIP chest of the new level */
+    W.vipSt++; W.vipXp += C_VIP.CLAIM[Math.min(W.vipSt, C_VIP.CLAIM.length) - 1]; const vipL = (() => { let l = 1; for (let i = 2; i <= C_VIP.MAX; i++) if (W.vipXp >= C_VIP.XP[i]) l = i; return l; })(); W.vipL = vipL;
+    grant(C_VIP_CHEST[vipL] || {}, "vip");
+    /* alliance: donations (~105 a day, 30 coins each) */
+    grant({ coins: 3150 }, "alliance");
+    /* Alliance Siege 3 a week (Mon / Wed / Fri): alliance tier 25M + bottom rank */
+    if (wd === 1 || wd === 3 || wd === 5) { grant(L.sg.alliance[2].items, "siege"); grant(L.sg.rank[L.sg.rank.length - 1].items, "siege"); }
+    /* trade ships (4 a day; raids taken and made assumed to even out) */
+    (trade || []).forEach((c) => grant(c, "trade"));
+    /* Featured Hero Week (all 5 milestones; paid on Sunday) */
+    if (wd === 0) L.fhw.ms.forEach((m) => grant(m.items, "featured week"));
+    /* Boss Rush (Tue-Thu, paid Thursday): milestones up to the level this power reaches + bottom rank */
+    if (wd === 4) { const top = power > 8e6 ? 50 : power > 3e6 ? 35 : power > 1e6 ? 20 : 10; L.br.ms.filter((m) => m.at <= top).forEach((m) => grant(m.items, "boss rush")); grant(L.br.rank[L.br.rank.length - 1].items, "boss rush"); }
+    /* Forge Frenzy (every 2nd weekend) + Conquest Sprint (the other weeks), paid Sunday */
+    if (wd === 0 && w % 2 === L.ff.parity && L.ff.on) L.ff.ms.forEach((m) => grant(m.items, "forge frenzy"));
+    if (wd === 0 && w % 2 === L.cs.parity && L.cs.on) { L.cs.tasks.forEach((t) => grant(t.items, "conquest sprint")); grant(L.cs.fin, "conquest sprint"); }
+    /* New Player Path (account days 1-14) */
+    if (d < L.np.days) { L.np.tasks.filter((t) => t.day === d + 1).forEach((t) => grant(t.items, "new player")); (L.np.chests || []).filter((c) => c.day === d + 1).forEach((c) => grant(c.items, "new player")); }
+    /* festivals: every milestone, paid on the last day */
+    (L.fs.list || []).forEach((f) => { if (U === f.end - 1) f.ms.forEach((m) => grant(m.items, "festival")); });
+    /* Weekly Chest (7 days of daily tasks): 10 shards of one of 4 heroes */
+    if (wd === 0 && d >= 6) { const k = L.wk.heroes.filter((x) => window.__fragsNeed(x) > 0).sort((a, b) => (s.heroes[a].stars | 0) - (s.heroes[b].stars | 0))[0]; if (k) grant({ ["shards_" + k]: L.wk.shards }, "weekly chest"); }
+    /* Season Pass free track (XP = event tokens earned this season) */
+    const si = Math.floor((U - L.sp.start) / L.sp.days); if (si !== W.spSeason) { W.spSeason = si; W.spXp = 0; W.spGot = 0; }
+    const spl = Math.min(L.sp.levels.length, Math.floor(W.spXp / L.sp.xp)); for (; W.spGot < spl; W.spGot++) grant(L.sp.levels[W.spGot].free, "season pass");
+    /* Hero Collection (once per hero at 0 / 3 / 5 stars + owned counts) */
+    const hk = Object.keys(HERO_DEFS).filter((k) => !HERO_DEFS[k].vipOnly && HERO_DEFS[k].class !== "governor"), owned = hk.filter((k) => s.heroes[k].owned);
+    owned.forEach((k) => { const st = Math.floor(Math.min(25, s.heroes[k].stars | 0) / 5); L.hc.steps.forEach((x, i) => { const id = k + i; if (st >= x.stars && !W.hc[id]) { W.hc[id] = 1; grant(x.items, "hero collection"); } }); });
+    L.hc.counts.forEach((x) => { if (owned.length >= x.n && !W.hcN[x.n]) { W.hcN[x.n] = 1; grant(x.items, "hero collection"); } });
+
+    /* ---- spending (weekly stock, best power per currency first) ---- */
+    const need = (tier) => Object.keys(HERO_DEFS).some((k) => HERO_DEFS[k].rarity === tier && !HERO_DEFS[k].vipOnly && s.heroes[k].owned && window.__fragsNeed(k) > 0);
+    const needK = (k) => () => s.heroes[k] && window.__fragsNeed(k) > 0, anyNeed = () => need("Legendary") || need("Epic") || need("Rare");
+    const featNeed = () => window.__fragsNeed(LIVEOPS.fhw.hero) > 0, th = s.buildings.townhall.level;
+    const vs = (id) => { const r = C_VIP_STORE.find((x) => x.id === id); return { key: "v" + id, price: r.price, stock: r.g.reduce((a, x) => a + (vipL >= x[0] ? x[1] : 0), 0), grant: { [r.item]: r.qty } }; };
+    const hs = (id, ok) => { const r = L.hs.items.find((x) => x.id === id); return { key: "h" + id, price: r.price, stock: r.stock, grant: { [r.item]: r.qty }, ok }; };
+    window.__shop([vs("valor"), vs("essh"), Object.assign(vs("ufr"), { ok: () => need("Rare") }), Object.assign(hs("uepic"), { ok: () => need("Epic") }), Object.assign(vs("ufe"), { ok: () => need("Epic") }),
+      hs("hchest", anyNeed), vs("books"), hs("feat", featNeed), hs("ulegend", () => need("Legendary")), Object.assign(vs("ufl"), { ok: () => need("Legendary") }), vs("ess"), vs("hchest"),
+      hs("kessa", needK("kessa")), hs("roran", needK("roran")), hs("halo7", needK("halo7")), hs("pip", needK("pip")), hs("ironlily", needK("ironlily")), Object.assign(vs("arc"), { ok: () => th >= 20 }), vs("eq2"), vs("eq3"), hs("tix"), vs("tix")], "gems", w);
+    if (W.gems > 30000 && vipL < C_VIP.MAX) { W.gems -= 20000; W.vipXp += 10000; W.spent.vipXp = (W.spent.vipXp || 0) + 20000; }
+    const as = (id, ok) => { const r = L.arena.shop.items.find((x) => x.id === id); return { key: "a" + id, price: r.price, stock: r.limit, grant: { [r.item]: r.qty }, ok }; };
+    window.__shop([as("kessa", needK("kessa")), as("roran", needK("roran")), as("wsel"), as("eq2"), as("tix"), as("su1h")], "medals", w);
+    const es = (id, ok) => { const r = L.shop.items.find((x) => x.id === id); return { key: "e" + id, price: r.price, stock: r.limit, grant: { [r.item]: r.qty }, ok }; };
+    window.__shop([es("ulegend", () => need("Legendary")), es("feat", featNeed), es("halo7", needK("halo7")), es("roran", needK("roran")), es("books"), es("wsel"), es("eq3"), es("tix"), es("su1h")], "tok", w);
+    const al = (id, ok) => { const r = C_ALLY_STORE.w.find((x) => x.id === id); return { key: "c" + id, price: r.price, stock: r.stock, grant: { [r.item]: r.qty }, ok }; };
+    window.__shop([al("ess"), al("arc"), al("ufe", () => need("Epic")), al("ufl", () => need("Legendary")), al("r1h"), al("c1h")], "coins", w);
+    window.__useItems();
+  });
+
+  /* constants the page needs from core.js */
+  await P.evaluate((k) => { window.C_VIP = k.VIP; window.C_VIP_CHEST = k.VIP_CHEST; window.C_VIP_STORE = k.VIP_STORE; window.C_ALLY_STORE = k.ALLY_STORE; window.DAILY_TASKS_IDS = []; },
+    { VIP: C.VIP, VIP_CHEST: C.VIP_CHEST, VIP_STORE: C.VIP_STORE, ALLY_STORE: C.ALLY_STORE });
+
+  let seed = 12345; const rng = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
+  const t0 = Date.now(), reached = {};
+  for (let day = 0; day < DAYS; day++) {
+    const U = U0 + day, wd = (U + 4) % 7, w = Math.floor((U + 3) / 7);
+    for (let si = 0; si < SESSIONS.length; si++) {
+      const hr = SESSIONS[si];
+      await P.evaluate(([day, hr]) => window.__simNow(() => { const C = window.__f2pClock, g = window.__f2p, target = C.start + (day * 24 + hr) * 3600000; if (target > C.get()) { C.add(target - C.get()); g.tick(); } }), [day, hr]);
+      if (si === 0) {
+        const th = await P.evaluate(() => window.__f2p.state.buildings.townhall.level), power = await P.evaluate(() => window.__f2p.governorPower());
+        const trade = []; for (let i = 0; i < C.TRADE.SHIPS_DAY; i++) { const sh = { c: C.tradeRollCargo(C.tradePickRarity(0, rng), th, rng) }, it = {}; sh.c.forEach((x) => { it[x.i] = (it[x.i] || 0) + x.n; }); trade.push(it); }
+        await P.evaluate(dailyRewards, { d: day, U, wd, w, trade, power });
+      }
+      await P.evaluate(act);
+      await P.evaluate((mins) => window.__simNow(() => { const g = window.__f2p, s = g.state, C = window.__f2pClock, L = window.__f2pLog;
+        for (let i = 0; i < mins * 6; i++) { C.add(10000); g.tick(); const gl = (s.idle.chapter - 1) * 20 + s.idle.levelNum; if (!L.reached[gl]) L.reached[gl] = (C.get() - C.start) / 86400000; } }), ONLINE_MIN);
+      await P.evaluate(act);
+    }
+    const snap = await P.evaluate((day) => window.__simNow(() => {
+      const g = window.__f2p, s = g.state, W = window.__W, pb = g.powerBreakdown(), pw = g.governorPower(), r = s.conquestRoster, H = HERO_DEFS, M = (x) => Math.round((x || 0) / 1e4) / 100;
+      const hk = Object.keys(s.heroes).filter((k) => s.heroes[k].owned && H[k].class !== "governor");
+      const troops = Object.keys(s.troops || {}).reduce((a, k) => a + (s.troops[k] || 0), 0);
+      return { day: day + 1, power: M(pw), b: { bld: M(pb.buildings), res: M(pb.research), fort: M(pb.fortress), hero: M(pb.heroes), troop: M(pb.troops), wpn: M(pb.weapons), eq: M(pb.equipment), sword: M(pb.sword), gear: M(pb.gear) },
+        level: (s.idle.chapter - 1) * 20 + s.idle.levelNum, th: s.buildings.townhall.level, heroes: hk.length, hLv: Math.round(hk.reduce((a, k) => a + s.heroes[k].level, 0) / hk.length), hStars: Math.round(hk.reduce((a, k) => a + (s.heroes[k].stars | 0), 0) / hk.length * 10) / 10,
+        fort: Object.keys(s.fortressTech || {}).filter((k) => k[0] !== "_").reduce((a, k) => a + s.fortressTech[k], 0), sword: s.training ? s.training.atk + s.training.hp + s.training.def : 0, troops,
+        gear: s.govGear ? Object.values(s.govGear).join("/") : "", vip: W.vipL, gems: W.gems, arc: W.arc, rp: Math.round(s.researchPoints), valor: Math.round(s.idle.valor), ess: s.training ? s.training.essence : 0, err: W.err };
+    }), day);
+    MILESTONES.forEach((m) => { if (reached[m] == null && snap.power * 1e6 >= m) reached[m] = day + 1; });
+    console.log(JSON.stringify(snap) + "  (" + Math.round((Date.now() - t0) / 1000) + "s)");
+    if (MILESTONES.every((m) => reached[m] != null)) break;
+  }
+  const W = await P.evaluate(() => window.__W);
+  console.log("\nDay each power milestone was reached:");
+  MILESTONES.forEach((m) => console.log("  " + (m / 1e6 + "M").padEnd(6) + (reached[m] != null ? "day " + reached[m] + " (week " + Math.ceil(reached[m] / 7) + ", month " + (reached[m] / 30.4).toFixed(1) + ")" : "not reached in " + DAYS + " days")));
+  console.log("Gems earned by source: " + JSON.stringify(W.gemsBy));
+  console.log("Earned: " + JSON.stringify(W.earned));
+  fs.mkdirSync(path.join(__dirname, "results"), { recursive: true });
+  fs.writeFileSync(path.join(__dirname, "results", (process.env.OUT || "f2p_power") + ".json"), JSON.stringify({ when: new Date().toISOString(), days: DAYS, reached, wallet: W }, null, 1));
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
