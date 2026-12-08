@@ -8797,3 +8797,14 @@ concept) -> "use 3 for all the outer low level forts around the map".
   ~104-110, 150M day ~320, 200M not in a year (troop training was blocked in those runs). Final run (troops trained once the Town Hall is maxed +
   Fortress Defense 3 runs a day): 10M day 10, 30M day 45, 50M day 66, 100M day 95, 150M day 262, 200M day 355. Fortress tree maxed ~day 90 (61M),
   Town Hall 30 ~day 240, then troops add ~0.35M a day (41M by day 355). Results: dev/balance/results/f2p_power_v3*.json/log.
+
+## v2082 - Conquest: equipment tiles no longer stretch into tall bars on a first visit (9 Dec 2026)
+- Harley (PC browser, Mobile look): the 10 equipment tiles showed as tall coloured bars over the bottom panel; leaving Conquest and coming back fixed it.
+- Cause: the Mobile / Blue layout (uiSkinApply) stretches each tile to its frame using the size the tile had when it was measured. Tiles measured while
+  their pictures were still loading (tiny) kept that stretch (~5x) after the pictures arrived - the re-fit check didn't look at the tiles' own sizes.
+  Same thing made the 6 left icons too big when their size settled late (they overlapped the first equipment column at 480 px wide).
+- Fix: the re-fit check includes the layout sizes of every box it places (equipment tiles, left icons, card / weapon slots, Auto, Forge, Stats, fort
+  pick), so a size change re-fits on the next frame. Layout sizes ignore the fit's own transform (also in Unity), so no loop.
+- Reproduced headless first (480x900, all 10 slots filled, pictures held at 8 px while measured): tiles drew 239-242 px tall and stayed. After the fix
+  they draw at their frame size (50 px). Also checked 430x932 and 540x960. New test dev/tests/conquest_stale_fit.js (fails on v2081, passes now).
+  Not tested on a phone or on Harley's PC.

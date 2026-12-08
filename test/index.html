@@ -16291,7 +16291,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2081";
+var KS_BUILD = "v2082";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -43570,7 +43570,12 @@ function uiSkinApply() {
   var q = function (s) { return /bottomNav/.test(s) ? document.querySelector(s) : R.querySelector(s); }, qa = function (s) { return [].slice.call(/bottomNav/.test(s) ? document.querySelectorAll(s) : R.querySelectorAll(s)); };
   if (AR) arenaBlueParts();
   var cvR = uiSkinCanvasBox(), k = window.innerWidth / 430;
-  var key = [AR ? "ar" : "cq", window.innerWidth, window.innerHeight, Math.round(cvR.top), Math.round(cvR.bottom), qa(".idle-skillbar > .skill-slot").length, qa(".skill-slot.empty").length, qa(".power-slot").length, qa(".ig-cell").length, qa(".lg-cell").length, qa("#bottomNav .bn").length].join("|"); /* v1281: re-fit when the power number or a pill grows */
+  var key = [AR ? "ar" : "cq", window.innerWidth, window.innerHeight, Math.round(cvR.top), Math.round(cvR.bottom), qa(".idle-skillbar > .skill-slot").length, qa(".skill-slot.empty").length, qa(".power-slot").length, qa(".ig-cell").length, qa(".lg-cell").length, qa("#bottomNav .bn").length,
+    qa(".ig-cell, .lg-cell, .power-slot, .skill-auto-btn, .idle-forge-btn, .idle-stats-btn, .fort-pick").map(function (e) { return e.offsetWidth + "x" + e.offsetHeight; }).join(",")].join("|"); /* v1281: re-fit when the power number or a pill grows */
+  /* v2082 (Harley 9 Dec, PC browser: tall coloured bars over the equipment): the stretch for each box is worked out from its size when measured. The
+     equipment tiles were measured while their pictures were still loading (tiny), so once the pictures arrived each tile was stretched ~5x tall, until
+     a screen switch re-measured. Their own sizes are part of the key now, so any change in size re-fits on the next frame (layout sizes: the fit's
+     own transform never changes them, also in Unity). */
   if (key === uiSkinKey) return;
   /* v1266 (Harley's video: flashes + panels sliding): elements are measured by their LAYOUT box (offsets), which transforms never touch, so the
      rules are never switched off to measure - switching them off restarted every animation (a dim flash) and made transitions slide things around */
