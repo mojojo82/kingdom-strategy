@@ -16283,7 +16283,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2077";
+var KS_BUILD = "v2078";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -42168,7 +42168,9 @@ function lilitaLoad() {
   /* v2074 (Harley 8 Dec 2026, screenshot with them circled: "remove them from the more screen on all versions of the game for every user as these
      options are all accessible in other parts of the game now"): Events, Alliance, Cards, Weapons, Intel & Recon, Reports and Profile are no longer
      tiles here (MORE_ITEMS keeps them: the screens' title bars read their names from it) */
-  var MORE_GONE = { events: 1, alliance: 1, cards: 1, weapons: 1, recon: 1, reports: 1, profile: 1 };
+  var MORE_GONE = { events: 1, alliance: 1, cards: 1, weapons: 1, recon: 1, reports: 1, profile: 1,
+    chat: 1, marches: 1, fortress: 1 }; /* v2078 (Harley, screenshot with them circled: "More buttons to remove from the more screen on all versions"):
+    World Chat, Marches and Fortress too (chat and marches are on the world map, the Fortress tree is in City > Research) */
   MORE_ITEMS.forEach(function (it) {
     if (MORE_GONE[it.k]) return;
     var t = document.createElement("div"); t.className = "mm-tile" + (it.k === "devtools" ? " mm-dev" : ""); t.innerHTML = '<span class="ic">' + it.ic + '</span>' + it.l;
