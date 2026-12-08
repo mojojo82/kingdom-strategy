@@ -8737,3 +8737,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
   frame art off, the same rounded panels (placed round the Arena's own canvas, skill bar, grids, slots, Forge and Stats), blue buttons,
   dark slots, 5 card slots. "Blue" is unchanged (high-tech frame on both).
 - Headless (NOT a phone), iPhone shape: Mobile Conquest / Arena before, during and after a fight, no errors. Unity (engine rebuilt) checked.
+
+## v2077 - fortress pick: numbers only (8 Dec 2026)
+- Harley (screenshot of the I / II / III pick next to Stats): "remove the icons, bomb, bolt, shield. leave only the I, II, III. All versions
+  of the game". fortPickHtml (the one place the pick is made - Conquest, Arena, PC and phone layouts) now writes just I, II, III; the hover
+  titles (Fortress I - Heavy Cannon ...) stay.
+- Headless (NOT a phone), iPhone shape: Mobile and Blue looks, Conquest and Arena - the pick reads I | II | III in its frame, no errors.
+  Unity (engine rebuilt) checked.
