@@ -8748,4 +8748,5 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2078 - More screen: World Chat, Marches and Fortress tiles removed (8 Dec 2026)
 - Harley (phone screenshot with them circled): "More buttons to remove from the more screen on all versions". Added to MORE_GONE (v2074):
   World Chat (on the world map), Marches (world map march HUD) and Fortress (the tree is in City > Research). The screens themselves stay.
-- Unity (engine rebuilt) checked.
+- Headless: the More tiles are Shop, Arena, Espers, Fortress Defense, Skins, Stats, The Gauntlet, Event Log, PvP / Boss Simulator, Options
+  (+ Dev Tools for admins), no errors. Unity engine rebuilt and copied to Harley's PC (Unity was closed, so not looked at there).
