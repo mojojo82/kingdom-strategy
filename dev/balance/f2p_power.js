@@ -105,9 +105,15 @@ const C = require(path.join(ROOT, "functions/core.js"));
     /* Overlord Gear (Town Hall 22+): the cheapest next step */
     if (s.buildings.townhall.level >= 22) { if (!s.govGear) s.govGear = {}; for (let n = 0; n < 500; n++) { const pc = Object.keys(GOV_GEAR_PIECES).map((k) => ({ k, st: typeof s.govGear[k] === "number" ? s.govGear[k] : -1 })).filter((x) => x.st + 1 < GOV_GEAR_COST.length).sort((a, b) => a.st - b.st)[0];
       if (!pc) break; const c = GOV_GEAR_COST[pc.st + 1]; if (W.arc < c) break; W.arc -= c; s.govGear[pc.k] = pc.st + 1; } }
-    /* buildings: Town Hall first, then the lowest of the rest (troop buildings included) */
-    const BLD = ["academy", "barracks", "archery", "stable", "goldmine", "farm", "sawmill", "quarry", "warehouse", "wall", "infirmary", "commandcenter"];
-    for (let n = 0; n < 4; n++) { if (g.startUpgrade("townhall").ok) continue; const c = BLD.filter((k) => s.buildings[k] && !s.buildings[k].upgrading).sort((a, b) => s.buildings[a].level - s.buildings[b].level); let started = false; for (const k of c) { if (g.startUpgrade(k).ok) { started = true; break; } } if (!started) break; }
+    /* buildings (one build queue): Town Hall first. While saving for it, only cheap catch-up upgrades of the others (lowest level first, at most 15% of
+       the next Town Hall's cost) - a max-effort player saves for the Town Hall (it gates troop tiers and Overlord Gear at 22) */
+    const BLD = ["academy", "farm", "sawmill", "barracks", "archery", "stable", "quarry", "goldmine", "warehouse", "wall", "infirmary", "commandcenter"];
+    const sumC = (c) => Object.keys(c || {}).reduce((a, r) => a + (c[r] || 0), 0);
+    if (!g.startUpgrade("townhall").ok && !Object.keys(s.buildings).some((k) => s.buildings[k].upgrading)) {
+      const thl = s.buildings.townhall.level, thSum = thl < BUILDING_DEFS.townhall.maxLevel ? sumC(g.costFor("townhall", thl + 1)) : Infinity;
+      const c = BLD.filter((k) => s.buildings[k] && s.buildings[k].level < BUILDING_DEFS[k].maxLevel).sort((a, b) => s.buildings[a].level - s.buildings[b].level);
+      for (const k of c) { if (sumC(g.costFor(k, s.buildings[k].level + 1)) > 0.15 * thSum) continue; if (g.startUpgrade(k).ok) break; }
+    }
     if (!s.researchQueue) {
       const fk = Object.keys(FORTRESS1_TREE).map((k) => ({ k, lv: ((s.fortressTech || {})[k] || 0) + 1 })).filter((x) => x.lv <= FORTRESS1_TREE[x.k].maxLevel).sort((a, b) => fortressNodeCost(a.k, a.lv) - fortressNodeCost(b.k, b.lv));
       let ok = false; for (const x of fk) { if (g.researchFortress(x.k).ok) { ok = true; break; } }
@@ -223,7 +229,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
       return { day: day + 1, power: M(pw), b: { bld: M(pb.buildings), res: M(pb.research), fort: M(pb.fortress), hero: M(pb.heroes), troop: M(pb.troops), wpn: M(pb.weapons), eq: M(pb.equipment), sword: M(pb.sword), gear: M(pb.gear) },
         level: (s.idle.chapter - 1) * 20 + s.idle.levelNum, th: s.buildings.townhall.level, heroes: hk.length, hLv: Math.round(hk.reduce((a, k) => a + s.heroes[k].level, 0) / hk.length), hStars: Math.round(hk.reduce((a, k) => a + (s.heroes[k].stars | 0), 0) / hk.length * 10) / 10,
         fort: Object.keys(s.fortressTech || {}).filter((k) => k[0] !== "_").reduce((a, k) => a + s.fortressTech[k], 0), sword: s.training ? s.training.atk + s.training.hp + s.training.def : 0, troops,
-        gear: s.govGear ? Object.values(s.govGear).join("/") : "", vip: W.vipL, gems: W.gems, arc: W.arc, rp: Math.round(s.researchPoints), valor: Math.round(s.idle.valor), ess: s.training ? s.training.essence : 0, err: W.err };
+        gear: s.govGear ? Object.values(s.govGear).join("/") : "", food: M(s.resources.food), wood: M(s.resources.wood), blds: Object.keys(s.buildings).map((k) => s.buildings[k].level).join(","), vip: W.vipL, gems: W.gems, arc: W.arc, rp: Math.round(s.researchPoints), valor: Math.round(s.idle.valor), ess: s.training ? s.training.essence : 0, err: W.err };
     }), day);
     MILESTONES.forEach((m) => { if (reached[m] == null && snap.power * 1e6 >= m) reached[m] = day + 1; });
     console.log(JSON.stringify(snap) + "  (" + Math.round((Date.now() - t0) / 1000) + "s)");
