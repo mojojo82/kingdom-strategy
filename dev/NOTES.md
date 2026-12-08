@@ -8750,3 +8750,13 @@ concept) -> "use 3 for all the outer low level forts around the map".
   World Chat (on the world map), Marches (world map march HUD) and Fortress (the tree is in City > Research). The screens themselves stay.
 - Headless: the More tiles are Shop, Arena, Espers, Fortress Defense, Skins, Stats, The Gauntlet, Event Log, PvP / Boss Simulator, Options
   (+ Dev Tools for admins), no errors. Unity engine rebuilt and copied to Harley's PC (Unity was closed, so not looked at there).
+
+## v2079 - Overlord Gear: Arcsteel moves colour / stars / T, not "Lv." (8 Dec 2026)
+- Harley: "I used arc steel for a level up and instead the level changed from 0 to 1. The colour, the stars. Those are what arc steel is supposed
+  to upgrade, not 'level'" ... "'Level' on the icon is part of a system i havent created". The tiles showed "Lv." = steps done (v1842), and a piece
+  not upgraded yet was drawn grey like the first step (Grey), so his first upgrade only changed the number.
+- His picks: the "Lv." on the gear tiles stays Lv.0 (Arcsteel never changes it) until the level system exists; a piece not upgraded yet is a dark,
+  colourless slot (GOV_GEAR_EMPTY, icon dim and grey), so the first upgrade visibly turns it Grey. Colour, stars and T are unchanged (the 40-step
+  ladder, costs and the server are as before). The upgrade card still shows the step name and "(n / 40)".
+- Headless (NOT a phone): profile with empty / Grey / Blue 2* / Purple T1 1* / Gold T2 3* / Red T3 tiles, all Lv.0; upgrade card at Grey; no errors.
+  Unity engine rebuilt and copied to Harley's PC.
