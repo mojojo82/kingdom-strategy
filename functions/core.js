@@ -1247,37 +1247,53 @@ function tradeRollCargo(rar, th, rng) {
   return out;
 }
 function tradeNewRoll(k, th, rng) { const r = tradePickRarity(k, rng); return { r, c: tradeRollCargo(r, th, rng), k }; }
+/* v2080 (Harley 9 Dec: "when loading or rerolling ships there is a delay. can we remove the delay to make it instant" ... "it does not matter if someone can
+   see the next boat even if they were to cheat. they still have to pay"): the server rolls ahead - nx = what the next reroll of this ship gives, fs = the
+   ship after this one - so the game shows them the moment you tap; the server still charges and checks every reroll and send. */
+function tradeAhead(s, th, rng) {
+  if (s.roll && !(s.nx && (s.nx.k | 0) === (s.roll.k | 0) + 1)) s.nx = tradeNewRoll((s.roll.k | 0) + 1, th, rng);
+  if (!s.roll) s.nx = null;
+  if (!s.fs) s.fs = tradeNewRoll(0, th, rng);
+  return s;
+}
 /* the ship being prepared (rolled once; the same roll comes back until it is sent or rerolled) */
 function decideTradeRoll(t, th, now, rng) {
   const s = tradeState(t, now);
   if (s.sent >= TRADE.SHIPS_DAY) throw new GameError("failed-precondition", "no_ships_left");
-  if (!s.roll) s.roll = tradeNewRoll(0, th, rng);
+  if (!s.roll) { s.roll = s.fs || tradeNewRoll(0, th, rng); s.fs = null; s.nx = null; }
+  tradeAhead(s, th, rng);
   return { trade: s };
 }
 /* pay: "free" (first reroll of this ship), "voucher" or "gems" */
 function decideTradeReroll(t, pay, wallet, th, now, rng) {
   const s = tradeState(t, now), w = wallet || {}; let gems = Math.max(0, Math.floor(w.gems || 0)), vouchers = Math.max(0, Math.floor(w.tradeVoucher || 0)), cost = null;
   if (s.sent >= TRADE.SHIPS_DAY) throw new GameError("failed-precondition", "no_ships_left");
-  if (!s.roll) s.roll = tradeNewRoll(0, th, rng);
+  if (!s.roll) { s.roll = s.fs || tradeNewRoll(0, th, rng); s.fs = null; s.nx = null; }
   const k = s.roll.k | 0;
   if (k === 0) cost = "free";
   else if (pay === "voucher") { if (vouchers < 1) throw new GameError("failed-precondition", "no_voucher"); vouchers--; cost = "voucher"; }
   else if (pay === "gems") { if (gems < TRADE.REROLL_GEMS) throw new GameError("failed-precondition", "not_enough_gems", { need: TRADE.REROLL_GEMS, have: gems }); gems -= TRADE.REROLL_GEMS; cost = "gems"; }
   else throw new GameError("invalid-argument", "pay_how");
-  s.roll = tradeNewRoll(k + 1, th, rng);
+  s.roll = s.nx && (s.nx.k | 0) === k + 1 ? s.nx : tradeNewRoll(k + 1, th, rng); s.nx = null; /* v2080: the result rolled ahead (the one the game already shows) */
+  tradeAhead(s, th, rng);
   return { trade: s, gems, tradeVoucher: vouchers, cost };
 }
-/* id = the new ship's document id; "on the road" = my ships whose arrival is still in the future */
+/* id = the new ship's document id; "on the road" = my ships whose arrival is still in the future.
+   v2080 (Harley 9 Dec: "i dont want it to be auto collected. i want the player to have to goto the screen where they are/were and click on each completed
+   ship to collect the rewards" - an uncollected ship "Must collect first"): a ship keeps its slot until it is collected, so the 2 slots are my ships not
+   collected yet - sailing or arrived. */
 function decideTradeSend(t, from, me, id, now, rng) {
   const s = tradeState(t, now), onRoad = s.out.filter((x) => x.t1 > now).length;
   if (!s.roll) throw new GameError("failed-precondition", "no_ship_ready");
   if (s.sent >= TRADE.SHIPS_DAY) throw new GameError("failed-precondition", "no_ships_left");
   if (onRoad >= TRADE.ON_ROAD) throw new GameError("failed-precondition", "road_full");
+  if (s.out.length >= TRADE.ON_ROAD) throw new GameError("failed-precondition", "collect_first");
   const f = Math.trunc(+from); if (!(f >= 0 && f < TRADE.FORTS)) throw new GameError("invalid-argument", "bad_fort");
   const to = (f + (rng() < 0.5 ? 1 : TRADE.FORTS - 1)) % TRADE.FORTS;
   const ship = { o: me.uid, on: String(me.name || "").slice(0, 16), aid: me.aid || null, at: String(me.tag || "").slice(0, 6), pw: Math.max(0, Math.trunc(+me.power || 0)), th: Math.max(0, Math.trunc(+me.th || 0)),
     r: s.roll.r, c: s.roll.c.map((x) => ({ i: x.i, n: x.n })), c0: s.roll.c.map((x) => ({ i: x.i, n: x.n })), t0: now, t1: now + TRADE.TRIP_MS, f, to, rd: [], rn: 0 };
-  s.roll = null; s.sent++; s.out.push({ id: String(id), t1: ship.t1 });
+  s.roll = s.fs || null; s.fs = null; s.nx = null; s.sent++; s.out.push({ id: String(id), t1: ship.t1 });
+  tradeAhead(s, me.th, rng); /* v2080: the next ship is ready at once (also after the day's last send - it waits for tomorrow) */
   return { trade: s, ship };
 }
 function tradeTotals(slots) { const o = {}; (slots || []).forEach((x) => { if (x && x.n > 0) o[x.i] = (o[x.i] || 0) + x.n; }); return o; }

@@ -8760,3 +8760,23 @@ concept) -> "use 3 for all the outer low level forts around the map".
   ladder, costs and the server are as before). The upgrade card still shows the step name and "(n / 40)".
 - Headless (NOT a phone): profile with empty / Grey / Blue 2* / Purple T1 1* / Gold T2 3* / Red T3 tiles, all Lv.0; upgrade card at Grey; no errors.
   Unity engine rebuilt and copied to Harley's PC.
+
+## v2080 - trade ships: instant reroll / next ship, no auto-collect (9 Dec 2026)
+- Harley: "when loading or rerolling ships there is a delay. can we remove the delay to make it instant. also when your ships have completed their run,
+  and you go into the trade screen their cargo gets auto collected. i dont want it to be auto collected. i want the player to have to goto the screen
+  where they are/were and click on each completed ship to collect the rewards". His picks: instant reroll even though the next result is then in the
+  player's data ("it does not matter if someone can see the next boat even if they were to cheat. they still have to pay"); an uncollected ship keeps its
+  slot ("Must collect first").
+- Server (functions/core.js): the server rolls ahead - trade.nx = what the next reroll of this ship gives, trade.fs = the ship after this one. A reroll gives
+  exactly nx (and rolls the next nx); a send makes fs the next ship at once (also after the day's last send - it waits for tomorrow). Sending needs a free
+  slot: my ships not collected yet (sailing or arrived) < 2, else "collect_first". Unit tests updated (40 pass).
+- Game: a reroll shows nx and takes the cost off on the tap; the server's answer confirms it (a refusal puts it all back); a second tap while one is being
+  checked runs right after it, and Set Sail right after a reroll sails once it is checked. The wallet listener leaves trade / vouchers / gems alone while
+  such a tap is in flight (TRD.opt). Set Sail shows the next ship at once (no "Loading cargo"). No auto-collect: tradeAutoClaim removed; an arrived ship
+  stays in its slot on My Ships (gold ring, "📦 Tap to collect"; its cargo is read once if the river query dropped it) and one tap collects it
+  (tradeCollect -> tradeClaim, the ship hides on the tap, "📦 Collected: ..."); its popup (from the world map) has a Collect button. Set Sail says "Collect
+  first" when both slots are held. Each ship keeps its slot (collecting one no longer slides the other across).
+- Tests (headless, NOT a phone): new dev/tests/trade_collect_e2e.js with every server call slowed to 1.2 s - reroll shown ~0.16 s after the tap (server
+  confirmed ~1.2 s later, same result), two quick paid rerolls, next ship ready on Set Sail, an arrived ship not collected after 9 s, slots full ->
+  "Collect first" (server refuses too), one tap collects (items in, ship doc gone, slot freed), no errors. dev/tests/trade_e2e.js (two players, raid,
+  lost-answer receipt, reports) and trade_screen_e2e.js pass. Unity engine rebuilt.

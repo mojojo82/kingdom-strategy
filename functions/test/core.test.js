@@ -539,6 +539,8 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
   const a = C.decideTradeRoll(null, 20, now, rng); assert.ok(a.trade.roll && a.trade.roll.k === 0 && a.trade.d === day);
   const a2 = C.decideTradeRoll(a.trade, 20, now, rng); assert.deepStrictEqual(a2.trade.roll, a.trade.roll);
   const b = C.decideTradeReroll(a.trade, "gems", { gems: 0 }, 20, now, rng); assert.strictEqual(b.cost, "free"); assert.strictEqual(b.trade.roll.k, 1);
+  /* v2080: rolled ahead - the reroll gives exactly the result the game was already shown (nx), and the next one is ready again */
+  assert.strictEqual(a.trade.nx.k, 1); assert.strictEqual(a.trade.fs.k, 0); assert.deepStrictEqual(b.trade.roll, a.trade.nx); assert.strictEqual(b.trade.nx.k, 2); assert.deepStrictEqual(b.trade.fs, a.trade.fs);
   assert.throws(() => C.decideTradeReroll(b.trade, "gems", { gems: 199 }, 20, now, rng), /not_enough_gems/);
   assert.throws(() => C.decideTradeReroll(b.trade, "voucher", { gems: 999 }, 20, now, rng), /no_voucher/);
   assert.throws(() => C.decideTradeReroll(b.trade, "", { gems: 999 }, 20, now, rng), /pay_how/);
@@ -547,12 +549,19 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
   // send: 2 on the road at once, 4 a day, forts 0-15, neighbouring fort, 3 h
   assert.throws(() => C.decideTradeSend(v.trade, 16, { uid: "a" }, "s0", now, rng), /bad_fort/);
   let tr = v.trade; const ships = [];
-  for (let i = 0; i < 2; i++) { if (!tr.roll) tr = C.decideTradeRoll(tr, 20, now, rng).trade; const s = C.decideTradeSend(tr, 15, { uid: "a", name: "Harley<b>", power: 5000, th: 20 }, "s" + i, now, rng); tr = s.trade; ships.push(s.ship);
+  for (let i = 0; i < 2; i++) { if (!tr.roll) tr = C.decideTradeRoll(tr, 20, now, rng).trade; const fs0 = tr.fs; const s = C.decideTradeSend(tr, 15, { uid: "a", name: "Harley<b>", power: 5000, th: 20 }, "s" + i, now, rng); tr = s.trade; ships.push(s.ship);
+    assert.deepStrictEqual(tr.roll, fs0, "v2080: the next ship is the one rolled ahead"); assert.strictEqual(tr.nx.k, 1); assert.ok(tr.fs && tr.fs !== fs0);
     assert.ok(s.ship.to === 14 || s.ship.to === 0); assert.strictEqual(s.ship.t1 - s.ship.t0, 3 * 3600 * 1000); assert.strictEqual(s.ship.rn, 0); }
   tr = C.decideTradeRoll(tr, 20, now, rng).trade;
   assert.throws(() => C.decideTradeSend(tr, 1, { uid: "a" }, "s2", now + 1000, rng), /road_full/);
-  const later = now + 3 * 3600 * 1000 + 1; let s3 = C.decideTradeSend(tr, 1, { uid: "a" }, "s2", later, rng); assert.strictEqual(s3.trade.sent, 3);
-  let tr4 = C.decideTradeRoll(s3.trade, 20, later, rng).trade; tr4 = C.decideTradeSend(tr4, 1, { uid: "a" }, "s3", later, rng).trade;
+  const later = now + 3 * 3600 * 1000 + 1;
+  /* v2080: arrived ships keep their slots until collected */
+  assert.throws(() => C.decideTradeSend(tr, 1, { uid: "a" }, "s2", later, rng), /collect_first/);
+  tr = C.decideTradeClaim(ships[0], tr, "a", "s0", later).trade; assert.strictEqual(tr.out.length, 1); /* collecting one frees its slot */
+  let s3 = C.decideTradeSend(tr, 1, { uid: "a" }, "s2", later, rng); assert.strictEqual(s3.trade.sent, 3);
+  assert.throws(() => C.decideTradeSend(s3.trade, 1, { uid: "a" }, "s3", later, rng), /collect_first/); /* s1 arrived but not collected, s2 sailing */
+  let tr4 = C.decideTradeClaim(ships[1], s3.trade, "a", "s1", later).trade; tr4 = C.decideTradeSend(tr4, 1, { uid: "a" }, "s3", later, rng).trade;
+  assert.ok(tr4.roll && tr4.roll.k === 0, "v2080: tomorrow's first ship is ready already");
   assert.throws(() => C.decideTradeRoll(tr4, 20, later, rng), /no_ships_left/);
   assert.strictEqual(C.decideTradeRoll(tr4, 20, later + 86400000, rng).trade.sent, 0, "new day, new ships");
   // raids: not your own, not your alliance, not after arrival, once per raider per ship, 2 wins per ship, 4 wins a day

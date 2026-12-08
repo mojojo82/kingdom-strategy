@@ -101,6 +101,7 @@ const until = async (P, fn, arg, ms) => { const t0 = Date.now(); for (;;) { awai
     info.receiptAcked = !Object.keys(store).find((k) => k.indexOf("/receipts/" + info.lostClaim.rcpt) > 0);
   }
   await A.waitForTimeout(1500); await A.evaluate(() => { tradeOpen(); TRD.tab = "mine"; tradeRender(); });
+  await A.evaluate((id) => tradeCollect(id), shipId); /* v2080: no auto-collect - the player taps the arrived ship (tradeCollect) */
   info.claimed = await until(A, (id) => !(KSW.trade.out || []).some((o) => o.id === id), shipId, 20000);
   info.shipGone = !store["envs/test/trades/" + shipId];
   info.aliceEssence = [ess0, await A.evaluate(() => game.state.training.essence || 0)];

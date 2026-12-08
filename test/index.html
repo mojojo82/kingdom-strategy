@@ -16283,7 +16283,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2079";
+var KS_BUILD = "v2080";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22728,7 +22728,7 @@ function ksStartWallet() {
   try { ksStartMail(); } catch (e) { console.error(e); }
   var touch = function () { KS_BACKEND.call("touch", {}).then(function (r) { try { if (r && r.cb !== undefined) KSE.cb = r.cb; } catch (e) {} }, function () {}); }; touch(); setInterval(touch, 3600000); /* v910: account 'last seen' date (server-side, nothing else recorded) */
   KSW.unsub = cloudDb.doc("players/" + PLAYER_ID + "/wallet/main").onSnapshot(function (s) {
-    var d = (s.exists && s.data()) || {}; KSW.arcsteel = Math.max(0, Math.floor(d.arcsteel || 0)); KSW.gearReset = Math.max(0, Math.floor(d.gearReset || 0)); KSW.govGear = d.govGear || {}; try { ggApply(); } catch (e) { game.state.govGear = Object.assign({}, KSW.govGear); } /* v1995: + upgrades on their way */ setTimeout(function () { try { if (GG.open) renderGovGear(); } catch (e) {} }, 0); /* the open gear panel follows the wallet (Arcsteel arriving) */ KSW.vipXp = Math.max(0, Math.floor(d.vipXp || 0)); KSW.vip = d.vip || null; KSW.vs = d.vs || null; game.state.vipLv = vipLevelOf(KSW.vipXp); try { vipChanged(); } catch (e) {} /* v1991 */ KSW.allyCoins = Math.max(0, Math.floor(d.allyCoins || 0)); KSW.ad = d.ad || null; KSW.as = d.as || null; /* v1992 */ /* v1842: Overlord Gear lives on the server */ KSW.topup = d.topup || null; KSW.daily = d.daily || null; KSW.gk = Array.isArray(d.gk) ? d.gk : []; /* v1995 */ KSW.events = d.events || null; KSW.cards = d.cards || null; KSW.spPrem = d.spPrem; KSW.hs = d.hs || null; KSW.sgLife = d.sgLife || 0; KSW.sgMs = d.sgMs || []; /* v1725: lifetime siege damage + milestones claimed (by amount) */ /* v1635 / v1636 */ try { if (d.ga && d.ga.d === Math.floor(Date.now() / 86400000)) { game.state.gaC = { d: d.ga.d, c: Object.assign({}, d.ga.c || {}) }; evPayRedraw(); } } catch (e) {} /* v1714: the server's "claimed today" counts, not the save's (the save could be older - Claim showed after the server had already paid) */ try { ksEvRender(); } catch (e) {} try { ksShopRender(); } catch (e) {} KSW.trade = d.trade || null; KSW.tradeVoucher = Math.max(0, Math.floor(d.tradeVoucher || 0)); /* v1965 */ KSW.gems = d.gems || 0; KSW.lvl = Math.max(KSW.lvl, d.lvl || 0); KSW.loaded = true; if (!KSW.resumed) { KSW.resumed = true; setTimeout(function () { try { dailyResume(); } catch (e) {} }, 2500); } /* v1995 */ try { tradeChanged(); } catch (e) {}
+    var d = (s.exists && s.data()) || {}; KSW.arcsteel = Math.max(0, Math.floor(d.arcsteel || 0)); KSW.gearReset = Math.max(0, Math.floor(d.gearReset || 0)); KSW.govGear = d.govGear || {}; try { ggApply(); } catch (e) { game.state.govGear = Object.assign({}, KSW.govGear); } /* v1995: + upgrades on their way */ setTimeout(function () { try { if (GG.open) renderGovGear(); } catch (e) {} }, 0); /* the open gear panel follows the wallet (Arcsteel arriving) */ KSW.vipXp = Math.max(0, Math.floor(d.vipXp || 0)); KSW.vip = d.vip || null; KSW.vs = d.vs || null; game.state.vipLv = vipLevelOf(KSW.vipXp); try { vipChanged(); } catch (e) {} /* v1991 */ KSW.allyCoins = Math.max(0, Math.floor(d.allyCoins || 0)); KSW.ad = d.ad || null; KSW.as = d.as || null; /* v1992 */ /* v1842: Overlord Gear lives on the server */ KSW.topup = d.topup || null; KSW.daily = d.daily || null; KSW.gk = Array.isArray(d.gk) ? d.gk : []; /* v1995 */ KSW.events = d.events || null; KSW.cards = d.cards || null; KSW.spPrem = d.spPrem; KSW.hs = d.hs || null; KSW.sgLife = d.sgLife || 0; KSW.sgMs = d.sgMs || []; /* v1725: lifetime siege damage + milestones claimed (by amount) */ /* v1635 / v1636 */ try { if (d.ga && d.ga.d === Math.floor(Date.now() / 86400000)) { game.state.gaC = { d: d.ga.d, c: Object.assign({}, d.ga.c || {}) }; evPayRedraw(); } } catch (e) {} /* v1714: the server's "claimed today" counts, not the save's (the save could be older - Claim showed after the server had already paid) */ try { ksEvRender(); } catch (e) {} try { ksShopRender(); } catch (e) {} if (!(typeof TRD !== "undefined" && TRD.opt > 0)) { KSW.trade = d.trade || null; KSW.tradeVoucher = Math.max(0, Math.floor(d.tradeVoucher || 0)); KSW.gems = d.gems || 0; } /* v1965; v2080: not while a reroll / send shown on the tap is still being checked (its answer sets them) */ KSW.lvl = Math.max(KSW.lvl, d.lvl || 0); KSW.loaded = true; if (!KSW.resumed) { KSW.resumed = true; setTimeout(function () { try { dailyResume(); } catch (e) {} }, 2500); } /* v1995 */ try { tradeChanged(); } catch (e) {}
     game.state.gems = KSW.gems; try { render(); } catch (e) {} ksClaimLoop();
   }, function (e) { console.error("wallet sync", e && e.message); });
   setInterval(function () { if (KSW.loaded && game.state.gems !== KSW.gems) { game.state.gems = KSW.gems; try { render(); } catch (e) {} } ksClaimLoop(); }, 5000); /* the wallet is the only truth: undo any local edit of gems */
@@ -27917,7 +27917,7 @@ setInterval(function () { try { rcptSync(); } catch (e) {} }, 45000); setTimeout
    a ship at most twice, 4 successful raids a day. Ships: <kingdom>trades/<id> (server-written); my state: wallet.trade (KSW.trade). */
 var TRADE_C = { SHIPS_DAY: 4, ON_ROAD: 2, RAIDS_DAY: 4, PER_SHIP: 2, REROLL_GEMS: 200, HIST: 15 }; /* v1986: HIST = reports kept (functions/core.js TRADE.HIST) */
 var TRADE_RAR_NAME = { c: "Common", r: "Rare", e: "Epic", l: "Legendary" }, TRADE_RAR_COL = { c: "#5ca84a", r: "#4280d6", e: "#9c52ce", l: "#ee9e2a" };
-var TRD = { ships: {}, sub: null, subT: 0, tab: "others", sel: null, busy: false, note: "", noteT: 0, raf: 0, hits: [], rolling: false, claiming: {}, hist: false, res: null, view: null, seed: 0, lay: null, refT: 0, pop: null, htab: "war", warL: [], repBats: [], repStack: [], repCur: null };
+var TRD = { opt: 0, ships: {}, sub: null, subT: 0, tab: "others", sel: null, busy: false, note: "", noteT: 0, raf: 0, hits: [], rolling: false, claiming: {}, collecting: {}, fetching: {}, rrQ: 0, hist: false, res: null, view: null, seed: 0, lay: null, refT: 0, pop: null, htab: "war", warL: [], repBats: [], repStack: [], repCur: null };
 function tradeOn() { try { return typeof ksFb === "function" && ksFb() && !!cloudDb && !!PLAYER_ID && !!(game && game.state && game.state.homeTileId); } catch (e) { return false; } }
 function tradeSt() { /* my trade state with the server's daily reset applied */
   var t = Object.assign({ d: 0, sent: 0, raids: 0, roll: null, h: [], w: [], out: [] }, (typeof KSW !== "undefined" && KSW.trade) || {}), d = Math.floor(Date.now() / 86400000);
@@ -27926,7 +27926,9 @@ function tradeSt() { /* my trade state with the server's daily reset applied */
 function tradeSubscribe() {
   if (!tradeOn()) return; var now = Date.now(); if (TRD.sub && now - TRD.subT < 600000) return; /* re-listen every 10 min so ships that arrived drop out of the query */
   if (TRD.sub) { try { TRD.sub(); } catch (e) {} } TRD.subT = now;
-  try { TRD.sub = cloudDb.collection(serverPrefix() + "trades").where("t1", ">", now).onSnapshot(function (q) { var m = {}; q.forEach(function (d) { var x = d.data(); if (x) { x.id = d.id; m[d.id] = x; } }); TRD.ships = m; tradeChanged(); }, function () {}); } catch (e) { TRD.sub = null; }
+  try { TRD.sub = cloudDb.collection(serverPrefix() + "trades").where("t1", ">", now).onSnapshot(function (q) { var m = {}; q.forEach(function (d) { var x = d.data(); if (x) { x.id = d.id; m[d.id] = x; } });
+    tradeSt().out.forEach(function (o) { if (!m[o.id] && TRD.ships[o.id]) m[o.id] = TRD.ships[o.id]; }); /* v2080: my arrived ships wait to be collected - keep them */
+    Object.keys(TRD.ships).forEach(function (k) { if (TRD.ships[k] && TRD.ships[k].pend) m[k] = TRD.ships[k]; }); TRD.ships = m; tradeChanged(); }, function () {}); } catch (e) { TRD.sub = null; }
 }
 function tradeLive(now) { var out = []; Object.keys(TRD.ships).forEach(function (k) { var x = TRD.ships[k]; if (x && x.t1 > now && x.t0 <= now + 60000) out.push(x); });
   return out.filter(function (x) { return !x.pend || !out.some(function (y) { return !y.pend && y.o === PLAYER_ID && Math.abs(y.t0 - x.t0) < 120000; }); }); } /* v1995: a ship sent on the tap hides once the real one is in */
@@ -27959,7 +27961,26 @@ function tradeShipLabel(x) { return (x.at ? "[" + x.at + "] " : "") + (x.on || "
 function tradeIsAlly(x) { try { return !!(x.aid && ALLY && ALLY.my && ALLY.my.aid && x.aid === ALLY.my.aid); } catch (e) { return false; } }
 function tradeOnRoad(now) { return tradeSt().out.filter(function (o) { return o.t1 > now; }).length; }
 function tradeArrived(now) { return tradeSt().out.filter(function (o) { return o.t1 <= now; }); }
-function tradeDockHas() { var t = tradeSt(), now = Date.now(); return tradeArrived(now).length > 0 || (t.sent < TRADE_C.SHIPS_DAY && tradeOnRoad(now) < TRADE_C.ON_ROAD); }
+function tradeDockHas() { var t = tradeSt(), now = Date.now(); return tradeArrived(now).length > 0 || (t.sent < TRADE_C.SHIPS_DAY && t.out.length < TRADE_C.ON_ROAD); } /* v2080: a ship keeps its slot until collected */
+/* v2080 (Harley 9 Dec: "when your ships have completed their run, and you go into the trade screen their cargo gets auto collected. i dont want it to be auto
+   collected. i want the player to have to goto the screen where they are/were and click on each completed ship to collect the rewards" - and an uncollected ship
+   keeps its slot: "Must collect first"): an arrived ship stays in its slot on My Ships; tapping it collects its cargo (functions tradeClaim). */
+function tradeMineList(now) { /* my ships for My Ships: sailing + arrived and not collected yet */
+  var L = tradeLive(now).filter(function (x) { return x.o === PLAYER_ID && !TRD.collecting[x.id]; }), has = {}; L.forEach(function (x) { has[x.id] = 1; });
+  tradeSt().out.forEach(function (o) { var x = TRD.ships[o.id]; if (x && !has[o.id] && x.t1 <= now && !TRD.collecting[o.id]) L.push(x); }); return L; }
+function tradeFetchMine() { /* the cargo of my ships the river query no longer has (arrived) - read once; a ship that is gone just leaves my list */
+  if (!tradeOn()) return; var now = Date.now();
+  tradeSt().out.forEach(function (o) { if (TRD.ships[o.id] || TRD.fetching[o.id] || TRD.collecting[o.id] || /^_pend/.test(o.id)) return; TRD.fetching[o.id] = 1;
+    try { cloudDb.doc(serverPrefix() + "trades/" + o.id).get().then(function (d) { delete TRD.fetching[o.id];
+      if (d.exists) { var x = d.data(); x.id = d.id; TRD.ships[d.id] = x; tradeChanged(); } else if (o.t1 <= now) tradeCollect(o.id, true); }, function () { delete TRD.fetching[o.id]; }); } catch (e) { delete TRD.fetching[o.id]; } }); }
+function tradeCollect(id, quiet) {
+  if (TRD.collecting[id]) return; TRD.collecting[id] = 1;
+  if (!quiet) { if (TRD.sel === id) { TRD.sel = null; TRD.pop = null; } tradeNote("📦 Collecting…"); try { sfxTone && sfxTone(660, 0.05); } catch (e) {} } tradeChanged();
+  KS_BACKEND.call("tradeClaim", { id: id }).then(function (r) { delete TRD.collecting[id]; delete TRD.ships[id];
+    if (r && r.trade) KSW.trade = r.trade; if (r && r.wallet) Object.keys(r.wallet).forEach(function (k) { KSW[k] = r.wallet[k]; if (k === "gems") game.state.gems = r.wallet[k]; });
+    if (r && !r.gone) { rcptGrant(r.rcpt, r.items); var all = {}; (r.got || []).forEach(function (x) { all[x.i] = (all[x.i] || 0) + x.n; }); tradeNote("📦 Collected: " + evGotText(all)); try { sfxReward(); } catch (e) {} }
+    else if (!quiet) tradeNote("That ship was already collected.");
+    tradeChanged(); }, function (e) { delete TRD.collecting[id]; if (!quiet) tradeNote("Not collected - " + tradeErr(e)); tradeChanged(); }); }
 function tradeChanged() { try { if (document.getElementById("trWin")) tradeRender(); } catch (e) { console.error(e); } try { ksEvDockUpdate(); } catch (e) {} try { startMarchAnim(); } catch (e) {} }
 function tradeNote(t) { TRD.note = t; TRD.noteT = Date.now(); try { tradeRender(); } catch (e) {} }
 /* my nearest outer fort = where my ships set off */
@@ -28002,54 +28023,70 @@ function tradeOpen(selId) {
   w.addEventListener("click", tradeClick);
   var cv = document.getElementById("trCv"); cv.addEventListener("click", function (e) { var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = null;
     TRD.hits.forEach(function (h) { if (x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1) hit = h; }); TRD.res = null;
+    var hx = hit && hit.id ? TRD.ships[hit.id] : null; if (hx && hx.o === PLAYER_ID && hx.t1 <= Date.now() && !hx.pend) { tradeCollect(hit.id); return; } /* v2080: tap an arrived ship of mine = collect it */
     if (!hit) { TRD.sel = null; TRD.pop = null; } else if (hit.slot) { TRD.sel = null; TRD.pop = "sail"; tradeEnsureRoll(); } else { TRD.sel = hit.id; TRD.pop = "ship"; }
     tradeRender(); });
   ["pointerdown", "touchstart", "wheel"].forEach(function (t) { w.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
   if (selId && TRD.ships[selId] && TRD.ships[selId].o === PLAYER_ID) TRD.tab = "mine";
-  tradeAutoClaim(); tradeEnsureRoll(); tradeWarm(); tradeRender(); tradeLoop();
+  tradeFetchMine(); tradeEnsureRoll(); tradeWarm(); tradeRender(); tradeLoop(); /* v2080: no auto-collect - arrived ships wait on My Ships */
 }
 function tradeClose() { var w = document.getElementById("trWin"); if (w) w.remove(); cancelAnimationFrame(TRD.raf); TRD.raf = 0; }
 function tradeLoop() { cancelAnimationFrame(TRD.raf); var last = 0; (function fr(ts) { if (!document.getElementById("trWin")) return; if (ts - last > 38) { last = ts; tradeDrawRiver(); tradeTick(); } TRD.raf = requestAnimationFrame(fr); })(0); }
 function tradeTick() { /* countdowns once a second; ships that arrive get claimed */
   var s = Math.floor(Date.now() / 1000); if (TRD._s === s) return; TRD._s = s;
-  [].forEach.call(document.querySelectorAll("#trWin [data-cd]"), function (el) { var left = (+el.getAttribute("data-cd") - Date.now()) / 1000; el.textContent = left > 0 ? fmtTime(left) : "Arrived"; });
+  var due = false; [].forEach.call(document.querySelectorAll("#trWin [data-cd]"), function (el) { var left = (+el.getAttribute("data-cd") - Date.now()) / 1000; el.textContent = left > 0 ? fmtTime(left) : "Arrived"; if (left <= 0) due = true; });
   if (TRD.note && Date.now() - TRD.noteT > 6000) { TRD.note = ""; tradeRender(); }
-  if (s % 5 === 0) { tradeAutoClaim(); tradeRender(); }
+  if (due || s % 5 === 0) { if (s % 5 === 0) tradeFetchMine(); tradeRender(); } /* v2080: no auto-collect; a ship that has just arrived gets its Collect at once */
 }
-function tradeErr(e) { var m = String((e && e.message) || e || ""); var map = { no_ships_left: "No ships left today - 4 a day.", road_full: "2 ships are already on the road.", not_enough_gems: "Not enough gems.", no_voucher: "No Trade Vouchers.", own_ship: "That's your own ship.",
+function tradeErr(e) { var m = String((e && e.message) || e || ""); var map = { no_ships_left: "No ships left today - 4 a day.", road_full: "2 ships are already on the road.", collect_first: "Collect your arrived ship first - tap it on My Ships.", not_enough_gems: "Not enough gems.", no_voucher: "No Trade Vouchers.", own_ship: "That's your own ship.",
   ally_ship: "That ship belongs to your alliance.", arrived: "Too late - that ship has arrived.", tried: "You've already raided that ship.", raided_out: "That ship has been raided twice already.", no_raids_left: "No raids left today - 4 a day.", not_arrived: "Not arrived yet.", other_kingdom: "That's in another kingdom.", no_heroes: "Put heroes in your formation first.", owner_unreadable: "Couldn't read that ship's defenders - try again.", trade_test_only: "Trade ships are only on the TEST game for now." };
   for (var k in map) if (m.indexOf(k) >= 0) return map[k]; return /network|unavailable|internal|deadline/i.test(m) ? "Couldn't reach the server - try again." : m; }
-function tradeEnsureRoll() { var t = tradeSt(); if (t.roll || t.sent >= TRADE_C.SHIPS_DAY || TRD.rolling) return; TRD.rolling = true;
+function tradeEnsureRoll() { var t = tradeSt(); if ((t.roll && t.nx && t.fs) || t.sent >= TRADE_C.SHIPS_DAY || TRD.rolling) return; TRD.rolling = true; /* v2080: + the rolled-ahead reroll / next ship */
   KS_BACKEND.call("tradeRoll", {}).then(function (r) { TRD.rolling = false; if (r && r.trade) { KSW.trade = r.trade; tradeRender(); } }, function (e) { TRD.rolling = false; if (!/no_ships_left/.test(String(e && e.message))) tradeNote(tradeErr(e)); }); }
 function tradeGrant(items) { var got = {}; Object.keys(items || {}).forEach(function (k) { if (game.grantCat(k, items[k])) got[k] = items[k]; }); if (Object.keys(got).length) { persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} } return got; }
-function tradeAutoClaim() { var now = Date.now(); tradeArrived(now).forEach(function (o) { if (TRD.claiming[o.id]) return; TRD.claiming[o.id] = 1;
-  KS_BACKEND.call("tradeClaim", { id: o.id }).then(function (r) { delete TRD.claiming[o.id]; if (r && r.trade) KSW.trade = r.trade; if (r && r.wallet) Object.keys(r.wallet).forEach(function (k) { KSW[k] = r.wallet[k]; if (k === "gems") game.state.gems = r.wallet[k]; });
-    if (r && !r.gone) { var got = rcptGrant(r.rcpt, r.items); var all = {}; (r.got || []).forEach(function (x) { all[x.i] = (all[x.i] || 0) + x.n; }); tradeNote("🚢 A ship arrived: " + evGotText(all)); try { sfxReward(); } catch (e) {} }
-    tradeChanged(); }, function (e) { delete TRD.claiming[o.id]; }); }); }
+/* v2080: tradeAutoClaim removed - arrived ships wait on My Ships until the player taps them (tradeCollect) */
 function tradeClick(e) {
   var b = e.target.closest && e.target.closest("[data-tr]"); if (!b) return; var a = b.getAttribute("data-tr");
   if (a === "rep") { tradeRepOpen(+b.getAttribute("data-i")); return; } /* v1986: a History line -> its full report */
   if (a === "bat") { tradeBatOpen(+b.getAttribute("data-i")); return; } /* v1990: a Warfare line -> its Battle Report */
   if (a === "htab") { TRD.htab = b.getAttribute("data-t"); tradeRender(); var pp = document.getElementById("trPop"); if (pp) pp.scrollTop = 0; return; }
   if (a === "close") { tradeClose(); return; }
-  if (a === "tab") { TRD.tab = b.getAttribute("data-t"); TRD.sel = null; TRD.pop = null; TRD.res = null; if (TRD.tab === "mine") { tradeEnsureRoll(); tradeAutoClaim(); } tradeRender(); return; }
+  if (a === "tab") { TRD.tab = b.getAttribute("data-t"); TRD.sel = null; TRD.pop = null; TRD.res = null; if (TRD.tab === "mine") { tradeEnsureRoll(); tradeFetchMine(); } tradeRender(); return; }
   if (a === "unsel") { TRD.sel = null; TRD.pop = null; TRD.res = null; tradeRender(); return; }
+  if (a === "collect") { tradeCollect(b.getAttribute("data-id")); return; } /* v2080 */
+  if (a === "reroll" && TRD.busy && TRD.rerolling) { TRD.rrQ = 1; return; } /* v2080: a tap while the last reroll is still being checked runs right after it */
+  if (a === "send" && TRD.busy && TRD.rerolling) { TRD.sendQ = 1; TRD.rrQ = 0; return; } /* v2080: Set Sail right after a reroll: it sails once the reroll is checked */
   if (a === "hist") { TRD.pop = TRD.pop === "hist" ? null : "hist"; TRD.sel = null; TRD.res = null; tradeRender(); return; } /* v1979 */
   if (TRD.busy) return;
-  if (a === "reroll") { var t = tradeSt(), k = t.roll ? t.roll.k | 0 : 0, pay = k === 0 ? "free" : ((KSW.tradeVoucher || 0) > 0 ? "voucher" : "gems");
-    if (pay === "gems" && (KSW.gems || 0) < TRADE_C.REROLL_GEMS) { tradeNote("Not enough gems (200)."); return; }
-    TRD.busy = true; TRD.rerolling = true; tradeRender(); tradeRollFx(true); KS_BACKEND.call("tradeReroll", { pay: pay }).then(function (r) { TRD.busy = false; TRD.rerolling = false; tradeRollFx(false); if (r) { KSW.trade = r.trade; if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (typeof r.tradeVoucher === "number") KSW.tradeVoucher = r.tradeVoucher; } tradeRender(); },
-      function (er) { TRD.busy = false; TRD.rerolling = false; tradeRollFx(false); tradeNote(tradeErr(er)); }); return; }
-  if (a === "send") { /* v1995: the ship sails on the tap (into its slot, sound, note); the server's answer swaps in the real ship, a refusal takes it back */
-    var t0s = tradeSt(), roll = t0s.roll; if (!roll) return; var keepT = KSW.trade ? JSON.parse(JSON.stringify(KSW.trade)) : null, nowS = Date.now(), pid = "_pend" + nowS;
-    TRD.ships[pid] = { id: pid, o: PLAYER_ID, on: (KS_BACKEND.name || "").slice(0, 16), r: roll.r, c: (roll.c || []).slice(), c0: (roll.c || []).slice(), t0: nowS, t1: nowS + 3 * 3600e3, rd: [], rn: 0, pend: true };
-    KSW.trade = Object.assign({}, t0s, { roll: null, sent: (t0s.sent | 0) + 1 }); TRD.busy = true; TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeChanged();
-    KS_BACKEND.call("tradeSend", { from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (r) { TRD.busy = false; delete TRD.ships[pid];
-      if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } tradeEnsureRoll(); tradeChanged(); },
-    function (er) { TRD.busy = false; delete TRD.ships[pid]; if (keepT) KSW.trade = keepT; tradeNote("Not sent - " + tradeErr(er)); tradeChanged(); }); return; }
+  if (a === "reroll") { tradeReroll(); return; }
+  if (a === "send") { tradeSendShip(); return; }
   if (a === "raid") { var x = TRD.ships[b.getAttribute("data-id")]; if (x) tradeRaid(x); return; }
   if (a === "refresh") { tradeRefresh(); return; }
 }
+function tradeSendShip() { /* v1995: the ship sails on the tap (into its slot, sound, note); the server's answer swaps in the real ship, a refusal takes it back */
+    var t0s = tradeSt(), roll = t0s.roll; if (!roll || TRD.busy) return; var keepT = KSW.trade ? JSON.parse(JSON.stringify(KSW.trade)) : null, nowS = Date.now(), pid = "_pend" + nowS;
+    TRD.ships[pid] = { id: pid, o: PLAYER_ID, on: (KS_BACKEND.name || "").slice(0, 16), r: roll.r, c: (roll.c || []).slice(), c0: (roll.c || []).slice(), t0: nowS, t1: nowS + 3 * 3600e3, rd: [], rn: 0, pend: true };
+    KSW.trade = Object.assign({}, t0s, { roll: t0s.fs || null, fs: null, nx: null, sent: (t0s.sent | 0) + 1, out: t0s.out.concat([{ id: pid, t1: nowS + 3 * 3600e3 }]) }); TRD.busy = true; TRD.opt = (TRD.opt || 0) + 1; /* v2080: the next ship (rolled ahead) is ready at once */ TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeChanged();
+    KS_BACKEND.call("tradeSend", { from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (r) { TRD.opt--; TRD.busy = false; delete TRD.ships[pid];
+      if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } tradeEnsureRoll(); tradeChanged(); },
+    function (er) { TRD.opt--; TRD.busy = false; delete TRD.ships[pid]; if (keepT) KSW.trade = keepT; tradeNote("Not sent - " + tradeErr(er)); tradeChanged(); });
+}
+/* v2080 (Harley: "when loading or rerolling ships there is a delay. can we remove the delay to make it instant"): the server rolls each reroll's result ahead
+   (trade.nx) - it shows the moment you tap and the cost comes off at once; the server then charges and checks it (and rolls the next one ahead). A refusal
+   puts everything back. An older state without nx waits for the server as before. */
+function tradeReroll() {
+  var t = tradeSt(); if (!t.roll || t.sent >= TRADE_C.SHIPS_DAY) return; var k = t.roll.k | 0, pay = k === 0 ? "free" : ((KSW.tradeVoucher || 0) > 0 ? "voucher" : "gems");
+  if (pay === "gems" && (KSW.gems || 0) < TRADE_C.REROLL_GEMS) { tradeNote("Not enough gems (200)."); return; }
+  var keepT = KSW.trade ? JSON.parse(JSON.stringify(KSW.trade)) : null, keepV = KSW.tradeVoucher, keepG = KSW.gems, fast = !!(t.nx && (t.nx.k | 0) === k + 1);
+  TRD.busy = true; TRD.rerolling = true; TRD.rrSlow = !fast; TRD.opt = (TRD.opt || 0) + 1;
+  if (fast) { KSW.trade = Object.assign({}, t, { roll: t.nx, nx: null }); if (pay === "voucher") KSW.tradeVoucher = Math.max(0, (KSW.tradeVoucher || 0) - 1); if (pay === "gems") { KSW.gems = (KSW.gems || 0) - TRADE_C.REROLL_GEMS; game.state.gems = KSW.gems; }
+    try { sfxTone && sfxTone(520, 0.06); } catch (e) {} TRD.rrFlash = performance.now(); }
+  else tradeRollFx(true);
+  tradeRender();
+  KS_BACKEND.call("tradeReroll", { pay: pay }).then(function (r) { TRD.opt--; TRD.busy = false; TRD.rerolling = false; tradeRollFx(false);
+    if (r) { KSW.trade = r.trade; if (typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (typeof r.tradeVoucher === "number") KSW.tradeVoucher = r.tradeVoucher; }
+    tradeRender(); if (TRD.rrQ) { TRD.rrQ = 0; tradeReroll(); } else if (TRD.sendQ) { TRD.sendQ = 0; tradeSendShip(); } },
+    function (er) { TRD.opt--; TRD.busy = false; TRD.rerolling = false; TRD.rrQ = 0; TRD.sendQ = 0; tradeRollFx(false); if (fast) { if (keepT) KSW.trade = keepT; KSW.tradeVoucher = keepV; KSW.gems = keepG; game.state.gems = keepG; } tradeNote(tradeErr(er)); tradeRender(); }); }
 function tradeRollFx(on) { var P = document.getElementById("trPop"); if (P) P.classList.toggle("rolling", !!on); try { if (on) sfxTone && sfxTone(520, 0.06); } catch (e) {} }
 /* v1980 (Harley: "Reroll button has a delay in it"): the server functions sleep after ~15 min unused and their first answer then takes ~2 s - opening the
    Trade screen wakes the ones its buttons use (tiny calls that change nothing; at most every 4 min). The reroll also reads less from the save now. */
@@ -28739,7 +28776,7 @@ function tradeRender() {
   var x = TRD.sel && TRD.ships[TRD.sel], h = "";
   if (TRD.pop === "hist") h = tradePopHist(t);
   else if (TRD.pop === "sail" && !OT) h = tradePopSail(t, now);
-  else if (TRD.pop === "ship" && x && x.t1 > now) h = x.o === PLAYER_ID ? tradePopMine(x, now) : tradePopShip(x, now, t);
+  else if (TRD.pop === "ship" && x && (x.t1 > now || (x.o === PLAYER_ID && !TRD.collecting[x.id]))) h = x.o === PLAYER_ID ? tradePopMine(x, now) : tradePopShip(x, now, t); /* v2080: + my arrived ship (Collect) */
   else if (TRD.pop === "ship") { TRD.pop = null; TRD.sel = null; }
   var P = document.getElementById("trPop"); if (P.getAttribute("data-h") !== h) { P.setAttribute("data-h", h); P.innerHTML = h; }
   P.classList.toggle("raiding", !!(TRD.busy && TRD.raidFx && !TRD.raidFx.end && TRD.pop === "ship")); /* v1995 */
@@ -28757,17 +28794,20 @@ function tradePopShip(x, now, t) { /* someone else's ship: owner, rarity, cargo,
 }
 function tradePopMine(x, now) { /* my own ship on the road */
   var rr = (x.rd || []).map(function (z) { return z.w ? "⚔️ " + escapeHtml(z.n || "?") + " took " + (z.p || 0) + "%" : "🛡️ beat " + escapeHtml(z.n || "?"); }).join(" · ");
-  return tradePopHead('Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
-    + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⛵</div><div><b>My ship</b><span>Raided ' + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span><span>Your City Guard heroes defend it</span></div></div>" + tradeShipPic(x.r) + "</div>"
-    + tradeTiles(x.c) + (rr ? '<div class="tr-rr">' + rr + "</div>" : "");
+  var ar = x.t1 <= now && !x.pend; /* v2080: arrived - waits here until collected */
+  return tradePopHead(ar ? "✅ Arrived" : 'Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
+    + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⛵</div><div><b>My ship</b><span>Raided ' + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span><span>" + (ar ? "Back safe - collect its cargo" : "Your City Guard heroes defend it") + "</span></div></div>" + tradeShipPic(x.r) + "</div>"
+    + tradeTiles(x.c) + (rr ? '<div class="tr-rr">' + rr + "</div>" : "")
+    + (ar ? '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="collect" data-id="' + escapeHtml(x.id) + '">📦 Collect</button></div>' : "");
 }
 function tradePopSail(t, now) { /* the next ship: rarity, cargo, dice reroll, Set Sail */
   if (t.sent >= TRADE_C.SHIPS_DAY) return tradePopHead("Merchant Ship") + '<div class="tr-empty">All 4 ships sent today. New ships tomorrow (UTC).</div>';
   if (!t.roll) return tradePopHead("Merchant Ship") + '<div class="tr-empty">Loading cargo…</div>';
   var k = t.roll.k | 0, pay = k === 0 ? "Free" : (KSW.tradeVoucher || 0) > 0 ? "🎟️ 1" : "💎 " + TRADE_C.REROLL_GEMS, onR = tradeOnRoad(now), r = TRADE_RAR_NAME[t.roll.r] ? t.roll.r : "c";
+  var held = Math.max(onR, t.out.length), lock = TRD.busy && !TRD.rerolling, slow = TRD.rerolling && TRD.rrSlow; /* v2080: arrived ships keep their slots; a quick reroll doesn't lock the buttons */
   return tradePopHead("Merchant Ship · " + t.sent + "/" + TRADE_C.SHIPS_DAY + " today")
     + '<div class="tr-sailtop"><img src="' + tradeCardSrc(r) + '" alt=""><em class="tr-big r-' + r + '">' + TRADE_RAR_NAME[r].toUpperCase() + '</em><div class="tr-eta">⏱️ Arrives 3:00:00 after it sets sail</div></div>' + tradeTiles(t.roll.c)
-    + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="reroll"' + (TRD.busy ? " disabled" : "") + '><span class="tr-dice">🎲</span> ' + (TRD.rerolling ? "Rolling…" : "Reroll · " + pay) + '</button><button type="button" class="tr-btn ks-btn" data-tr="send"' + (TRD.busy || onR >= TRADE_C.ON_ROAD ? " disabled" : "") + ">" + (onR >= TRADE_C.ON_ROAD ? "Road full (2/2)" : "⛵ Set Sail") + "</button></div>"
+    + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="reroll"' + (lock || slow ? " disabled" : "") + '><span class="tr-dice">🎲</span> ' + (slow ? "Rolling…" : "Reroll · " + pay) + '</button><button type="button" class="tr-btn ks-btn" data-tr="send"' + (lock || slow || held >= TRADE_C.ON_ROAD ? " disabled" : "") + ">" + (onR >= TRADE_C.ON_ROAD ? "Road full (2/2)" : held >= TRADE_C.ON_ROAD ? "Collect first" : "⛵ Set Sail") + "</button></div>"
     + '<div class="tr-sub">' + (k ? "Rerolled " + k + "x. " : "") + "Rerolling changes the rarity and cargo; each reroll improves the odds a little. Your City Guard heroes defend the ship against raiders.</div>";
 }
 /* v1990 (Harley: "Trade boats only give 1 type of report currently. There should be 2. The other one is the actual battle report data (like world pvp
@@ -28861,21 +28901,29 @@ function tradeDrawRiver() {
   if (bg.complete && bg.naturalWidth) { var th = W * bg.naturalHeight / bg.naturalWidth, off = (ts * 10) % th; for (var yy = off - th; yy < H; yy += th) g.drawImage(bg, 0, Math.floor(yy), W, Math.ceil(th) + 1); }
   else { g.fillStyle = "#2a7bb0"; g.fillRect(0, 0, W, H); }
   var wx0 = W * 0.17, wx1 = W * 0.82, L = Math.max(56, Math.min(84, W * 0.2, H * 0.12)), Wd = L * 0.443, yTop = 70 + L * 0.5, yBot = H - L * 0.5 - 34;
-  var list = OT ? tradeView(now) : tradeLive(now).filter(function (x) { return x.o === PLAYER_ID; }), fixed = [], slots = [], spot = {};
+  var list = OT ? tradeView(now) : tradeMineList(now), fixed = [], slots = [], spot = {}; /* v2080: mine = sailing + arrived, not collected yet */
   if (!OT) { /* v1986 (Harley: "Your own ship that youve sent should be in the same position not moved to bottom of screen"): My Ships is a fixed row of slots in the
        middle of the river (v1980: "moved up to the center"); a ship you send stays in its slot while it sails (the time left shows under it) and the free
        slots keep their + while you have sends left today */
     list.sort(function (a, b) { return a.t0 - b.t0 || (a.id < b.id ? -1 : 1); });
     var nAll = Math.max(TRADE_C.ON_ROAD, list.length), sp = Math.min(Wd * 2.6, (wx1 - wx0) / Math.max(1, nAll)), scy = Math.round((yTop + yBot) / 2);
+    /* v2080: each ship keeps its slot (collecting one no longer slides the other across); a new ship takes the first free slot */
+    var so = TRD.slotOf || (TRD.slotOf = {}), used = {}, keepSo = {};
+    list.forEach(function (x) { var i = so[x.id]; if (i != null && i < nAll && !used[i]) { used[i] = x.id; keepSo[x.id] = i; } });
+    list.forEach(function (x) { if (keepSo[x.id] != null) return; for (var i = 0; i < nAll; i++) if (!used[i]) { used[i] = x.id; keepSo[x.id] = i; break; } });
+    TRD.slotOf = keepSo;
     for (var si = 0; si < nAll; si++) { var scx = (wx0 + wx1) / 2 + (si - (nAll - 1) / 2) * sp;
-      if (si < list.length) spot[list[si].id] = scx; else if (t.sent < TRADE_C.SHIPS_DAY) slots.push({ cx: scx, cy: scy }); } }
+      if (used[si]) spot[used[si]] = scx; else if (t.sent < TRADE_C.SHIPS_DAY) slots.push({ cx: scx, cy: scy }); } }
   var lay = OT ? tradeLayout(list, W, wx0, wx1, yTop, yBot, L, Wd, g, now, fixed) : { m: {} }; TRD.hits = [];
   slots.forEach(function (s) { tradeDrawSlot(g, s.cx, s.cy, L, Wd, ts); TRD.hits.push({ slot: true, x0: s.cx - Wd, x1: s.cx + Wd, y0: s.cy - L * 0.6, y1: s.cy + L * 0.6 }); });
   var pos = list.map(function (x) { var p = Math.max(0, Math.min(1, (now - x.t0) / (x.t1 - x.t0))), o = lay.m[x.id] || { cx: (wx0 + wx1) / 2, dy: 0 }, hh = tradeHash(x.id);
     if (!OT) return { x: x, cx: spot[x.id] != null ? spot[x.id] : (wx0 + wx1) / 2, cy: Math.round((yTop + yBot) / 2) + Math.sin(ts * 1.1 + hh) * 1.0, hh: hh }; /* v1986: in its slot */
     return { x: x, cx: o.cx, cy: yBot - p * (yBot - yTop) + o.dy + Math.sin(ts * 1.1 + hh) * 1.0, hh: hh }; });
   pos.sort(function (a, b) { return a.cy - b.cy; });
-  pos.forEach(function (q) { tradeWake(g, q.cx, q.cy, L, Wd, ts, q.hh % 97); });
+  pos.forEach(function (q) { if (!OT && q.x.t1 <= now && !q.x.pend) { var pu = 0.5 + 0.5 * Math.sin(ts * 3.2), rx = Wd * (0.8 + 0.08 * pu), ry = L * (0.6 + 0.05 * pu); g.save();
+      g.globalAlpha = 0.18 + 0.14 * pu; g.fillStyle = "#ffe08a"; g.beginPath(); g.ellipse(q.cx, q.cy + 2, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.65 + 0.35 * pu; g.strokeStyle = "#ffc93c"; g.lineWidth = 2.5; g.shadowColor = "rgba(255,200,60,.9)"; g.shadowBlur = 8; g.stroke(); g.restore(); return; } /* v2080: arrived (in port, no wake) - a soft gold glow: tap to collect */
+    tradeWake(g, q.cx, q.cy, L, Wd, ts, q.hh % 97); });
   pos.forEach(function (q) { var x = q.x, im = IM["ship_r_" + (TRADE_RAR_NAME[x.r] ? x.r : "c")];
     g.save(); g.fillStyle = "rgba(10,30,50,.28)"; g.beginPath(); g.ellipse(q.cx + 4, q.cy + 5, Wd * 0.52, L * 0.47, 0, 0, Math.PI * 2); g.fill(); g.restore(); /* shadow (light from the upper left) */
     if (im && im.complete && im.naturalWidth) g.drawImage(im, q.cx - L * im.naturalWidth / im.naturalHeight / 2, q.cy - L / 2, L * im.naturalWidth / im.naturalHeight, L);
@@ -28885,7 +28933,7 @@ function tradeDrawRiver() {
     TRD.hits.push({ id: x.id, x0: q.cx - Wd, x1: q.cx + Wd, y0: q.cy - L * 0.55, y1: q.cy + L * 0.55 }); });
   g.font = "700 12px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   pos.forEach(function (q) { var x = q.x; if (!tradeNamed(x) && x.id !== TRD.sel) return; /* names only on a few ships */
-    var lab = x.o === PLAYER_ID ? (OT ? "My ship" : "⏳ " + fmtTime(Math.max(0, Math.ceil((x.t1 - now) / 1000)))) : tradeShipLabel(x), lw = g.measureText(lab).width, lx = Math.max(lw / 2 + 8, Math.min(W - lw / 2 - 8, q.cx)), ly = q.cy + L * 0.5 + 12;
+    var lab = x.o === PLAYER_ID ? (OT ? "My ship" : x.t1 <= now && !x.pend ? "📦 Tap to collect" : "⏳ " + fmtTime(Math.max(0, Math.ceil((x.t1 - now) / 1000)))) : tradeShipLabel(x), lw = g.measureText(lab).width, lx = Math.max(lw / 2 + 8, Math.min(W - lw / 2 - 8, q.cx)), ly = q.cy + L * 0.5 + 12;
     g.fillStyle = "rgba(14,26,51,.66)"; tradeRRect(g, lx - lw / 2 - 7, ly - 10, lw + 14, 20, 7); g.fill();
     g.fillStyle = x.o === PLAYER_ID ? "#ffe28a" : tradeIsAlly(x) ? "#9fe0a0" : x.r === "l" ? "#ffd27a" : "#fff"; g.fillText(lab, lx, ly + 0.5);
     TRD.hits.push({ id: x.id, x0: lx - lw / 2 - 7, x1: lx + lw / 2 + 7, y0: ly - 10, y1: ly + 10 }); });
