@@ -443,6 +443,13 @@ t("v1628 activity gems: defaults, caps per day, switch, daily task gems raised",
   assert.strictEqual(C.decideGemAct(null, "arena", Object.assign({}, L.ga, { on: false }), now).gems, 0); assert.throws(() => C.decideGemAct(null, "nope", L.ga, now), /bad activity/);
   assert.strictEqual(C.DAILY_TASK_GEMS, 40); assert.strictEqual(C.DAILY_CHEST_GEMS, 500);
 });
+t("v2081 page chests: Event Shop + Boss Rush pay once a UTC day, tunable, own cap each", () => {
+  const L = C.normalizeLiveops({}), now = 20800 * 86400000; assert.deepStrictEqual(L.ga.shopchest, { g: 100, n: 1 }); assert.deepStrictEqual(L.ga.bosschest, { g: 100, n: 1 });
+  let r = C.decideGemAct(null, "shopchest", L.ga, now); assert.strictEqual(r.gems, 100); assert.strictEqual(r.left, 0);
+  assert.strictEqual(C.decideGemAct(r.ga, "shopchest", L.ga, now + 3600000).gems, 0, "once a day"); assert.strictEqual(C.decideGemAct(r.ga, "bosschest", L.ga, now).gems, 100, "own chest");
+  assert.strictEqual(C.decideGemAct(r.ga, "shopchest", L.ga, now + 86400000).gems, 100, "back next UTC day");
+  assert.strictEqual(C.normalizeGA({ bosschest: { g: 200, n: 1 } }).bosschest.g, 200, "admin can set 50 / 100 / 200"); assert.strictEqual(C.normalizeGA({ monster: { g: 5, n: 5 } }).shopchest.g, 100, "old configs get the default");
+});
 t("v1629 gems in the starting event rewards: same patch in the game and the admin page, every default event pays gems", () => {
   const html = fs.readFileSync(path.join(__dirname, "../../test/index.html"), "utf8"), adm = fs.readFileSync(path.join(__dirname, "../../admin/index.html"), "utf8");
   const pat = (src) => JSON.parse(src.match(/var LIVE_GEMS_PATCH = (\{.*\});/)[1]);

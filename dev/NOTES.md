@@ -8780,3 +8780,18 @@ concept) -> "use 3 for all the outer low level forts around the map".
   confirmed ~1.2 s later, same result), two quick paid rerolls, next ship ready on Set Sail, an arrived ship not collected after 9 s, slots full ->
   "Collect first" (server refuses too), one tap collects (items in, ship doc gone, slot freed), no errors. dev/tests/trade_e2e.js (two players, raid,
   lost-answer receipt, reports) and trade_screen_e2e.js pass. Unity engine rebuilt.
+
+## v2081 - daily gem chests on the Event Shop and Boss Rush pages (9 Dec 2026)
+- Harley: "high seas hero, kingshot, lord rush all have these collectible chests that reset every day ... its to give a player a reason to visit screens
+  and to tap on things" and "to start off, lets add one to the event shop and boss rush main page" (rewards 50 / 100 / 200 gems, refresh every day).
+- A chest sits at the bottom-right of the page banner. Closed with a red dot and "💎 100" = ready; one tap = the gems ("+100 💎 (daily chest)"), the
+  chest opens and shows the time to the next one (UTC midnight, same reset as Daily Missions). The chest's look follows its gems: 50 wood, 100 blue,
+  200+ purple (the Daily Missions chest art). Red dots: the Event Shop / Boss Rush tab and the Events button on the world map while a chest is waiting.
+  The Boss Rush page only exists Tue-Thu (UTC), so its chest is there on those days.
+- Server: two new activity-gem kinds (functions/core.js GEM_ACTS shopchest / bosschest, 100 gems, once a UTC day) paid by claimGemAct like the
+  monster / camp gems (ledger act_shopchest / act_bosschest); admin > Live events > Activity gems has a row for each to set 50 / 100 / 200.
+  Unit test added (41 pass).
+- Tests (headless, NOT a phone): new dev/tests/page_chest_e2e.js - chest ready + tab dot, tap opens it at once, server pays exactly 100, game shows the
+  wallet, second tap and a forged call pay nothing, Boss Rush chest pays its own 100. evclaim_game_test.js still passes.
+- Also dev/balance/f2p_power.js (new): max-effort free player power timeline with every free reward source - first year: 30M day ~45, 100M day
+  ~104-110, 150M day ~320, 200M not in a year (troop training was blocked in those runs; 2-year run with troops + Fortress Defense in progress).

@@ -763,8 +763,10 @@ function normalizeLiveops(c) {
 /* v1628: activity gems - gems for everyday play, paid by the server with a cap per day for each activity (Harley: an active player ~5,000 gems a
    day from all sources). The game reports each activity (claimGemAct; the server trusts the report like Daily Tasks, the daily caps limit it);
    Alliance Siege rallies are paid inside siegeRally / siegeJoin (server-checked). ga = { <act>: { g: gems each, n: times a day } }. */
-const GEM_ACTS = ["monster", "camp", "arena", "rally", "login"];
-const LIVE_GA_DEFAULT = { on: true, monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 } };
+/* v2081 (Harley 9 Dec 2026: daily gem chests on pages, "to give a player a reason to visit screens and to tap on things" - High Seas Hero / Kingshot style):
+   each page chest is an activity paid once a UTC day - shopchest = the Event Shop, bosschest = the Boss Rush page. */
+const GEM_ACTS = ["monster", "camp", "arena", "rally", "login", "shopchest", "bosschest"];
+const LIVE_GA_DEFAULT = { on: true, monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 }, shopchest: { g: 100, n: 1 }, bosschest: { g: 100, n: 1 } };
 function normalizeGA(p) {
   p = p || {}; const out = { on: p.on !== false };
   GEM_ACTS.forEach((a) => { const x = p[a] || {}, d = LIVE_GA_DEFAULT[a]; out[a] = { g: num(x.g, 0, 100000, d.g), n: num(x.n, 0, 1000, d.n) }; });

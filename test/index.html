@@ -3110,6 +3110,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #evWin .evw-hd2 .tt { position:absolute; left:12px; bottom:22px; z-index:2; } #evWin .evw-hd2 h1 { margin:0; }
   #evWin .evw-cur { position:absolute; right:10px; top:10px; z-index:2; display:flex; align-items:center; gap:4px; background:rgba(5,10,20,.78); border:1px solid rgba(240,201,95,.6); border-radius:18px; padding:3px 10px 3px 4px; font-family:'KS Title','Lilita One',sans-serif; font-size:17px; color:#ffe6a0; }
   #evWin .evw-cur img { width:28px; height:28px; }
+  /* v2081 daily page chest (bottom-right of a page's banner) */
+  #evWin .pc-chest { position:absolute; right:8px; bottom:6px; z-index:3; width:70px; padding:0; margin:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; cursor:pointer; }
+  #evWin .pc-chest img { width:60px; height:48px; object-fit:contain; filter:drop-shadow(0 3px 3px rgba(0,0,0,.55)); }
+  #evWin .pc-chest b { margin-top:-4px; display:inline-flex; align-items:center; gap:2px; font-size:11px; font-weight:800; line-height:1.25; color:#fff; background:rgba(5,10,20,.8); border:1px solid rgba(240,201,95,.65); border-radius:10px; padding:1px 6px; white-space:nowrap; }
+  #evWin .pc-chest b .ri { width:13px; height:13px; filter:none; }
+  #evWin .pc-chest .dot { position:absolute; top:0; right:6px; width:11px; height:11px; border-radius:50%; background:#ff3b30; border:2px solid #fff; }
+  #evWin .pc-chest.ready img { animation:pcBob 1.6s ease-in-out infinite; }
+  @keyframes pcBob { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
   #evWin .evw-sec { margin:12px 12px 6px; font-family:'KS Title','Lilita One',sans-serif; font-size:17px; color:#f6e2a6; -webkit-text-stroke:1px #2a1c08; paint-order:stroke fill; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
   #evWin .evw-sec small { font-family:var(--bodyfont,system-ui); font-size:11.5px; color:#93a2ba; -webkit-text-stroke:0; text-align:right; }
   #evWin .evw-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0 10px; }
@@ -16283,7 +16291,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2080";
+var KS_BUILD = "v2081";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23260,7 +23268,7 @@ function evWinRender(force) {
   var rd = game.evReady(), body = "", T = tabs.filter(function (t) { return t.id === EVW.tab; })[0];
   if (EVW.tab === "hs") body = evHsHtml(); else if (EVW.tab === "cd") body = evCdHtml(); else if (EVW.tab === "fs") body = evFsHtml(); else if (EVW.tab === "hc") body = evHcHtml(); else if (EVW.tab === "cb") body = evCbHtml(); else if (EVW.tab === "np") body = evNpHtml(); else if (EVW.tab === "sg") body = evSgHtml(); else if (EVW.tab === "sp") body = evSpHtml(); else if (EVW.tab === "cs") body = evCsHtml(); else if (EVW.tab === "fhw") body = evFhwHtml(); else if (EVW.tab === "shop") body = evShopHtml(); else if (EVW.tab === "daily") body = evDailyHtml(); else if (EVW.tab === "arena") body = evArenaHtml(); else if (EVW.tab === "ff") body = evFFHtml(); else if (EVW.tab === "br") body = evBRHtml(); else if (EVW.tab === "brt") body = evBRTestHtml(); else body = evServerHtml(T.ev);
   var keep = ov.querySelector(".evw-body"), st = keep ? keep.scrollTop : 0;
-  ov.innerHTML = '<div class="evw-tabs">' + tabs.map(function (t) { var dot = t.id === "np" ? rd.np : t.id === "cs" ? rd.cs : t.id === "sp" ? rd.sp : t.id === "sg" ? sgDot() : t.id === "fhw" ? rd.fhw : t.id === "daily" ? rd.daily : t.id === "ff" ? rd.ff : t.id === "br" ? rd.br + (EVB.prev && !EVB.prev.claimed ? 1 : 0) : t.id === "arena" ? rd.arena + (EVA.prev.d && !EVA.prev.d.claimed ? 1 : 0) + (EVA.prev.w && !EVA.prev.w.claimed ? 1 : 0) : t.ev ? (function () { try { return ksEvReady(t.ev, Date.now()); } catch (e) { return 0; } })() : 0;
+  ov.innerHTML = '<div class="evw-tabs">' + tabs.map(function (t) { var dot = t.id === "np" ? rd.np : t.id === "cs" ? rd.cs : t.id === "sp" ? rd.sp : t.id === "sg" ? sgDot() : t.id === "fhw" ? rd.fhw : t.id === "daily" ? rd.daily : t.id === "ff" ? rd.ff : t.id === "br" ? rd.br + (EVB.prev && !EVB.prev.claimed ? 1 : 0) + (pcReady("bosschest") ? 1 : 0) : t.id === "shop" ? (pcReady("shopchest") ? 1 : 0) : t.id === "arena" ? rd.arena + (EVA.prev.d && !EVA.prev.d.claimed ? 1 : 0) + (EVA.prev.w && !EVA.prev.w.claimed ? 1 : 0) : t.ev ? (function () { try { return ksEvReady(t.ev, Date.now()); } catch (e) { return 0; } })() : 0;
       return '<button type="button" class="evw-tab' + (t.id === EVW.tab ? " on" : "") + '" data-evt="' + escapeHtml(t.id) + '"><span class="ic"><img alt="" src="' + t.icon + '">' + (dot ? '<span class="dot"></span>' : "") + "</span>" + escapeHtml(t.name) + "</button>"; }).join("") + "</div>"
     + '<div class="evw-body">' + body + "</div>";
   try { evWinDress(ov); } catch (e) {} /* v1984 */
@@ -23582,7 +23590,7 @@ function evShopHtml() {
   var E = game.evSync(), it = LIVEOPS.shop.items || [], heroes = it.filter(function (x) { return /shards/.test(x.item); }), rest = it.filter(function (x) { return !/shards/.test(x.item); });
   var cell = function (x) { var I = evItemInfo(x.item), b = E.buys[x.id] || 0, off = b >= x.limit, poor = E.tok < x.price;
     return '<div class="evw-si">' + evTile(x.item, x.qty) + '<div class="nm">' + escapeHtml(I.name) + '</div><div class="lim">Limit ' + b + "/" + x.limit + '</div><button type="button" class="buy' + (off ? " off" : poor ? " poor" : "") + '" data-evbuy="' + x.id + '"' + (off ? " disabled" : "") + '><img alt="" src="' + evArt("icon_token") + '">' + x.price.toLocaleString("en-US") + "</button></div>"; };
-  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_shop") + ')"><div class="evw-cur"><img alt="" src="' + evArt("icon_token") + '">' + Math.floor(E.tok).toLocaleString("en-US") + '</div><div class="tt"><span class="k">EVENT TOKENS</span><h1>Event Shop</h1><br><span class="tm">⏳ Limits reset in <b data-evend="' + (Date.now() + game.evWeekMsLeft()) + '">' + evLeft(game.evWeekMsLeft()) + "</b></span></div></div>";
+  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_shop") + ')"><div class="evw-cur"><img alt="" src="' + evArt("icon_token") + '">' + Math.floor(E.tok).toLocaleString("en-US") + '</div><div class="tt"><span class="k">EVENT TOKENS</span><h1>Event Shop</h1><br><span class="tm">⏳ Limits reset in <b data-evend="' + (Date.now() + game.evWeekMsLeft()) + '">' + evLeft(game.evWeekMsLeft()) + "</b></span></div>" + pcChestHtml("shopchest") + "</div>"; /* v2081 daily chest */
   if (EVW.note) h += '<div class="evw-note2">' + EVW.note + "</div>";
   if (heroes.length) h += '<div class="evw-sec">Hero Shards <small>' + heroes.length + " heroes this week</small></div><div class=\"evw-grid\">" + heroes.map(cell).join("") + "</div>";
   if (rest.length) h += '<div class="evw-sec">Items <small>limits reset weekly</small></div><div class="evw-grid">' + rest.map(cell).join("") + "</div>";
@@ -23619,6 +23627,7 @@ function evWinClick(e) {
   if (t === e.currentTarget || (t.closest && t.closest("[data-evx]"))) { evWinClose(); return; }
   if ((b = t.closest && t.closest("[data-evt]"))) { EVW.tab = b.getAttribute("data-evt"); EVW.note = ""; evWinRender(true); var ns = document.querySelector("#evWin .evw-body"); if (ns) ns.scrollTop = 0; return; }
   if ((b = t.closest && t.closest("[data-evgrp]")) && !/\bready\b/.test(b.className)) { var gi = {}; b.getAttribute("data-evgrp").split(",").forEach(function (x) { var p = x.split(":"); gi[p[0]] = +p[1]; }); EVW.note = "🎁 Reward: " + evGotText(gi); evWinRender(true); return; } /* v1625 reward groups */
+  if ((b = t.closest && t.closest("[data-pchest]"))) { pcTap(b.getAttribute("data-pchest")); evWinRender(true); return; } /* v2081 daily page chest */
   if ((b = t.closest && t.closest("[data-hsbuy]"))) { if (!b.disabled) hsBuy(b.getAttribute("data-hsbuy")); return; } /* v1636 */
   if ((b = t.closest && t.closest("[data-cdd]"))) { var cdr = game.cdClaimDaily(b.getAttribute("data-cdd")); if (cdr.ok) evDone("Got " + evGotText(cdr.got)); evWinRender(true); return; } /* v1635 */
   if ((b = t.closest && t.closest("[data-cdp]"))) { var cpa = b.getAttribute("data-cdp").split(":"), cpr = game.cdPick(+cpa[0], +cpa[1]); if (cpr.ok) evDone("Got " + evGotText(cpr.got)); evWinRender(true); return; }
@@ -23705,7 +23714,7 @@ function evBRPrevLoad() { /* the last finished run's score, for the rank-reward 
 }
 function evBRHtml() { /* v1599/v1600: Boss Rush - a damage ranker against the kaiju (he can't die); milestone points for surviving */
   var B = LIVEOPS.br || {}, open = game.evBRKey() != null, b = (open && game.evBRSync()) || { pts: 0, ms: [], best: 0 }, ms = B.ms || [], n = ms.length || 1, pts = b.pts, left = open ? game.evBRTriesLeft() : 0;
-  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_boss") + ')"><div class="tt"><h1>Boss Rush</h1><br><span class="tm">' + (open ? '⏳ Ends in <b data-evend="' + (Date.now() + game.evBRMsLeft()) + '">' + evLeft(game.evBRMsLeft()) + "</b>" : "Finished - rank rewards below") + "</span></div></div>";
+  var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_boss") + ')"><div class="tt"><h1>Boss Rush</h1><br><span class="tm">' + (open ? '⏳ Ends in <b data-evend="' + (Date.now() + game.evBRMsLeft()) + '">' + evLeft(game.evBRMsLeft()) + "</b>" : "Finished - rank rewards below") + "</span></div>" + pcChestHtml("bosschest") + "</div>"; /* v2081 daily chest */
   if (EVB.prev && !EVB.prev.claimed) h += '<button type="button" class="evw-wkbtn" style="width:auto;margin:10px 10px 0" data-ebrrank="' + EVB.prev.key + '">🏆 Claim your Boss Rush rank reward (' + EVB.prev.dmg.toLocaleString("en-US") + " damage)</button>";
   if (EVW.note) h += '<div class="evw-note2">' + EVW.note + "</div>";
   h += '<div class="evw-sub"><button type="button" data-ebrsub="fight"' + (EVB.sub === "fight" ? ' class="on"' : "") + '>Fight</button><button type="button" data-ebrsub="rank"' + (EVB.sub === "rank" ? ' class="on"' : "") + '>Ranking</button><button type="button" data-ebrsub="rew"' + (EVB.sub === "rew" ? ' class="on"' : "") + ">Rank rewards</button></div>";
@@ -23759,8 +23768,8 @@ function evPaySync() { /* v1634: up to 20 queued claims go in ONE server call (c
 /* v1628: activity gems - each monster / camp win / Arena win (and the first visit of the day) asks the server for its gems (claimGemAct; a daily
    cap per activity, admin > Live events > Activity gems). Siege rallies pay inside siegeRally / siegeJoin. No connection -> kept and retried.
    Local (no-Firebase) game: same amounts and caps, into the save. */
-var GA_DEF = { monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 } };
-var GA_NAME = { monster: "monster", camp: "camp win", arena: "Arena win", rally: "rally", login: "daily login" };
+var GA_DEF = { monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 }, shopchest: { g: 100, n: 1 }, bosschest: { g: 100, n: 1 } };
+var GA_NAME = { monster: "monster", camp: "camp win", arena: "Arena win", rally: "rally", login: "daily login", shopchest: "daily chest", bosschest: "daily chest" };
 var GA_INF = {}; /* v1995: activity gem claims on their way, per activity */
 function gemActCount(act, left) { var S = game.state, d = Math.floor(Date.now() / 86400000), GA = (LIVEOPS.ga && LIVEOPS.ga[act]) || GA_DEF[act]; if (!S.gaC || S.gaC.d !== d) S.gaC = { d: d, c: {} }; if (left != null && GA) S.gaC.c[act] = Math.max(0, GA.n - left); }
 function gemActToday(act) { var S = game.state, d = Math.floor(Date.now() / 86400000), C = ksFb() ? S.gaC : S.gaL; return C && C.d === d ? (C.c[act] || 0) : 0; }
@@ -23782,6 +23791,21 @@ function gemActSync() { /* retry the ones that didn't reach the server */
 }
 setTimeout(function () { try { gemActSync(); } catch (e) {} }, 9000);
 setInterval(function () { try { gemActSync(); } catch (e) {} }, 60000);
+/* v2081 (Harley 9 Dec 2026: "high seas hero, kingshot, lord rush all have these collectible chests that reset every day ... its to give a player a reason
+   to visit screens and to tap on things"): a daily gem chest on a page. One tap = that day's gems (gemAct -> claimGemAct, once a UTC day, amount in
+   admin > Live events > Activity gems). The chest's look follows its gems: 50 wood, 100 blue, 200+ purple. Claimed = open chest + time to the next one. */
+function pcGA(act) { var GA = (LIVEOPS.ga && LIVEOPS.ga[act]) || GA_DEF[act]; return GA && GA.g > 0 && !(LIVEOPS.ga && LIVEOPS.ga.on === false) ? GA : null; }
+function pcReady(act) { var GA = pcGA(act); return !!GA && gemActToday(act) + (GA_INF[act] || 0) < GA.n; }
+function pcChestHtml(act) {
+  var GA = pcGA(act); if (!GA) return "";
+  var tier = GA.g >= 200 ? 3 : GA.g >= 100 ? 2 : 1, ready = pcReady(act), next = (Math.floor(Date.now() / 86400000) + 1) * 86400000;
+  return '<button type="button" class="pc-chest ' + (ready ? "ready" : "got") + '" data-pchest="' + act + '" aria-label="Daily chest"><img alt="" src="' + evArt(ready ? (tier === 3 ? "chest_act_3b" : "chest_act_" + tier) : "chest_open_" + tier) + '">'
+    + (ready ? '<span class="dot"></span><b>' + ico("gems") + GA.g + "</b>" : '<b data-evend="' + next + '">' + evLeft(next - Date.now()) + "</b>") + "</button>";
+}
+function pcTap(act) {
+  if (!pcReady(act)) { var nx = (Math.floor(Date.now() / 86400000) + 1) * 86400000; try { miniToast("Next chest in " + evLeft(nx - Date.now())); } catch (e) {} return; }
+  gemAct(act); persist();
+}
 function evPayRedraw() { try { var w = document.getElementById("evWin"); if (w && w.style.display !== "none") evWinRender(true); } catch (e) {} }
 setInterval(function () { try { evPaySync(); } catch (e) {} }, 60000);
 /* v1970: the live-event settings as the game uses them, from the config/liveops doc - shared with the server fight referee (same Boss Rush / Arena numbers) */
@@ -23896,7 +23920,7 @@ function ksEvDockUpdate() {
   var d = document.getElementById("ksEvDock"); if (!d) return;
   if (!window.KS_BACKEND || !KS_BACKEND.call || typeof PLAYER_ID === "undefined" || !PLAYER_ID || typeof appScreen === "undefined" || appScreen !== "world") { if (d.className) d.className = ""; return; }
   ksEvSubscribe(); var now = Date.now(), items = [];
-  var evr = game.evReady(); items.push({ k: "evw", label: "Events", icon: '<img alt="" src="' + evArt("icon_fhw") + '" style="width:100%;height:100%;object-fit:contain">', has: evr.fhw + evr.daily + evr.arena + (evr.ff || 0) + (evr.br || 0) > 0 || ksEvLive().some(function (ev) { return ev.goal !== "signin" && ksEvReady(ev, now); }) }); /* v1593 */
+  var evr = game.evReady(); items.push({ k: "evw", label: "Events", icon: '<img alt="" src="' + evArt("icon_fhw") + '" style="width:100%;height:100%;object-fit:contain">', has: evr.fhw + evr.daily + evr.arena + (evr.ff || 0) + (evr.br || 0) > 0 || pcReady("shopchest") || (game.evBRKey() != null && pcReady("bosschest")) || ksEvLive().some(function (ev) { return ev.goal !== "signin" && ksEvReady(ev, now); }) }); /* v1593 */
   ksEvLive().filter(function (ev) { return ev.goal === "signin"; }).forEach(function (ev) { items.push({ k: "ev:" + ev.id, label: ev.goal === "signin" ? "Sign-in" : ev.name, icon: ev.goal === "signin" ? '<span class="cal"><i></i><b>' + Math.min(99, (ev.milestones || []).length) + "</b></span>" : escapeHtml(ev.icon || "🎉"), has: ksEvReady(ev, now) }); });
   try { dealLive().forEach(function (dl) { var pk = KSS.packs[dl.pack] || {}, fc = dl.hero ? evFace(dl.hero) : ""; items.push({ k: "deal:" + dl.i, label: dl.title || pk.name || "Deal", icon: '<img alt="" src="' + (fc || evArt("icon_shop")) + '" style="width:100%;height:100%;object-fit:' + (fc ? "cover;border-radius:8px" : "contain") + '">', has: false }); }); } catch (e) {} /* v1596 popup deals */
   try { if (tradeOn()) items.push({ k: "trade", label: "Trade", icon: '<span style="font-size:26px">🚢</span>', has: tradeDockHas() }); } catch (e) {} /* v1965 merchant trade ships */
