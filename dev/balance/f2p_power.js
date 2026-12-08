@@ -7,7 +7,7 @@
    assumed to even out), alliance (Siege 3 a week, mid tier + bottom rank; donations -> alliance store), Sword of Power (Essence), Overlord Gear
    (Arcsteel), troops (all 3 buildings kept training at their best tier with spare resources).
    Gems are spent every day on the best power per gem first (VIP Valor, Essence, universal fragments, hero chests, books, featured shards ...).
-   NOT counted (so a real player can be a bit faster): Gauntlet, World-map gathering / monster + camp loot, paid anything, gem rerolls.
+   Fortress Defense (3 full runs a day). NOT counted (so a real player can be a bit faster): Gauntlet (one-off, small), World-map gathering / monster + camp loot, paid anything, gem rerolls.
    Output: daily power + breakdown, and the day each power milestone was reached. node dev/balance/f2p_power.js [days=365] */
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "../.."), DAYS = +process.argv[2] || 365, MILESTONES = [10e6, 30e6, 50e6, 100e6, 150e6, 200e6];
@@ -120,7 +120,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
       if (!ok) { const tk = Object.keys(TECH_DEFS).map((k) => ({ k, lv: ((s.tech || {})[k] || 0) + 1 })).filter((x) => x.lv <= TECH_DEFS[x.k].maxLevel).sort((a, b) => g.techCostFor(a.k, a.lv) - g.techCostFor(b.k, b.lv)); for (const x of tk) { if (g.researchTech(x.k).ok) break; } }
     }
     /* troops: every training building busy at its best tier, with resources beyond the next Town Hall level */
-    const th = s.buildings.townhall.level, thc = (() => { try { return g.costFor("townhall", th + 1) || {}; } catch (e) { return {}; } })();
+    const th = s.buildings.townhall.level, thc = th >= BUILDING_DEFS.townhall.maxLevel ? {} : (() => { try { return g.costFor("townhall", th + 1) || {}; } catch (e) { return {}; } })(); /* maxed Town Hall: no reserve */
     ["barracks", "archery", "stable"].forEach((bk) => { const bd = s.buildings[bk]; if (!bd || bd.level < 1 || (bd.queue && bd.queue.length)) return;
       const tier = g.maxTrainableTier(bk); if (tier < 1) return; const type = BUILDING_DEFS[bk].trains, key = tier > 1 ? type + "_t" + tier : type, unit = g.troopCost(key, 1) || {};
       let n = g.trainCap(bk); Object.keys(unit).forEach((r) => { if (unit[r] > 0) n = Math.min(n, Math.floor(Math.max(0, (s.resources[r] || 0) - (thc[r] || 0)) / unit[r])); });
@@ -147,6 +147,8 @@ const C = require(path.join(ROOT, "functions/core.js"));
     /* gem tasks (monsters 20, camps 20, Arena wins 10, rallies 10, login) */
     const GA = { monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 } };
     Object.keys(GA).forEach((k) => grant({ gems: GA[k].g * GA[k].n }, "gem tasks"));
+    /* Fortress Defense: 3 runs a day, all 12 waves cleared (per wave: 500 x wave x (1 + 0.4 x (Town Hall - 1)) food + wood, 40% stone, 15% gold) */
+    if (!window.__NO_TD) { const b = 3 * 500 * 78 * (1 + 0.4 * (s.buildings.townhall.level - 1)); g.grantResources({ food: Math.round(b), wood: Math.round(b), stone: Math.round(b * 0.4), gold: Math.round(b * 0.15) }); }
     /* Conquest level gems (50 a new level) */
     if (lvl > W.lastLvl) { grant({ gems: 50 * (lvl - W.lastLvl) }, "conquest levels"); W.lastLvl = lvl; }
     /* Arena: 10 wins = all 4 milestones; bottom bracket daily rank */
