@@ -8818,3 +8818,13 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley (phone, rank 2): "Missing the 2nd place player". The podium left out the player (they're pinned at the bottom as "Your standing"), so a top-3
   player's spot was empty. Now the podium shows everyone in the top 3 including you ("You" above your name, your avatar, power and points); you also
   stay pinned below; your own card isn't a challenge button. Reproduced headless on v2083 (2nd spot empty), checked ranks 1 / 2 / 3 / 7 after (not a phone).
+
+## v2085 - the web game knows when it's inside the phone app (10 Dec 2026)
+- Harley: release to playtesters next week, no PC afterwards -> the iPhone / Android app will be the LIVE web game in a Capacitor 8 wrapper (new
+  repo OverlordBattle: app "Overlord Battle", ID com.overlordbattle.game, loads LIVE; Android test APK built on GitHub, iPhone via Codemagic once
+  the Apple Developer account exists). Fixes to the web game reach app players on their next app start - no new app build.
+- Web side (only when window.Capacitor says it's the native app - browsers never have it): html.in-app, the viewport gets viewport-fit=cover
+  (fills under the notch; the game's existing safe-area spacing handles it) + no pinch zoom, and the Google sign-in button + "or use email" line are
+  hidden (Google refuses its sign-in page inside apps; Apple would also want Sign in with Apple once Google is offered). Email sign-in only in the app.
+- Checked headless (not a phone): browser unchanged (Google button shown, viewport unchanged); with a pretend window.Capacitor the class, viewport and
+  hidden Google button are right. Reaches the app only when TEST is copied to LIVE (LIVE is v1865).
