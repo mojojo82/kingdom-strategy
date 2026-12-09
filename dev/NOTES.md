@@ -8808,3 +8808,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Reproduced headless first (480x900, all 10 slots filled, pictures held at 8 px while measured): tiles drew 239-242 px tall and stayed. After the fix
   they draw at their frame size (50 px). Also checked 430x932 and 540x960. New test dev/tests/conquest_stale_fit.js (fails on v2081, passes now).
   Not tested on a phone or on Harley's PC.
+
+## v2083 - daily chest: open and closed chest the same size (9 Dec 2026)
+- Harley (phone): "The open and closed chest appear to be 2 different chest by size". Both pictures were squeezed into the same 60x48 box; the open
+  one is taller (lid up), so it was drawn ~25% smaller. Now sized by width so the chest's base is the same width open or closed (closed 60 px, open
+  62-63 px from the measured art) and the open lid rises above. page_chest_e2e.js passes; checked side by side headless (not a phone).
