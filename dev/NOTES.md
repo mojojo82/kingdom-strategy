@@ -8813,3 +8813,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley (phone): "The open and closed chest appear to be 2 different chest by size". Both pictures were squeezed into the same 60x48 box; the open
   one is taller (lid up), so it was drawn ~25% smaller. Now sized by width so the chest's base is the same width open or closed (closed 60 px, open
   62-63 px from the measured art) and the open lid rises above. page_chest_e2e.js passes; checked side by side headless (not a phone).
+
+## v2084 - Arena Standings: you stand on the podium when you're top 3 (9 Dec 2026)
+- Harley (phone, rank 2): "Missing the 2nd place player". The podium left out the player (they're pinned at the bottom as "Your standing"), so a top-3
+  player's spot was empty. Now the podium shows everyone in the top 3 including you ("You" above your name, your avatar, power and points); you also
+  stay pinned below; your own card isn't a challenge button. Reproduced headless on v2083 (2nd spot empty), checked ranks 1 / 2 / 3 / 7 after (not a phone).
