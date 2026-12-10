@@ -4561,12 +4561,13 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #buildingsModeContent.rig-on #buildingsList { display:none !important; }
   #buildingsModeContent.rig-on #buildingsProdStats { margin:12px 10px 10px !important; }
   /* v1248 (Harley: "you've got the tower stuck in a frame"): the rig fills the whole city screen - no box, no header; queue + Rig/List float on the sky */
-  body[data-screen="city"] #mainPanel > #buildingsModeContent.rig-on { padding:0 !important; border:0 !important; border-radius:0 !important; background:#2c3742 !important; box-shadow:none !important; margin:0 !important; }
+  /* v2086 (Harley's BlueStacks 1080x2400 = 720 px wide: the rig stopped at 520 px, stuck left, black beside it): the panels' 520 px cap (dark theme) no longer applies to the rig - the scene spans the screen, the tower is centred (max 640 px) */
+  body[data-screen="city"] #mainPanel > #buildingsModeContent.rig-on { padding:0 !important; border:0 !important; border-radius:0 !important; background:#2c3742 !important; box-shadow:none !important; margin:0 !important; max-width:none !important; }
   body[data-screen="city"] #mainPanel > #buildingsModeContent.rig-on > h2 { display:none !important; }
   body[data-screen="city"] #mainPanel:has(> #buildingsModeContent.rig-on) { padding:0 !important; }
   body[data-screen="city"] #mainPanel > #buildingsModeContent > #rigView { position:relative; margin:0 !important; padding:0 !important; }
   #rigView .rig-scene { border:0; border-radius:0; padding:56px 0 30px; }
-  #rigView .rig-wrap { margin:0 4%; }
+  #rigView .rig-wrap { margin:0 auto; width:92%; max-width:640px; }
   #rigView .rig-q { position:absolute; z-index:5; left:10px; top:10px; margin:0; background:#241c10dd; border:1.5px dashed #b3985f; border-radius:8px; padding:4px 8px; color:#f2ece0; }
   #rigView #bldViewTabs { position:absolute; z-index:6; right:10px; top:10px; margin:0; }
   #rigView #bldViewTabs span { flex:none; padding:4px 10px; font-size:12px; background:#241c10dd; }
@@ -16297,7 +16298,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2085";
+var KS_BUILD = "v2086";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */

@@ -8828,3 +8828,13 @@ concept) -> "use 3 for all the outer low level forts around the map".
   hidden (Google refuses its sign-in page inside apps; Apple would also want Sign in with Apple once Google is offered). Email sign-in only in the app.
 - Checked headless (not a phone): browser unchanged (Google button shown, viewport unchanged); with a pretend window.Capacitor the class, viewport and
   hidden Google button are right. Reaches the app only when TEST is copied to LIVE (LIVE is v1865).
+
+## v2086 - City rig fills wide phone screens (11 Dec 2026)
+- Harley (BlueStacks, 1080x2400, the phone app on TEST): on City the tower stopped about 3/4 across, stuck to the left, black beside and under it.
+- Cause: BlueStacks runs that screen at 720 px wide. The dark theme caps every panel at 520 px (centred), and the rig's "fill the whole screen"
+  rule (v1248) took the centring away but not the cap - so on any screen wider than 520 px the rig was a 520 px strip on the left.
+  Phones (360-430 px) never hit it; PC uses its own column layout (unchanged).
+- Fix: the cap no longer applies to the rig - the sky and sea span the screen, the tower is centred, up to 640 px wide (92% of the width, as before).
+  411 px phones: identical (tower 378 px). 540 px: 497 px tower, no gap. 720 px: 640 px tower centred. PC 1280x800: identical to v2085.
+- Reproduced headless first (720x1600, scene 520 px from the left). New test dev/tests/city_rig_wide.js (fails on v2085, passes now). Not a phone,
+  not BlueStacks. Still wrong at 720 px (not fixed here): the blue top bar's contents are sized for phone widths and get clipped (POWER label, resource pills).
