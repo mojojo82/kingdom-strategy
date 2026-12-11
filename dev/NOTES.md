@@ -8838,3 +8838,14 @@ concept) -> "use 3 for all the outer low level forts around the map".
   411 px phones: identical (tower 378 px). 540 px: 497 px tower, no gap. 720 px: 640 px tower centred. PC 1280x800: identical to v2085.
 - Reproduced headless first (720x1600, scene 520 px from the left). New test dev/tests/city_rig_wide.js (fails on v2085, passes now). Not a phone,
   not BlueStacks. Still wrong at 720 px (not fixed here): the blue top bar's contents are sized for phone widths and get clipped (POWER label, resource pills).
+
+## Public build tool (12 Dec 2026) - tooling, no game change, no version bump
+- tools/build-public.js: makes a PUBLIC copy of the game with every JS <script> block run through esbuild - strips all comments
+  (~1 MB of dev notes), removes whitespace, and shortens names INSIDE functions. esbuild leaves global/top-level names alone, so
+  HTML onclick= and the Unity bridge (__u_click, render, ...) still work. The music/base64 octet-stream block is skipped. The
+  commented working file (test/index.html) is never touched - this writes a separate output.
+- Proven behaviourally identical to the source: dev/tests/public_build.js (every JS block parses + a 60-forge seeded RNG hash matches
+  the source, 219424524), the smoke/determ harness (same screens, state, heroes, skins, zero page errors), and the balance meta sim
+  matches to the digit. ~10.9% smaller scripts (whole file 19.86 -> 18.10 MB). Light obfuscation layer only; no dev-tools traps yet.
+- NOT wired into LIVE yet. When we do: the "copy TEST to LIVE" step should pipe through this tool so only the public LIVE copy is
+  stripped and TEST stays commented for debugging. Needs Harley's ok (LIVE change).
