@@ -1,0 +1,41 @@
+name: phone-test
+# Runs dev/tests/phone_sizes.js across phone shapes on BOTH engines - Chromium (Android/BlueStacks) and WebKit (iPhone in-app WKWebView).
+# Manual only (workflow_dispatch), so it never runs on its own. Public repo => free Actions. Read-only: it does NOT touch the game or LIVE.
+# Results are committed to the ci-logs branch (readable without GitHub's log viewer); screenshots are uploaded as a run artifact.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: phone-test, cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install Playwright + browsers
+        run: npm i -D playwright@1.63.0 && npx playwright install --with-deps chromium webkit
+      - name: Run phone-size test (both engines)
+        run: |
+          mkdir -p ci-out/shots; ec=0
+          echo "== Chromium ==" | tee ci-out/phone.log
+          node dev/tests/phone_sizes.js ci-out/shots 2>&1 | tee -a ci-out/phone.log; [ ${PIPESTATUS[0]} -ne 0 ] && ec=1
+          echo "== WebKit ==" | tee -a ci-out/phone.log
+          BROWSER=webkit node dev/tests/phone_sizes.js ci-out/shots 2>&1 | tee -a ci-out/phone.log; [ ${PIPESTATUS[0]} -ne 0 ] && ec=1
+          echo "exit=$ec" | tee -a ci-out/phone.log
+          echo "PHONE_EC=$ec" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: phone-shots, path: ci-out/shots, retention-days: 14 }
+      - name: Commit results to ci-logs branch
+        if: always()
+        run: |
+          git config --global user.name "overlord-ci"; git config --global user.email "ci@kingdom.local"
+          rm -rf ci-out/shots
+          git fetch origin ci-logs:ci-logs 2>/dev/null && git worktree add /tmp/cl ci-logs || { git worktree add --detach /tmp/cl && cd /tmp/cl && git checkout --orphan ci-logs && git rm -rfq . ; cd -; }
+          cp ci-out/phone.log /tmp/cl/phone-test-latest.log
+          cd /tmp/cl && git add -A && git commit -qm "phone-test ${GITHUB_RUN_ID}" && git push -q origin ci-logs
+      - name: Reflect pass/fail
+        run: test "$PHONE_EC" = "0"
