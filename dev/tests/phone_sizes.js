@@ -32,7 +32,10 @@ const SIZES = [
     await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
     await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-    const P = await ctx.newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
+    // Ignore the version.json cross-origin fetch failure: a harness-only artifact (the test fakes the server, so WebKit's CORS check rejects
+    // the version poll). On a real device version.json is same-origin, so this never happens - not a game bug.
+    const benign = (m) => /version\.json/.test(m) && /access control|cross-origin|CORS/i.test(m);
+    const P = await ctx.newPage(); const errs = []; P.on("pageerror", (e) => { if (!benign(e.message)) errs.push(e.message); });
     await P.goto("https://mojojo82.github.io/kingdom-strategy/test/"); await P.waitForSelector("#ksAuth .box");
     await P.fill("#ksE", s.name + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
     await P.waitForSelector("#ksN", { timeout: TMO }); await P.fill("#ksN", s.name.slice(0, 10)); await P.click("#ksGo"); await P.waitForTimeout(SETTLE);
