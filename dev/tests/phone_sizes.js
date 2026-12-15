@@ -19,6 +19,8 @@ const SIZES = [
   catch (e) { console.error("Could not launch " + ENGINE + ": " + e.message.split("\n")[0]);
     if (ENGINE === "webkit") console.error("WebKit isn't installed. Enable package installs, then: npx playwright install webkit"); process.exit(2); }
   fs.mkdirSync(OUT, { recursive: true });
+  const SLOW = ENGINE === "webkit"; // WebKit on Linux (headless, no GPU) runs this heavy page ~4-5x slower than Chromium
+  const TMO = SLOW ? 45000 : 15000, SETTLE = SLOW ? 12000 : 6000, STEP = SLOW ? 6000 : 2500;
   const GAME = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8");
   const rows = []; let anyErr = 0;
   for (const s of SIZES) {
@@ -33,8 +35,8 @@ const SIZES = [
     const P = await ctx.newPage(); const errs = []; P.on("pageerror", (e) => errs.push(e.message));
     await P.goto("https://mojojo82.github.io/kingdom-strategy/test/"); await P.waitForSelector("#ksAuth .box");
     await P.fill("#ksE", s.name + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
-    await P.waitForSelector("#ksN", { timeout: 15000 }); await P.fill("#ksN", s.name.slice(0, 10)); await P.click("#ksGo"); await P.waitForTimeout(6000);
-    async function shot(which, label) { await P.evaluate((w) => { var b = [].slice.call(document.querySelectorAll("#bottomNav .bn,#bottomNav [data-screen]")).find(x => new RegExp(w, "i").test(x.textContent + (x.getAttribute("data-screen") || ""))); if (b) b.click(); }, which); await P.waitForTimeout(2500); await P.screenshot({ path: path.join(OUT, ENGINE + "_" + s.name + "_" + label + ".png") }); }
+    await P.waitForSelector("#ksN", { timeout: TMO }); await P.fill("#ksN", s.name.slice(0, 10)); await P.click("#ksGo"); await P.waitForTimeout(SETTLE);
+    async function shot(which, label) { await P.evaluate((w) => { var b = [].slice.call(document.querySelectorAll("#bottomNav .bn,#bottomNav [data-screen]")).find(x => new RegExp(w, "i").test(x.textContent + (x.getAttribute("data-screen") || ""))); if (b) b.click(); }, which); await P.waitForTimeout(STEP); await P.screenshot({ path: path.join(OUT, ENGINE + "_" + s.name + "_" + label + ".png") }); }
     await shot("city", "city"); await shot("conquest", "conquest");
     rows.push(s.name + " (" + s.w + "x" + s.h + "@" + s.dpr + "): " + (errs.length ? "ERRORS " + errs.length : "ok"));
     if (errs.length) { anyErr += errs.length; errs.slice(0, 3).forEach(e => rows.push("    ! " + e.slice(0, 160))); }
