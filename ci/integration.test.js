@@ -455,6 +455,24 @@ const P = (s) => R + s;
     ENV = "test"; R = "envs/test/";
   });
 
+  await t("v2087 mailbox cap: non-reward mail capped to 50 per category, unclaimed rewards survive", async () => {
+    const admin = adminDb(), mail = admin.collection(P("players/" + A.uid + "/mail")), base = 1.7e12;
+    // 55 plain war reports (trimmable) + 3 unclaimed-reward war mails (exempt)
+    for (let i = 0; i < 55; i++) await mail.doc("rep" + i).set({ category: "wars", sentAt: base + i, items: {}, title: "report " + i });
+    for (let i = 0; i < 3; i++) await mail.doc("rew" + i).set({ category: "wars", sentAt: base + 100 + i, items: { gems: 100 }, title: "reward " + i });
+    // give the onDocumentCreated triggers time to settle
+    for (let tries = 0; tries < 20; tries++) { await sleep(600); const q = await mail.where("category", "==", "wars").get(); const plain = q.docs.filter((d) => !(d.data().items && Object.keys(d.data().items).length)); if (plain.length <= 50) break; }
+    const q = await mail.where("category", "==", "wars").get();
+    const docs = q.docs.map((d) => d.data());
+    const plain = docs.filter((d) => !(d.data ? false : d.items && Object.keys(d.items).length));
+    assert.ok(plain.length <= 50, "plain war reports capped to 50, got " + plain.length);
+    for (let i = 0; i < 3; i++) { const r = await mail.doc("rew" + i).get(); assert.ok(r.exists, "unclaimed reward rew" + i + " survived"); }
+    // the newest plain reports are the ones kept (oldest dropped first)
+    const keptIds = q.docs.map((d) => d.id);
+    assert.ok(keptIds.indexOf("rep54") >= 0, "newest plain report kept");
+    assert.ok(keptIds.indexOf("rep0") < 0, "oldest plain report dropped");
+  });
+
   console.log("\n" + passed + " passed, " + failed + " failed");
   await Promise.all([A, B, Cc, ADM, ANON].map((p) => deleteApp(p.app).catch(() => {})));
   process.exit(failed ? 1 : 0);

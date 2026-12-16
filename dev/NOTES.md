@@ -8849,3 +8849,16 @@ concept) -> "use 3 for all the outer low level forts around the map".
   matches to the digit. ~10.9% smaller scripts (whole file 19.86 -> 18.10 MB). Light obfuscation layer only; no dev-tools traps yet.
 - NOT wired into LIVE yet. When we do: the "copy TEST to LIVE" step should pipe through this tool so only the public LIVE copy is
   stripped and TEST stays commented for debugging. Needs Harley's ok (LIVE change).
+
+## v2087 (server-only, no client version bump) - mailbox cap (17 Dec 2026)
+- Harley: hard rolling cap on non-reward mail; reward mail never auto-deleted. War/battle reports were already capped (client, BATTLE_REPORTS_MAX=100);
+  the unbounded growth was the SERVER mail (Firebase players/<id>/mail), where claimed + message-only mail piled up forever (client only reads newest 60).
+- Added: C.trimMail(mails, cap) in functions/core.js - per CATEGORY (wars/alliance/system/reports), keep the newest 50 of the deletable ones (message-only,
+  or a reward already claimed), oldest dropped first; mail with an UNCLAIMED reward is exempt (never counted, never deleted). MAIL_CAP=50.
+- Trigger onMailCreateLive/Test (functions/index.js, onDocumentCreated) runs it on each new mail: reads newest 500, trims that category. Delete never
+  re-fires it. Clears existing bloat over the next few mails (within the 500 window). Gated by features.json "mailCap" (false) like saveTriggers - needs the
+  one-time trigger IAM grant; the emulator always runs it. NOT active on live until Harley grants IAM + sets mailCap=true.
+- Shared backend: this deploys the (dormant) code to the one Firebase both TEST and LIVE players use; live behaviour unchanged until the flag is on.
+- Tests: functions/test/core.test.js (trimMail: per-category, oldest-first, exempt unclaimed, claimed trimmable - 42 pass locally); ci/integration.test.js
+  (real trigger in the emulator: 55 reports + 3 unclaimed rewards -> plain capped to 50, rewards survive, newest kept). Emulator can't run in Claude's
+  workspace (storage.googleapis.com blocked) - validated by the firebase CI. No client change, so KS_BUILD stays v2086.

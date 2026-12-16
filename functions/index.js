@@ -2,7 +2,7 @@
 // Callable from the game with firebase.functions().httpsCallable(name)({ env, ... }). env = "live" | "test".
 "use strict";
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
@@ -1618,6 +1618,24 @@ const FEATURES = require("./features.json");
 if (FEATURES.saveTriggers || process.env.FUNCTIONS_EMULATOR === "true") { /* the save triggers need 3 one-time IAM grants on the project (HANDOVER) */
   exports.onSaveWriteLive = onDocumentWritten("players/{uid}/save/main", acHandler(""));
   exports.onSaveWriteTest = onDocumentWritten("envs/test/players/{uid}/save/main", acHandler("envs/test/"));
+}
+
+// v2087: mailbox cap. When a mail is added, trim that player's mailbox to MAIL_CAP (50) per category, oldest first, keeping unclaimed rewards
+// (C.trimMail). onDocumentCreated only (a delete never re-fires it). Looks at the newest 500 mails - enough to hold each category at its cap and
+// to clear existing bloat over the next few mails. Gated like the save triggers (needs the one-time trigger IAM grant); the emulator always runs it.
+function mailCapHandler(R) {
+  return async (event) => {
+    const uid = event.params && event.params.uid; if (!uid) return;
+    const col = mailCol(R, uid);
+    const snap = await col.orderBy("sentAt", "desc").limit(500).get();
+    const mails = snap.docs.map((x) => Object.assign({ id: x.id }, x.data()));
+    const del = C.trimMail(mails, C.MAIL_CAP);
+    for (let i = 0; i < del.length; i += 400) { const b = db.batch(); del.slice(i, i + 400).forEach((id) => b.delete(col.doc(id))); await b.commit(); }
+  };
+}
+if (FEATURES.mailCap || process.env.FUNCTIONS_EMULATOR === "true") {
+  exports.onMailCreateLive = onDocumentCreated("players/{uid}/mail/{mailId}", mailCapHandler(""));
+  exports.onMailCreateTest = onDocumentCreated("envs/test/players/{uid}/mail/{mailId}", mailCapHandler("envs/test/"));
 }
 
 // Admin: players with anti-cheat flags, most recent first.

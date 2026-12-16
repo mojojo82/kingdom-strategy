@@ -640,6 +640,31 @@ t("v1972 base names: trimmed, no tags / control characters, max 20", () => {
   assert.strictEqual(C.baseName("  Nessa   Frost "), "Nessa Frost"); assert.strictEqual(C.baseName("<b>Bob</b>"), "bBob/b"); assert.strictEqual(C.baseName("x".repeat(40)).length, 20); assert.strictEqual(C.baseName(null), "");
   assert.deepStrictEqual(C.patchEntry({ owner: "u1", pn: "Bob", sk: "castle" }), { o: "u1", sk: "castle", pn: "Bob" });
 });
+t("v2087 mailbox cap: 50 per category, oldest first, unclaimed rewards exempt", () => {
+  const mk = (id, cat, sentAt, items, claimedAt) => ({ id: id, category: cat, sentAt: sentAt, items: items || {}, claimedAt: claimedAt });
+  // 60 plain war reports -> newest 50 kept, oldest 10 deleted
+  let mails = []; for (let i = 0; i < 60; i++) mails.push(mk("w" + i, "wars", 1000 + i));
+  let del = C.trimMail(mails, 50);
+  assert.strictEqual(del.length, 10, "10 oldest wars trimmed");
+  assert.deepStrictEqual(del.slice().sort(), ["w0", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w9"].sort(), "the 10 OLDEST go");
+  // caps are per category: 60 wars + 60 system -> 10 + 10 deleted, each category independent
+  for (let i = 0; i < 60; i++) mails.push(mk("s" + i, "system", 1000 + i));
+  assert.strictEqual(C.trimMail(mails, 50).length, 20, "per-category: 10 wars + 10 system");
+  // unclaimed rewards are exempt and not counted; claimed rewards and message-only ARE counted
+  mails = [];
+  for (let i = 0; i < 70; i++) mails.push(mk("r" + i, "alliance", 2000 + i, { gems: 100 })); // all rewards, all UNCLAIMED
+  assert.strictEqual(C.trimMail(mails, 50).length, 0, "unclaimed rewards never deleted, even past the cap");
+  mails.forEach((m, i) => { if (i < 70) m.claimedAt = 3000 + i; }); // now all claimed
+  assert.strictEqual(C.trimMail(mails, 50).length, 20, "claimed rewards are trimmable: 70 - 50 = 20");
+  // a mix: 50 unclaimed rewards (exempt) + 55 claimed -> only the claimed get capped to 50, so 5 deleted; exempt untouched
+  mails = [];
+  for (let i = 0; i < 50; i++) mails.push(mk("u" + i, "wars", 5000 + i, { gems: 10 })); // exempt
+  for (let i = 0; i < 55; i++) mails.push(mk("c" + i, "wars", 4000 + i, { gems: 10 }, 9000 + i)); // claimed, older
+  del = C.trimMail(mails, 50);
+  assert.strictEqual(del.length, 5, "only the claimed overflow (55-50) is cut");
+  assert.ok(del.every((id) => /^c/.test(id)), "never an exempt (unclaimed) mail");
+  assert.strictEqual(C.MAIL_CAP, 50);
+});
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });
