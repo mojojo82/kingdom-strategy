@@ -8862,3 +8862,5 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Tests: functions/test/core.test.js (trimMail: per-category, oldest-first, exempt unclaimed, claimed trimmable - 42 pass locally); ci/integration.test.js
   (real trigger in the emulator: 55 reports + 3 unclaimed rewards -> plain capped to 50, rewards survive, newest kept). Emulator can't run in Claude's
   workspace (storage.googleapis.com blocked) - validated by the firebase CI. No client change, so KS_BUILD stays v2086.
+- 19 Dec: Harley ("Pc is on. Make the changes yourself"): Claude made the 3 IAM grants in the Cloud console (compute SA -> Cloud Run Invoker + Eventarc
+  Event Receiver; Pub/Sub service agent -> Service Account Token Creator) and set features.json mailCap=true. saveTriggers (anti-cheat) left off.

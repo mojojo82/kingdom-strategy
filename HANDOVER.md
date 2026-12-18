@@ -350,6 +350,8 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
   save trigger needs 3 one-time IAM grants that only the project owner (Harley) can make (Google Cloud console > IAM > Grant access):
   `service-862432836712@gcp-sa-pubsub.iam.gserviceaccount.com` -> Service Account Token Creator; `862432836712-compute@developer.gserviceaccount.com`
   -> Cloud Run Invoker AND Eventarc Event Receiver. After that set saveTriggers=true and push. (Emulator/CI tests always run it.)
+  **DONE 19 Dec 2026** (Claude, in Harley's Cloud console with his OK): all 3 grants made. The mailbox cap (features.json mailCap) is ON; saveTriggers is
+  still false - the anti-cheat can now be switched on any time just by setting saveTriggers=true and pushing (Harley's call).
 - **No base may cover a resource** (Harley, v1000): any tile of a base's 3x3 block holding a resource makes the spot illegal for every placement (claim, teleport, new-player spot, random bots, bot alliances) until that tile stops being a resource (tileBlockReason). Bases placed before v1000 are not moved.
 - **Backpack** (Harley, v1023): every consumable lives in the Backpack (brown backpack on the World map and in Conquest), by category (Resources / Speedups / Items / Heroes), with Use / Go. New consumables are added to `BAG_ITEMS`. The red bag in the top bar stays a read-only "what I own" overview (Harley). Resource chests are next: Harley is sending Kingshot's chest info; levels are fixed amounts per level.
 - **Map look is shared** (v1021): the isometric sliders (tile size, base art size, base height in Dev Tools > Visuals > Effects & Sound) are one setting for every player (doc `assetitems/_mapiso`); an admin moving them saves it for all. Per-skin alignment sits on top of it.
