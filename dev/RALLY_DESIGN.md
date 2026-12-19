@@ -16,7 +16,7 @@ Started 19 Nov 2026 with Harley. Built: square-root troop damage (v1724; siege +
 ## How rallies are calculated (the rules - keep this up to date)
 Harley, 19 Nov 2026. This is the agreed maths for rally fights (and world PvP). Built: troop damage (v1724), siege uses it + new siege rewards (v1725), the hero line + player rallies + garrisons (v1988).
 
-1. **One fight per rally, using the Arena engine** (no dice, 0.45 s ticks). Time limit: **60 s, same as Arena** (Harley, 3 Dec) for rallies and garrisoned cities; a plain 1-vs-1 world PvP fight keeps its 120 s.
+1. **One fight per rally, using the Arena engine** (no dice, 0.45 s ticks). Time limit: **60 s, same as Arena** (Harley, 3 Dec) for rallies, garrisoned cities and plain 1-vs-1 world PvP fights (1-vs-1 was 120 s from v1723 to v2088; Harley, 19 Dec: "1 vs 1 is supposed to be same arena").
 2. **Hero line:** every participant's heroes queue in join order (the leader can reorder). 5 are on the field; when one is knocked out, the next in line walks in. Defence works the same way (city owner + garrison, join order). *(built v1988)*
 3. **From the leader only** (city owner / garrison leader on defence): fortress tech, research / troop tech, gear and stat bonuses (ATK, HP, DEF, skill %), Sword of Power and other items, weapons, cards. They apply to everyone's heroes and troops on that side.
 4. **From every participant:** their heroes (own level, stars, skill levels) and their troops (count, tier, type mix). All troops on a side are pooled into one army.
@@ -73,7 +73,7 @@ Lv80, random 5 heroes per player, 12 fights per row, hero line + pooled troops o
 | 300 | 54% | 100% | 100% | 100% | ~31 s | ~29 of 75 |
 | 0 | 46% | 25%* | 100% | 100% | hits the time limit | ~42 of 75 |
 
-\* decided at the time limit (the prototype used the 60 s Arena limit; world PvP is 120 s).
+\* decided at the time limit (the prototype used the 60 s Arena limit; world PvP is 60 s too since v2089).
 
 - With thousands of pooled troops, troops do ~97% of the damage, the fight is over in seconds, and most of the line never gets used: the side with more troops wins outright.
 - The hero line matters when troops are small (or scaled down for rallies).

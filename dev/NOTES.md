@@ -8879,3 +8879,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Tests: core.test.js (decideDailyMissed, 43 pass), dev/tests/daily_mail_e2e.js (real game + real functions: 2 tasks + 4 chests mailed, claim pays
   80 gems server-side + valor / tickets / books / speedups, second call mails nothing, nothing kept when nothing is left). page_chest_e2e,
   city_rig_wide, public_build still pass. Headless only, not a phone.
+
+## v2089 (19 Dec 2026) - World PvP 1-vs-1 time limit back to 60 s (same as Arena)
+- Harley: "1 vs 1 is supposed to be same arena. Why does it have 120seconds?" -> "First check further of where that 2x came from" -> "Yes".
+- Where the 2x came from: `WORLD_PVP_MAX_TICKS = ARENA_MAX_TICKS * 2` is already in the oldest git copy (v901, 7 Oct) with no comment, note or chat explaining it. It never worked: it ran before ARENA_MAX_TICKS existed (NaN), so world PvP used the Arena's 60 s until v1723 (19 Nov) "fixed" it to 120 s - a value nobody had decided on.
+- Now `WORLD_PVP_MAX_TICKS = ARENA_MAX_TICKS` (133 ticks, ~60 s). Rallies / garrisoned cities were already 60 s. dev/RALLY_DESIGN.md (+ project doc claude/rally-design.md) updated.
+- Checks: f2_ladder (World PvP, 20 seeds) 77 of 78 cells identical, 1 moved (2M spend, S5 vs Fortress I: 80% -> 73%). Meta check identical before/after (pre-existing warning unchanged). referee.test, functions tests (43), rally_server_test, rally_e2e, pvp_referee_e2e all pass on the v2089 engine.
+- Also from the 19 Dec rally / 1v1 cross-check (no change made): an exact mirror 1v1 goes to the defender (base HP 2,240 vs attacker 1,870) by a hair; the server caps the attacker's march but not the defender's City Guard (still limited by owned troops).
