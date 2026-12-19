@@ -11388,9 +11388,23 @@ function createGame(opts) {
     return { gems: 500, ufrag: { ufrag_epic: 1 } }; /* v1628: 300 -> 500 (server: DAILY_CHEST_GEMS); v1653: + 1 Universal Epic Fragment */
   }
   function dailyDayNow() { return Math.floor(Date.now() / 86400000); }
+  /* v2088 (Harley 19 Dec: unclaimed daily rewards go to the mail): at the day change, keep the old day's record (state.dailyPrev) when it has a
+     finished task or a reached chest left unclaimed. The server mails those (mailDailyMissed -> C.decideDailyMissed) once the save is up. The game
+     adds its own amounts for the chests the server can't work out: 2 h of food / wood, the hero for the shard chest, the event tokens. */
+  function dailyKeepPrev(D) {
+    var c = D.c || [], ch = D.ch || [], p = D.p || {}, pts = 0;
+    c.forEach(function (id) { var t = dailyTask(id); if (t) pts += t.pts; });
+    var any = DAILY_TASKS.some(function (t) { return c.indexOf(t.id) < 0 && (p[t.id] || 0) >= t.need; }) || DAILY_CHESTS.some(function (x, i) { return pts >= x.at && ch.indexOf(i) < 0; });
+    if (!any) return; /* nothing left: a still-unsent older record stays */
+    var pool = Object.keys(state.heroes || {}).filter(function (k) { var h = state.heroes[k]; return h.owned && heroStarArms(h) < STAR_MAX_ARMS; });
+    var res = function (r) { return Math.max(5000, Math.round(bucketResHr(r) * 2 / 100) * 100); };
+    state.dailyPrev = { day: D.day, p: Object.assign({}, p), c: c.slice(), ch: ch.slice(), res: { food: res("food"), wood: res("wood") },
+      sh: pool.length ? pool[Math.floor(Math.random() * pool.length)] : "", tok: [0, 1, 2, 3, 4].map(function (i) { return (LIVEOPS.dailyTok || [])[i] || 0; }), at: Date.now() };
+    try { setTimeout(function () { if (typeof dailyMailPrev === "function") dailyMailPrev(); }, 4000); } catch (e) {}
+  }
   function dailySync() {
     var D = state.daily, d = dailyDayNow();
-    if (!D || D.day !== d) { D = state.daily = { day: d, p: {}, c: [], ch: [], sv: [], gc: false }; } /* sv = tasks whose gems the server has paid, gc = gem chest paid */
+    if (!D || D.day !== d) { if (D && D.day < d) dailyKeepPrev(D); D = state.daily = { day: d, p: {}, c: [], ch: [], sv: [], gc: false }; } /* sv = tasks whose gems the server has paid, gc = gem chest paid */
     if (!D.sv) D.sv = [];
     if (!D.p.login) D.p.login = 1;
     return D;
@@ -16298,7 +16312,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2086";
+var KS_BUILD = "v2088";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24652,6 +24666,22 @@ function dailyClaim(kind, key) {
 }
 /* v1995: the daily login gift shows on the tap (Done, +300, sound); the server's answer confirms it. state.gaP = the UTC day it was tapped (until the
    server's count says it's paid). A lost answer is sent once more (the gift is once a day, a resend can't pay twice). */
+/* v2088: send yesterday's unclaimed Daily Tasks / chests (state.dailyPrev, kept by dailyKeepPrev) to the mail. The server reads the record from the
+   SAVE, so this waits for a cloud save after it was kept; it stops once the server answers for that day (mailed, or nothing / already mailed). */
+var KS_DMAIL_BUSY = false;
+function dailyMailPrev() {
+  var S = game && game.state, P = S && S.dailyPrev; if (!P || P.m || KS_DMAIL_BUSY || !ksFb() || !cloudSyncReady) return;
+  KS_DMAIL_BUSY = true; cloudSaveSoon();
+  cloudSavedSince(P.at || 0, 15000).then(function (up) {
+    if (!up) { KS_DMAIL_BUSY = false; return; }
+    return KS_BACKEND.call("mailDailyMissed", {}).then(function (r) {
+      KS_DMAIL_BUSY = false; var Q = game.state.dailyPrev; if (!r || !Q || r.day !== Q.day) return; /* the server saw an older save: try again later */
+      Q.m = 1; persist();
+      if (r.mailed) game.log("📬 Unclaimed Daily Task rewards from yesterday were sent to your mail.");
+    }, function () { KS_DMAIL_BUSY = false; });
+  });
+}
+setInterval(function () { try { dailyMailPrev(); } catch (e) {} }, 60000);
 function gaLoginDef() { return (LIVEOPS.ga && LIVEOPS.ga.login) || GA_DEF.login; }
 function gaLoginPend() { var S = game.state, d = Math.floor(Date.now() / 86400000); if (!ksFb() || S.gaP !== d) return 0; var C = S.gaC; return C && C.d === d && (C.c.login || 0) >= gaLoginDef().n ? 0 : gaLoginDef().g; }
 function gaLoginSend(resend) {

@@ -8864,3 +8864,18 @@ concept) -> "use 3 for all the outer low level forts around the map".
   workspace (storage.googleapis.com blocked) - validated by the firebase CI. No client change, so KS_BUILD stays v2086.
 - 19 Dec: Harley ("Pc is on. Make the changes yourself"): Claude made the 3 IAM grants in the Cloud console (compute SA -> Cloud Run Invoker + Eventarc
   Event Receiver; Pub/Sub service agent -> Service Account Token Creator) and set features.json mailCap=true. saveTriggers (anti-cheat) left off.
+
+## v2088 - unclaimed Daily Tasks / chests go to the mail (19 Dec 2026)
+- Harley: rewards a player earned by doing something should not vanish at the reset - "Mail them at reset". Daily gifts (VIP, login gem gift,
+  page chests) still just reset.
+- Game: at the day change dailySync keeps the old day as state.dailyPrev when a finished task or a reached activity chest is unclaimed (plus the
+  game's own amounts the server can't work out: 2 h food / wood for chest 4, the hero for the shard chest, event tokens). dailyMailPrev waits for a
+  cloud save, then calls mailDailyMissed; retries every minute until the server answers for that day.
+- Server: mailDailyMissed reads save.dailyPrev, C.decideDailyMissed builds one "Unclaimed Daily Tasks" System mail: per task 40 gems (unless the
+  server already paid them) + 100 Valor + 5 tickets; chests opened by CLAIMED points only, like the game (100-pt chest's 500 gems unless paid). Arena
+  task needs its server fight tickets when still known. wallet.dmail = last day mailed (a day mails once). Tickets are 10x units on the server,
+  total rounded UP. Unclaimed reward mail is never trimmed by the mail cap. Live clients (v1865) never call it, so live is unaffected until TEST->LIVE.
+- Fix: dev/tests/fnrunner.js stubs onDocumentCreated (the mail cap trigger) - without it every headless game test broke once mailCap was on.
+- Tests: core.test.js (decideDailyMissed, 43 pass), dev/tests/daily_mail_e2e.js (real game + real functions: 2 tasks + 4 chests mailed, claim pays
+  80 gems server-side + valor / tickets / books / speedups, second call mails nothing, nothing kept when nothing is left). page_chest_e2e,
+  city_rig_wide, public_build still pass. Headless only, not a phone.

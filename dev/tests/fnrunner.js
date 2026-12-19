@@ -32,7 +32,7 @@ module.exports = function makeRunner(store) {
   const fakes = {
     "firebase-functions/v2/https": { onCall: (a, b) => (typeof a === "function" ? a : b), HttpsError }, /* v1966: onCall(opts, handler) too */
     "firebase-functions/v2": { setGlobalOptions: () => {} },
-    "firebase-functions/v2/firestore": { onDocumentWritten: (pattern, h) => h }, /* v920: save triggers are plain handlers here (see call.trigger) */
+    "firebase-functions/v2/firestore": { onDocumentWritten: (pattern, h) => h, onDocumentCreated: (pattern, h) => h }, /* v2088: + onDocumentCreated (mail cap trigger) */ /* v920: save triggers are plain handlers here (see call.trigger) */
     "firebase-admin/app": { initializeApp: () => {} },
     "firebase-admin/firestore": { getFirestore: () => db }
   };

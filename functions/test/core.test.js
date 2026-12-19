@@ -665,6 +665,39 @@ t("v2087 mailbox cap: 50 per category, oldest first, unclaimed rewards exempt", 
   assert.ok(del.every((id) => /^c/.test(id)), "never an exempt (unclaimed) mail");
   assert.strictEqual(C.MAIL_CAP, 50);
 });
+t("v2088 unclaimed daily tasks / chests are mailed at the day change", () => {
+  const day = 20000, now = (day + 1) * 86400000 + 3600000, ok = () => undefined, hero = (h) => h === "kessa";
+  // nothing unclaimed -> null; current or future day -> null
+  assert.strictEqual(C.decideDailyMissed({ day, p: { login: 1 }, c: ["login"], ch: [] }, {}, now, ok, hero), null);
+  assert.strictEqual(C.decideDailyMissed({ day: day + 1, p: { login: 1 }, c: [] }, {}, now, ok, hero), null);
+  // 2 done-but-unclaimed tasks (login, build) + 1 unfinished (monster 1/3): only the 2 done are mailed
+  let r = C.decideDailyMissed({ day, p: { login: 1, build: 1, monster: 1 }, c: [], ch: [] }, {}, now, ok, hero);
+  assert.deepStrictEqual(r.tasks.sort(), ["build", "login"]);
+  assert.strictEqual(r.items.gems, 80); assert.strictEqual(r.items.valor, 200); assert.strictEqual(r.items.weapon_tickets, 1, "10 new tickets = 1 old");
+  assert.deepStrictEqual(r.chests, [], "chests count CLAIMED points only");
+  // already mailed that day -> null (a day mails once)
+  assert.strictEqual(C.decideDailyMissed({ day, p: { login: 1 }, c: [] }, { dmail: day }, now, ok, hero), null);
+  // gems the server already paid for a task are not paid again (the rest of the task reward still comes)
+  r = C.decideDailyMissed({ day, p: { build: 1 }, c: [] }, { daily: { d: day, t: ["build"], c: false } }, now, ok, hero);
+  assert.ok(!r.items.gems); assert.strictEqual(r.items.valor, 100);
+  // claimed tasks worth 100 points, no chest opened -> all 5 chests mailed with their rewards
+  const all = ["arena", "monster", "gather", "train", "build", "research", "levelup", "speedup", "login", "chest", "recon", "tickets"];
+  r = C.decideDailyMissed({ day, p: {}, c: all, ch: [], res: { food: 12345, wood: 9e9 }, sh: "kessa", tok: [5, 5, 5, 5, 500] }, {}, now, ok, hero);
+  assert.deepStrictEqual(r.chests, [0, 1, 2, 3, 4]);
+  assert.strictEqual(r.items.speedup_general_5m, 4); assert.strictEqual(r.items.weapon_tickets, 2, "chest 1: 20 tickets = 2 old");
+  assert.strictEqual(r.items.conquest_books, 1); assert.strictEqual(r.items.shards_kessa, 3);
+  assert.strictEqual(r.items.food, 12345); assert.strictEqual(r.items.wood, 2e6, "resource amount capped");
+  assert.strictEqual(r.items.gems, 500); assert.strictEqual(r.items.item_ufrag_epic, 1); assert.strictEqual(r.items.event_tokens, 120, "tokens capped per chest");
+  // the 100-point chest's gems already paid -> no gems again; a hero the player can't get shards for is skipped
+  r = C.decideDailyMissed({ day, p: {}, c: all, ch: [0, 1, 2, 3], sh: "nobody" }, { daily: { d: day, t: [], c: true } }, now, ok, hero);
+  assert.deepStrictEqual(r.chests, [4]); assert.ok(!r.items.gems); assert.strictEqual(r.items.item_ufrag_epic, 1);
+  // the Arena task needs its server fight tickets when the server can still tell
+  r = C.decideDailyMissed({ day, p: { arena: 3 }, c: [] }, {}, now, () => false, hero);
+  assert.strictEqual(r, null, "Arena without server fights is not mailed");
+  // every mailed item id is in the catalogue (normalizeItems would throw otherwise)
+  r = C.decideDailyMissed({ day, p: { login: 1 }, c: all.filter((x) => x !== "login"), ch: [], res: {}, sh: "kessa", tok: [1, 1, 1, 1, 1] }, {}, now, ok, hero);
+  assert.ok(C.makeMail("x", "y", r.items, "server", now, "system"));
+});
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });

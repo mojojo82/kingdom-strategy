@@ -1033,6 +1033,28 @@ exports.adminSendMail = wrap(async (req, uid, R, d) => {
 });
 
 /* v1994: Mail -> Claim All in ONE request (it was one request per mail, one after another). Up to 30 mails; each is claimed once, like claimMail. */
+/* v2088: mail the player's unclaimed Daily Tasks / activity chests from their last played day (C.decideDailyMissed). The game keeps that day's record
+   in the save as dailyPrev at the day change and calls this once the save is up; wallet.dmail stops a day mailing twice. */
+const SHARD_ITEMS = require("./items.json");
+exports.mailDailyMissed = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+  const now = Date.now(), today = Math.floor(now / 86400000);
+  const [sv, ws, fs] = await Promise.all([tx.get(db.doc(R + "players/" + uid + "/save/main")), tx.get(walletRef(R, uid)), tx.get(fightRef(R, uid))]);
+  const save = sv.data() || {}, wd = ws.data() || {}, f = fs.data() || {}, prev = save.dailyPrev;
+  const arenaOk = (day) => (f.ad === day ? (f.an || 0) >= 3 : (f.ad == null || f.ad < day ? false : undefined)); /* later fights wrote over that day: trust the save */
+  const heroOk = (h) => /^[a-z0-9]+$/.test(h) && !!SHARD_ITEMS["shards_" + h] && !!(save.heroes && save.heroes[h] && save.heroes[h].owned);
+  const r = C.decideDailyMissed(prev, wd, now, arenaOk, heroOk);
+  if (!r) {
+    if (prev && prev.day >= 0 && prev.day < today && !(wd.dmail >= prev.day)) tx.set(walletRef(R, uid), { dmail: prev.day }, { merge: true });
+    return { mailed: false, day: prev && prev.day >= 0 ? prev.day : null };
+  }
+  const date = new Date(r.day * 86400000).toISOString().slice(0, 10), parts = [];
+  if (r.tasks.length) parts.push(r.tasks.length + " finished task" + (r.tasks.length > 1 ? "s" : ""));
+  if (r.chests.length) parts.push(r.chests.length + " activity chest" + (r.chests.length > 1 ? "s" : ""));
+  const ref = mailCol(R, uid).doc();
+  tx.set(ref, C.makeMail("Unclaimed Daily Tasks", "Daily Tasks (" + date + " UTC): you didn't collect " + parts.join(" and ") + " before the daily reset, so here they are.", r.items, "server", now, "system"));
+  tx.set(walletRef(R, uid), { dmail: r.day }, { merge: true });
+  return { mailed: true, id: ref.id, tasks: r.tasks.length, chests: r.chests.length, day: r.day };
+}));
 exports.claimMailBatch = wrap(async (req, uid, R, d) => {
   const ids = (Array.isArray(d.ids) ? d.ids : []).slice(0, 30).map((x) => String(x || "").replace(/[^A-Za-z0-9_-]/g, "")).filter(Boolean);
   if (!ids.length) return { results: [], gems: null };
