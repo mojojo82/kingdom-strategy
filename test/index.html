@@ -1000,6 +1000,19 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapworld.iso .tile { pointer-events:none; }
   #mapworld.iso .tile.mycity:not(.fp), #mapworld.iso .tile.othercity:not(.fp) { background:none; box-shadow:none; }
   #mapworld.iso #mapMarchLayer { z-index:100000; }
+  /* v2091 target lock (mapTargetLock) */
+  .mtl { position:absolute; width:0; height:0; pointer-events:none; z-index:100001; }
+  .mtl-a { position:absolute; left:0; top:0; width:0; height:0; transform:rotate(var(--a)); }
+  .mtl-a > div { position:absolute; left:0; top:0; display:flex; justify-content:center; transform:translate(-50%,-100%); }
+  .mtl-a > div { animation: mtlIn .62s cubic-bezier(.2,.8,.3,1) both; }
+  .mtl-a svg { display:block; filter:drop-shadow(0 0 3px var(--c)); }
+  @keyframes mtlIn { 0% { opacity:0; transform:translate(-50%,calc(-100% - var(--r) * 1.3)); } 40% { opacity:1; transform:translate(-50%,calc(-100% - var(--r) * .28)); }
+    55% { transform:translate(-50%,calc(-100% - var(--r) * .42)); } 75% { opacity:1; transform:translate(-50%,calc(-100% - var(--r) * .36)) scale(.9); } 100% { opacity:0; transform:translate(-50%,calc(-100% - var(--r) * .2)) scale(.5); } }
+  .mtl-ring { position:absolute; left:calc(var(--r) * -1); top:calc(var(--r) * -.62); width:calc(var(--r) * 2); height:calc(var(--r) * 1.24); border:3px solid var(--c); border-radius:50%; box-shadow:0 0 8px var(--c), inset 0 0 6px var(--c); animation: mtlRing .7s ease-out both; }
+  @keyframes mtlRing { 0%, 30% { opacity:0; transform:scale(1.5); } 50% { opacity:1; transform:scale(1); } 80% { opacity:.9; transform:scale(.78); } 100% { opacity:0; transform:scale(.6); } }
+  .mtl-flash { position:absolute; left:calc(var(--r) * -.7); top:calc(var(--r) * -.45); width:calc(var(--r) * 1.4); height:calc(var(--r) * .9); border-radius:50%; background:radial-gradient(closest-side, #fff, var(--c) 45%, transparent); animation: mtlFlash .7s ease-out both; }
+  @keyframes mtlFlash { 0%, 35% { opacity:0; transform:scale(.2); } 48% { opacity:.95; transform:scale(1); } 100% { opacity:0; transform:scale(1.25); } }
+
   #mapTerrainLayer { position:absolute; top:0; left:0; width:0; height:0; pointer-events:none; z-index:0; }
   .terr { position:absolute; image-rendering:pixelated; pointer-events:none; }
   .terr-gl { position:absolute; pointer-events:none; }
@@ -4494,6 +4507,22 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   @keyframes ksPopOut { from { opacity:1; transform:translate(-50%,-50%) scale(1); } to { opacity:0; transform:translate(-50%,-50%) scale(.9); } }
   @keyframes ksRowIn { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:none; } }
   @keyframes ksDimIn { from { opacity:0; } to { opacity:1; } }
+  /* v2091 JUICE step 0 "popups pop in" (Harley 21 Dec, from High Seas Hero: "popup pop with overshoot", ~0.1 s): every popup's PANEL opens small
+     and see-through, overshoots a touch and settles in .16 s. Plain CSS - an animation runs each time a box goes from display:none to shown, so
+     no JS per popup. transform / opacity only; fill BACKWARDS (not both) so after the pop each panel keeps its own transform. Bottom sheets
+     slide up with the same overshoot. Off under prefers-reduced-motion. Panels that already have their own entrance (Stats .ks-panel,
+     the hero card) are left alone. */
+  @keyframes ksPopQ { 0% { opacity:0; transform:scale(.78); } 55% { opacity:1; transform:scale(1.05); } 80% { transform:scale(.99); } 100% { opacity:1; transform:scale(1); } }
+  @keyframes ksSheetQ { 0% { opacity:.4; transform:translateY(60%); } 60% { opacity:1; transform:translateY(-6px); } 100% { opacity:1; transform:translateY(0); } }
+  @keyframes ksFadeQ { from { opacity:0; } to { opacity:1; } }
+  .hd-overlay:not(#heroDetailOverlay) > :first-child, #bagPop > :first-child, #dealPop > :first-child, #rtPop > :first-child, #slPop > :first-child,
+  #trainPop > :first-child, #ahPop > :first-child, #lsPop > :first-child, #wbPop > :first-child, #utilPopup .up-box,
+  #monCardOverlay .mon-pop, #mapviewportWrap #tileinfo.has-sel:not(.tp-mini) { animation: ksPopQ .16s ease-out backwards; }
+  #monCardOverlay .mon-pop { transform-origin:50% 100%; }
+  #tileinfoArrow { animation: ksFadeQ .16s ease-out backwards; }
+  #monSearchSheet, #heroPickSheet, #presetSheet, #dailySheet { animation: ksSheetQ .2s ease-out backwards; }
+  @media (prefers-reduced-motion: reduce) { .hd-overlay > :first-child, #bagPop > *, #dealPop > *, #rtPop > *, #slPop > *, #trainPop > *, #ahPop > *, #lsPop > *, #wbPop > *, #utilPopup .up-box,
+    #monCardOverlay .mon-pop, #mapviewportWrap #tileinfo, #tileinfoArrow, #monSearchSheet, #heroPickSheet, #presetSheet, #dailySheet { animation:none !important; } }
   .ks-panel { animation: ksPopIn .3s cubic-bezier(.33,.9,.4,1) both; }
   .ks-panel.ks-out { animation: ksPopOut .15s ease-in both; }
   #idleStatsPopList .tech { animation: ksRowIn .26s ease-out both; animation-delay: .42s; }
@@ -16312,7 +16341,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2090";
+var KS_BUILD = "v2091";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24496,6 +24525,7 @@ function monAttack(m, idx) {
   var res = game.sendMarch(army, m.tileId, "attack", f.heroKeys, formationFortType(f, game.state.fortressTech), m, idx);
   if (!res.ok) { try { miniToast(({ no_energy: "Not enough stamina.", monster_locked: "Beat the level below first.", hero_busy: "A hero in that formation is busy.", empty_army: "No troops home for that formation." })[res.reason] || ("Can't attack: " + res.reason)); } catch (e) {} return; }
   res.march.skin = formationMarchSkin(f);
+  mapTargetLock({ x: m.x, y: m.y }, "attack"); /* v2091 juice */
   closeMonsterCard(); selectedTile = null; persist(); render(); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
 }
 /* a march reached its monster: check the alliance kill list, fight, then share the kill */
@@ -29427,6 +29457,7 @@ function buildFormationAttackForm(tile, action) {
       var result = game.sendMarch(army, tile.id, action, f.heroKeys, formationFortType(f, game.state.fortressTech), null, idx);
       if (!result.ok) return;
       result.march.skin = formationMarchSkin(f); /* v1048 */
+      mapTargetLock(tile, action); /* v2091 juice */
       selectedTile = null; lastArmyFormTile = null; /* v848: march sent - close the tile card */
       persist(); render(); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
     };
@@ -29517,6 +29548,7 @@ function buildArmyForm(tile) {
     var heroKey = heroSelect.value || null;
     var result = game.sendMarch(army, tile.id, "gather", heroKey);
     if (result.ok) {
+      mapTargetLock(tile, "gather"); /* v2091 juice */
       Object.keys(inputs).forEach(function (t) { inputs[t].value = "0"; });
     }
     persist(); render();
@@ -40090,6 +40122,25 @@ function tileInfoArrowEl() {
   if (!a) { a = document.createElement("div"); a.id = "tileinfoArrow"; var wr = document.getElementById("mapviewportWrap"); if (wr) wr.appendChild(a); }
   return a;
 }
+/* v2091 JUICE (Harley 21 Dec, from High Seas Hero: "target lock"): when you send a march, four arrows slam in onto the target, then shrink into a
+   ring that closes with a small flash (~0.7 s), so the order feels confirmed. Red = attack, green = gather, cyan = anything else (scout, reinforce...).
+   Its own element in the map's march layer (moves with the map, sized with the zoom), CSS transform / opacity only, removed when done. Web map only -
+   the Unity map draws itself (WorldMap.cs) and needs its own copy. Off under prefers-reduced-motion. */
+function mapTargetLock(tile, action) {
+  try {
+    if (!tile || tile.x == null || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    var layer = document.getElementById("mapMarchLayer"); if (!layer) return;
+    var c = tileCenterPx(tile), r = Math.max(30, Math.round((tilePxZ() + gapPxZ()) * 1.0));
+    var col = action === "attack" ? "#ff4a3d" : action === "gather" ? "#57e36b" : "#4fd6ff";
+    var el = document.createElement("div"); el.className = "mtl"; el.style.left = Math.round(c.x) + "px"; el.style.top = Math.round(c.y) + "px";
+    el.style.setProperty("--r", r + "px"); el.style.setProperty("--c", col);
+    var arw = '<svg viewBox="0 0 40 30" width="' + Math.round(r * 0.9) + '" height="' + Math.round(r * 0.68) + '"><path d="M2 2 L20 26 L38 2 L27 2 L20 12 L13 2 Z" fill="' + col + '" stroke="#3a0a06" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+    var h = '<div class="mtl-ring"></div><div class="mtl-flash"></div>';
+    [45, 135, 225, 315].forEach(function (a) { h += '<div class="mtl-a" style="--a:' + a + 'deg"><div>' + arw + '</div></div>'; });
+    el.innerHTML = h; layer.appendChild(el);
+    var gone = function () { if (el.parentNode) el.parentNode.removeChild(el); }; el.firstChild.addEventListener("animationend", gone); setTimeout(gone, 3000); /* removed when the ring finishes (3 s fallback) */
+  } catch (e) {}
+}
 function placeTileInfo() {
   var el = document.getElementById("tileinfo"), wrap = document.getElementById("mapviewportWrap"), vp = document.getElementById("mapviewport");
   if (!el || !wrap || !vp) return;
@@ -40123,7 +40174,10 @@ function placeTileInfo() {
   arrow.style.left = Math.round(ax - TI_ARROW - w.left) + "px";
   arrow.style.top = Math.round((placeBelow ? top - TI_ARROW : top + cardH) - w.top) + "px";
   arrow.style.display = "block";
+  el.style.transformOrigin = Math.round(ax - left) + "px " + (placeBelow ? "0" : "100%"); /* v2091: the pop grows out of the tile it points at */
+  if (tiPopFor !== selectedTile) { tiPopFor = selectedTile; [el, arrow].forEach(function (x) { x.style.animation = "none"; void x.offsetWidth; x.style.animation = ""; }); } /* v2091: a NEW tile pops the card again (same tile = no re-pop on refresh) */
 }
+var tiPopFor = null;
 function tileIsOpenLand(id) { /* v1029: empty land, not a base, not blocked */
   if (!id || id === game.state.homeTileId || isTileOccupied(id)) return false;
   var t = mapTileById(game.state.map, id); return !!t && t.type === "empty" && !isTileTooCloseToCity(t.id);

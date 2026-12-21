@@ -26,7 +26,7 @@ Harley's measuring stick: "does this game look good / how does it compare to the
 
 ## 0. Shared pieces (build once, reuse everywhere)
 - [ ] Button squash - every standard blue button, tab and icon button
-- [ ] Popups pop in with a small bounce and shrink away on close
+- [x] Popups pop in with a small overshoot, .16 s (v2091, from High Seas Hero) - shrink-away on close not done yet
 - [ ] Reward flight - claimed items fly to their top-bar counter, the counter bumps
 - [ ] Count-up - changing numbers roll to the new value (resources, power, stats)
 - [ ] Red dots pulse everywhere (same as Heroes)
@@ -49,6 +49,8 @@ Harley's measuring stick: "does this game look good / how does it compare to the
 
 ## 4. World map
 - [ ] Tile card slides up from the bottom
+- [x] Target lock: sending a march slams four arrows onto the target, a ring closes with a small flash (v2091, from High Seas Hero; web map only - Unity map copy to do)
+- [x] March trail: already there (lime route chevrons, v856 / v1710)
 - [ ] Sending a march: the button squashes, the march badge pops onto the map
 - [ ] Gathering / battle results arrive as a banner that slides in and out
 
@@ -90,3 +92,4 @@ Harley's measuring stick: "does this game look good / how does it compare to the
 
 ## Log
 (newest at the bottom: date, version, what was done, Harley's verdict)
+- 21 Dec 2026, v2091: popups pop in + target lock on the World map (Harley circled them in a High Seas Hero video). Verdict: waiting.
