@@ -48,7 +48,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
     window.__feat = (w) => { LIVEOPS.fhw.hero = FEAT[((w % FEAT.length) + FEAT.length) % FEAT.length]; };
     const fragsNeed = (k) => { try { return g.heroFragsToMax(k); } catch (e) { return 0; } };
     /* grant a reward list; gems / tokens / medals / coins / Arcsteel / VIP XP go to the wallet */
-    const grant = window.__grant = (items, src) => { Object.keys(items || {}).forEach((id) => { const q = Math.floor(items[id] || 0); if (q <= 0) return;
+    const grant = window.__grant = (items, src) => { Object.keys(items || {}).forEach((id) => { let q = Math.floor(items[id] || 0); if (q <= 0) return; if (window.__CAS) { const f = window.__casF = window.__casF || {}; f[id] = (f[id] || 0) + q * 0.4; q = Math.floor(f[id]); f[id] -= q; if (q <= 0) return; }
       if (id === "gems") { W.gems += q; W.earned.gems += q; W.gemsBy[src || "?"] = (W.gemsBy[src || "?"] || 0) + q; return; }
       if (id === "event_tokens") { W.tok += q; W.spXp += q; W.earned.tok += q; return; }
       if (id === "arena_medals") { W.medals += q; W.earned.medals += q; return; }
@@ -75,7 +75,11 @@ const C = require(path.join(ROOT, "functions/core.js"));
     window.__fragsNeed = fragsNeed;
   });
 
-  const SESSIONS = [7.5, 11, 14.5, 18, 21.5], ONLINE_MIN = +(process.env.ONLINE_MIN || 36);
+  /* CASUAL=1 (Dec 2026, bot levels): 2 check-ins a day, 15 min of Conquest each, 40% of the free rewards, half the daily tasks - an ESTIMATE of an ordinary player.
+     SNAP=dir: the account's saved game after every check-in of day 1 and at the end of days 2-60, for dev/balance/bots_vs_player.js */
+  const CASUAL = !!process.env.CASUAL, SNAP = process.env.SNAP, SESSIONS = CASUAL ? [8, 20] : [7.5, 11, 14.5, 18, 21.5], ONLINE_MIN = +(process.env.ONLINE_MIN || (CASUAL ? 15 : 36));
+  await P.evaluate((c) => { window.__CAS = c; }, CASUAL);
+  const snapTo = async (n) => { if (!SNAP) return; fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(path.join(SNAP, n + ".json"), await P.evaluate(() => window.__simNow(() => JSON.stringify(window.__f2p.state)))); };
   /* the normal check-in: same as f2p_timeline.js, plus troops, Sword, gear, every hero (not only the 5 in Conquest), all skills, all speedups */
   const act = () => window.__simNow(() => {
     const g = window.__f2p, s = g.state, H = HERO_DEFS, W = window.__W;
@@ -142,7 +146,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
     const lvl = (s.idle.chapter - 1) * 20 + s.idle.levelNum;
     window.__feat(w);
     /* daily tasks: all 12 + all 5 chests (the engine pays Valor / tickets / speedups / shards / books / Universal Epic; gems + tokens here) */
-    try { const D = g.dailySync(); g.dailyList().forEach((t) => { D.p[t.id] = t.need; }); g.dailyList().forEach((t) => { if (g.dailyClaimTask(t.id).ok) grant({ gems: 40 }, "daily tasks"); }); [0, 1, 2, 3, 4].forEach((i) => { const r = g.dailyClaimChest(i); if (r.ok && i === 4) grant({ gems: 500 }, "daily tasks"); }); } catch (e) { W.err = "daily " + e.message; }
+    try { const D = g.dailySync(); g.dailyList().forEach((t, i) => { if (!window.__CAS || i % 2 === 0) D.p[t.id] = t.need; }); g.dailyList().forEach((t) => { if (g.dailyClaimTask(t.id).ok) grant({ gems: 40 }, "daily tasks"); }); [0, 1, 2, 3, 4].forEach((i) => { const r = g.dailyClaimChest(i); if (r.ok && i === 4) grant({ gems: 500 }, "daily tasks"); }); } catch (e) { W.err = "daily " + e.message; }
     grant({ event_tokens: (L.dailyTok || []).reduce((a, x) => a + x, 0) }, "daily");
     /* gem tasks (monsters 20, camps 20, Arena wins 10, rallies 10, login) */
     const GA = { monster: { g: 20, n: 20 }, camp: { g: 10, n: 20 }, arena: { g: 30, n: 10 }, rally: { g: 50, n: 10 }, login: { g: 300, n: 1 } };
@@ -222,8 +226,9 @@ const C = require(path.join(ROOT, "functions/core.js"));
       await P.evaluate(act);
       await P.evaluate((mins) => window.__simNow(() => { const g = window.__f2p, s = g.state, C = window.__f2pClock, L = window.__f2pLog;
         for (let i = 0; i < mins * 6; i++) { C.add(10000); g.tick(); const gl = (s.idle.chapter - 1) * 20 + s.idle.levelNum; if (!L.reached[gl]) L.reached[gl] = (C.get() - C.start) / 86400000; } }), ONLINE_MIN);
-      await P.evaluate(act);
+      await P.evaluate(act); if (day === 0) await snapTo("d1_" + si);
     }
+    if ([1, 2, 3, 5, 7, 10, 14, 20, 25, 30, 40, 50, 60].indexOf(day + 1) >= 0) await snapTo("d" + String(day + 1).padStart(2, "0"));
     const snap = await P.evaluate((day) => window.__simNow(() => {
       const g = window.__f2p, s = g.state, W = window.__W, pb = g.powerBreakdown(), pw = g.governorPower(), r = s.conquestRoster, H = HERO_DEFS, M = (x) => Math.round((x || 0) / 1e4) / 100;
       const hk = Object.keys(s.heroes).filter((k) => s.heroes[k].owned && H[k].class !== "governor");

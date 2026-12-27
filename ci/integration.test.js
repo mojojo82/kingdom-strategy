@@ -397,25 +397,28 @@ const P = (s) => R + s;
   await t("v1970: Arena wins and Boss Rush damage are refereed by the server - fight tickets, the server's own re-count (Dot's review #5)", async () => {
     const CORE = require(require("path").join(__dirname, "../functions/core.js")), Dd = await player(); /* a fresh player (Cc was suspended in the security test) */
     await setDoc(doc(Dd.db, P("players/" + Dd.uid + "/save/main")), { heroes: { gareth: { owned: true, level: 60 }, lyra: { owned: true, level: 60 } }, conquestRoster: ["gareth", "lyra"], arena: { points: 0, record: { wins: 0, losses: 0, draws: 0 } } });
-    const bot = (lv) => ({ name: "Bot", townhallLevel: lv > 100 ? 30 : 1, roster: ["gareth"], heroes: { gareth: { owned: true, level: lv } }, points: 900, weapons: {} });
+    /* v2100 Arena season: opponents only from my five on the server (nobody else here yet: five Sentinels). foe() = the weakest of the current five */
+    const lvl = (n) => updateDoc(doc(Dd.db, P("players/" + Dd.uid + "/save/main")), { "heroes.gareth.level": n, "heroes.lyra.level": n }), foe = async () => (await Dd.call("fightTicket", { list: 1, name: "C", tag: "" })).list.slice().sort((x, y) => x.pw - y.pw)[0].o;
+    const season = async (u) => (await getDoc(doc(Dd.db, P("arenalb/s" + CORE.arenaKeys(Date.now()).w + "/p/" + u)))).data(); await lvl(1); /* the opponents fit this strength (kept 10 min); the fights are then won at level 80 */
     await fnErr(Dd.call("arenaScore", { gain: 100, name: "C" }), /bad_ticket/);                    /* "I won, +100": refused without a ticket */
-    const t1 = await Dd.call("fightTicket", { kind: "arena", opp: bot(1) }); assert.ok(t1.id && t1.seed);
-    await fnErr(Dd.call("fightTicket", { kind: "arena", opp: bot(1) }), /too_fast/);
-    const w = await Dd.call("arenaScore", { tid: t1.id, rw: 430, rh: 237, gain: 100, name: "C" }); assert.strictEqual(w.gain, 30, "win 20 + upset 10 (from the live settings, not the game's number): " + JSON.stringify(w));
+    await fnErr(Dd.call("fightTicket", { kind: "arena", opp: { name: "Weak", roster: ["gareth"], heroes: { gareth: { owned: true, level: 1 } } } }), /from your list/); /* the game can't bring its own opponent */
+    const g0 = await Dd.call("fightTicket", { list: 1, name: "C", tag: "" }); assert.strictEqual(g0.list.length, 5, JSON.stringify(g0)); assert.strictEqual(g0.pts, 1000); await lvl(80);
+    const o1 = await foe(), t1 = await Dd.call("fightTicket", { kind: "arena", vs: o1 }); assert.ok(t1.id && t1.seed && t1.opp.vs === o1);
+    await fnErr(Promise.all([Dd.call("fightTicket", { kind: "arena", vs: o1 }), Dd.call("fightTicket", { kind: "arena", vs: o1 })]), /too_fast/);
+    const w = await Dd.call("arenaScore", { tid: t1.id, rw: 430, rh: 237, gain: 100, name: "C" }); assert.ok(!w.lost && w.gain >= 8 && w.gain <= 13 && w.pts === 1000 + w.gain, "a win is +8..13, not the game's number: " + JSON.stringify(w));
     await fnErr(Dd.call("arenaScore", { tid: t1.id, rw: 430, rh: 237, name: "C" }), /bad_ticket/);   /* a ticket counts once */
-    await sleep(2100); const t2 = await Dd.call("fightTicket", { kind: "arena", opp: bot(400) });
+    await sleep(2100); const t2 = await Dd.call("fightTicket", { kind: "arena", vs: await foe() }); await lvl(1); /* a hopeless fight */
     const l = await Dd.call("arenaScore", { tid: t2.id, rw: 430, rh: 237, gain: 100, name: "C" }); assert.strictEqual(l.lost, true, "the server's re-count of a hopeless fight is a loss");
-    const lb = (await getDoc(doc(Dd.db, P("arenalb/d" + CORE.arenaKeys(Date.now()).d + "/p/" + Dd.uid)))).data(); assert.strictEqual(lb.pts, 30, "only the real win counted");
+    const lb = await season(Dd.uid); assert.strictEqual(lb.pts, w.pts, "only the real win counted, a loss costs nothing"); assert.strictEqual(lb.n, 2); await lvl(80);
     /* daily task gems: the task must be done in the saved game today; "Fight Arena battles" also needs 3 server fight tickets (2 so far) */
     const today = Math.floor(Date.now() / 86400000);
     await fnErr(Dd.call("claimDaily", { kind: "task", id: "login" }), /not_done/);
     await updateDoc(doc(Dd.db, P("players/" + Dd.uid + "/save/main")), { daily: { day: today, p: { login: 1, arena: 3 }, c: [], ch: [], sv: [], gc: false } });
     const dl = await Dd.call("claimDaily", { kind: "task", id: "login" }); assert.strictEqual(dl.added, 40);
-    await fnErr(Dd.call("claimDaily", { kind: "task", id: "arena" }), /not_done/);
-    await sleep(2100); await Dd.call("fightTicket", { kind: "arena", opp: bot(1) });
+    await sleep(2100); await Dd.call("fightTicket", { kind: "arena", vs: await foe() });
     const da = await Dd.call("claimDaily", { kind: "task", id: "arena" }); assert.strictEqual(da.added, 40);
     /* v1976: the game fetches the next fight's ticket while a fight plays - the earlier ticket still counts, and only once */
-    await sleep(2100); const t3 = await Dd.call("fightTicket", { kind: "arena", opp: bot(1) }); await sleep(2100); const t4 = await Dd.call("fightTicket", { kind: "arena", opp: bot(1) });
+    await sleep(2100); const o3 = await foe(), t3 = await Dd.call("fightTicket", { kind: "arena", vs: o3 }); await sleep(2100); const t4 = await Dd.call("fightTicket", { kind: "arena", vs: o3 });
     const w3 = await Dd.call("arenaScore", { tid: t3.id, rw: 430, rh: 237, name: "C" }); assert.ok(w3.gain > 0, "an earlier ticket still counts: " + JSON.stringify(w3));
     await fnErr(Dd.call("arenaScore", { tid: t3.id, rw: 430, rh: 237, name: "C" }), /bad_ticket/);
     const w4 = await Dd.call("arenaScore", { tid: t4.id, rw: 430, rh: 237, name: "C" }); assert.ok(w4.gain > 0, "the newer ticket too: " + JSON.stringify(w4));
@@ -435,9 +438,14 @@ const P = (s) => R + s;
     await denied(setDoc(doc(Ee.db, P("bots/config")), { on: false }));
     const city = (await getDoc(doc(Ee.db, P("cities/500_500")))).data(); assert.ok(city.owner.startsWith("bot_") && city.sk === "seafurnace" && city.bn);
     const al = (await getDoc(doc(Ee.db, P("allyindex/" + city.owner)))).data(); assert.strictEqual(al.tag, "TTDE");
-    const tk = await Ee.call("fightTicket", { kind: "arena", bot: city.owner }); assert.strictEqual(tk.opp.botId, city.owner); assert.strictEqual(tk.opp.name, city.bn);
     await setDoc(doc(Ee.db, P("players/" + Ee.uid + "/save/main")), { heroes: { gareth: { owned: true, level: 60 }, lyra: { owned: true, level: 60 } }, conquestRoster: ["gareth", "lyra"],
       marches: [{ id: 1, tileId: "500,500", action: "attack", army: { infantry: 8000 }, heroKeys: ["gareth", "lyra"], arriveAt: 1, status: "outbound" }] });
+    /* v2100: the bots are in the Arena season; a beaten bot loses 5 and has it in its defence report */
+    let ls = await Ee.call("fightTicket", { list: 1, name: "Eve", tag: "" }); for (let i = 0; i < 5 && !ls.list.some((x) => x.o === city.owner); i++) ls = await Ee.call("fightTicket", { list: 1, refresh: 1, name: "Eve", tag: "" });
+    assert.ok(ls.list.some((x) => x.o === city.owner && x.bot), JSON.stringify(ls.list)); await sleep(400);
+    const tk = await Ee.call("fightTicket", { kind: "arena", vs: city.owner }); assert.strictEqual(tk.opp.vs, city.owner); assert.strictEqual(tk.opp.name, city.bn);
+    const CK = require(require("path").join(__dirname, "../functions/core.js")).arenaKeys(Date.now()), sc = await Ee.call("arenaScore", { tid: tk.id, rw: 430, rh: 237, name: "Eve" }), bd = (await getDoc(doc(Ee.db, P("arenalb/s" + CK.w + "/p/" + city.owner)))).data();
+    assert.strictEqual(bd.pts, sc.lost ? 1000 : 995, JSON.stringify([sc, bd])); assert.strictEqual(bd.log[0].n, "Eve"); assert.strictEqual(bd.log[0].w, sc.lost ? 0 : 1); await denied(setDoc(doc(Ee.db, P("arenalb/s" + CK.w + "/p/" + Ee.uid)), { pts: 9999 }));
     const h = await Ee.call("hitBase", { tileId: "500,500", mid: 1 }); assert.ok(h.fight.win && h.after < h.before, JSON.stringify(h));
     assert.ok(h.loot && h.loot.wood > 0 && h.rcpt, "10% of the bot's resources: " + JSON.stringify(h.loot));
     const rc = (await getDoc(doc(Ee.db, P("players/" + Ee.uid + "/receipts/" + h.rcpt)))).data(); assert.deepStrictEqual(rc.items, h.loot);
