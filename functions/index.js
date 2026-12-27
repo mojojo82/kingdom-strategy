@@ -461,6 +461,16 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
       tx.update(fightRef(R, uid), up); return { tries: C.arenaTries(Object.assign({}, f, up), max, nowU) };
     });
   }
+  /* v2097: { buy: 1, price, rq } = one more Arena attack for gems (here because this function is already awake when the Arena is open) */
+  if (d && d.buy) {
+    const lo = (await liveopsConfig(R)) || {}, A = lo.arena || C.LIVE_ARENA_DEFAULT, nowB = Date.now();
+    return db.runTransaction(async (tx) => {
+      const ws = await tx.get(walletRef(R, uid)), fs = await tx.get(fightRef(R, uid)), wd = ws.data() || {}, f = fs.data() || {}, old = rqSeen(wd, d.rq); if (old) return old;
+      const r = C.decideArenaBuy(f, wd.gems || 0, A.buy, d.price, nowB), out = { gems: r.gems, tries: C.arenaTries(Object.assign({}, f, r.up), A.tries || 5, nowB) };
+      ledger(tx, R, uid, "gems", -r.cost, r.gems, "arena_attack", "day" + r.up.xd + "#" + r.up.xn);
+      tx.set(fightRef(R, uid), r.up, { merge: true }); tx.set(walletRef(R, uid), Object.assign({ gems: r.gems }, rqPut(wd, d.rq, out)), { merge: true }); return out;
+    });
+  }
   const kind = d.kind === "boss" ? "boss" : "arena", now = Date.now(), k = C.arenaKeys(now);
   /* v1974 (Harley: "a delay before the fight begins"): the reads in parallel, no fight engine, only my Arena points from my save (not the whole save), the
      live settings for Boss Rush and (v2096) the Arena attacks a day */
@@ -481,7 +491,7 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
     else { if (ad !== k.d) { ad = k.d; an = 0; } an++; } /* Arena fights today (the daily task "Fight Arena battles" checks it) */
     /* v1976: the game fetches the next fight's ticket while a fight plays - the last few tickets not reported yet stay valid (each counts once, 20 min) */
     const ps = (f.id ? [{ id: f.id, seed: f.seed, at: f.at, kind: f.kind, opp: f.opp || null, pts: f.pts || 0, u: !!f.u }] : []).concat(Array.isArray(f.ps) ? f.ps : []).filter((x) => x && x.id && now - (x.at || 0) < 20 * 60e3).slice(0, 3);
-    const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an, ps, u: false, td: f.td == null ? null : f.td, tn: f.tn || 0, ax: f.ax || 0 };
+    const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an, ps, u: false, td: f.td == null ? null : f.td, tn: f.tn || 0, ax: f.ax || 0, xd: f.xd == null ? null : f.xd, xn: f.xn || 0 };
     tx.set(fightRef(R, uid), t);
     return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null, opp: d.bot != null ? opp : undefined, tries: kind === "arena" ? C.arenaTries(t, (lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5, now) : undefined };
   });
