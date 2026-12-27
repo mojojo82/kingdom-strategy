@@ -8907,3 +8907,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - The Trade window now wakes tradeClaim / tradeSend / tradeRaid / tradeRoll / tradeReroll when it opens (ksWarm, at most once per 4 min each), so the answer itself is quick too.
 - Audit of the other reward claims (Harley: "are there other places left with a server lag when collecting a reward?"): all the others already answer the tap since v1994-v1996 (event + daily + login + top-up + rank + siege claims, mail and Claim All, VIP claim, shops, donations, gear, fires) or v2080-v2081 (trade reroll / next ship, page chests). Trade collecting came in v2080 after that audit - it was the one left.
 - Headless (NOT a phone), dev/tests/trade_collect_e2e.js, every server call slowed 1.2 s: 100 ms after the tap - before "📦 Collecting…", now "📦 Collected: 2 Universal Rare Fragment, 8 Essence" with the ship gone; the server confirmed ~1.2 s later; 3 more runs: essence added = the cargo exactly (42 / 12 / 163), ship doc deleted, no page errors.
+
+## v2093 (27 Dec 2026) - Target lock on the Unity map too
+- mapTargetLock also notes each lock in MTL_Q (number, tile, action, time; last 6) so the Unity map can play it: unity_bridge __u_mtl(since), AppShell asks every 0.1 s, kingdom-unity WorldMapTargetLock.cs draws it (the web's keyframes, sizes in CSS px, pictures drawn in code; red / green / cyan). Web look unchanged.
+- Engine v2092 + v2093 copied to Harley's PC (sizes checked).

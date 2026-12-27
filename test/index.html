@@ -16341,7 +16341,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2092";
+var KS_BUILD = "v2093";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -40137,9 +40137,11 @@ function tileInfoArrowEl() {
    ring that closes with a small flash (~0.7 s), so the order feels confirmed. Red = attack, green = gather, cyan = anything else (scout, reinforce...).
    Its own element in the map's march layer (moves with the map, sized with the zoom), CSS transform / opacity only, removed when done. Web map only -
    the Unity map draws itself (WorldMap.cs) and needs its own copy. Off under prefers-reduced-motion. */
+var MTL_Q = [], MTL_N = 0;
 function mapTargetLock(tile, action) {
   try {
     if (!tile || tile.x == null || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    MTL_Q.push({ n: ++MTL_N, x: tile.x, y: tile.y, a: action === "attack" || action === "gather" ? action : "other", t: Date.now() }); if (MTL_Q.length > 6) MTL_Q.shift(); /* v2093: the Unity map plays these too (unity_bridge __u_mtl) */
     var layer = document.getElementById("mapMarchLayer"); if (!layer) return;
     var c = tileCenterPx(tile), r = Math.max(30, Math.round((tilePxZ() + gapPxZ()) * 1.0));
     var col = action === "attack" ? "#ff4a3d" : action === "gather" ? "#57e36b" : "#4fd6ff";
