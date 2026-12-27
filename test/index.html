@@ -3225,6 +3225,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #evWin.rp .evw-sub { margin:14px 2px 10px; gap:8px; }
   #evWin.rp .evw-sub button { height:42px; padding:0 4px; border-radius:10px; border:2px solid #e3a43a; background:linear-gradient(#8a5a2e,#5e3a1a); box-shadow:inset 0 1px 0 rgba(255,220,150,.4), 0 0 0 1px #3a1e08;
     font-family:'KS Title','Lilita One',sans-serif; font-size:17px; font-weight:400; color:#fff; -webkit-text-stroke:.12em #3a1e08; paint-order:stroke fill; }
+  #evWin .evw-sub button { position:relative; } #evWin .evw-sub .dot { position:absolute; right:-5px; top:-5px; width:13px; height:13px; border-radius:50%; background:#e23b2e; border:2px solid #fff; } /* v2094 */
   #evWin.rp .evw-sub button.on { background:linear-gradient(#fff4dc,#f3dbb0); border-color:#ffd977; color:#6b3a12; -webkit-text-stroke:0; }
 
   /* task rows */
@@ -16341,7 +16342,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2093";
+var KS_BUILD = "v2094";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23303,7 +23304,7 @@ function evWinOpen(tab) {
     ov.addEventListener("click", evWinClick); }
   ksWarm(["claimEvent", "claimEv", "buyHeroShop"]); /* v1994 */
   ov.classList.add("rp"); /* v1984: the City > Research look */
-  if (tab) EVW.tab = tab; EVW.note = ""; EVW.sig = ""; ov.style.display = "flex"; try { allyPanelHide(true); } catch (e) {} evWinRender(true);
+  if (tab) EVW.tab = tab; EVW.note = ""; EVW.sig = ""; EVW.tabSeen = null; EVW.tabsHtml = ""; ov.style.display = "flex"; try { allyPanelHide(true); } catch (e) {} evWinRender(true);
   clearInterval(EVW.timer); EVW.timer = setInterval(function () { evWinRender(false); }, 1000);
   try { dailyServerSync(); } catch (e) {} try { evPaySync(); } catch (e) {}
 }
@@ -23318,16 +23319,21 @@ function evWinRender(force) {
   var rd = game.evReady(), body = "", T = tabs.filter(function (t) { return t.id === EVW.tab; })[0];
   if (EVW.tab === "hs") body = evHsHtml(); else if (EVW.tab === "cd") body = evCdHtml(); else if (EVW.tab === "fs") body = evFsHtml(); else if (EVW.tab === "hc") body = evHcHtml(); else if (EVW.tab === "cb") body = evCbHtml(); else if (EVW.tab === "np") body = evNpHtml(); else if (EVW.tab === "sg") body = evSgHtml(); else if (EVW.tab === "sp") body = evSpHtml(); else if (EVW.tab === "cs") body = evCsHtml(); else if (EVW.tab === "fhw") body = evFhwHtml(); else if (EVW.tab === "shop") body = evShopHtml(); else if (EVW.tab === "daily") body = evDailyHtml(); else if (EVW.tab === "arena") body = evArenaHtml(); else if (EVW.tab === "ff") body = evFFHtml(); else if (EVW.tab === "br") body = evBRHtml(); else if (EVW.tab === "brt") body = evBRTestHtml(); else body = evServerHtml(T.ev);
   var keep = ov.querySelector(".evw-body"), st = keep ? keep.scrollTop : 0;
-  ov.innerHTML = '<div class="evw-tabs">' + tabs.map(function (t) { var dot = t.id === "np" ? rd.np : t.id === "cs" ? rd.cs : t.id === "sp" ? rd.sp : t.id === "sg" ? sgDot() : t.id === "fhw" ? rd.fhw : t.id === "daily" ? rd.daily : t.id === "ff" ? rd.ff : t.id === "br" ? rd.br + (EVB.prev && !EVB.prev.claimed ? 1 : 0) + (pcReady("bosschest") ? 1 : 0) : t.id === "shop" ? (pcReady("shopchest") ? 1 : 0) : t.id === "arena" ? rd.arena + (EVA.prev.d && !EVA.prev.d.claimed ? 1 : 0) + (EVA.prev.w && !EVA.prev.w.claimed ? 1 : 0) : t.ev ? (function () { try { return ksEvReady(t.ev, Date.now()); } catch (e) { return 0; } })() : 0;
-      return '<button type="button" class="evw-tab' + (t.id === EVW.tab ? " on" : "") + '" data-evt="' + escapeHtml(t.id) + '"><span class="ic"><img alt="" src="' + t.icon + '">' + (dot ? '<span class="dot"></span>' : "") + "</span>" + escapeHtml(t.name) + "</button>"; }).join("") + "</div>"
-    + '<div class="evw-body">' + body + "</div>";
+  var oldTabs = ov.querySelector(".evw-tabs"), tabX = oldTabs ? oldTabs.scrollLeft : 0;
+  var tabsHtml = '<div class="evw-tabs">' + tabs.map(function (t) { var dot = t.id === "np" ? rd.np : t.id === "cs" ? rd.cs : t.id === "sp" ? rd.sp : t.id === "sg" ? sgDot() : t.id === "fhw" ? rd.fhw : t.id === "daily" ? rd.daily : t.id === "ff" ? rd.ff : t.id === "br" ? rd.br + (EVB.prev && !EVB.prev.claimed ? 1 : 0) + (pcReady("bosschest") ? 1 : 0) : t.id === "shop" ? (pcReady("shopchest") ? 1 : 0) : t.id === "arena" ? rd.arena + (EVA.prev.d && !EVA.prev.d.claimed ? 1 : 0) + (EVA.prev.w && !EVA.prev.w.claimed ? 1 : 0) : t.ev ? (function () { try { return ksEvReady(t.ev, Date.now()); } catch (e) { return 0; } })() : 0;
+      return '<button type="button" class="evw-tab' + (t.id === EVW.tab ? " on" : "") + '" data-evt="' + escapeHtml(t.id) + '"><span class="ic"><img alt="" src="' + t.icon + '">' + (dot ? '<span class="dot"></span>' : "") + "</span>" + escapeHtml(t.name) + "</button>"; }).join("") + "</div>";
+  /* v2094 (Harley): the page redraws often (every Conquest kill counts for Hero Week) - keep the tab bar itself when it hasn't changed, so a swipe along it
+     isn't cut off, and only bring the selected tab into view when the tab changes or the window opens */
+  if (oldTabs && EVW.tabsHtml === tabsHtml) { [].slice.call(ov.children).forEach(function (c) { if (c !== oldTabs) ov.removeChild(c); }); ov.insertAdjacentHTML("beforeend", '<div class="evw-body">' + body + "</div>"); }
+  else { ov.innerHTML = tabsHtml + '<div class="evw-body">' + body + "</div>"; EVW.tabsHtml = tabsHtml; var nt = ov.querySelector(".evw-tabs"); if (nt && oldTabs) nt.scrollLeft = tabX; }
   try { evWinDress(ov); } catch (e) {} /* v1984 */
   var nb = ov.querySelector(".evw-body"); if (nb && keep) nb.scrollTop = st;
 }
 function evWinDress(ov) { /* v1984 (Harley's approved mockups): the standard full-screen title bar with Back, the selected tab in view, section headings as cyan / coral
    ribbons (alternating down the page, like Research's Economy / Warfare) with their small note underneath, every button the standard blue button */
   ov.insertBefore(ksBarEl("EVENTS", "", function () { evWinClose(); }), ov.firstChild);
-  var tabs = ov.querySelector(".evw-tabs"), on = ov.querySelector(".evw-tab.on"); if (tabs && on) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
+  var tabs = ov.querySelector(".evw-tabs"), on = ov.querySelector(".evw-tab.on"); if (tabs && on && EVW.tabSeen !== EVW.tab) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
+  EVW.tabSeen = EVW.tab; /* v2094 */
   var body = ov.querySelector(".evw-body"); if (!body) return;
   [].forEach.call(body.querySelectorAll(".evw-sec"), function (sx) { var sm = sx.querySelector("small"); if (!sm) return; var c = document.createElement("div"); c.className = "evw-cap"; c.textContent = sm.textContent; sm.remove(); sx.parentNode.insertBefore(c, sx.nextSibling); });
   var n = 0; [].forEach.call(body.querySelectorAll(".evw-rib, .evw-sec"), function (r) { if (r.textContent.trim()) r.classList.toggle("war", n++ % 2 === 1); });
@@ -23626,7 +23632,7 @@ function evFhwHtml() {
   h += '<div class="evw-rib">Medal Milestones</div><div class="evw-pts"><div class="row1"><img alt="" src="' + evArt("icon_medal") + '"><b>' + Math.floor(pts).toLocaleString("en-US") + '</b><span>Hero Medals this week</span></div><div class="evw-trk"><i style="width:' + fill + '%"></i>'
     + ms.map(function (m, i) { var got = E.ms.indexOf(i) >= 0, ready = pts >= m.at && !got, k0 = Object.keys(m.items)[0];
       return '<button type="button" class="evw-ms" data-evms="' + i + '" style="left:' + ((i + 1) / n * 100 - 4) + '%">' + evTileG(m.items, (ready ? " ready" : "") + (got ? " got" : "")) + "<small>" + m.at.toLocaleString("en-US") + "</small></button>"; }).join("") + "</div></div>";
-  h += '<div class="evw-sub"><button type="button" data-evsub="earn"' + (EVW.sub !== "check" ? ' class="on"' : "") + '>Earn Medals</button><button type="button" data-evsub="check"' + (EVW.sub === "check" ? ' class="on"' : "") + ">Weekly Checklist</button></div>";
+  h += '<div class="evw-sub"><button type="button" data-evsub="earn"' + (EVW.sub !== "check" ? ' class="on"' : "") + '>Earn Medals</button><button type="button" data-evsub="check"' + (EVW.sub === "check" ? ' class="on"' : "") + ">Weekly Checklist" + ((F.check || []).some(function (c) { return (E.ck[c.id] || 0) >= c.need && E.ckc.indexOf(c.id) < 0; }) ? '<span class="dot"></span>' : "") + "</button></div>"; /* v2094: a finished task shows on its sub-tab too */
   if (EVW.note) h += '<div class="evw-note2">' + EVW.note + "</div>";
   h += '<div class="evw-list">';
   if (EVW.sub === "check") (F.check || []).forEach(function (c) { var have = Math.min(c.need, E.ck[c.id] || 0), done = have >= c.need, cl = E.ckc.indexOf(c.id) >= 0;
