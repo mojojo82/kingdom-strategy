@@ -436,19 +436,21 @@ const P = (s) => R + s;
     const idx = (await getDoc(doc(Ee.db, P("bots/index")))).data(), cfg = (await getDoc(doc(Ee.db, P("bots/config")))).data();
     assert.strictEqual(idx.list.length, 4); assert.deepStrictEqual(idx.clear, ["501,501"]); assert.ok(cfg.on && cfg.startAt > 0);
     await denied(setDoc(doc(Ee.db, P("bots/config")), { on: false }));
-    const city = (await getDoc(doc(Ee.db, P("cities/500_500")))).data(); assert.ok(city.owner.startsWith("bot_") && city.sk === "seafurnace" && city.bn);
+    const TT = idx.list.filter((x) => x.aid).sort((x, y) => x.tier - y.tier)[0].tile; /* v2101: the four levels are dealt at random - attack the weakest */
+    const city = (await getDoc(doc(Ee.db, P("cities/" + TT.replace(",", "_"))))).data(); assert.ok(city.owner.startsWith("bot_") && city.sk === "seafurnace" && city.bn);
     const al = (await getDoc(doc(Ee.db, P("allyindex/" + city.owner)))).data(); assert.strictEqual(al.tag, "TTDE");
     await setDoc(doc(Ee.db, P("players/" + Ee.uid + "/save/main")), { heroes: { gareth: { owned: true, level: 60 }, lyra: { owned: true, level: 60 } }, conquestRoster: ["gareth", "lyra"],
-      marches: [{ id: 1, tileId: "500,500", action: "attack", army: { infantry: 8000 }, heroKeys: ["gareth", "lyra"], arriveAt: 1, status: "outbound" }] });
+      marches: [{ id: 1, tileId: TT, action: "attack", army: { infantry: 20000 }, heroKeys: ["gareth", "lyra"], arriveAt: 1, status: "outbound" }] });
     /* v2100: the bots are in the Arena season; a beaten bot loses 5 and has it in its defence report */
     let ls = await Ee.call("fightTicket", { list: 1, name: "Eve", tag: "" }); for (let i = 0; i < 5 && !ls.list.some((x) => x.o === city.owner); i++) ls = await Ee.call("fightTicket", { list: 1, refresh: 1, name: "Eve", tag: "" });
     assert.ok(ls.list.some((x) => x.o === city.owner && x.bot), JSON.stringify(ls.list)); await sleep(400);
     const tk = await Ee.call("fightTicket", { kind: "arena", vs: city.owner }); assert.strictEqual(tk.opp.vs, city.owner); assert.strictEqual(tk.opp.name, city.bn);
     const CK = require(require("path").join(__dirname, "../functions/core.js")).arenaKeys(Date.now()), sc = await Ee.call("arenaScore", { tid: tk.id, rw: 430, rh: 237, name: "Eve" }), bd = (await getDoc(doc(Ee.db, P("arenalb/s" + CK.w + "/p/" + city.owner)))).data();
     assert.strictEqual(bd.pts, sc.lost ? 1000 : 995, JSON.stringify([sc, bd])); assert.strictEqual(bd.log[0].n, "Eve"); assert.strictEqual(bd.log[0].w, sc.lost ? 0 : 1); await denied(setDoc(doc(Ee.db, P("arenalb/s" + CK.w + "/p/" + Ee.uid)), { pts: 9999 }));
-    const h = await Ee.call("hitBase", { tileId: "500,500", mid: 1 }); assert.ok(h.fight.win && h.after < h.before, JSON.stringify(h));
+    const h = await Ee.call("hitBase", { tileId: TT, mid: 1 }); assert.ok(h.fight.win && h.after < h.before, JSON.stringify(h));
     assert.ok(h.loot && h.loot.wood > 0 && h.rcpt, "10% of the bot's resources: " + JSON.stringify(h.loot));
     const rc = (await getDoc(doc(Ee.db, P("players/" + Ee.uid + "/receipts/" + h.rcpt)))).data(); assert.deepStrictEqual(rc.items, h.loot);
+    assert.ok(idx.list.every((b) => b.v === 2 && b.gd === 1 && b.p > 2e5 && b.p < 3e6), "v2101: day-1 power " + JSON.stringify(idx.list.map((b) => [b.tier, b.p])));
     const tick = await Ee.call("botsTick", {}); assert.ok(tick.ships != null || tick.skipped, JSON.stringify(tick));
     /* v1972: player names on bases ([TAG] Name on the map) */
     await Ee.call("claimCity", { tileId: "540,540", name: "Eve" }); assert.strictEqual((await getDoc(doc(Ee.db, P("cities/540_540")))).data().pn, "Eve");

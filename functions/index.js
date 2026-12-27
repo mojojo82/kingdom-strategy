@@ -491,7 +491,7 @@ async function arenaNear(K, w, me, uid) { /* the 40 scores around mine */
 }
 async function arenaGroupNew(R, K, w, me, uid, prev) { /* five opponents; Sentinels (made here, no score of their own) only when the kingdom has fewer than five others */
   const g = C.arenaPickFive(await arenaNear(K, w, me, uid), me.pw || 0, prev, Math.random).map((r) => ({ o: r.o, g: C.arenaGain(me.pts, r.pts) }));
-  for (let i = 1; g.length < 5; i++) { const t = (me.pw || 0) < 8e5 ? 0 : (me.pw || 0) < 3e6 ? 1 : (me.pw || 0) < 9e6 ? 2 : 3, sv = Ref.botSave(R, Math.max(0, Math.min(3, t + (i % 3) - 1)), { name: "Sentinel" + i, aid: null, tag: "", now: Date.now() }), opp = Ref.arenaDefOpp(R, sv, null, "sentinel" + i); g.push({ o: "sentinel" + i, s: { n: "Sentinel" + i, p: Ref.botPower(R, sv), opp } }); }
+  for (let i = 1; g.length < 5 && i <= 5; i++) { const sv = Ref.botSave(R, Math.min(3, i - 1), { owner: "sentinel" + i, power: [0, 4e5, 1e6, 2.5e6, 6e6, 12e6][i], day: [0, 1, 3, 7, 14, 25][i], name: "Sentinel" + i, aid: null, tag: "", now: Date.now() }) /* v2101: the same five for everybody */, opp = Ref.arenaDefOpp(R, sv, null, "sentinel" + i); g.push({ o: "sentinel" + i, s: { n: "Sentinel" + i, p: Ref.botPower(R, sv), opp } }); }
   return g;
 }
 async function arenaGroupRows(K, w, me, gl) { /* what the Challenge List shows: today's points and power */
@@ -646,7 +646,7 @@ exports.claimArenaRank = wrap(async (req, uid, R, d) => {
 // ---- v1971 (Harley 2 Dec 2026): SERVER BOTS. <K>bots/config { on, startAt, days, applied }, <K>bots/index { list: [{ o, n, t, aid, tile, tier, p, a, f }] }.
 // Bots are normal bases + saved games (owner "bot_..."), made here from the game's own rules (referee: botTierSave). The admin's game picks the
 // places (it knows the sea / land map) and sends the plan; the server checks them against every base, removes the old bots, writes everything.
-const botsRef = (K, d) => db.doc(K + "bots/" + d), BOT_TIER_DAYS = [0, 20, 40, 60];
+const botsRef = (K, d) => db.doc(K + "bots/" + d);
 const isLoadBot = (o, v) => String(o).startsWith("bot_load_") || !!(v && v.loadBot); /* dev/load/live_crowd.js stress-test bases - never touched by the server bots */
 async function botsWipe(R, K) { /* every bot base, saved game, bot alliance (members, requests, chat, tag lock, index) and bot ship in this kingdom */
   const cs = await db.collection(K + "cities").get(), ops = [], bots = new Set();
@@ -675,13 +675,14 @@ exports.adminBotsReset = wrap(async (req, uid, R, d) => {
   const cs = await db.collection(K + "cities").get(), others = cs.docs.map((x) => x.id.replace("_", ","));
   const plan = botsCheckPlan(d.plan, others), stamp = now.toString(36), used = {}, ops = [], list = [], out = { removed: wiped.bases, alliances: [], lone: plan.lone.length, placed: 0, cleared: plan.clear.length };
   const skins = ["tower", "skullfort", "bonedock", "ironsent", "fieldsent", "frostgate5", "royal2"]; /* v2012: Frost Gate I-III retired -> Frost Gate V */ /* v2009: Skull Bastion replaced the Royal Castle ("castle") */
+  const tiers = C.botTierList(plan.alliances.reduce((q, a) => q + a.tiles.length, 0) + plan.lone.length);
   const mk = (spot, i, ally, rank) => {
     const owner = "bot_" + stamp + "_" + (ally ? ally.ai : "x") + i, name = Ref.botName(R, i, used), aid = ally ? ally.aid : null;
-    const save = Ref.botSave(R, 0, { name, aid, tag: ally ? ally.tag : "", now }), power = Ref.botPower(R, save), th = ((save.buildings || {}).townhall || {}).level || 1;
+    const tier = tiers[list.length], save = Ref.botSave(R, tier, { owner, day: 1, name, aid, tag: ally ? ally.tag : "", now }), power = Ref.botPower(R, save), th = ((save.buildings || {}).townhall || {}).level || 1;
     const city = { owner, claimedAt: now, bn: name, sk: ally ? "seafurnace" : skins[Math.floor(Math.random() * skins.length)] };
     ops.push([cityRef(R, spot.t, d.srv), city], [db.doc(R + "players/" + owner + "/save/main"), save]);
     if (ally) { ops.push([memRef(K, aid, owner), { rank, name, power, th, joinedAt: now, bot: true }], [idxRef(K, owner), { aid, tag: ally.tag, rank }]); }
-    list.push({ o: owner, n: name, t: ally ? ally.tag : "", aid, tile: spot.t, tier: 0, p: power, a: save.arenaPts || 1000, f: spot.f });
+    list.push({ o: owner, n: name, t: ally ? ally.tag : "", aid, tile: spot.t, tier, v: 2, gd: 1, th, p: power, a: save.arenaPts || 1000, f: spot.f });
     return { owner, power, th };
   };
   plan.alliances.forEach((a, ai) => {
@@ -693,7 +694,7 @@ exports.adminBotsReset = wrap(async (req, uid, R, d) => {
   });
   plan.lone.forEach((spot, i) => mk(spot, i, null, 0));
   out.placed = list.length;
-  ops.push([botsRef(K, "config"), { on: true, startAt: now, days: BOT_TIER_DAYS, applied: 0, by: uid, at: now }], [botsRef(K, "index"), { list, clear: plan.clear, at: now }]);
+  ops.push([botsRef(K, "config"), { on: true, startAt: now, by: uid, at: now }], [botsRef(K, "index"), { list, clear: plan.clear, at: now }]);
   for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach(([r, v]) => b.set(r, v)); await b.commit(); }
   if (patchesOn(R)) out.patches = await rebuildPatches(R, d.srv);
   await db.collection(R + "adminlog").add({ by: uid, botsReset: { srv: d.srv || "server0", removed: wiped.bases, placed: out.placed }, at: now });
@@ -721,7 +722,7 @@ exports.adminBotsRename = wrap(async (req, uid, R, d) => {
   return { renamed: list.length, sample, patches };
 }, { memory: "512MiB", timeoutSeconds: 120 });
 // v1971: the bots' clock - called by games that are online (every few minutes; the server does the work at most every 5 minutes per kingdom).
-// Sends the merchant ships that are due today, clears bot ships that have arrived, and on day 20 / 40 / 60 raises bots to Medium / Hard / Very Hard.
+// Sends the merchant ships that are due today, clears bot ships that have arrived, and (v2101) lets every bot grow once a day.
 exports.botsTick = wrap(async (req, uid, R, d) => {
   if (!Ref.has(R)) return { off: true };
   const K = kingdomRoot(R, d.srv), now = Date.now(), cref = botsRef(K, "config");
@@ -729,18 +730,20 @@ exports.botsTick = wrap(async (req, uid, R, d) => {
   if (!go) return { skipped: true };
   const [is, ss] = await Promise.all([botsRef(K, "index").get(), botsRef(K, "ships").get()]), idx = is.data() || {}, list = Array.isArray(idx.list) ? idx.list.slice() : [];
   const day = Math.floor(now / 86400000), sh = ss.data() || {}, sent = sh.d === day ? Object.assign({}, sh.sent || {}) : {}, out = { ships: 0, cleared: 0, raised: 0 };
-  /* 1. level unlocks (a bot only goes up; its name, base, alliance and Arena place stay) */
-  const unlocked = C.botUnlocked(go, now), ops = [];
-  if (unlocked > (go.applied || 0)) {
-    for (const b of list) { const want = C.botTierTarget(b.o, unlocked); if (want <= (b.tier || 0)) continue;
-      const save = Ref.botSave(R, want, { name: b.n, aid: b.aid, tag: b.t, now }); b.tier = want; b.p = Ref.botPower(R, save); b.a = save.arenaPts || b.a;
-      ops.push([db.doc(R + "players/" + b.o + "/save/main"), save, false]); if (b.aid) ops.push([memRef(K, b.aid, b.o), { power: b.p, th: ((save.buildings || {}).townhall || {}).level || 1 }, true]); out.raised++; }
-    ops.push([botsRef(K, "index"), { list }, true], [cref, { applied: unlocked }, true], [arMeta(K), { bw: null }, true]); /* v2100: new power in the Arena ranking */
+  /* 1. v2101: every bot grows once a day (some at every call, so not all at the same moment); its name, base, alliance, level and Arena place stay */
+  const bday = C.botDay(go, now), ops = [], due = list.filter((b) => b.v !== 2 || (b.gd || 0) < bday).sort((a, b) => C.botHash(a.o + bday) - C.botHash(b.o + bday)).slice(0, 25);
+  if (due.length) {
+    const old = await db.getAll(...due.map((b) => db.doc(R + "players/" + b.o + "/save/main")));
+    due.forEach((b, i) => { if (b.v !== 2) { b.tier = C.botTierOf(b.o); b.v = 2; } const o = old[i].data() || {}, save = Ref.botSave(R, b.tier, { owner: b.o, day: bday, name: b.n, aid: b.aid, tag: b.t, now });
+      if (o.stash && o.stashCap) { const st = C.botStashAt(o, now); Object.keys(save.stash).forEach((k) => { save.stash[k] = Math.min(save.stashCap[k], st[k] || 0); }); } /* raided resources stay raided */
+      b.gd = bday; b.p = Ref.botPower(R, save); b.th = ((save.buildings || {}).townhall || {}).level || 1; delete b.a;
+      ops.push([db.doc(R + "players/" + b.o + "/save/main"), save, false]); if (b.aid) ops.push([memRef(K, b.aid, b.o), { power: b.p, th: b.th }, true]); out.raised++; });
+    ops.push([botsRef(K, "index"), { list }, true], [arMeta(K), { bw: null }, true]); /* v2100: new power in the Arena ranking */
   }
   /* 2. merchant ships due today */
   for (const b of list) { if (sent[b.o] != null) continue; const pl = C.botShipPlan(b.o, day); if (!pl) { sent[b.o] = 0; continue; } if (pl.at > now) continue;
     sent[b.o] = 1; if (pl.at + C.TRADE.TRIP_MS <= now) continue; /* it would already be in port */
-    const rng = Math.random, th = Math.max(1, Math.round(b.tier * 6 + 5)), r = C.tradePickRarity(0, rng), c = C.tradeRollCargo(r, th, rng), f = Math.max(0, Math.min(C.TRADE.FORTS - 1, b.f | 0));
+    const rng = Math.random, th = Math.max(1, b.th || 5), r = C.tradePickRarity(0, rng), c = C.tradeRollCargo(r, th, rng), f = Math.max(0, Math.min(C.TRADE.FORTS - 1, b.f | 0));
     ops.push([db.collection(K + "trades").doc(), { o: b.o, on: String(b.n || "").slice(0, 16), aid: b.aid || null, at: String(b.t || "").slice(0, 6), pw: b.p || 0, th, r, c: c.map((x) => ({ i: x.i, n: x.n })), c0: c.map((x) => ({ i: x.i, n: x.n })), t0: pl.at, t1: pl.at + C.TRADE.TRIP_MS, f, to: (f + (rng() < 0.5 ? 1 : C.TRADE.FORTS - 1)) % C.TRADE.FORTS, rd: [], rn: 0, bot: true }, false]); out.ships++; }
   ops.push([botsRef(K, "ships"), { d: day, sent }, false]);
   /* 3. bot ships that reached port (nobody collects them) */

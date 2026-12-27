@@ -9,9 +9,9 @@ const S = () => { const w = C.arenaKeys(Date.now()).w, p = R + "arenalb/s" + w +
 const jump = (ms) => { off += ms; }, toDay = (n, h) => { off += (Math.floor(Date.now() / DAY) + n) * DAY + h * 3600e3 - Date.now(); };
 (async () => {
   store[R + "config/liveops"] = C.normalizeLiveops({});
-  const list = Array.from({ length: 60 }, (_, i) => { const sv = Ref.botSave(R, i % 4, { name: "Bot" + i, aid: null, tag: "BOTS", now: Date.now() }), o = "bot_t_" + i; store[R + "players/" + o + "/save/main"] = sv; return { o, n: "Bot" + i, t: "BOTS", tier: i % 4, p: Ref.botPower(R, sv), a: sv.arenaPts, tile: "1," + i }; });
+  const list = Array.from({ length: 60 }, (_, i) => { const sv = Ref.botSave(R, i % 4, { owner: "bot_t_" + i, day: 1, name: "Bot" + i, aid: null, tag: "BOTS", now: Date.now() }), o = "bot_t_" + i; store[R + "players/" + o + "/save/main"] = sv; return { o, n: "Bot" + i, t: "BOTS", tier: i % 4, p: Ref.botPower(R, sv), a: sv.arenaPts, tile: "1," + i, v: 2, gd: 1 }; });
   store[R + "bots/config"] = { on: true, startAt: Date.now(), applied: 0 }; store[R + "bots/index"] = { list };
-  const U = ["ann", "ben", "cat", "idle"]; U.forEach((u, i) => { const sv = Ref.botSave(R, [3, 2, 1, 1][i], { name: u, now: Date.now() }); delete sv.isBot; store[R + "players/" + u + "/save/main"] = sv; });
+  const U = ["ann", "ben", "cat", "idle"]; U.forEach((u, i) => { const sv = Ref.botSave(R, [3, 2, 1, 1][i], { owner: u, day: 1, name: u, now: Date.now() }); delete sv.isBot; store[R + "players/" + u + "/save/main"] = sv; });
   const a0 = await go("fightTicket", "ann", { list: 1, name: "Ann", tag: "AAA" }); ok("start 1000, five opponents", a0.pts === 1000 && a0.list.length === 5 && S().length === 61 && S().every((x) => x.pts === 1000), [a0.pts, a0.list.length, S().length]);
   for (const u of U.slice(1)) await go("fightTicket", u, { season: 1, name: u, tag: "" });
   ok("same five again", JSON.stringify((await go("fightTicket", "ann", { list: 1 })).list.map((x) => x.o).sort()) === JSON.stringify(a0.list.map((x) => x.o).sort()));
