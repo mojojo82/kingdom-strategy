@@ -8947,3 +8947,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Who: with bots - 5 of the 30 bots nearest my Arena points, always one weaker, and a Sentinel when no picked bot is as strong as me; not anyone from the group before. Without bots - five made from my strength, 0.55x to 1.7x.
 - NOT server-checked yet: the group and refresh count live in the game's save (a changed game could pick another bot). Move the pick to the server when real players' defences are in the Arena.
 - Tests (headless, NOT a phone): dev/tests/arena_list_e2e.js (no bots + 60 bots: ladder taps do nothing, 5 rows, 5 refreshes then stops, same five after leaving / reloading, new five after a fight); arena_tries / arena_buy / arena_start / arena_referee / arena_rematch updated and passing.
+
+## v2099 (27 Dec 2026) - Arena Challenge List: gem refreshes after the 5 free ones
+- Harley: yes to refreshes costing gems after the free ones (like Whiteout Survival: from 5 gems, rising). 10 a day at 5, 10, 15 ... 50 gems (275 in all; our steps - only the 5-gem start is documented), then it stops until the UTC day ends. The button shows the price; the first paid one each day asks first. A new group after every fight stays free.
+- Server charges: fightTicket { buy: "refresh", price, rq } (C.decideArenaRefresh, rd / rn on wallet/fight, gem ledger "arena_refresh"). Admin console: the price list (its length = how many a day).
+- Test (headless, NOT a phone): dev/tests/arena_buy_e2e.js - all 10 prices, a new group each time, then stopped in the game and on the server; too few gems refused.

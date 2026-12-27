@@ -40,5 +40,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const g0 = W().gems, auth = JSON.stringify({ uid, token: {} }), raw = async (o) => JSON.parse(await call("fightTicket", JSON.stringify(Object.assign({ env: "test", buy: 1 }, o)), auth));
   out.serverSixth = (await raw({ price: 800 })).error.message; store[R + "players/" + uid + "/wallet/fight"].xd -= 1; out.wrongPrice = (await raw({ price: 1 })).error.message;
   const a1 = await raw({ price: 100, rq: "samekey12345" }), a2 = await raw({ price: 100, rq: "samekey12345" }); out.doubleSend = [g0, a1.data.gems, a2.data.gems, W().gems, !!a2.data.dup];
+  // v2099: paid refreshes
+  await gems(300); await P.evaluate(() => { game.evSync().ad.rf = 5; arenaToList(); }); await sleep(400); const lbl = () => P.evaluate(() => document.getElementById("arenaRefreshBtn").textContent), grp = () => P.evaluate(() => JSON.stringify(game.state.arena.group.list.map((x) => x.o || x.n || x.id))), tap = () => P.evaluate(() => document.getElementById("arenaRefreshBtn").click());
+  let g1 = await grp(); out.ref = [await lbl()]; await P.screenshot({ path: "/tmp/ref_price.png" }); await tap(); await sleep(400); out.refAsk = await P.evaluate(() => /free refreshes are used/.test(document.body.textContent)); await P.screenshot({ path: "/tmp/ref_ask.png" }); out.refNotYet = [W().gems, g1 === await grp()];
+  await press("Refresh"); await sleep(1200); for (let i = 0; i < 11; i++) { const g2 = await grp(); out.ref.push([W().gems, g2 !== g1 ? "new" : "same", await lbl()]); g1 = g2; if (i < 10) { await tap(); await sleep(900); } }
+  out.refServer = [fight().rn, (await raw({ buy: "refresh" })).error.message]; Object.assign(store[R + "players/" + uid + "/wallet/fight"], { rd: 0 }); await gems(3); out.refPoor = (await raw({ buy: "refresh", price: 5 })).error.message;
   out.errors = errs.slice(0, 5); console.log(JSON.stringify(out, null, 1)); await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
