@@ -1,0 +1,16 @@
+/* Rank every hero and every weapon in the server's own Arena fight (Harley, 28 Dec 2026: "Rank all weapons and all heroes" - to decide what bots may have).
+   Heroes: random 5-hero teams, everybody the same level / stars / skills, no weapons. Weapons: the SAME random hero team on both sides, each side 3 different
+   random weapons of the same level. Score = win % of the sides that had it (50 = average, draw = half). node dev/balance/arena_tiers.js [N=6000] */
+const path = require("path"), vm = require("vm"), Ref = require(path.join(__dirname, "../../functions/referee.js")), R = "envs/test/", N = +process.argv[2] || 6000, E = Ref.engine(R);
+const g = (x) => vm.runInContext(x, E), info = JSON.parse(g("JSON.stringify([Object.keys(HERO_DEFS).filter(k=>!HERO_DEFS[k].comingSoon).map(k=>[k,HERO_DEFS[k].name,HERO_DEFS[k].rarity]),WEAPON_DEFS.filter(w=>!w.comingSoon).map(w=>[w.id,w.name,w.rarity])])"));
+let rs = 4242; const rnd = () => { rs = (Math.imul(rs, 1103515245) + 12345) & 0x7fffffff; return rs / 0x7fffffff; }, pick = (a, n) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
+const save = (team, L, weps, wl) => { const heroes = {}; team.forEach((k) => { heroes[k] = { owned: true, busy: false, level: L.lv, stars: L.st, skillLevels: { conquest: [L.sk, L.sk, L.sk], expedition: [L.sk, L.sk, L.sk] } }; }); const wv = {}; weps.forEach((w) => { wv[w] = wl; });
+  return { buildings: { townhall: { level: 20 } }, tech: {}, fortressTech: {}, troops: {}, heroes, conquestRoster: team, equippedWeapons: weps, weaponLevels: wv, equippedEsper: null, arena: { points: 0, record: { wins: 0, losses: 0, draws: 0 } } }; };
+const run = (what, list, L, wl) => { const S = {}; let dr = 0, left = 0; list.forEach((x) => { S[x[0]] = [0, 0]; });
+  for (let i = 0; i < N; i++) { const ids = list.map((x) => x[0]), H = info[0].map((x) => x[0]), t1 = pick(H, 5), t2 = what === "heroes" ? pick(H, 5) : t1, w1 = what === "heroes" ? [] : pick(ids, 3), w2 = what === "heroes" ? [] : pick(ids, 3);
+    const r = Ref.arenaFight(R, save(t1, L, w1, wl), null, Ref.arenaDefOpp(R, save(t2, L, w2, wl), null, "x"), "tier|" + i, 430, 237, null).winner, v = r === "player" ? 1 : r === "ai" ? 0 : 0.5; if (v === 0.5) dr++; left += v;
+    (what === "heroes" ? t1 : w1).forEach((k) => { S[k][0] += v; S[k][1]++; }); (what === "heroes" ? t2 : w2).forEach((k) => { S[k][0] += 1 - v; S[k][1]++; }); }
+  console.log(`\n${what} Lv${L.lv} stars${L.st} skills${L.sk}` + (wl ? " weaponLv" + wl : "") + ` | attacker wins ${(left / N * 100).toFixed(1)}% draws ${dr} | n per item ~${S[list[0][0]][1]}`); return S; };
+const show = (list, A) => list.map((x) => [x, A.map((S) => S[x[0]][0] / S[x[0]][1] * 100)]).map(([x, a]) => [x, a, a.reduce((p, q) => p + q) / a.length]).sort((a, b) => b[2] - a[2]).forEach(([x, a, m], i) => console.log(String(i + 1).padStart(2), x[1].padEnd(18), x[2].padEnd(11), m.toFixed(1).padStart(6), a.map((v) => v.toFixed(1).padStart(6)).join("")));
+const E1 = { lv: 30, st: 5, sk: 2 }, M1 = { lv: 50, st: 15, sk: 3 }, L1 = { lv: 80, st: 25, sk: 5 };
+show(info[0], [E1, M1, L1].map((L) => run("heroes", info[0], L, 0))); show(info[1], [[E1, 5], [M1, 15], [L1, 30]].map(([L, w]) => run("weapons", info[1], L, w)));
