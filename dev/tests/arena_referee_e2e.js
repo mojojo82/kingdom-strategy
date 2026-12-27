@@ -30,7 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const replay = (opp, f) => Ref.arenaFight("envs/test/", store["envs/test/players/" + uid + "/save/main"], null, opp, f.seed, f.rw, f.rh, LO);
   // 1. Arena quick match
   await P.evaluate(() => { setScreen("more", "arena"); }); await sleep(1500);
-  await P.evaluate(() => document.getElementById("arenaQuickMatchBtn").click()); await sleep(1200);
+  await P.evaluate(() => (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click())); await sleep(1200);
   const opp1 = await P.evaluate(() => JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))));
   await P.evaluate(() => document.getElementById("arenaAttackBtn").click());
   info.arenaDone = await fightTo(90000); await sleep(2500);
@@ -41,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   info.arena = { client: c1, server: { winner: s1.winner, aiHp: s1.aiHp, pHp: s1.playerHp }, lbPts: lb1 && lb1.pts, ticketLeft: !!store["envs/test/players/" + uid + "/wallet/fight"] };
   await P.screenshot({ path: path.join(OUT, "1_arena.png") });
   // 1b. an honest win against a weak bot: the server agrees and the points land on the leaderboard
-  await sleep(2500); await P.evaluate(() => { arenaView = "leaderboard"; renderArena(); document.getElementById("arenaQuickMatchBtn").click(); }); await sleep(1200);
+  await sleep(2500); await P.evaluate(() => { arenaView = "leaderboard"; renderArena(); (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click()); }); await sleep(1200);
   await P.evaluate(() => { var o = arenaOpponent; o.townhallLevel = 1; Object.keys(o.heroes).forEach(function (k) { o.heroes[k].level = 1; }); o.weapons = {}; renderArena(); }); await sleep(800);
   const oppW = await P.evaluate(() => JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))));
   await P.evaluate(() => document.getElementById("arenaAttackBtn").click()); info.winDone = await fightTo(90000); await sleep(3000);
@@ -69,7 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.screenshot({ path: path.join(OUT, "2_boss.png") });
   // 3. hacked phone vs a far stronger bot
   await sleep(2500); await P.evaluate(() => { kaijuLeave(); try { evWinClose(); } catch (e) {} setScreen("more", "arena"); }); await sleep(1500);
-  await P.evaluate(() => { document.getElementById("arenaQuickMatchBtn").click(); });
+  await P.evaluate(() => { (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click()); });
   await sleep(1200);
   await P.evaluate(() => { var o = arenaOpponent; o.townhallLevel = 30; Object.keys(o.heroes).forEach(function (k) { o.heroes[k].level = 300; }); o.points = 5000;
     window.__realSim = arenaMakeSim; arenaMakeSim = function () { var s = __realSim.apply(this, arguments), st = s.step; s.step = function () { var r = st.apply(this, arguments); if (r.done) r.winner = "player"; return r; }; return s; }; });

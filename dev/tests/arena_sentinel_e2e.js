@@ -53,7 +53,7 @@ const calls = [];
   info.ladderStrong = await ladder("ladder_strong.png"); info.strong = await study();
   /* fight Sentinel2 from the ladder */
   const rank = await P.evaluate(() => (ensureArenaLeaderboard().filter(function (e) { return e.sentinel === 2; })[0] || {}).rank);
-  await P.click('[data-lb-rank="' + rank + '"]'); await sleep(3000); await P.screenshot({ path: path.join(OUT, "sentinel2_battle.png") });
+  await P.evaluate(() => { arenaOpponent = sentinelOpp(2); arenaFought = false; arenaView = "battle"; renderArena(); }); /* v2098: the ladder isn't tappable any more */ await sleep(3000); await P.screenshot({ path: path.join(OUT, "sentinel2_battle.png") });
   info.opp = await P.evaluate(() => arenaOpponent && { name: arenaOpponent.name, sentinel: arenaOpponent.sentinel, roster: arenaOpponent.roster, lv: arenaOpponent.roster.map(function (k) { return arenaOpponent.heroes[k].level; }), th: arenaOpponent.townhallLevel, pts: arenaOpponent.points, ticket: !!arenaTicketReady() });
   const t0 = Date.now(); info.attackMs = await P.evaluate(() => new Promise((res) => { var t0 = performance.now(); document.getElementById("arenaAttackBtn").click(); (function w() { if (arenaBattleRunning) return res(Math.round(performance.now() - t0)); if (performance.now() - t0 > 15000) return res(-1); setTimeout(w, 15); })(); }));
   for (let i = 0; i < 400; i++) { if (await P.evaluate(() => !arenaBattleRunning && !!document.getElementById("arenaResult").textContent)) break; await sleep(250); }

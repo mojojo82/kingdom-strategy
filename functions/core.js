@@ -288,7 +288,7 @@ const heroKey = (k) => { const s = String(k || "").toLowerCase(); if (!/^[a-z0-9
 /* v2096 (Harley 27 Dec 2026: "Make the default arena tries 5. Players will be able to buy more attempts through other means"): tries = Arena attacks a UTC day.
    Milestones moved to what 5 attacks can reach (was 20 / 60 / 100 / 160). */
 const LIVE_ARENA_DEFAULT = {
-  tries: 5, buy: [100, 200, 400, 600, 800] /* v2097: gem price of each extra attack bought that day (5 a day, 2,100 in all - what Kingshot asks) */, win: 20, upset: 10,
+  tries: 5, buy: [100, 200, 400, 600, 800] /* v2097: gem price of each extra attack bought that day (5 a day, 2,100 in all - what Kingshot asks) */, refresh: 5 /* v2098: free new groups of opponents a day */, win: 20, upset: 10,
   ms: [{ at: 20, items: { arena_medals: 10 } }, { at: 40, items: { speedup_general_5m: 2 } }, { at: 60, items: { arena_medals: 20 } }, { at: 100, items: { weapon_tickets: 1 } }],
   rankD: [{ to: 1, items: { arena_medals: 200 } }, { to: 3, items: { arena_medals: 150 } }, { to: 10, items: { arena_medals: 100 } }, { to: 50, items: { arena_medals: 60 } }, { to: 100, items: { arena_medals: 40 } }, { to: 0, items: { arena_medals: 20 } }],
   rankW: [{ to: 1, items: { arena_medals: 1000, item_ufrag_legendary: 3 } }, { to: 3, items: { arena_medals: 700, item_ufrag_legendary: 3 } }, { to: 10, items: { arena_medals: 500, item_ufrag_legendary: 3 } }, { to: 50, items: { arena_medals: 300, item_ufrag_legendary: 3 } }, { to: 100, items: { arena_medals: 200, item_ufrag_legendary: 3 } }, { to: 0, items: { arena_medals: 100, item_ufrag_legendary: 3 } }], /* v1653: +3 Universal Legendary Fragments in every weekly rank reward */
@@ -323,7 +323,7 @@ function normalizeArena(a) {
   const ms = (Array.isArray(a.ms) ? a.ms : []).slice(0, 12).map((m, i) => ({ at: num(m && m.at, 1, 1e9, 0) || (() => { throw new GameError("invalid-argument", "arena milestone " + (i + 1) + " needs points"); })(), items: liveItems(m && m.items, "arena milestone " + (i + 1)) })).sort((x, y) => x.at - y.at);
   if (a.tries == null && ms.map((m) => m.at).join() === "20,60,100,160") [20, 40, 60, 100].forEach((at, i) => { ms[i].at = at; }); /* v2096: settings saved before the attack limit, still the old default track */
   const buy = Array.isArray(a.buy) ? a.buy.slice(0, 20).map((x) => num(x, 1, 1e6, 0)).filter((x) => x > 0) : LIVE_ARENA_DEFAULT.buy.slice();
-  return { tries: num(a.tries, 1, 100, 5), buy, win: num(a.win, 0, 10000, 20), upset: num(a.upset, 0, 10000, 0), ms, rankD: liveRankRows(a.rankD, "daily rank"), rankW: liveRankRows(a.rankW, "weekly rank"), shop: { items: liveShopRows((a.shop || {}).items, "Arena Shop") } };
+  return { tries: num(a.tries, 1, 100, 5), buy, refresh: num(a.refresh, 0, 100, 5), win: num(a.win, 0, 10000, 20), upset: num(a.upset, 0, 10000, 0), ms, rankD: liveRankRows(a.rankD, "daily rank"), rankW: liveRankRows(a.rankW, "weekly rank"), shop: { items: liveShopRows((a.shop || {}).items, "Arena Shop") } };
 }
 /* v1597: Forge Frenzy - every second weekend (Fri-Sun UTC, weeks where week % 2 === parity): points for weapon draw tickets and forged pieces. */
 const LIVE_FF_DEFAULT = { on: true, parity: 0, pts: { ticket: 10, forge: 1 },

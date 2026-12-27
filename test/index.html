@@ -3281,6 +3281,16 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .mka-ban .rec { margin-top:4px; font-size:13px; font-weight:800; color:#ffd77a; }
   .mka-ban .mka-tries { display:flex; align-items:center; gap:7px; } html body .mka-ban .mka-tries .ks-btn:not(#z) { width:26px; min-width:0; height:22px; min-height:0; padding:0; font-size:17px; line-height:1; } /* v2097 */
   .mka-ban .fort { flex:none; display:flex; align-items:center; gap:4px; font-size:12px; font-weight:800; color:#fff; }
+  /* v2098: the Challenge List */
+  html body.arena-lb[data-screen="more"][data-sub="arena"]:not(#z) { background:#0e1a33 !important; }
+  .mka-gl .mka-page { border-bottom:3px solid #e3a43a; border-radius:12px; margin-bottom:8px; } .mka-gl .mka-foot { position:static; box-shadow:none; border-radius:0 0 9px 9px; }
+  .mka-gl .mka-gtop { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 9px; padding:8px 12px; background:linear-gradient(#e7f7fa,#c6ebf2); border:3px solid #2bc8e2; border-radius:12px; box-shadow:0 0 0 1.5px #136a80, inset 0 0 0 1.5px #dff8fc; }
+  .mka-gtop small { display:block; font-size:11.5px; font-weight:800; color:#2b6a7a; } .mka-gtop b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:20px; color:#0d4a5c; }
+  .mka-gtop .mka-tries { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:800; color:#0d4a5c; } html body .mka-gtop .mka-tries .ks-btn:not(#z) { width:28px; min-width:0; height:24px; min-height:0; padding:0; font-size:17px; line-height:1; }
+  .mka-gl .mka-row { cursor:default; padding:9px 10px; } .mka-gl .mka-in .pw.lo { color:#2f7a22; font-size:14.5px; } .mka-gl .mka-in .pw.hi { color:#b3341f; font-size:14.5px; }
+  .mka-gl .gp { font-size:12px; font-weight:800; color:#7a5634; } .mka-gl .gp .star { color:#d99a12; margin-right:2px; } .mka-gl .gp b { color:#2f7a22; }
+  html body .mka-gl .mka-row .ks-btn:not(#z) { flex:none; height:38px; padding:0 13px; font-size:15px; }
+  html body .mka-gl .mka-gref:not(#z) { display:block; width:100%; height:46px; font-size:18px; } .mka-gnote { margin-top:6px; text-align:center; font-size:12px; font-weight:700; color:#7a5634; } .mka-gwait { padding:40px 0; text-align:center; font-weight:800; color:#7a5634; }
   .mka-pod { display:grid; grid-template-columns:1fr 1.08fr 1fr; gap:6px; align-items:end; margin:10px 0 8px; }
   .mka-pc { position:relative; text-align:center; border-radius:12px; border:3px solid #e3a43a; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; padding:10px 5px 8px; min-width:0; }
   .mka-pc.p1 { background:linear-gradient(#fff1c4,#f3d27e); padding-top:14px; }
@@ -3299,7 +3309,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .mka-head { display:grid; grid-template-columns:96px 1fr auto; align-items:center; padding:7px 12px; margin:0 0 6px; border-radius:10px; background:#e6c18f; border:2px solid #c99a5a; font-family:'KS Title','Lilita One',sans-serif; font-size:14px; color:#6b3a12; }
   .mka-head span:last-child { text-align:right; }
   .mka-list { display:flex; flex-direction:column; gap:7px; padding-bottom:8px; }
-  .mka-row { display:flex; align-items:center; gap:10px; padding:7px 10px; background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; cursor:pointer; }
+  .mka-row { display:flex; align-items:center; gap:10px; padding:7px 10px; background:#eecea7; border:3px solid #e3a43a; border-radius:12px; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc; }
   .mka-rk { flex:none; width:34px; height:34px; border-radius:9px; background:#fbefd8; border:2px solid #c99a5a; display:flex; align-items:center; justify-content:center; font-family:'KS Title','Lilita One',sans-serif; font-size:19px; color:#4a2a10; }
   .mka-av { flex:none; width:50px; height:50px; border-radius:10px; border:3px solid #e3a43a; box-shadow:0 0 0 1.5px #7a4a18; background:#241b12; display:flex; align-items:center; justify-content:center; font-size:28px; overflow:hidden; }
   .mka-av img { width:100%; height:100%; object-fit:cover; }
@@ -9611,7 +9621,7 @@ var LIVEOPS_DEFAULT = {
   /* v1597: Forge Frenzy (functions/core.js LIVE_FF_DEFAULT) */
   ff: {"on": true, "parity": 0, "pts": {"ticket": 10, "forge": 1}, "ms": [{"at": 200, "items": {"weapon_tickets": 1}}, {"at": 500, "items": {"event_tokens": 15}}, {"at": 1000, "items": {"weapon_tickets": 2}}, {"at": 2000, "items": {"item_chest_eq_2": 1}}, {"at": 3500, "items": {"item_chest_weapon": 1}}]},
   /* v1594: Arena event (same defaults as functions/core.js LIVE_ARENA_DEFAULT) */
-  arena: {"tries": 5, "buy": [100, 200, 400, 600, 800], "win": 20, "upset": 10, "ms": [{"at": 20, "items": {"arena_medals": 10}}, {"at": 40, "items": {"speedup_general_5m": 2}}, {"at": 60, "items": {"arena_medals": 20}}, {"at": 100, "items": {"weapon_tickets": 1}}], "rankD": [{"to": 1, "items": {"arena_medals": 200}}, {"to": 3, "items": {"arena_medals": 150}}, {"to": 10, "items": {"arena_medals": 100}}, {"to": 50, "items": {"arena_medals": 60}}, {"to": 100, "items": {"arena_medals": 40}}, {"to": 0, "items": {"arena_medals": 20}}], "rankW": [{"to": 1, "items": {"arena_medals": 1000}}, {"to": 3, "items": {"arena_medals": 700}}, {"to": 10, "items": {"arena_medals": 500}}, {"to": 50, "items": {"arena_medals": 300}}, {"to": 100, "items": {"arena_medals": 200}}, {"to": 0, "items": {"arena_medals": 100}}], "shop": {"items": [{"id": "roran", "item": "shards_roran", "qty": 1, "price": 150, "limit": 2}, {"id": "kessa", "item": "shards_kessa", "qty": 1, "price": 150, "limit": 2}, {"id": "wsel", "item": "item_chest_weapon", "qty": 1, "price": 400, "limit": 1}, {"id": "tix", "item": "weapon_tickets", "qty": 1, "price": 80, "limit": 5}, {"id": "su1h", "item": "speedup_general_1h", "qty": 1, "price": 60, "limit": 5}, {"id": "eq2", "item": "item_chest_eq_2", "qty": 1, "price": 200, "limit": 1}]}}
+  arena: {"tries": 5, "buy": [100, 200, 400, 600, 800], "refresh": 5, "win": 20, "upset": 10, "ms": [{"at": 20, "items": {"arena_medals": 10}}, {"at": 40, "items": {"speedup_general_5m": 2}}, {"at": 60, "items": {"arena_medals": 20}}, {"at": 100, "items": {"weapon_tickets": 1}}], "rankD": [{"to": 1, "items": {"arena_medals": 200}}, {"to": 3, "items": {"arena_medals": 150}}, {"to": 10, "items": {"arena_medals": 100}}, {"to": 50, "items": {"arena_medals": 60}}, {"to": 100, "items": {"arena_medals": 40}}, {"to": 0, "items": {"arena_medals": 20}}], "rankW": [{"to": 1, "items": {"arena_medals": 1000}}, {"to": 3, "items": {"arena_medals": 700}}, {"to": 10, "items": {"arena_medals": 500}}, {"to": 50, "items": {"arena_medals": 300}}, {"to": 100, "items": {"arena_medals": 200}}, {"to": 0, "items": {"arena_medals": 100}}], "shop": {"items": [{"id": "roran", "item": "shards_roran", "qty": 1, "price": 150, "limit": 2}, {"id": "kessa", "item": "shards_kessa", "qty": 1, "price": 150, "limit": 2}, {"id": "wsel", "item": "item_chest_weapon", "qty": 1, "price": 400, "limit": 1}, {"id": "tix", "item": "weapon_tickets", "qty": 1, "price": 80, "limit": 5}, {"id": "su1h", "item": "speedup_general_1h", "qty": 1, "price": 60, "limit": 5}, {"id": "eq2", "item": "item_chest_eq_2", "qty": 1, "price": 200, "limit": 1}]}}
 };
 /* v1629: gems in the starting event rewards (Harley: lack of gems, rewards should be groups) - added on top of each default reward, so most become groups.
    An admin-saved event keeps what was saved; "Load the starting numbers" in the admin page brings these in. */
@@ -11604,6 +11614,8 @@ function createGame(opts) {
   function evArenaUseTry() { var E = evSync(); if (evArenaTriesLeft() <= 0) return false; if ((E.ad.tr || 0) < evArenaTriesMax()) E.ad.tr = (E.ad.tr || 0) + 1; else E.ax--; return true; }
   function evArenaTriesSrv(t, busy) { var E = evSync(); if (!t || t.d !== E.ad.d) return; if (busy) { E.ad.tr = Math.max(E.ad.tr || 0, t.used | 0); return; } /* an attack is still on its way to the server: its count can be one behind */
     E.ad.tr = Math.max(0, t.used | 0); E.ax = Math.max(0, t.extra | 0); E.ad.xn = Math.max(0, t.bought | 0); }
+  function evArenaRefreshLeft() { var E = evSync(), A = LIVEOPS.arena || {}; return Math.max(0, (A.refresh == null ? 5 : A.refresh) - (E.ad.rf || 0)); } /* v2098: free new groups of opponents a day */
+  function evArenaUseRefresh() { if (evArenaRefreshLeft() <= 0) return false; var E = evSync(); E.ad.rf = (E.ad.rf || 0) + 1; return true; }
   function evArenaBuyPrice() { var E = evSync(); return ((LIVEOPS.arena || {}).buy || [])[E.ad.xn || 0] || 0; } /* v2097: the next extra attack today, 0 = none left to buy */
   function evArenaClaimMs(i) {
     var E = evSync(), m = ((LIVEOPS.arena || {}).ms || [])[i]; if (!m) return { ok: false, reason: "bad" };
@@ -13527,6 +13539,7 @@ function createGame(opts) {
       // its just-initialized 1000 default (see ensureArenaLeaderboardSeed's
       // backfill for the AI side of the same migration).
       if (typeof saved.arena.points === "number") state.arena.points = saved.arena.points;
+      if (saved.arena.group && Array.isArray(saved.arena.group.list)) state.arena.group = { bots: !!saved.arena.group.bots, list: saved.arena.group.list.slice(0, 5) }; /* v2098 */
       if (Array.isArray(saved.arena.leaderboardSeed)) state.arena.leaderboardSeed = saved.arena.leaderboardSeed;
     }
     if (saved.idle) { Object.assign(state.idle, saved.idle); if (!state.idle.skillFireCounts) state.idle.skillFireCounts = {}; if (!state.idle.skillLandCounts) state.idle.skillLandCounts = {}; if (!state.idle.attackCooldowns) state.idle.attackCooldowns = {}; if (!state.idle.attackHitCounts) state.idle.attackHitCounts = {}; if (!state.idle.weaponCooldowns) state.idle.weaponCooldowns = {}; if (!state.idle.weaponFireCounts) state.idle.weaponFireCounts = {}; if (!Array.isArray(state.idle.cannonHitLog)) state.idle.cannonHitLog = []; if (!Array.isArray(state.idle.weaponFlightQueue)) state.idle.weaponFlightQueue = []; if (!Array.isArray(state.idle.weaponHitLog)) state.idle.weaponHitLog = []; state.idle.pending = null; state.idle.levelRewards = null; if (!Array.isArray(state.idle.weaponMissLog)) state.idle.weaponMissLog = []; if (!state.idle.weaponLastShotSpeed) state.idle.weaponLastShotSpeed = {}; if (typeof state.idle.weaponShotSeq !== "number") state.idle.weaponShotSeq = 0; if (!state.idle.weaponLastShotId) state.idle.weaponLastShotId = {}; }
@@ -13672,7 +13685,7 @@ function createGame(opts) {
     if (saved.gaC && typeof saved.gaC === "object") state.gaC = saved.gaC; if (saved.gaL && typeof saved.gaL === "object") state.gaL = saved.gaL; if (Array.isArray(saved.gq)) state.gq = saved.gq.slice(0, 60); /* v1714: activity-gem counts were never loaded back - after every reload the Daily login gift showed Claim again (the server had already paid it) */
     if (saved.ev && typeof saved.ev === "object") { var sev = saved.ev; state.ev = { tok: Math.max(0, Math.floor(+sev.tok || 0)), w: sev.w | 0, pts: Math.max(0, +sev.pts || 0), ms: Array.isArray(sev.ms) ? sev.ms : [], ck: (sev.ck && typeof sev.ck === "object") ? sev.ck : {},
       ckc: Array.isArray(sev.ckc) ? sev.ckc : [], kills: +sev.kills || 0, killPaid: +sev.killPaid || 0, buys: (sev.buys && typeof sev.buys === "object") ? sev.buys : {}, days: Array.isArray(sev.days) ? sev.days : [], wkc: !!sev.wkc,
-      am: Math.max(0, Math.floor(+sev.am || 0)), awp: +sev.awp || 0, abuys: (sev.abuys && typeof sev.abuys === "object") ? sev.abuys : {}, ad: sev.ad && typeof sev.ad === "object" ? { d: sev.ad.d | 0, pts: +sev.ad.pts || 0, ms: Array.isArray(sev.ad.ms) ? sev.ad.ms : [], tr: Math.max(0, sev.ad.tr | 0) /* v2096 */, xn: Math.max(0, sev.ad.xn | 0) /* v2097 */ } : null, ax: Math.max(0, sev.ax | 0), arc: (sev.arc && typeof sev.arc === "object") ? sev.arc : {}, ff: sev.ff && typeof sev.ff === "object" ? { k: sev.ff.k | 0, pts: +sev.ff.pts || 0, ms: Array.isArray(sev.ff.ms) ? sev.ff.ms : [] } : null }; } /* v1593, v1594, v1597 */
+      am: Math.max(0, Math.floor(+sev.am || 0)), awp: +sev.awp || 0, abuys: (sev.abuys && typeof sev.abuys === "object") ? sev.abuys : {}, ad: sev.ad && typeof sev.ad === "object" ? { d: sev.ad.d | 0, pts: +sev.ad.pts || 0, ms: Array.isArray(sev.ad.ms) ? sev.ad.ms : [], tr: Math.max(0, sev.ad.tr | 0) /* v2096 */, xn: Math.max(0, sev.ad.xn | 0) /* v2097 */, rf: Math.max(0, sev.ad.rf | 0) /* v2098 */ } : null, ax: Math.max(0, sev.ax | 0), arc: (sev.arc && typeof sev.arc === "object") ? sev.arc : {}, ff: sev.ff && typeof sev.ff === "object" ? { k: sev.ff.k | 0, pts: +sev.ff.pts || 0, ms: Array.isArray(sev.ff.ms) ? sev.ff.ms : [] } : null }; } /* v1593, v1594, v1597 */
     if (fortTypeOk(saved.arenaFort)) state.arenaFort = saved.arenaFort; /* v1033: fortress type used in the Arena */
     state.mailApplied = (saved.mailApplied && typeof saved.mailApplied === "object") ? saved.mailApplied : {}; /* v911: mails whose items are already in this save */
     state.mailSaved = (saved.mailSaved && typeof saved.mailSaved === "object") ? saved.mailSaved : {}; /* v914: mails the player starred (Saved tab) */
@@ -13876,7 +13889,7 @@ function createGame(opts) {
     var investedTotal = 0; for (var ii in invested) investedTotal += invested[ii];
     return { held: held, heldTotal: heldTotal, invested: invested, investedTotal: investedTotal, total: heldTotal + investedTotal };
   }
-  return { cdActive: cdActive, cdAny: cdAny, cdSync: cdSync, cdClaimDaily: cdClaimDaily, cdPick: cdPick, fsNow: fsNow, fsNext: fsNext, fsSync: fsSync, fsClaim: fsClaim, hcHeroes: hcHeroes, hcStars: hcStars, hcOwnedN: hcOwnedN, hcSync: hcSync, hcCan: hcCan, hcClaim: hcClaim, cbActive: cbActive, cbDayNow: cbDayNow, cbMsLeft: cbMsLeft, cbSync: cbSync, cbClaim: cbClaim, evPayUndo: evPayUndo, evSrvItem: evSrvItem, takeCat: takeCat, evBRKey: evBRKey, evBRMsLeft: evBRMsLeft, evBRSync: evBRSync, evBRTriesLeft: evBRTriesLeft, evBRStart: evBRStart, evBRScore: evBRScore, evBRClaim: evBRClaim, state: state, tick: tick, evSync: evSync, evAct: evAct, evClaimMs: evClaimMs, evClaimCheck: evClaimCheck, evBuy: evBuy, evClaimWeek: evClaimWeek, evDayCount: evDayCount, evReady: evReady, evWeekMsLeft: evWeekMsLeft, spKey: spKey, spMsLeft: spMsLeft, spSync: spSync, spLevel: spLevel, spClaim: spClaim, spClaimAll: spClaimAll, csKey: csKey, csSync: csSync, csClaimTask: csClaimTask, csAllDone: csAllDone, csClaimFin: csClaimFin, npActive: npActive, npDayNow: npDayNow, npMsLeft: npMsLeft, npSync: npSync, npHave: npHave, npTasks: npTasks, npClaimTask: npClaimTask, npDayDone: npDayDone, npClaimDay: npClaimDay, evArenaWin: evArenaWin, evArenaTriesMax: evArenaTriesMax, evArenaTriesLeft: evArenaTriesLeft, evArenaUseTry: evArenaUseTry, evArenaBuyPrice: evArenaBuyPrice, evArenaTriesSrv: evArenaTriesSrv, evFFKey: evFFKey, evFFSync: evFFSync, evFFClaim: evFFClaim, evFFMsLeft: evFFMsLeft, evArenaClaimMs: evArenaClaimMs, evArenaBuy: evArenaBuy, evWeekNow: evWeekNow, dailyDayNow: dailyDayNow, grantCat: grantCat, useSpeedup: useSpeedup, useGear: useGear, giTake: giTake, giCount: giCount, shieldLeftSec: shieldLeftSec, giSelectHeroes: giSelectHeroes, giSelectWeapons: giSelectWeapons, marchSpeedUp: marchSpeedUp, marchRecall: marchRecall, gatherRecall: gatherRecall, armyLoad: armyLoad, speedupTargets: speedupTargets, speedupLabel: speedupLabel, SPEEDUP_SEC: SPEEDUP_SEC, startUpgrade: startUpgrade, buildQueueSlots: buildQueueSlots, buildQueueUsed: buildQueueUsed, instantFinish: instantFinish, queueTraining: queueTraining,
+  return { cdActive: cdActive, cdAny: cdAny, cdSync: cdSync, cdClaimDaily: cdClaimDaily, cdPick: cdPick, fsNow: fsNow, fsNext: fsNext, fsSync: fsSync, fsClaim: fsClaim, hcHeroes: hcHeroes, hcStars: hcStars, hcOwnedN: hcOwnedN, hcSync: hcSync, hcCan: hcCan, hcClaim: hcClaim, cbActive: cbActive, cbDayNow: cbDayNow, cbMsLeft: cbMsLeft, cbSync: cbSync, cbClaim: cbClaim, evPayUndo: evPayUndo, evSrvItem: evSrvItem, takeCat: takeCat, evBRKey: evBRKey, evBRMsLeft: evBRMsLeft, evBRSync: evBRSync, evBRTriesLeft: evBRTriesLeft, evBRStart: evBRStart, evBRScore: evBRScore, evBRClaim: evBRClaim, state: state, tick: tick, evSync: evSync, evAct: evAct, evClaimMs: evClaimMs, evClaimCheck: evClaimCheck, evBuy: evBuy, evClaimWeek: evClaimWeek, evDayCount: evDayCount, evReady: evReady, evWeekMsLeft: evWeekMsLeft, spKey: spKey, spMsLeft: spMsLeft, spSync: spSync, spLevel: spLevel, spClaim: spClaim, spClaimAll: spClaimAll, csKey: csKey, csSync: csSync, csClaimTask: csClaimTask, csAllDone: csAllDone, csClaimFin: csClaimFin, npActive: npActive, npDayNow: npDayNow, npMsLeft: npMsLeft, npSync: npSync, npHave: npHave, npTasks: npTasks, npClaimTask: npClaimTask, npDayDone: npDayDone, npClaimDay: npClaimDay, evArenaWin: evArenaWin, evArenaTriesMax: evArenaTriesMax, evArenaTriesLeft: evArenaTriesLeft, evArenaUseTry: evArenaUseTry, evArenaBuyPrice: evArenaBuyPrice, evArenaRefreshLeft: evArenaRefreshLeft, evArenaUseRefresh: evArenaUseRefresh, evArenaTriesSrv: evArenaTriesSrv, evFFKey: evFFKey, evFFSync: evFFSync, evFFClaim: evFFClaim, evFFMsLeft: evFFMsLeft, evArenaClaimMs: evArenaClaimMs, evArenaBuy: evArenaBuy, evWeekNow: evWeekNow, dailyDayNow: dailyDayNow, grantCat: grantCat, useSpeedup: useSpeedup, useGear: useGear, giTake: giTake, giCount: giCount, shieldLeftSec: shieldLeftSec, giSelectHeroes: giSelectHeroes, giSelectWeapons: giSelectWeapons, marchSpeedUp: marchSpeedUp, marchRecall: marchRecall, gatherRecall: gatherRecall, armyLoad: armyLoad, speedupTargets: speedupTargets, speedupLabel: speedupLabel, SPEEDUP_SEC: SPEEDUP_SEC, startUpgrade: startUpgrade, buildQueueSlots: buildQueueSlots, buildQueueUsed: buildQueueUsed, instantFinish: instantFinish, queueTraining: queueTraining,
     sendMarch: sendMarch, resolveArrival: resolveArrival, monsterEnergy: monsterEnergy, monsterEnergyNextSec: monsterEnergyNextSec, formSync: formSync, setFormationHeroSlot: setFormationHeroSlot, formMixSet: formMixSet, reserveOf: reserveOf, reserveAll: reserveAll, formationArmy: formationArmy, formAssign: formAssign, releaseFormation: releaseFormation, equaliseFormation: equaliseFormation, formPresets: formPresets, savePreset: savePreset, applyPreset: applyPreset, formOut: formOut, FORM_PRESET_COUNT: FORM_PRESET_COUNT, marchCapacity: marchCapacity, fitArmyToCap: fitArmyToCap, DAILY_TASKS: DAILY_TASKS, DAILY_TASK_REWARD: DAILY_TASK_REWARD, dailySync: dailySync, dailyBump: dailyBump, dailyPoints: dailyPoints, dailyList: dailyList, dailyChests: dailyChests, dailyClaimable: dailyClaimable, dailyMsLeft: dailyMsLeft, dailyClaimTask: dailyClaimTask, dailyClaimChest: dailyClaimChest, monsterLevelOpen: monsterLevelOpen, previewBattle: function (a, d, hk) { return resolveBattle(a, d, 0, hk); }, setHomeTile: setHomeTile, setWorldVersion: setWorldVersion,
     setServerId: setServerId, regenerateMap: regenerateMap, researchTech: researchTech, researchFortress: researchFortress, costFor: costFor, timeFor: timeFor, troopCost: troopCost,
     WEAPON_LEGEND_PITY: WEAPON_LEGEND_PITY, protectedReserve: protectedReserve, storageCap: protectedReserve, meetsRequirements: meetsRequirements, loadState: loadState, log: log,
@@ -16356,7 +16369,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2097";
+var KS_BUILD = "v2098";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27092,10 +27105,10 @@ function botsOn() { return !!(BOTS.cfg && BOTS.cfg.on && BOTS.list.length); }
 function botsDay() { return BOTS.cfg && BOTS.cfg.startAt ? Math.floor((Date.now() - BOTS.cfg.startAt) / 86400000) : 0; }
 function botsSubscribe() {
   if (!cloudDb || !PLAYER_ID) return; var k = serverPrefix(); if (BOTS.subKey === k) return;
-  BOTS.unsub.forEach(function (u) { try { u && u(); } catch (e) {} }); BOTS.unsub = []; BOTS.subKey = k; BOTS.cfg = null; BOTS.list = [];
+  BOTS.unsub.forEach(function (u) { try { u && u(); } catch (e) {} }); BOTS.unsub = []; BOTS.subKey = k; BOTS.cfg = null; BOTS.list = []; BOTS.gotC = BOTS.gotL = false; /* v2098 */
   try {
-    BOTS.unsub.push(cloudDb.doc(k + "bots/config").onSnapshot(function (s) { BOTS.cfg = s.exists ? s.data() : null; arenaLeaderboardCache = null; }, function () {}));
-    BOTS.unsub.push(cloudDb.doc(k + "bots/index").onSnapshot(function (s) { var d = s.exists ? s.data() : null; BOTS.list = (d && Array.isArray(d.list)) ? d.list : []; arenaLeaderboardCache = null; botsClearApply(d && d.clear); }, function () {}));
+    BOTS.unsub.push(cloudDb.doc(k + "bots/config").onSnapshot(function (s) { BOTS.cfg = s.exists ? s.data() : null; arenaLeaderboardCache = null; BOTS.gotC = true; arenaGroupSeen(); }, function () { BOTS.gotC = true; arenaGroupSeen(); }));
+    BOTS.unsub.push(cloudDb.doc(k + "bots/index").onSnapshot(function (s) { var d = s.exists ? s.data() : null; BOTS.list = (d && Array.isArray(d.list)) ? d.list : []; arenaLeaderboardCache = null; botsClearApply(d && d.clear); BOTS.gotL = true; arenaGroupSeen(); }, function () { BOTS.gotL = true; arenaGroupSeen(); }));
   } catch (e) {}
 }
 setInterval(function () { try { botsSubscribe(); } catch (e) {} }, 5000);
@@ -27132,11 +27145,59 @@ function botsQuickPick() { /* a bot near my power (a few to pick from, so it isn
   var near = BOTS.list.slice().sort(function (a, b) { return Math.abs(Math.log(((a.p || 1) + 1) / (me + 1))) - Math.abs(Math.log(((b.p || 1) + 1) / (me + 1))); }).slice(0, 6);
   return near.length ? near[Math.floor(Math.random() * near.length)].o : null;
 }
+/* v2098 (Harley 27 Dec 2026: "You cant just select an exact opponent from the entire ladder. A small group is generated that you can choose from. If you
+   dont like the group you can use a limited amount of small refreshes" - Kingshot's Challenge List): 5 opponents, kept in the save (state.arena.group) until a
+   refresh (LIVEOPS.arena.refresh free ones a UTC day) or a fight; a new group after every fight is free. The ladder only shows the standings.
+   entries: { k: "bot", o: owner } | { k: "s", n: Sentinel 1 / 2 } | { k: "ai", id, tag, icon, opp } (kingdoms without bots). */
+var arenaFought = false, ARENA_GROUP_N = 5;
+function arenaMyPower() { var p = arenaPlayerRosterAndHeroes(); return arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap()); }
+function arenaBotsKnown() { return !cloudDb || !PLAYER_ID || (BOTS.subKey === serverPrefix() && BOTS.gotC && BOTS.gotL); }
+function arenaGroupSeen() { try { if (arenaView === "list" && appScreen === "more" && appSub === "arena") renderArena(); } catch (e) {} }
+function arenaShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function arenaGroupMake(prev) {
+  var old = {}; ((prev && prev.list) || []).forEach(function (x) { old[x.k + (x.o || x.n || x.id)] = 1; });
+  if (botsOn()) { /* the 30 bots nearest my Arena points, 5 of them; always somebody weaker, and a Sentinel (about even / stronger) when no picked bot is as strong as me */
+    var pts = game.state.arena.points, me = arenaMyPower(), all = BOTS.list.slice().sort(function (a, b) { return Math.abs((a.a || 0) - pts) - Math.abs((b.a || 0) - pts); });
+    var pool = all.filter(function (b) { return !old["bot" + b.o]; }); if (pool.length < ARENA_GROUP_N) pool = all;
+    var pick = arenaShuffle(pool.slice(0, 30)).slice(0, ARENA_GROUP_N), out;
+    if (!pick.some(function (b) { return (b.p || 0) < me; })) { var weak = pool.filter(function (b) { return (b.p || 0) < me && pick.indexOf(b) < 0; })[0]; if (weak) pick[0] = weak; }
+    out = pick.map(function (b) { return { k: "bot", o: b.o }; });
+    if (out.length < ARENA_GROUP_N || !pick.some(function (b) { return (b.p || 0) >= me; })) { var n = old.s1 ? 2 : old.s2 ? 1 : 1 + Math.floor(Math.random() * 2); if (out.length >= ARENA_GROUP_N) out.pop(); out.push({ k: "s", n: n }); }
+    return { bots: true, list: out };
+  }
+  var names = {}; return { bots: false, list: [[0.55, 0.3], [0.75, 0.25], [0.9, 0.2], [1.1, 0.2], [1.3, 0.4]].map(function (t) { var o; for (var i = 0; i < 12; i++) { o = arenaOppAtTier(t[0] + Math.random() * t[1]); if (!names[o.name]) break; } names[o.name] = 1;
+    return { k: "ai", id: Math.random().toString(36).slice(2, 10), tag: ARENA_LB_TAGS[Math.floor(Math.random() * ARENA_LB_TAGS.length)], icon: ARENA_LB_ICONS[Math.floor(Math.random() * ARENA_LB_ICONS.length)], opp: o }; }) };
+}
+function arenaGroup() { /* the current five (null = still finding out whether this kingdom has bots) */
+  if (!arenaBotsKnown()) return null; var A = game.state.arena, g = A.group, ok = g && g.list.length && g.bots === botsOn() && g.list.every(function (x) { return x.k !== "bot" || BOTS.list.some(function (b) { return b.o === x.o; }); });
+  if (!ok) { g = A.group = arenaGroupMake(g); persist(); } return g; }
+function arenaGroupRows() { var g = arenaGroup(); if (!g) return null;
+  return g.list.map(function (x, i) {
+    if (x.k === "bot") { var b = BOTS.list.filter(function (y) { return y.o === x.o; })[0] || {}; return { i: i, name: b.n || "Governor", tag: b.t || "", icon: "🤖", points: b.a || 1000, power: b.p || 0 }; }
+    var o = x.k === "s" ? sentinelOpp(x.n) : x.opp; return { i: i, name: o.name, tag: x.tag || "", icon: x.k === "s" ? "🛡️" : x.icon, points: o.points, power: arenaGovernorPower(o.townhallLevel, o.roster, o.heroes, o.fortressTech) }; })
+    .sort(function (a, b) { return b.points - a.points; }); }
+function arenaGroupOpen(i) { var g = arenaGroup(), x = g && g.list[i]; if (!x) return; if (x.k === "bot") { arenaOpenBot(x.o); return; }
+  arenaOpponent = x.k === "s" ? sentinelOpp(x.n) : JSON.parse(JSON.stringify(x.opp)); arenaFought = false; arenaView = "battle"; renderArena(); }
+function arenaGroupRefresh() { if (!arenaGroup()) return; if (!game.evArenaUseRefresh()) { miniToast("No refreshes left today - win or lose, a new group comes after your next fight."); return; }
+  game.state.arena.group = arenaGroupMake(game.state.arena.group); persist(); renderArena(); }
+function arenaToList() { stopArenaAnimLoop(); arenaOpponent = null; arenaFought = false; arenaView = "list"; renderArena(); }
+function renderArenaList() {
+  var el = document.getElementById("arenaCard"); if (!el) return; var rows = arenaGroupRows(), me = arenaMyPower(), left = game.evArenaRefreshLeft();
+  el.innerHTML = '<div class="mka mka-gl"><div class="mka-page">'
+    + '<div class="mka-gtop"><div><small>My power</small><b>' + POWER_ICON_HTML + " " + fmtShort(me) + '</b></div><div class="mka-tries"><span id="arenaTriesLb">Attacks left today: ' + game.evArenaTriesLeft() + '</span><button type="button" class="ks-btn" id="arenaBuyBtn" aria-label="Buy an attack">+</button></div></div>'
+    + '<div class="mka-list">' + (!rows ? '<div class="mka-gwait">Finding opponents…</div>' : rows.map(function (e) { return '<div class="mka-row"><span class="mka-av">' + e.icon + '</span><div class="mka-in"><div class="nm">' + escapeHtml((e.tag ? "[" + e.tag + "] " : "") + e.name) + '</div><div class="pw ' + (e.power < me ? "lo" : "hi") + '">' + POWER_ICON_HTML + " " + fmtShort(e.power)
+      + '</div><div class="gp"><span class="star">★</span>' + fmt(e.points) + " · win <b>+" + arenaPointsDelta(e.points, 1) + '</b></div></div><button type="button" class="ks-btn" data-ag="' + e.i + '">Challenge</button></div>'; }).join("")) + "</div>"
+    + '<div class="mka-foot"><button type="button" class="ks-btn mka-gref" id="arenaRefreshBtn"' + (left > 0 && rows ? "" : " disabled") + ">" + (left > 0 ? "Refresh (" + left + " left)" : "No refreshes left today") + '</button><div class="mka-gnote">A new group comes after every fight, win or lose.</div></div>'
+    + "</div></div>";
+  el.querySelector(".mka").insertBefore(ksBarEl("CHALLENGE LIST", "", function () { arenaView = "leaderboard"; renderArena(); }), el.querySelector(".mka-page"));
+  document.getElementById("arenaBuyBtn").onclick = arenaBuyAsk; document.getElementById("arenaRefreshBtn").onclick = arenaGroupRefresh;
+  [].forEach.call(el.querySelectorAll("[data-ag]"), function (b) { b.onclick = function () { b.disabled = true; setTimeout(function () { b.disabled = false; }, 3000); arenaGroupOpen(+b.getAttribute("data-ag")); }; });
+}
 function arenaOpenBot(owner) { /* read the bot's saved game -> the Arena battle screen against it */
   if (!owner || !cloudDb) return;
   var b = BOTS.list.filter(function (x) { return x.o === owner; })[0];
   cloudDb.doc(botSaveDocPath(owner)).get().then(function (snap) { var sv = snap.exists ? snap.data() : null; if (!sv) return;
-    arenaOpponent = botArenaOpp(sv, owner); if (b && b.t) arenaOpponent.tag = b.t; arenaView = "battle"; renderArena(); }, function (e) { console.warn("bot save", e && e.message); });
+    arenaOpponent = botArenaOpp(sv, owner); if (b && b.t) arenaOpponent.tag = b.t; arenaFought = false; arenaView = "battle"; renderArena(); }, function (e) { console.warn("bot save", e && e.message); });
 }
 /* ---- Dev Tools (admins): Reset & start bots in this kingdom ---- */
 var BOT_ALLY_NAMES = [["Iron Tide", "TIDE"], ["Ember Fleet", "EMBR"], ["Stone Wardens", "STWD"], ["Salt Crowns", "SALT"], ["Gale Riders", "GALE"], ["Ash Banners", "ASHB"]];
@@ -42328,7 +42389,7 @@ function renderScreenBar() {
     bar.classList.add("on");
     var b = document.createElement("button"); b.className = "secondary sb-back"; b.textContent = "◀ Back";
     b.onclick = function () { /* v1259 (Harley: "2 back buttons"): in an Arena fight, Back goes to the Arena leaderboard (the old "← Leaderboard" button is gone); elsewhere -> More */
-      if (appSub === "arena" && typeof arenaView !== "undefined" && arenaView !== "leaderboard") { if (arenaBattleRunning) return; stopArenaAnimLoop(); if (arenaOpponent && arenaOpponent.kaiju) { kaijuLeave(); return; } arenaView = "leaderboard"; renderArena(); return; } /* v1599: out of the boss fight -> back to Boss Rush */
+      if (appSub === "arena" && typeof arenaView !== "undefined" && arenaView !== "leaderboard") { if (arenaBattleRunning) return; stopArenaAnimLoop(); if (arenaOpponent && arenaOpponent.kaiju) { kaijuLeave(); return; } if (arenaView === "battle") { arenaToList(); return; } arenaView = "leaderboard"; renderArena(); return; } /* v1599: out of the boss fight -> back to Boss Rush */
       setScreen("more", "menu"); };
     var ti = document.createElement("div"); ti.className = "sb-title";
     var it = MORE_ITEMS.filter(function (m) { return m.k === appSub; })[0]; ti.textContent = it ? it.ic + " " + it.l : "";
@@ -45862,13 +45923,15 @@ function recordArenaResult(winner, opponentPoints) {
   else if (winner === "ai") r.losses++;
   else r.draws++;
   var actual = winner === "player" ? 1 : winner === "ai" ? 0 : 0.5;
+  var delta = arenaPointsDelta(opponentPoints, actual); arena.points += delta; return delta;
+}
+function arenaPointsDelta(opponentPoints, actual) { /* v2098: split out - the Challenge List shows what a win is worth */
+  var arena = game.state.arena;
   var oppPts = typeof opponentPoints === "number" ? opponentPoints : 1000;
   var expected = 1 / (1 + Math.pow(10, (oppPts - arena.points) / 400));
   var K = 32;
   var newPoints = Math.max(0, Math.round(arena.points + K * (actual - expected)));
-  var delta = newPoints - arena.points;
-  arena.points = newPoints;
-  return delta;
+  return newPoints - arena.points;
 }
 
 // Shared stat computation — same shape for the real player and the
@@ -47019,6 +47082,8 @@ var arenaUseBusy = 0;
 function arenaNoTriesText() { return "No attacks left today - " + game.evArenaTriesMax() + " new ones in " + evLeft(game.dailyMsLeft()) + "."; }
 function arenaTriesUi() { /* the Attack button and the ladder banner show what's left */
   if (arenaOpponent && arenaOpponent.kaiju) return; var n = game.evArenaTriesLeft(), at = document.getElementById("arenaAttackBtn"), lb = document.getElementById("arenaTriesLb");
+  if (at && arenaFought) { at.textContent = "Opponents"; at.title = "Pick the next opponent"; at.classList.add("active"); at = null; }
+  var nbL = document.getElementById("arenaNewOpponentBtn"); if (nbL) nbL.style.visibility = arenaFought ? "hidden" : ""; /* v2098: one fight per opponent */
   if (at) { at.textContent = "⚔️ Attack (" + n + ")"; at.title = n + " attacks left today"; at.classList.toggle("active", n > 0); }
   if (lb) lb.textContent = "Attacks left today: " + n; }
 /* v2097 (Harley 27 Dec 2026: "Gems for now"): buy one more attack - the + on the ladder, or Attack with none left */
@@ -47077,7 +47142,7 @@ function arenaFetchTicket() { arenaTicketKey = arenaOppKey();
 var arenaWarmAt = 0;
 function arenaWarm() { if (!arenaRefOn() || Date.now() - arenaWarmAt < 4 * 60e3) return; arenaWarmAt = Date.now(); KS_BACKEND.call("fightTicket", { warm: 1 }).catch(function () {}); }
 function arenaPrefetch() {
-  if (!arenaRefOn() || !arenaOpponent || arenaOpponent.kaiju || arenaView !== "battle" || game.evArenaTriesLeft() <= 0) return;
+  if (!arenaRefOn() || !arenaOpponent || arenaOpponent.kaiju || arenaView !== "battle" || arenaFought || game.evArenaTriesLeft() <= 0) return;
   if (arenaTicketReady() || (arenaTicketP && arenaTicketKey === arenaOppKey())) return;
   arenaFetchTicket();
 }
@@ -48740,8 +48805,8 @@ function stopArenaBattleIfRunning() {
 function renderArena() {
   try { arenaWarm(); } catch (e) {} /* v1978 */
   if (arenaView === "leaderboard" && arenaOpponent && arenaOpponent.kaiju) arenaOpponent = null; /* v1599: the kaiju only lives in his own fight */
-  try { document.body.classList.toggle("arena-lb", arenaView === "leaderboard"); } catch (e) {} /* v1984: the ladder shows its own title bar */
-  if (arenaView === "leaderboard") renderArenaLeaderboard();
+  try { document.body.classList.toggle("arena-lb", arenaView !== "battle"); } catch (e) {} /* v1984: the ladder shows its own title bar */
+  if (arenaView === "leaderboard") renderArenaLeaderboard(); else if (arenaView === "list") renderArenaList();
   else { renderArenaBattleScreen(); try { arenaFitSky(); requestAnimationFrame(function () { try { arenaFitSky(); } catch (e) {} }); } catch (e) {} } /* v1257 */
 }
 var AVATAR_FRAME_ART = { /* v1842 (Harley 23 Nov 2026): new cartoony event frames (art/originals/frames/v2, dev/frames/cut_frames.py); the 5 old GPT bulk frames are retired (art kept in git history). The picture is always the same size; hx..hh = the square picture as fractions of the frame image - decorations may overlap it */
@@ -48796,31 +48861,15 @@ function renderArenaLeaderboard() {
     + '<div class="mka-pod">' + pod(top(2)) + pod(top(1)) + pod(top(3)) + "</div>"
     + '<div class="mka-head"><span>Ranking</span><span>Lord</span><span>Arena Points</span></div>'
     + '<div class="mka-list">' + rowsHtml + "</div>"
-    + '<div class="mka-foot">' + meHtml + '<div class="mka-bar"><button type="button" class="mka-side" id="arenaNewLadderBtn"><span class="ic">🎲</span>New Ladder</button><button type="button" class="ks-btn" id="arenaQuickMatchBtn">Challenge</button><div class="mka-side"><span class="ic">🏅</span>' + fmt(game.state.arena.points) + "</div></div></div>"
+    + '<div class="mka-foot">' + meHtml + '<div class="mka-bar"><button type="button" class="mka-side" id="arenaRewardsBtn"><span class="ic">🎁</span>Rewards</button><button type="button" class="ks-btn" id="arenaQuickMatchBtn">Challenge</button><div class="mka-side"><span class="ic">🏅</span>' + fmt(game.state.arena.points) + "</div></div></div>"
     + "</div></div>";
   el.querySelector(".mka").insertBefore(ksBarEl("ARENA LADDER", "", function () { setScreen("more", "menu"); }), el.querySelector(".mka-page"));
   document.getElementById("arenaBuyBtn").onclick = function (e) { e.stopPropagation(); arenaBuyAsk(); }; /* v2097 */
   document.getElementById("arenaQuickMatchBtn").onclick = function () {
-    if (botsOn()) { arenaOpenBot(botsQuickPick()); return; } /* v1971: the kingdom's bots */
-    arenaOpponent = generateArenaOpponent();
-    arenaView = "battle";
-    renderArena();
+    arenaToList(); /* v2098 */
   };
-  document.getElementById("arenaNewLadderBtn").onclick = function () {
-    rerollArenaLeaderboardSeed();
-    renderArena();
-  };
-  entries.forEach(function (e) {
-    if (e.isPlayer) return;
-    var rowEl = el.querySelector('[data-lb-rank="' + e.rank + '"]');
-    if (!rowEl) return;
-    rowEl.onclick = function () {
-      if (e.bot) { arenaOpenBot(e.bot); return; } /* v1971 */
-      arenaOpponent = e.opponent;
-      arenaView = "battle";
-      renderArena();
-    };
-  });
+  document.getElementById("arenaRewardsBtn").onclick = function () { evWinOpen("arena"); };
+  /* v2098: the ladder is for looking - opponents come from the Challenge List */
 }
 function renderArenaBattleScreen() {
   var el = document.getElementById("arenaCard");
@@ -48839,7 +48888,7 @@ function renderArenaBattleScreen() {
         '<span id="arenaPlayerSub" class="arena-power-clickable" title="Tap for a breakdown">' + POWER_ICON_HTML + ' ' + fmt(arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap())) + '</span>' +
         '<div class="arena-actions" id="arenaActions">' +
           '<button class="dev-btn active" id="arenaAttackBtn">⚔️ Attack</button>' +
-          '<button class="dev-btn" id="arenaNewOpponentBtn" title="New Opponent">🎲 New</button>' +
+          '<button class="dev-btn" id="arenaNewOpponentBtn" title="Back to the Challenge List">◀ List</button>' +
         '</div>' +
         '<span id="arenaAiSub" class="arena-power-clickable" title="Tap for a breakdown">' + POWER_ICON_HTML + ' ' + fmt(arenaGovernorPower(arenaOpponent.townhallLevel, arenaOpponent.roster, arenaOpponent.heroes, arenaOpponent.fortressTech)) + '</span>' +
       '</div></div>' +
@@ -48913,12 +48962,11 @@ function renderArenaBattleScreen() {
   document.getElementById("arenaNewOpponentBtn").onclick = function () {
     if (arenaBattleRunning) return;
     if (KJ) { stopArenaAnimLoop(); kaijuLeave(); return; }
-    if (botsOn()) { arenaOpenBot(botsQuickPick()); return; } /* v1971 */
-    arenaOpponent = generateArenaOpponent();
-    renderArena();
+    arenaToList(); /* v2098: back to the five (was "New" = any new opponent) */
   };
   document.getElementById("arenaAttackBtn").onclick = function () {
     if (arenaBattleRunning || p.roster.length === 0) return;
+    if (!KJ && arenaFought) { arenaToList(); return; } /* v2098 */
     if (!KJ && game.evArenaTriesLeft() <= 0) { arenaTriesUi(); document.getElementById("arenaLog").textContent = arenaNoTriesText(); arenaBuyAsk(); /* v2097 */ var acN = document.getElementById("arenaActions"); if (acN) acN.classList.remove("hide"); return; } /* v2096 */
     if (!arenaTicketGo && arenaRefOn() && !(KJ && (arenaOpponent.kaijuTest || game.evBRKey() == null || game.evBRTriesLeft() <= 0)) && !(!KJ && arenaTicketReady())) { /* v1970: the server's fight ticket first (v1974: usually fetched already) */
       var atkB = this, key0 = arenaOppKey(); atkB.disabled = true; arenaIntro(KJ); /* v1996: the fight's opening shows on the tap ("Getting ready…" before), the ticket arrives meanwhile */
@@ -48928,7 +48976,7 @@ function renderArenaBattleScreen() {
       return;
     }
     if (!KJ && arenaTicketReady()) arenaUseTicketOpp(); /* v1976 */
-    if (!KJ) { game.evArenaUseTry(); arenaTellUse(); persist(); arenaTriesUi(); } /* v2096 */
+    if (!KJ) { game.evArenaUseTry(); arenaTellUse(); arenaFought = true; game.state.arena.group = arenaGroupMake(game.state.arena.group); persist(); arenaTriesUi(); } /* v2096; v2098: this group is done, win or lose */
     if (KJ) kaijuState.lvShown = 1;
     if (KJ && !arenaOpponent.kaijuTest) { var brS = game.evBRStart(); if (!brS.ok) { document.getElementById("arenaLog").textContent = brS.reason === "tries" ? "No tries left today - come back tomorrow." : "Boss Rush isn't running right now."; var ae = document.getElementById("arenaActions"); if (ae) ae.classList.remove("hide"); return; } /* v1996: the opening hid the buttons */ persist(); } if (KJ) { kaijuState.mode = "idle"; kaijuState.quake = null; }
     document.getElementById("arenaResult").textContent = "";

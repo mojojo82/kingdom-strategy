@@ -36,12 +36,13 @@ const calls = [];
     st.conquestRoster = ["gareth", "roran", "kessa"]; st.weaponLevels = Object.assign({}, st.weaponLevels, { scatter_rounds: 40, flak_burst: 40, pulse_beam: 39, salvo_loader: 39, projection_wall: 38 }); persist(); try { cloudSyncNow(true); } catch (e) {} });
   await sleep(3000);
   await P.evaluate(() => { setScreen("more", "arena"); arenaView = "leaderboard"; arenaLeaderboardCache = null; renderArena(); }); await sleep(1500);
-  await P.evaluate(() => document.getElementById("arenaQuickMatchBtn").click()); await sleep(3500); /* the ticket is fetched while the opponent is on screen */
+  await P.evaluate(() => (document.getElementById("arenaQuickMatchBtn").click(), [...document.querySelectorAll(".mka-gl .mka-row")].filter((r) => r.querySelector(".pw.lo")).pop().querySelector("[data-ag]").click())); await sleep(3500); /* the ticket is fetched while the opponent is on screen */
   info.opp = await P.evaluate(() => arenaOpponent && { botId: arenaOpponent.botId, name: arenaOpponent.name });
   const attack = () => P.evaluate(() => new Promise((res) => { var t0 = performance.now(); document.getElementById("arenaAttackBtn").click(); (function w() { if (arenaBattleRunning) return res(Math.round(performance.now() - t0)); if (performance.now() - t0 > 15000) return res(-1); setTimeout(w, 15); })(); }));
   const done = async () => { for (let i = 0; i < 400; i++) { if (await P.evaluate(() => !arenaBattleRunning && !document.getElementById("arenaAttackBtn").disabled && !!document.getElementById("arenaResult").textContent)) return; await sleep(50); } };
   info.fights = [];
   for (let r = 0; r < ROUNDS; r++) {
+    if (r) { await P.evaluate(() => { arenaToList(); [...document.querySelectorAll(".mka-gl .mka-row")].filter((r) => r.querySelector(".pw.lo")).pop().querySelector("[data-ag]").click(); }); await sleep(2500); } /* v2098: one fight per opponent - the next one from the Challenge List */
     const t0 = Date.now(), d = await attack(); await done(); const fightMs = Date.now() - t0 - d;
     const res = await P.evaluate(() => ({ result: document.getElementById("arenaResult").textContent, srv: !!(arenaLastFight && arenaLastFight.srv), note: document.getElementById("arenaLog").textContent || "" }));
     info.fights.push({ attackToFightMs: d, fightMs, result: res.result, serverSeed: res.srv, note: res.note });

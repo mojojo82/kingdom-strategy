@@ -63,7 +63,7 @@ function seedOldBots() { /* some old bots that must disappear */
   await P.evaluate(() => { setScreen("more", "arena"); arenaView = "leaderboard"; arenaLeaderboardCache = null; renderArena(); }); await sleep(1500);
   info.ladder = await P.evaluate(() => ensureArenaLeaderboard().slice(0, 6).map(function (e) { return (e.isPlayer ? "ME " : "") + "[" + (e.tag || "") + "] " + e.name + " " + e.points; }));
   await P.screenshot({ path: path.join(OUT, "arena_ladder.png") });
-  await P.evaluate(() => document.getElementById("arenaQuickMatchBtn").click()); await sleep(2500);
+  await P.evaluate(() => (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click())); await sleep(2500);
   info.opp = await P.evaluate(() => arenaOpponent && { botId: arenaOpponent.botId, name: arenaOpponent.name, tag: arenaOpponent.tag, roster: arenaOpponent.roster });
   await sleep(2500); /* the ticket is fetched while the opponent is on screen (v1974) */
   info.attackDelayMs = await P.evaluate(() => new Promise((res) => { var t0 = performance.now(); document.getElementById("arenaAttackBtn").click(); (function w() { if (arenaBattleRunning) return res(Math.round(performance.now() - t0)); if (performance.now() - t0 > 15000) return res(-1); setTimeout(w, 20); })(); }));
