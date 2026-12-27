@@ -1,0 +1,5 @@
+/* v2100: open one of my five opponents from the Challenge List, as a tap does. pick: "weak" (default), "strong". P = a Playwright page. */
+module.exports = async (P, pick) => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f) => { for (let i = 0; i < 100; i++) { if (await P.evaluate(f)) return true; await sleep(100); } return false; };
+  await P.evaluate(() => { setScreen("more", "arena"); arenaToList(); }); if (!await until(() => !!document.querySelector(".mka-gl [data-ag]") && !ASN.listBusy)) throw new Error("no Challenge List: " + await P.evaluate(() => (document.querySelector(".mka-gl") || {}).textContent));
+  await P.evaluate((pick) => { const L = ASN.list.slice().sort((a, b) => a.pw - b.pw), t = pick === "strong" ? L[L.length - 1] : L[0]; [...document.querySelectorAll("[data-ag]")].find((b) => b.dataset.ag === t.o).click(); }, pick || "weak");
+  if (!await until(() => arenaView === "battle" && !!arenaOpponent)) throw new Error("the opponent did not open"); };

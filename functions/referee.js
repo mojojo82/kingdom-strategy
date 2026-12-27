@@ -44,7 +44,9 @@ function arenaFight(R, save, gear, opp, seed, rw, rh, lo) {
 /* v1971: server bots - a new bot's saved game (tier 0-3), a bot as an Arena opponent, a save's power, a fresh bot name */
 function botSave(R, tier, opts) { return plain(engine(R).botTierSave(tier, plain(opts))); }
 function botOpp(R, save, owner) { return plain(engine(R).botArenaOpp(plain(save), String(owner))); }
+/* v2100: anybody's saved Arena team as the opponent - bots and players the same way, real bonuses, gear, weapons, fortress */
+function arenaDefOpp(R, save, gear, owner) { return plain(engine(R).arenaDefOpp(plain(save) || {}, plain(gear), String(owner))); }
 function botPower(R, save) { return engine(R).botPowerOf(plain(save)) | 0; }
 function botName(R, i, used) { return String(engine(R).botGamerName(used)); } /* v1973: natural player-style names */
 const has = (R) => !!ENGINES[R]; /* does this environment have a fight referee? (TEST yes; LIVE when a refereed feature goes live) */
-module.exports = { engine, raidFight, pvpFight, rallyFight, arenaFight, botSave, botOpp, botPower, botName, has };
+module.exports = { engine, raidFight, pvpFight, rallyFight, arenaFight, botSave, botOpp, arenaDefOpp, botPower, botName, has };

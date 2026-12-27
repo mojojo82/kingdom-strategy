@@ -7,6 +7,7 @@ const { chromium } = require(process.env.PW_PATH || "playwright");
 const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "."; fs.mkdirSync(OUT, { recursive: true });
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
 const ADMIN = JSON.parse(fs.readFileSync(path.join(ROOT, "functions/admins.json"), "utf8"))[0];
+const openVs = require("./arena_open.js");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function seedOldBots() { /* some old bots that must disappear */
   store["envs/test/cities/50_50"] = { owner: "bot_old_1", claimedAt: 1 }; store["envs/test/players/bot_old_1/save/main"] = { isBot: true };
@@ -63,8 +64,8 @@ function seedOldBots() { /* some old bots that must disappear */
   await P.evaluate(() => { setScreen("more", "arena"); arenaView = "leaderboard"; arenaLeaderboardCache = null; renderArena(); }); await sleep(1500);
   info.ladder = await P.evaluate(() => ensureArenaLeaderboard().slice(0, 6).map(function (e) { return (e.isPlayer ? "ME " : "") + "[" + (e.tag || "") + "] " + e.name + " " + e.points; }));
   await P.screenshot({ path: path.join(OUT, "arena_ladder.png") });
-  await P.evaluate(() => (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click())); await sleep(2500);
-  info.opp = await P.evaluate(() => arenaOpponent && { botId: arenaOpponent.botId, name: arenaOpponent.name, tag: arenaOpponent.tag, roster: arenaOpponent.roster });
+  await openVs(P); await sleep(2500);
+  info.opp = await P.evaluate(() => arenaOpponent && { vs: arenaOpponent.vs, name: arenaOpponent.name, tag: arenaOpponent.tag, roster: arenaOpponent.roster });
   await sleep(2500); /* the ticket is fetched while the opponent is on screen (v1974) */
   info.attackDelayMs = await P.evaluate(() => new Promise((res) => { var t0 = performance.now(); document.getElementById("arenaAttackBtn").click(); (function w() { if (arenaBattleRunning) return res(Math.round(performance.now() - t0)); if (performance.now() - t0 > 15000) return res(-1); setTimeout(w, 20); })(); }));
   for (let i = 0; i < 180; i++) { if (await P.evaluate(() => !arenaBattleRunning && !!arenaLastFight && !!document.getElementById("arenaResult").textContent)) break; await sleep(500); }
@@ -100,6 +101,6 @@ function seedOldBots() { /* some old bots that must disappear */
     info.rename = { renamed: (rr.data || rr.error).renamed, sample: (rr.data || {}).sample, changed: list.filter((b, i) => b.n !== before[i]).length, unique: new Set(list.map((b) => b.n.toLowerCase())).size === list.length,
       everywhere: city.bn === b0.n && sv.botName === b0.n && (!mem || mem.name === b0.n), gameSees: await P.evaluate((o) => botNameByOwner[o], b0.o) === b0.n }; }
   info.pass = !!(info.attackDelayMs >= 0 && info.attackDelayMs < 300 && info.rename.renamed === info.indexN && info.rename.unique && info.rename.everywhere && info.rename.gameSees && info.myBaseName.pn === "Harley" && info.myBaseName.doc === "Harley" && info.loadBotKept && info.tick.first && info.tick.first.raised > 0 && info.tick.second && info.tick.second.skipped && info.tick.tiers[1] > 0 && info.tick.tiers[2] > 0 && info.tick.tiers[3] === 0 && info.tick.applied === 2 && info.tick.hardSample && info.tick.hardSample.sameName && info.oldGone && info.allyDocs.length === 3 && info.grids.every((g) => g.onGrid3 && g.touching === g.n) && info.grids.filter((g) => g.sea === g.n).length === 2 && info.grids.filter((g) => g.sea === 0).length === 1
-    && info.furnace === info.grids.reduce((a, g) => a + g.n, 0) && info.cfg && info.cfg.on && info.indexN === info.botCities && info.opp && info.opp.botId && info.arenaFight.srv && info.raid && info.raid.h && info.raid.h.loot && info.raid.food1 > info.raid.food0);
+    && info.furnace === info.grids.reduce((a, g) => a + g.n, 0) && info.cfg && info.cfg.on && info.indexN === info.botCities && info.opp && info.opp.vs && info.arenaFight.srv && info.raid && info.raid.h && info.raid.h.loot && info.raid.food1 > info.raid.food0);
   info.errors = errs.slice(0, 10); console.log(JSON.stringify(info, null, 1)); await b.close();
 })();

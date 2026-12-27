@@ -453,6 +453,16 @@ t("v2096 Arena: 5 attacks a day, extras after them, old settings upgraded, ties 
   const a = C.arenaSortKey("d", 20800, 150, now), b = C.arenaSortKey("d", 20800, 150, now + 60000), c = C.arenaSortKey("d", 20800, 160, now + 80000000); assert.ok(a > b && c > a && a < 151);
   const k = C.arenaKeys(now); const w = C.arenaSortKey("w", k.w, 150, now); assert.ok(w >= 150 && w < 151);
 });
+t("v2100 Arena season: gains, defence loss with a daily cap, bots' attack times, picking five", () => {
+  assert.strictEqual(C.arenaGain(1000, 1000), 11); assert.strictEqual(C.arenaGain(1000, 1400), 13); assert.strictEqual(C.arenaGain(1400, 1000), 8);
+  const now = 20800 * 86400000 + 5e6, wk = C.arenaKeys(now).w; let a = { pts: 1000, name: "A" }, d = { pts: 1000 }, lost = 0;
+  for (let i = 0; i < 8; i++) { const r = C.arenaApply(a, d, true, wk, now + i); a = Object.assign(a, r.att); d = Object.assign(d, r.def); lost += r.lost; } assert.strictEqual(lost, 25); assert.strictEqual(d.pts, 975); assert.strictEqual(d.log.length, 8); assert.strictEqual(a.n, 8); assert.ok(a.pts > 1070);
+  const l = C.arenaApply({ pts: 1000, sk: 1000.5 }, { pts: 1000 }, false, wk, now); assert.strictEqual(l.att.pts, 1000); assert.strictEqual(l.att.sk, undefined, "a lost attack keeps the place"); assert.strictEqual(l.def.pts, undefined); assert.strictEqual(l.def.log[0].w, 0);
+  assert.strictEqual(C.arenaApply({ pts: 1000 }, { pts: 990 }, true, wk, now, 12).gain, 12, "the promised points"); assert.strictEqual(C.arenaApply({ pts: 1000 }, { pts: 990 }, true, wk, now, 99).gain, 13); assert.strictEqual(C.arenaApply({ pts: 1000 }, null, false, wk, now, 12).gain, 0); assert.strictEqual(C.arenaApply({ pts: 1000 }, { pts: 3 }, true, wk, now).def.pts, 0, "never below 0"); assert.strictEqual(C.arenaApply({ pts: 1000 }, Object.assign({}, d), true, wk, now + 86400000).lost, 5, "new day");
+  assert.strictEqual(C.arenaBotDue("bot_a", 20800, 5, 20800 * 86400000 - 1), 0); assert.strictEqual(C.arenaBotDue("bot_a", 20800, 5, 20801 * 86400000 - 1), 5);
+  const rows = Array.from({ length: 30 }, (_, i) => ({ o: "x" + i, pts: 1000 + i, pw: i === 7 ? 1 : 100 })); for (let i = 0; i < 40; i++) { const f = C.arenaPickFive(rows, 50, ["x1", "x2"], Math.random); assert.strictEqual(new Set(f.map((r) => r.o)).size, 5); assert.ok(f.some((r) => r.o === "x7")); assert.ok(!f.some((r) => r.o === "x1")); }
+  assert.strictEqual(C.arenaBotTarget([{ o: "a", pts: 5, pw: 10 }, { o: "b", pts: 9, pw: 10 }, { o: "c", pts: 99, pw: 100 }], 50).o, "b"); assert.strictEqual(C.arenaBotTarget([{ o: "a", pts: 5, pw: 90 }, { o: "b", pts: 9, pw: 80 }], 50).o, "b");
+});
 t("v2081 page chests: Event Shop + Boss Rush pay once a UTC day, tunable, own cap each", () => {
   const L = C.normalizeLiveops({}), now = 20800 * 86400000; assert.deepStrictEqual(L.ga.shopchest, { g: 100, n: 1 }); assert.deepStrictEqual(L.ga.bosschest, { g: 100, n: 1 });
   let r = C.decideGemAct(null, "shopchest", L.ga, now); assert.strictEqual(r.gems, 100); assert.strictEqual(r.left, 0);

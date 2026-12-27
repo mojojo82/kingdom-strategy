@@ -448,9 +448,96 @@ function fightOpp(o) { /* the Arena opponent the game shows (a bot from its ladd
   p.townhallLevel = Math.max(1, Math.min(60, Math.trunc(+p.townhallLevel || 1))); p.points = Math.max(0, Math.min(1e7, Math.trunc(+p.points || 0))); delete p.kaiju; delete p.kaijuTest; return p;
 }
 const fightSize = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.trunc(+v || 0)));
+/* ---- v2100: the Arena season (rules: C.ARENA_RULES). <K>arenalb/s<week>/p/<owner> { pts, sk, name, tag, pw, bot, n / w (attacks / wins this week), ad / an
+   (last attack day, attacks that day), dd / dl (day, points-losing defences that day), log (the last 20 defences) } for bots and players alike.
+   <K>arenalb/meta { d: the open UTC day, lock, bw: the week the bots are entered for }. Prizes: when a new day is seen first, the day before is closed - everybody's
+   rank is written to arenalb/d<day>/p/<uid> (and w<week> on a Monday) for players who attacked, and claimArenaRank pays from that. No score can change
+   before the day is closed (every change checks meta.d), so the ranks are exactly those at the end of the day. ---- */
+const seaCol = (K, w) => lbCol(K, "s", w), arMeta = (K) => db.doc(K + "arenalb/meta"), arTag = (t) => String(t || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
+async function arenaOpen(K, now) {
+  const today = C.arenaKeys(now).d;
+  for (let i = 0; i < 25; i++) {
+    const r = await db.runTransaction(async (tx) => { const s = await tx.get(arMeta(K)), m = s.data() || {}; if (!s.exists || m.d == null) { tx.set(arMeta(K), { d: today, lock: 0 }, { merge: true }); return { ok: true }; }
+      if (m.d >= today) return { ok: true, bw: m.bw }; if (m.lock && Date.now() - m.lock < 60e3) return { wait: true }; tx.set(arMeta(K), { lock: Date.now() }, { merge: true }); return { close: m.d }; });
+    if (r.ok) return r;
+    if (r.close != null) { await arenaClose(K, r.close, today); await arMeta(K).set({ d: today, lock: 0 }, { merge: true }); return { ok: true }; }
+    await new Promise((res) => setTimeout(res, 800));
+  }
+  throw new C.GameError("unavailable", "The Arena is counting yesterday's ranks - try again in a moment.");
+}
+async function arenaClose(K, day, today) {
+  const week = (d) => Math.floor((d + 3) / 7), w = week(day), q = await seaCol(K, w).get(), ops = [];
+  q.docs.map((x) => Object.assign({ id: x.id }, x.data())).sort((a, b) => (b.sk || b.pts || 0) - (a.sk || a.pts || 0)).forEach((r, i) => { if (r.bot) return;
+    const v = { pts: r.pts, sk: r.sk || r.pts, rank: i + 1, fin: true, name: r.name || "Governor", tag: r.tag || "" };
+    if (r.ad === day && r.an > 0) ops.push([lbCol(K, "d", day).doc(r.id), Object.assign({ n: r.an }, v)]); if (week(today) !== w && r.n > 0) ops.push([lbCol(K, "w", w).doc(r.id), Object.assign({ n: r.n }, v)]); });
+  for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach(([ref, v]) => b.set(ref, v, { merge: true })); await b.commit(); }
+}
+async function arenaSeedBots(K, w, now) { /* every bot of this kingdom is in this week's ranking (once a week, and again after a reset / rename / level-up) */
+  const m = (await arMeta(K).get()).data() || {}; if (m.bw === w) return; const [cs, is] = await Promise.all([botsRef(K, "config").get(), botsRef(K, "index").get()]), list = (cs.data() || {}).on && Array.isArray((is.data() || {}).list) ? is.data().list : [];
+  if (list.length) { const have = {}; (await seaCol(K, w).where("bot", "==", true).get()).docs.forEach((x) => { have[x.id] = 1; });
+    for (let i = 0; i < list.length; i += 400) { const b = db.batch(); list.slice(i, i + 400).forEach((x) => b.set(seaCol(K, w).doc(x.o), Object.assign({ name: String(x.n || "Governor").slice(0, 24), tag: arTag(x.t), pw: x.p || 0, bot: true }, have[x.o] ? {} : { pts: C.ARENA_RULES.start, sk: C.ARENA_RULES.start + Math.random() * 0.9, n: 0, w: 0, at: now }), { merge: true })); await b.commit(); } }
+  await arMeta(K).set({ bw: w }, { merge: true });
+}
+async function arenaMine(R, K, w, uid, d, now) { /* my score doc, made (or its name / power brought up to date) from my saved game */
+  const ref = seaCol(K, w).doc(uid), s = await ref.get(), me = s.data() || null, up = {}, name = d.name != null ? lbName(d.name) : null, tag = d.name != null ? arTag(d.tag) : null;
+  if (name != null && (!me || me.name !== name)) up.name = name; if (tag != null && (!me || (me.tag || "") !== tag)) up.tag = tag;
+  if (!me || !(now - (me.pwAt || 0) < 10 * 60e3)) { const sv = await db.doc(R + "players/" + uid + "/save/main").get(); if (sv.exists) { up.pw = Ref.botPower(R, sv.data()); up.pwAt = now; } }
+  if (!me) return db.runTransaction(async (tx) => { const s2 = await tx.get(ref); if (s2.exists) return s2.data(); const v = Object.assign({ name: "Governor", tag: "", pw: 0, bot: false, pts: C.ARENA_RULES.start, sk: C.arenaSortKey("w", w, C.ARENA_RULES.start, now), n: 0, w: 0, at: now }, up); tx.set(ref, v); return v; });
+  if (Object.keys(up).length) await ref.set(up, { merge: true }); return Object.assign(me, up);
+}
+async function arenaNear(K, w, me, uid) { /* the 40 scores around mine */
+  const [a, b] = await Promise.all([seaCol(K, w).where("sk", ">=", me.sk).orderBy("sk", "asc").limit(21).get(), seaCol(K, w).where("sk", "<", me.sk).orderBy("sk", "desc").limit(20).get()]);
+  return a.docs.concat(b.docs).filter((x) => x.id !== uid).map((x) => { const v = x.data(); return { o: x.id, n: v.name || "Governor", t: v.tag || "", pts: v.pts || 0, pw: v.pw || 0, bot: !!v.bot }; });
+}
+async function arenaGroupNew(R, K, w, me, uid, prev) { /* five opponents; Sentinels (made here, no score of their own) only when the kingdom has fewer than five others */
+  const g = C.arenaPickFive(await arenaNear(K, w, me, uid), me.pw || 0, prev, Math.random).map((r) => ({ o: r.o, g: C.arenaGain(me.pts, r.pts) }));
+  for (let i = 1; g.length < 5; i++) { const t = (me.pw || 0) < 8e5 ? 0 : (me.pw || 0) < 3e6 ? 1 : (me.pw || 0) < 9e6 ? 2 : 3, sv = Ref.botSave(R, Math.max(0, Math.min(3, t + (i % 3) - 1)), { name: "Sentinel" + i, aid: null, tag: "", now: Date.now() }), opp = Ref.arenaDefOpp(R, sv, null, "sentinel" + i); g.push({ o: "sentinel" + i, s: { n: "Sentinel" + i, p: Ref.botPower(R, sv), opp } }); }
+  return g;
+}
+async function arenaGroupRows(K, w, me, gl) { /* what the Challenge List shows: today's points and power */
+  const real = gl.filter((x) => !x.s), sn = real.length ? await db.getAll(...real.map((x) => seaCol(K, w).doc(x.o))) : [], by = {}; real.forEach((x, i) => { by[x.o] = sn[i].data() || {}; });
+  return gl.map((x) => { const v = x.s ? { name: x.s.n, pw: x.s.p, pts: me.pts } : by[x.o]; return { o: x.o, n: v.name || "Governor", t: v.tag || "", pw: v.pw || 0, pts: v.pts == null ? C.ARENA_RULES.start : v.pts, bot: !!v.bot, s: !!x.s, gain: x.g || C.arenaGain(me.pts, v.pts == null ? C.ARENA_RULES.start : v.pts) }; }).sort((a, b) => b.pts - a.pts || b.pw - a.pw);
+}
+const arenaFree = (f, A, now) => Math.max(0, (A.refresh == null ? 5 : A.refresh) - (f.ld === C.arenaKeys(now).d ? f.lf || 0 : 0));
+async function arenaSeason(R, uid, d) { /* { season } = my score, rank and defence report; { list } = my five opponents too ({ refresh: 1 } = a free new five) */
+  const K = kingdomRoot(R, d.srv), now = Date.now(), w = C.arenaKeys(now).w; await arenaOpen(K, now); await arenaSeedBots(K, w, now);
+  const [me, lo] = await Promise.all([arenaMine(R, K, w, uid, d, now), liveopsConfig(R)]), A = (lo && lo.arena) || C.LIVE_ARENA_DEFAULT, fs = await fightRef(R, uid).get(); let f = fs.data() || {};
+  const out = { w, pts: me.pts, rank: (await seaCol(K, w).where("sk", ">", me.sk).count().get()).data().count + 1, n: me.n || 0, log: me.log || [] };
+  if (d.list) {
+    if (d.refresh && arenaFree(f, A, now) <= 0) throw new C.GameError("resource-exhausted", "no free refreshes left today");
+    if (d.refresh || !Array.isArray(f.gl) || !f.gl.length || f.gw !== w || f.gk !== K) { const day = C.arenaKeys(now).d, gl = await arenaGroupNew(R, K, w, me, uid, (f.gl || f.gp || []).map((x) => x.o || x));
+      f = await db.runTransaction(async (tx) => { const s = await tx.get(fightRef(R, uid)), c = s.data() || {}; if (d.refresh && arenaFree(c, A, now) <= 0) throw new C.GameError("resource-exhausted", "no free refreshes left today");
+        const up = Object.assign({ gl, gw: w, gk: K }, d.refresh ? { ld: day, lf: (c.ld === day ? c.lf || 0 : 0) + 1 } : {}); if (s.exists) tx.update(fightRef(R, uid), up); else tx.set(fightRef(R, uid), up); return Object.assign({}, c, up); }); }
+    out.list = await arenaGroupRows(K, w, me, f.gl);
+  }
+  out.tries = C.arenaTries(f, A.tries || 5, now); out.free = arenaFree(f, A, now); return out;
+}
+/* a finished fight on both scores, in one transaction: won = the server's own fight. more(tx) = the attacker's ticket (players) */
+async function arenaResult(K, uid, opp, won, more, promised) {
+  for (let i = 0; i < 3; i++) { const now = Date.now(), k = C.arenaKeys(now); await arenaOpen(K, now);
+    const r = await db.runTransaction(async (tx) => { const ms = await tx.get(arMeta(K)); if (((ms.data() || {}).d) !== k.d) return { again: true };
+      const ar = seaCol(K, k.w).doc(uid), dr = opp ? seaCol(K, k.w).doc(opp) : null, as = await tx.get(ar), ds = dr ? await tx.get(dr) : null, done = more ? await more(tx) : null;
+      const a = as.data() || { name: "Governor", tag: "", bot: false, pts: C.ARENA_RULES.start }, x = C.arenaApply(a, ds && ds.exists ? ds.data() : null, won, k.w, now, promised);
+      if (done) done(); tx.set(ar, Object.assign(as.exists ? {} : a, x.att), { merge: true }); if (x.def) tx.set(dr, x.def, { merge: true }); return { d: k.d, w: k.w, gain: x.gain, pts: x.att.pts, lost: !won }; });
+    if (!r.again) return r; }
+  throw new C.GameError("unavailable", "try again");
+}
+/* the bots' own attacks (botsTick): each bot has the same number a day as a player, at its own times, five opponents from the same pool, a real fight */
+async function arenaBotsAttack(R, K, list, now) {
+  const k = C.arenaKeys(now), out = { fights: 0, wins: 0 }, t0 = Date.now(); if (!list.length) return out; await arenaOpen(K, now); await arenaSeedBots(K, k.w, now);
+  const lo = (await liveopsConfig(R)) || {}, tries = ((lo.arena || C.LIVE_ARENA_DEFAULT).tries) || 5, sn = await db.getAll(...list.map((b) => seaCol(K, k.w).doc(b.o))), due = [];
+  list.forEach((b, i) => { const v = sn[i].data(); if (!v) return; const left = C.arenaBotDue(b.o, k.d, tries, now) - (v.ad === k.d ? v.an || 0 : 0); for (let j = 0; j < left; j++) due.push([Math.random(), b.o]); });
+  due.sort((a, b) => a[0] - b[0]); const saves = {}, load = async (o) => { if (!saves[o]) { const [s, g] = await Promise.all([db.doc(R + "players/" + o + "/save/main").get(), gearPubRef(R, o).get()]); saves[o] = { s: s.data() || null, g: g.exists ? (g.data() || {}).g || null : null }; } return saves[o]; };
+  for (const [, o] of due.slice(0, 25)) { if (Date.now() - t0 > 60e3) break;
+    try { const ms = await seaCol(K, k.w).doc(o).get(), me = ms.data(); if (!me) continue; const tg = C.arenaBotTarget(C.arenaPickFive(await arenaNear(K, k.w, me, o), me.pw || 0, null, Math.random), me.pw || 0); if (!tg) continue;
+      const [a, b] = [await load(o), await load(tg.o)]; if (!a.s || !b.s) continue; const opp = Ref.arenaDefOpp(R, b.s, b.g, tg.o), won = opp.roster.length ? Ref.arenaFight(R, a.s, a.g, opp, "arena|" + rid(20), 430, 237, lo).winner === "player" : true;
+      await arenaResult(K, o, tg.o, won); out.fights++; if (won) out.wins++; } catch (e) { out.err = String(e && e.message).slice(0, 80); } }
+  return out;
+}
 exports.fightTicket = wrap(async (req, uid, R, d) => {
   if (d && d.warm) return { warm: true }; /* v1978: the game wakes this function when the Arena opens (its first answer after a sleep takes ~2 s) - nothing read or written */
   if (!Ref.has(R)) throw new C.GameError("failed-precondition", "no_referee");
+  if (d && (d.season || d.list)) return arenaSeason(R, uid, d); /* v2100 */
   /* v2096: { use: ticket } = Attack was pressed: one of today's Arena attacks is used (once per ticket). Looking at opponents only fetches tickets. */
   if (d && d.use != null) {
     const tid = String(d.use), nowU = Date.now(), max = await arenaTriesMax(R); if (!FT_RE.test(tid)) throw new C.GameError("invalid-argument", "bad_ticket");
@@ -466,34 +553,37 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
     const lo = (await liveopsConfig(R)) || {}, A = lo.arena || C.LIVE_ARENA_DEFAULT, nowB = Date.now();
     return db.runTransaction(async (tx) => {
       const ws = await tx.get(walletRef(R, uid)), fs = await tx.get(fightRef(R, uid)), wd = ws.data() || {}, f = fs.data() || {}, old = rqSeen(wd, d.rq); if (old) return old;
-      const ref = d.buy === "refresh", r = ref ? C.decideArenaRefresh(f, wd.gems || 0, A.rbuy, d.price, nowB) : C.decideArenaBuy(f, wd.gems || 0, A.buy, d.price, nowB), out = { gems: r.gems, tries: C.arenaTries(Object.assign({}, f, r.up), A.tries || 5, nowB) };
+      const ref = d.buy === "refresh", r = ref ? C.decideArenaRefresh(f, wd.gems || 0, A.rbuy, d.price, nowB) : C.decideArenaBuy(f, wd.gems || 0, A.buy, d.price, nowB), ng = ref ? Object.assign({}, r.up, { gl: null, gp: (f.gl || []).map((x) => x.o) }) : r.up, out = { gems: r.gems, tries: C.arenaTries(Object.assign({}, f, r.up), A.tries || 5, nowB) };
       ledger(tx, R, uid, "gems", -r.cost, r.gems, ref ? "arena_refresh" : "arena_attack", "day" + (ref ? r.up.rd + "#" + r.up.rn : r.up.xd + "#" + r.up.xn));
-      tx.set(fightRef(R, uid), r.up, { merge: true }); tx.set(walletRef(R, uid), Object.assign({ gems: r.gems }, rqPut(wd, d.rq, out)), { merge: true }); return out;
+      if (fs.exists) tx.update(fightRef(R, uid), ng); else tx.set(fightRef(R, uid), ng); tx.set(walletRef(R, uid), Object.assign({ gems: r.gems }, rqPut(wd, d.rq, out)), { merge: true }); return out;
     });
   }
   const kind = d.kind === "boss" ? "boss" : "arena", now = Date.now(), k = C.arenaKeys(now);
   /* v1974 (Harley: "a delay before the fight begins"): the reads in parallel, no fight engine, only my Arena points from my save (not the whole save), the
      live settings for Boss Rush and (v2096) the Arena attacks a day */
-  let opp = null; const bot = kind === "arena" && d.bot != null ? String(d.bot) : null;
-  if (bot && !/^bot_[A-Za-z0-9_-]{1,60}$/.test(bot)) throw new C.GameError("invalid-argument", "bad_opponent");
-  const [lo0, bsv, ptsSnap] = await Promise.all([liveopsConfig(R), bot ? db.doc(R + "players/" + bot + "/save/main").get() : null,
-    kind === "arena" ? db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["arena.points"] }).then((a) => a[0]) : null]);
+  /* v2100: an Arena opponent is one of MY five on the server (d.vs); the server builds it from their saved Arena team. The game no longer sends one. */
+  let opp = null, og = null; const K = kingdomRoot(R, d.srv);
+  if (kind === "arena") {
+    const g0 = ((await fightRef(R, uid).get()).data() || {}), g = (Array.isArray(g0.gl) && g0.gw === k.w && g0.gk === K ? g0.gl : []).find((x) => x && x.o === String(d.vs || "")); if (!g) throw new C.GameError("failed-precondition", "pick an opponent from your list");
+    if (g.s) opp = Object.assign({}, g.s.opp, { name: g.s.n }); else { const [os, gr, sd, ms] = await Promise.all([db.doc(R + "players/" + g.o + "/save/main").get(), gearPubRef(R, g.o).get(), seaCol(K, k.w).doc(g.o).get(), seaCol(K, k.w).doc(uid).get()]); if (!os.exists) throw new C.GameError("not-found", "that opponent is gone - refresh the list");
+      const v = sd.data() || {}; opp = Object.assign(Ref.arenaDefOpp(R, os.data(), gr.exists ? (gr.data() || {}).g || null : null, g.o), { name: v.name || "Governor", tag: v.tag || "", points: v.pts == null ? C.ARENA_RULES.start : v.pts }); }
+    og = g.s ? null : g.o; opp.vs = g.o; opp.gain = g.g || C.arenaGain(0, 0);
+  }
+  const lo0 = await liveopsConfig(R);
   const lo = lo0 || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
-  if (bot) { if (!bsv || !bsv.exists || !(bsv.data() || {}).isBot) throw new C.GameError("not-found", "no_bot"); opp = C.botArenaOpp(bsv.data(), bot); } /* v1971: a server bot - from its saved game */
-  else if (kind === "arena") opp = fightOpp(d.opp);
   if (kind === "boss" && !C.bossRunOpen(BR, now)) throw new C.GameError("failed-precondition", "Boss Rush isn't running");
-  const pts = ptsSnap && ptsSnap.exists ? Math.trunc(+(((ptsSnap.data() || {}).arena) || {}).points || 0) : 0;
+  const pts = 0;
   return db.runTransaction(async (tx) => {
     const fs = await tx.get(fightRef(R, uid)), f = fs.data() || {};
-    if (now - (f.at || 0) < 1000) throw new C.GameError("resource-exhausted", "too_fast"); /* v1976: 2 s -> 1 s (the next fight's ticket comes while a quick fight plays) */
+    if (now - (f.at || 0) < (kind === "arena" ? 250 : 1000)) throw new C.GameError("resource-exhausted", "too_fast"); /* v1976: 2 s -> 1 s (the next fight's ticket comes while a quick fight plays) */
     let bd = f.bd || null, bn = f.bn || 0, ad = f.ad || null, an = f.an || 0;
     if (kind === "boss") { if (bd !== k.d) { bd = k.d; bn = 0; } if (bn >= (BR.tries || 3)) throw new C.GameError("resource-exhausted", "no_tries"); bn++; }
     else { if (ad !== k.d) { ad = k.d; an = 0; } an++; } /* Arena fights today (the daily task "Fight Arena battles" checks it) */
     /* v1976: the game fetches the next fight's ticket while a fight plays - the last few tickets not reported yet stay valid (each counts once, 20 min) */
-    const ps = (f.id ? [{ id: f.id, seed: f.seed, at: f.at, kind: f.kind, opp: f.opp || null, pts: f.pts || 0, u: !!f.u }] : []).concat(Array.isArray(f.ps) ? f.ps : []).filter((x) => x && x.id && now - (x.at || 0) < 20 * 60e3).slice(0, 3);
-    const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an, ps, u: false, td: f.td == null ? null : f.td, tn: f.tn || 0, ax: f.ax || 0, xd: f.xd == null ? null : f.xd, xn: f.xn || 0, rd: f.rd == null ? null : f.rd, rn: f.rn || 0 };
-    tx.set(fightRef(R, uid), t);
-    return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null, opp: d.bot != null ? opp : undefined, tries: kind === "arena" ? C.arenaTries(t, (lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5, now) : undefined };
+    const ps = (f.id ? [{ id: f.id, seed: f.seed, at: f.at, kind: f.kind, opp: f.opp || null, pts: f.pts || 0, u: !!f.u, og: f.og || null, ok: f.ok || null }] : []).concat(Array.isArray(f.ps) ? f.ps : []).filter((x) => x && x.id && now - (x.at || 0) < 20 * 60e3).slice(0, 3);
+    const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an, ps, u: false, og, ok: K, td: f.td == null ? null : f.td, tn: f.tn || 0, ax: f.ax || 0, xd: f.xd == null ? null : f.xd, xn: f.xn || 0, rd: f.rd == null ? null : f.rd, rn: f.rn || 0 };
+    if (fs.exists) tx.update(fightRef(R, uid), t); else tx.set(fightRef(R, uid), t); /* v2100: update - the five opponents and today's counts stay */
+    return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null, opp: opp || undefined, tries: kind === "arena" ? C.arenaTries(t, (lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5, now) : undefined };
   });
 });
 /* the report's ticket: re-fight it (outside the transaction - the fight takes ~0.1 s) -> { f, fight, lo } */
@@ -509,6 +599,7 @@ async function fightReplay(R, uid, d, kind) {
 async function arenaTriesMax(R) { const lo = await liveopsConfig(R); return ((lo && lo.arena) || C.LIVE_ARENA_DEFAULT).tries || 5; }
 /* v2096: the change that uses one Arena attack for this ticket (null = none left) and marks the ticket used up */
 function arenaUse(f, tid, max, now) { const sp = C.arenaSpend(f, max, now); if (!sp) return null;
+  sp.gl = null; sp.gp = (f.gl || []).map((x) => x.o); /* v2100: this five is done, win or lose */
   return Object.assign(sp, f.id === tid ? { u: true } : { ps: (Array.isArray(f.ps) ? f.ps : []).map((x) => x && x.id === tid ? Object.assign({}, x, { u: true }) : x) }); }
 /* a report whose "use" call hasn't arrived (a one-second fight, a lost call): the attack is used here, so a win never counts for free */
 function arenaUseOnReport(tx, R, uid, s, tid, max, now) { const f = s.data() || {}, t = fightFind(f, tid); if (!t || t.u) return s; const up = arenaUse(f, tid, max, now); if (!up) throw new C.GameError("resource-exhausted", "no_tries");
@@ -519,21 +610,16 @@ async function fightUse(tx, R, uid, tid) { const s = await tx.get(fightRef(R, ui
 function fightDone(tx, R, uid, s, tid) { const f = s.data() || {}; if (f.id === tid) tx.update(fightRef(R, uid), { id: "", opp: null }); else tx.update(fightRef(R, uid), { ps: (Array.isArray(f.ps) ? f.ps : []).filter((x) => x && x.id !== tid) }); }
 exports.arenaScore = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), now = Date.now(), k = C.arenaKeys(now), name = lbName(d.name), tag = String(d.tag || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
-  let gain = Math.trunc(+d.gain || 0), rp = null;
-  if (Ref.has(R)) { /* v1970: the server's own re-count decides - and how many points the win is worth */
-    rp = await fightReplay(R, uid, d, "arena");
-    const max = (rp.lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5; rp.max = max;
-    if (rp.fight.winner !== "player") { await db.runTransaction(async (tx) => { const fsn = arenaUseOnReport(tx, R, uid, await fightUse(tx, R, uid, String(d.tid)), String(d.tid), max, now); fightDone(tx, R, uid, fsn, String(d.tid)); }); return { lost: true, fight: { winner: rp.fight.winner, ticks: rp.fight.ticks } }; }
-    const A = rp.lo.arena || C.LIVE_ARENA_DEFAULT; gain = Math.trunc((+A.win || 0) + ((rp.f.opp && rp.f.opp.points > rp.f.pts) ? (+A.upset || 0) : 0));
-    if (gain < 1) return { gain: 0 };
+  const gain = Math.trunc(+d.gain || 0);
+  if (Ref.has(R)) { /* v1970: the server's own re-count decides. v2100: on the season's scores - mine up, the beaten defender's down */
+    const rp = await fightReplay(R, uid, d, "arena"), tid = String(d.tid), mx = (rp.lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5;
+    return arenaResult(rp.f.ok || K, uid, rp.f.og || null, rp.fight.winner === "player", async (tx) => { const fsn = await fightUse(tx, R, uid, tid); return () => { fightDone(tx, R, uid, arenaUseOnReport(tx, R, uid, fsn, tid, mx, now), tid); }; }, rp.f.opp && rp.f.opp.gain);
   }
   if (!(gain >= 1 && gain <= 100)) throw new C.GameError("invalid-argument", "bad gain");
   const dr = lbCol(K, "d", k.d).doc(uid), wr = lbCol(K, "w", k.w).doc(uid);
   return db.runTransaction(async (tx) => {
-    const fsn = rp ? await fightUse(tx, R, uid, String(d.tid)) : null;
     const ds = await tx.get(dr), ws = await tx.get(wr), dd = ds.data() || {}, wd = ws.data() || {};
     if ((dd.n || 0) >= 200) throw new C.GameError("resource-exhausted", "daily limit");
-    if (rp) fightDone(tx, R, uid, arenaUseOnReport(tx, R, uid, fsn, String(d.tid), rp.max, now), String(d.tid)); /* used */
     const dp = (dd.pts || 0) + gain, wp = (wd.pts || 0) + gain;
     tx.set(dr, { pts: dp, sk: C.arenaSortKey("d", k.d, dp, now), n: (dd.n || 0) + 1, name, tag, at: now }, { merge: true }); tx.set(wr, { pts: wp, sk: C.arenaSortKey("w", k.w, wp, now), n: (wd.n || 0) + 1, name, tag, at: now }, { merge: true }); /* v2096: sk = ties go to whoever got there first */
     return { d: k.d, w: k.w, dpts: dp, wpts: wp, gain };
@@ -545,8 +631,9 @@ exports.claimArenaRank = wrap(async (req, uid, R, d) => {
   const ref = lbCol(K, per, key).doc(uid), s = await ref.get(), me = s.exists ? s.data() : null;
   if (!me || !(me.pts > 0)) throw new C.GameError("not-found", "no score");
   if (me.claimed) return { dup: true, rank: me.rank };
+  const lw = me.fin ? me.rank : null; /* v2100: the rank written when the day / week was closed */
   const cnt = async (f, v) => (await lbCol(K, per, key).where(f, ">", v).count().get()).data().count;
-  const rank = Math.max(await cnt("pts", me.pts), me.sk ? await cnt("sk", me.sk) : 0) + 1; /* v2096: sk splits equal points (scores from before it have none) */
+  const rank = lw || Math.max(await cnt("pts", me.pts), me.sk ? await cnt("sk", me.sk) : 0) + 1; /* v2096: sk splits equal points (scores from before it have none) */
   const lo = (await liveopsConfig(R)) || {}, A = lo.arena || C.LIVE_ARENA_DEFAULT, items0 = C.arenaRankReward(per === "w" ? A.rankW : A.rankD, rank), items = items0 ? C.resolveFeatured(items0, lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw }) : null;
   return db.runTransaction(async (tx) => {
     const s2 = await tx.get(ref); if (s2.data().claimed) return { dup: true, rank: s2.data().rank };
@@ -564,12 +651,13 @@ const isLoadBot = (o, v) => String(o).startsWith("bot_load_") || !!(v && v.loadB
 async function botsWipe(R, K) { /* every bot base, saved game, bot alliance (members, requests, chat, tag lock, index) and bot ship in this kingdom */
   const cs = await db.collection(K + "cities").get(), ops = [], bots = new Set();
   cs.docs.forEach((x) => { const v = x.data() || {}, o = v.owner; if (typeof o === "string" && o.startsWith("bot_") && !isLoadBot(o, v)) { bots.add(o); ops.push(db.doc(K + "cities/" + x.id)); } }); /* the stress-test crowd stays (Harley: "they are kind of their own thing") */
-  bots.forEach((o) => { ops.push(db.doc(R + "players/" + o + "/save/main")); ops.push(idxRef(K, o)); });
+  const sw = C.arenaKeys(Date.now()).w; bots.forEach((o) => { ops.push(seaCol(K, sw).doc(o)); /* v2100 */ ops.push(db.doc(R + "players/" + o + "/save/main")); ops.push(idxRef(K, o)); });
   const al = await db.collection(K + "alliances").where("bot", "==", true).get();
   for (const a of al.docs) { for (const sub of ["members", "requests", "chat"]) { const q = await db.collection(K + "alliances/" + a.id + "/" + sub).get(); q.docs.forEach((m) => { ops.push(db.doc(K + "alliances/" + a.id + "/" + sub + "/" + m.id)); if (sub === "members") ops.push(idxRef(K, m.id)); }); }
     const tag = (a.data() || {}).tag; if (tag) { const tl = await tagRef(K, tag).get(); if (tl.exists && (tl.data() || {}).aid === a.id) ops.push(tagRef(K, tag)); } ops.push(allyRef(K, a.id)); }
   const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const o = (x.data() || {}).o; if (typeof o === "string" && o.startsWith("bot_") && !isLoadBot(o)) ops.push(db.doc(K + "trades/" + x.id)); });
   for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach((r) => b.delete(r)); await b.commit(); }
+  await arMeta(K).set({ bw: null }, { merge: true }); /* v2100: the new bots join the Arena season */
   return { bases: bots.size, alliances: al.docs.length };
 }
 function botsCheckPlan(plan, others) { /* drops any spot on or next to a real base, or next to another planned spot (3x3 blocks may touch, not overlap) */
@@ -628,6 +716,7 @@ exports.adminBotsRename = wrap(async (req, uid, R, d) => {
   const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const o = (x.data() || {}).o; if (byOwner[o]) ops.push([db.doc(K + "trades/" + x.id), { on: byOwner[o].slice(0, 16) }]); });
   ops.push([botsRef(K, "index"), { list }]);
   for (let i = 0; i < ops.length; i += 400) { const bt = db.batch(); ops.slice(i, i + 400).forEach(([ref, v]) => bt.set(ref, v, { merge: true })); await bt.commit(); }
+  await arMeta(K).set({ bw: null }, { merge: true }); /* v2100: new names in the Arena ranking */
   const patches = patchesOn(R) ? await rebuildPatches(R, d.srv) : null;
   return { renamed: list.length, sample, patches };
 }, { memory: "512MiB", timeoutSeconds: 120 });
@@ -646,7 +735,7 @@ exports.botsTick = wrap(async (req, uid, R, d) => {
     for (const b of list) { const want = C.botTierTarget(b.o, unlocked); if (want <= (b.tier || 0)) continue;
       const save = Ref.botSave(R, want, { name: b.n, aid: b.aid, tag: b.t, now }); b.tier = want; b.p = Ref.botPower(R, save); b.a = save.arenaPts || b.a;
       ops.push([db.doc(R + "players/" + b.o + "/save/main"), save, false]); if (b.aid) ops.push([memRef(K, b.aid, b.o), { power: b.p, th: ((save.buildings || {}).townhall || {}).level || 1 }, true]); out.raised++; }
-    ops.push([botsRef(K, "index"), { list }, true], [cref, { applied: unlocked }, true]);
+    ops.push([botsRef(K, "index"), { list }, true], [cref, { applied: unlocked }, true], [arMeta(K), { bw: null }, true]); /* v2100: new power in the Arena ranking */
   }
   /* 2. merchant ships due today */
   for (const b of list) { if (sent[b.o] != null) continue; const pl = C.botShipPlan(b.o, day); if (!pl) { sent[b.o] = 0; continue; } if (pl.at > now) continue;
@@ -657,6 +746,7 @@ exports.botsTick = wrap(async (req, uid, R, d) => {
   /* 3. bot ships that reached port (nobody collects them) */
   const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const v = x.data() || {}; if (typeof v.o === "string" && v.o.startsWith("bot_") && (v.t1 || 0) < now - 10 * 60e3) { ops.push([db.doc(K + "trades/" + x.id), null, false]); out.cleared++; } });
   for (let i = 0; i < ops.length; i += 400) { const bt = db.batch(); ops.slice(i, i + 400).forEach(([ref, v, merge]) => { if (v === null) bt.delete(ref); else if (merge) bt.set(ref, v, { merge: true }); else bt.set(ref, v); }); await bt.commit(); }
+  out.arena = await arenaBotsAttack(R, K, list, now); /* v2100 */
   return out;
 }, { memory: "512MiB", timeoutSeconds: 120 });
 

@@ -10,6 +10,7 @@ const G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html")
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
 const C = require(path.join(ROOT, "functions/core.js")), R = "envs/test/";
 const CALL_LAT = +(process.env.CALL_LAT || 700);
+const openVs = require("./arena_open.js");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], out = { CALL_LAT, cold: !!process.env.COLD }, calls = [];
@@ -41,7 +42,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const done = async () => { for (let i = 0; i < 1600; i++) { if (await P.evaluate(() => !arenaBattleRunning && !!document.getElementById("arenaResult").textContent)) return; await sleep(50); } };
   /* 1. Arena, Attack 100 ms after the opponent is on screen */
   await P.evaluate(() => { setScreen("more", "arena"); arenaView = "leaderboard"; renderArena(); }); await sleep(400);
-  calls.length = 0; await P.evaluate(() => { arenaOpponent = generateArenaOpponent(); arenaView = "battle"; renderArena(); }); await sleep(100);
+  calls.length = 0; await openVs(P); await sleep(100);
   const shot = (n) => process.env.SHOT ? sleep(250).then(() => P.screenshot({ path: path.join(process.env.SHOT, n + ".png") })) : null; /* SHOT=dir: the screen 250 ms after the tap */
   let sh = shot("arena_tap"); out.arenaQuick = await attack(); await sh; await done(); out.arenaQuick.result = await P.evaluate(() => document.getElementById("arenaResult").textContent); out.arenaQuick.calls = calls.slice();
   /* 2. Boss Rush: open the fight, Attack 1.5 s later */

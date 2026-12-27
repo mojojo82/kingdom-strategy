@@ -10,6 +10,7 @@ const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = pro
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
 const C = require(path.join(ROOT, "functions/core.js")), Ref = require(path.join(ROOT, "functions/referee.js"));
 const LO = C.normalizeLiveops({}); LO.br.days = [0, 1, 2, 3, 4, 5, 6]; LO.br.sec = 20; store["envs/test/config/liveops"] = LO; /* Boss Rush open today, 20 s fights */
+const openVs = require("./arena_open.js");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], info = {};
@@ -30,23 +31,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const replay = (opp, f) => Ref.arenaFight("envs/test/", store["envs/test/players/" + uid + "/save/main"], null, opp, f.seed, f.rw, f.rh, LO);
   // 1. Arena quick match
   await P.evaluate(() => { setScreen("more", "arena"); }); await sleep(1500);
-  await P.evaluate(() => (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click())); await sleep(1200);
+  await openVs(P, "strong"); await sleep(1200);
   const opp1 = await P.evaluate(() => JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))));
   await P.evaluate(() => document.getElementById("arenaAttackBtn").click());
   info.arenaDone = await fightTo(90000); await sleep(2500);
   const c1 = await P.evaluate(() => ({ fight: arenaLastFight, aiHp: Math.round(arenaAnim.trueAiHp), pHp: Math.round(arenaAnim.truePlayerHp), wins: game.state.arena.record.wins, result: document.getElementById("arenaResult").textContent, log: document.getElementById("arenaLog").textContent }));
   await P.evaluate(() => cloudSyncWait(6000)); /* v1976: a lost fight isn't reported, so nothing saved it yet - the server would re-fight from this save */
-  const s1 = replay(opp1, c1.fight), lb1 = store["envs/test/arenalb/d" + day + "/p/" + uid] || null;
+  const s1 = replay(opp1, c1.fight), lb1 = store["envs/test/arenalb/s" + week + "/p/" + uid] || null;
   if (process.env.PROBE) { info.probe = await P.evaluate(([opp, f, sv]) => { var live = arenaFightCheck(stateForOwnSave(), myGovGear(), opp, f.seed, f.rw, f.rh, null), fromStore = arenaFightCheck(sv, null, opp, f.seed, f.rw, f.rh, null); return { live: live.aiHp, store: fromStore.aiHp }; }, [opp1, c1.fight, store["envs/test/players/" + uid + "/save/main"]]); info.c1 = c1; info.server1 = replay(opp1, c1.fight); if (info.server1.aiHp !== c1.aiHp || process.env.KEEP) { fs.writeFileSync(path.join(OUT, "mismatch.json"), JSON.stringify({ opp: opp1, fight: c1.fight, save: store["envs/test/players/" + uid + "/save/main"], client: c1 })); info.trace = await P.evaluate(([opp, f, sv]) => { var keep = arenaMakeSim, tr = []; arenaMakeSim = function () { var s = keep.apply(this, arguments), st = s.step; s.step = function () { var r = st.apply(this, arguments); tr.push([Math.round(r.info.playerHp), Math.round(r.info.aiHp)]); return r; }; return s; }; try { arenaFightCheck(sv, null, opp, f.seed, f.rw, f.rh, null); } finally { arenaMakeSim = keep; } return tr; }, [opp1, c1.fight, store["envs/test/players/" + uid + "/save/main"]]); fs.writeFileSync(path.join(OUT, "trace_browser.json"), JSON.stringify(info.trace)); } console.log(JSON.stringify(info)); await b.close(); return; }
   info.arena = { client: c1, server: { winner: s1.winner, aiHp: s1.aiHp, pHp: s1.playerHp }, lbPts: lb1 && lb1.pts, ticketLeft: !!store["envs/test/players/" + uid + "/wallet/fight"] };
   await P.screenshot({ path: path.join(OUT, "1_arena.png") });
   // 1b. an honest win against a weak bot: the server agrees and the points land on the leaderboard
-  await sleep(2500); await P.evaluate(() => { arenaView = "leaderboard"; renderArena(); (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click()); }); await sleep(1200);
-  await P.evaluate(() => { var o = arenaOpponent; o.townhallLevel = 1; Object.keys(o.heroes).forEach(function (k) { o.heroes[k].level = 1; }); o.weapons = {}; renderArena(); }); await sleep(800);
+  await sleep(2500); await openVs(P); await sleep(1200);
   const oppW = await P.evaluate(() => JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))));
   await P.evaluate(() => document.getElementById("arenaAttackBtn").click()); info.winDone = await fightTo(90000); await sleep(3000);
   const cw = await P.evaluate(() => ({ fight: arenaLastFight, aiHp: Math.round(arenaAnim.trueAiHp), result: document.getElementById("arenaResult").textContent, log: document.getElementById("arenaLog").textContent }));
-  info.win = { client: cw, server: replay(oppW, cw.fight).winner, lbPts: (store["envs/test/arenalb/d" + day + "/p/" + uid] || {}).pts || 0 };
+  info.win = { client: cw, server: replay(oppW, cw.fight).winner, lbPts: (store["envs/test/arenalb/s" + week + "/p/" + uid] || {}).pts || 0 };
   await P.screenshot({ path: path.join(OUT, "1b_win.png") });
   // 2. Boss Rush
   await sleep(2500); await P.evaluate(() => kaijuFightOpen(false)); await sleep(2000);
@@ -69,21 +69,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.screenshot({ path: path.join(OUT, "2_boss.png") });
   // 3. hacked phone vs a far stronger bot
   await sleep(2500); await P.evaluate(() => { kaijuLeave(); try { evWinClose(); } catch (e) {} setScreen("more", "arena"); }); await sleep(1500);
-  await P.evaluate(() => { (document.getElementById("arenaQuickMatchBtn").click(), document.querySelector("[data-ag]").click()); });
-  await sleep(1200);
-  await P.evaluate(() => { var o = arenaOpponent; o.townhallLevel = 30; Object.keys(o.heroes).forEach(function (k) { o.heroes[k].level = 300; }); o.points = 5000;
+  await P.evaluate(() => { game.state.conquestRoster = ["gareth"]; game.state.heroes.gareth.level = 1; persist(); try { cloudSyncNow(true); } catch (e) {} }); await sleep(2500); await openVs(P, "strong"); await sleep(1500);
+  await P.evaluate(() => { /* v2100: the opponent is the server's - a hacked phone can only lie about the result */
     window.__realSim = arenaMakeSim; arenaMakeSim = function () { var s = __realSim.apply(this, arguments), st = s.step; s.step = function () { var r = st.apply(this, arguments); if (r.done) r.winner = "player"; return r; }; return s; }; });
   const opp3 = await P.evaluate(() => JSON.parse(JSON.stringify(arenaOppReady(arenaOpponent))));
-  const before3 = (store["envs/test/arenalb/d" + day + "/p/" + uid] || {}).pts || 0;
+  const before3 = (store["envs/test/arenalb/s" + week + "/p/" + uid] || {}).pts || 0;
   await P.evaluate(() => document.getElementById("arenaAttackBtn").click());
   info.hackDone = await fightTo(90000); await sleep(3000);
   const c3 = await P.evaluate(() => ({ fight: arenaLastFight, result: document.getElementById("arenaResult").textContent, log: document.getElementById("arenaLog").textContent }));
-  info.hacked = { client: c3, server: replay(opp3, c3.fight).winner, lbBefore: before3, lbAfter: (store["envs/test/arenalb/d" + day + "/p/" + uid] || {}).pts || 0 };
+  info.hacked = { client: c3, server: replay(opp3, c3.fight).winner, lbBefore: before3, lbAfter: (store["envs/test/arenalb/s" + week + "/p/" + uid] || {}).pts || 0 };
   await P.screenshot({ path: path.join(OUT, "3_hacked.png") });
   // 4. daily task gems: the honest claim still pays (the server checks the saved game)
   const g0 = (store["envs/test/players/" + uid + "/wallet/main"] || {}).gems || 0;
   await P.evaluate(() => { try { var D = game.dailySync(); if (!(D.p.login >= 1)) game.dailyBump("login"); dailyClaim("task", "login"); } catch (e) { console.warn(e); } try { dailyServerSync(); } catch (e) {} });
   await sleep(6000); info.daily = { gemsBefore: g0, gemsAfter: (store["envs/test/players/" + uid + "/wallet/main"] || {}).gems || 0, paid: await P.evaluate(() => game.dailySync().sv.slice()) };
-  info.pass = !!(info.daily.gemsAfter === g0 + 40 && info.win.server === "player" && info.win.lbPts >= 20 && c1.fight.srv && s1.winner === (c1.wins ? "player" : s1.winner) && s1.aiHp === c1.aiHp && c2.fight.srv && s2.dealt === c2.dmg && bl && bl.dmg === c2.dmg && /Not counted/.test(c3.log) && info.hacked.lbAfter === before3);
+  info.pass = !!(info.daily.gemsAfter === g0 + 40 && info.win.server === "player" && info.win.lbPts > 1000 && c1.fight.srv && s1.winner === (c1.wins ? "player" : s1.winner) && s1.aiHp === c1.aiHp && c2.fight.srv && s2.dealt === c2.dmg && bl && bl.dmg === c2.dmg && /Not counted/.test(c3.log) && info.hacked.lbAfter === before3);
   info.errors = errs.slice(0, 10); console.log(JSON.stringify(info, null, 1)); await b.close();
 })();

@@ -12,6 +12,7 @@ const G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html")
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
 const ADMIN = JSON.parse(fs.readFileSync(path.join(ROOT, "functions/admins.json"), "utf8"))[0];
 const CALL_LAT = +(process.env.CALL_LAT || 0), SAVE_LAT = +(process.env.SAVE_LAT || 0), ROUNDS = +(process.env.ROUNDS || 5), GAP = +(process.env.GAP || 600);
+const openVs = require("./arena_open.js");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const calls = [];
 (async () => {
@@ -53,17 +54,17 @@ const calls = [];
   info.ladderStrong = await ladder("ladder_strong.png"); info.strong = await study();
   /* fight Sentinel2 from the ladder */
   const rank = await P.evaluate(() => (ensureArenaLeaderboard().filter(function (e) { return e.sentinel === 2; })[0] || {}).rank);
-  await P.evaluate(() => { arenaOpponent = sentinelOpp(2); arenaFought = false; arenaView = "battle"; renderArena(); }); /* v2098: the ladder isn't tappable any more */ await sleep(3000); await P.screenshot({ path: path.join(OUT, "sentinel2_battle.png") });
+  await openVs(P); /* v2100: alone in the kingdom = five Sentinels */ await sleep(3000); await P.screenshot({ path: path.join(OUT, "sentinel2_battle.png") });
   info.opp = await P.evaluate(() => arenaOpponent && { name: arenaOpponent.name, sentinel: arenaOpponent.sentinel, roster: arenaOpponent.roster, lv: arenaOpponent.roster.map(function (k) { return arenaOpponent.heroes[k].level; }), th: arenaOpponent.townhallLevel, pts: arenaOpponent.points, ticket: !!arenaTicketReady() });
   const t0 = Date.now(); info.attackMs = await P.evaluate(() => new Promise((res) => { var t0 = performance.now(); document.getElementById("arenaAttackBtn").click(); (function w() { if (arenaBattleRunning) return res(Math.round(performance.now() - t0)); if (performance.now() - t0 > 15000) return res(-1); setTimeout(w, 15); })(); }));
   for (let i = 0; i < 400; i++) { if (await P.evaluate(() => !arenaBattleRunning && !!document.getElementById("arenaResult").textContent)) break; await sleep(250); }
   await sleep(4000); await P.screenshot({ path: path.join(OUT, "sentinel2_result.png") });
-  const d = Math.floor(Date.now() / 86400000), lb = store["envs/test/arenalb/d" + d + "/p/" + uid] || null, fdoc = store["envs/test/players/" + uid + "/wallet/fight"] || {};
-  info.fight = { secs: Math.round((Date.now() - t0) / 1000), result: await P.evaluate(() => document.getElementById("arenaResult").textContent), log: await P.evaluate(() => document.getElementById("arenaLog").textContent), counted: lb ? lb.pts : 0,
+  const lb = store["envs/test/arenalb/s" + require("../../functions/core.js").arenaKeys(Date.now()).w + "/p/" + uid] || null, fdoc = store["envs/test/players/" + uid + "/wallet/fight"] || {};
+  info.fight = { secs: Math.round((Date.now() - t0) / 1000), result: await P.evaluate(() => document.getElementById("arenaResult").textContent), log: await P.evaluate(() => document.getElementById("arenaLog").textContent), counted: lb ? lb.pts : 0, season: (store["envs/test/arenalb/s" + require("../../functions/core.js").arenaKeys(Date.now()).w + "/p/" + uid] || {}).pts,
     ticketOpps: [fdoc.opp && fdoc.opp.name].concat((fdoc.ps || []).map((x) => x.opp && x.opp.name)) };
-  /* rematches against the same Sentinel: the next ticket must be ready (it was fetched while the last fight played) */
+  /* three more fights from the list: the ticket must be ready by the tap */
   info.rematch = [];
-  for (let r = 0; r < 3; r++) {
+  for (let r = 0; r < 3; r++) { await openVs(P); await sleep(1500);
     const pre = await P.evaluate(() => ({ ready: arenaTicketReady(), keySame: !!(arenaTicket && arenaTicket.key === arenaOppKey()), have: !!arenaTicket }));
     const ms = await P.evaluate(() => new Promise((res) => { var t0 = performance.now(); document.getElementById("arenaAttackBtn").click(); (function w() { if (arenaBattleRunning) return res(Math.round(performance.now() - t0)); if (performance.now() - t0 > 15000) return res(-1); setTimeout(w, 15); })(); }));
     for (let i = 0; i < 400; i++) { if (await P.evaluate(() => !arenaBattleRunning && !document.getElementById("arenaAttackBtn").disabled && !!document.getElementById("arenaResult").textContent)) break; await sleep(250); }
