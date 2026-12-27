@@ -16341,7 +16341,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2091";
+var KS_BUILD = "v2092";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -28066,12 +28066,23 @@ function tradeFetchMine() { /* the cargo of my ships the river query no longer h
   tradeSt().out.forEach(function (o) { if (TRD.ships[o.id] || TRD.fetching[o.id] || TRD.collecting[o.id] || /^_pend/.test(o.id)) return; TRD.fetching[o.id] = 1;
     try { cloudDb.doc(serverPrefix() + "trades/" + o.id).get().then(function (d) { delete TRD.fetching[o.id];
       if (d.exists) { var x = d.data(); x.id = d.id; TRD.ships[d.id] = x; tradeChanged(); } else if (o.t1 <= now) tradeCollect(o.id, true); }, function () { delete TRD.fetching[o.id]; }); } catch (e) { delete TRD.fetching[o.id]; } }); }
+/* v2092 (Harley 27 Dec: "What causes the delay in collecting boat rewards" -> "Do this"): collecting answers the TAP. The ship's cargo is already on the
+   phone (TRD.ships[id].c - the same list the server pays, decideTradeClaim), so "Collected: ..." + the reward sound show at once and the ship leaves its
+   slot; the items themselves still arrive with the server's answer (rcptGrant, so a lost answer can't pay twice). Refused -> the ship comes back to its slot
+   with "Not collected - <why>"; already collected on the server -> "That ship was already collected." Wait before: ~1 s, ~3-6 s when the function slept. */
 function tradeCollect(id, quiet) {
   if (TRD.collecting[id]) return; TRD.collecting[id] = 1;
-  if (!quiet) { if (TRD.sel === id) { TRD.sel = null; TRD.pop = null; } tradeNote("📦 Collecting…"); try { sfxTone && sfxTone(660, 0.05); } catch (e) {} } tradeChanged();
+  var x = TRD.ships[id], shown = null;
+  if (!quiet) { if (TRD.sel === id) { TRD.sel = null; TRD.pop = null; }
+    if (x && Array.isArray(x.c)) { var all0 = {}; x.c.forEach(function (y) { if (y && y.n > 0) all0[y.i] = (all0[y.i] || 0) + y.n; }); shown = all0;
+      tradeNote("📦 Collected: " + evGotText(all0)); try { sfxReward(); } catch (e) {} }
+    else { tradeNote("📦 Collecting…"); try { sfxTone && sfxTone(660, 0.05); } catch (e) {} } }
+  tradeChanged();
   KS_BACKEND.call("tradeClaim", { id: id }).then(function (r) { delete TRD.collecting[id]; delete TRD.ships[id];
     if (r && r.trade) KSW.trade = r.trade; if (r && r.wallet) Object.keys(r.wallet).forEach(function (k) { KSW[k] = r.wallet[k]; if (k === "gems") game.state.gems = r.wallet[k]; });
-    if (r && !r.gone) { rcptGrant(r.rcpt, r.items); var all = {}; (r.got || []).forEach(function (x) { all[x.i] = (all[x.i] || 0) + x.n; }); tradeNote("📦 Collected: " + evGotText(all)); try { sfxReward(); } catch (e) {} }
+    if (r && !r.gone) { rcptGrant(r.rcpt, r.items); var all = {}; (r.got || []).forEach(function (y) { all[y.i] = (all[y.i] || 0) + y.n; });
+      if (!shown) { tradeNote("📦 Collected: " + evGotText(all)); try { sfxReward(); } catch (e) {} }
+      else if (evGotText(all) !== evGotText(shown)) tradeNote("📦 Collected: " + evGotText(all)); } /* the server's list wins if it differs */
     else if (!quiet) tradeNote("That ship was already collected.");
     tradeChanged(); }, function (e) { delete TRD.collecting[id]; if (!quiet) tradeNote("Not collected - " + tradeErr(e)); tradeChanged(); }); }
 function tradeChanged() { try { if (document.getElementById("trWin")) tradeRender(); } catch (e) { console.error(e); } try { ksEvDockUpdate(); } catch (e) {} try { startMarchAnim(); } catch (e) {} }
@@ -28104,7 +28115,7 @@ function tradeCardSrc(r) { return TRADE_ART_BASE + "ship_card_" + (TRADE_RAR_NAM
 function tradeNamed(x) { return x.o === PLAYER_ID || tradeIsAlly(x) || x.r === "l"; } /* names on the river: mine, my alliance's and Legendary ships (+ the one tapped) */
 function tradeOpen(selId) {
   if (!tradeOn()) { try { miniToast("Trade ships need you signed in with a city on the world map."); } catch (e) {} return; }
-  tradeSubscribe(); tradeImgs(); TRD.sel = selId || null; TRD.pop = selId ? "ship" : null; TRD.res = null; if (TRD.tab !== "mine") TRD.tab = "others";
+  tradeSubscribe(); tradeImgs(); ksWarm(["tradeClaim", "tradeSend", "tradeRaid", "tradeRoll", "tradeReroll"]); /* v2092: wake them while the window opens */ TRD.sel = selId || null; TRD.pop = selId ? "ship" : null; TRD.res = null; if (TRD.tab !== "mine") TRD.tab = "others";
   var w = document.getElementById("trWin"); if (w) w.remove(); w = document.createElement("div"); w.id = "trWin";
   w.innerHTML = '<div class="tr-stage"><canvas id="trCv"></canvas>'
     + '<div class="tr-hud"><div class="tr-hl"><span class="tr-chip" id="trChipA"></span><span class="tr-chip sm" id="trChipB"></span></div>'
