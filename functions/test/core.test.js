@@ -437,11 +437,21 @@ t("v1625 event rewards on the server: gems allowed in rewards, never in shops; i
 });
 t("v1628 activity gems: defaults, caps per day, switch, daily task gems raised", () => {
   const L = C.normalizeLiveops({}); assert.deepStrictEqual(L.ga.monster, { g: 20, n: 20 }); assert.strictEqual(L.ga.login.n, 1);
-  assert.strictEqual(C.normalizeGA({ arena: { g: -5, n: 3 } }).arena.g, 30, "bad number falls back"); assert.strictEqual(C.normalizeGA({ arena: { g: 7, n: 3 } }).arena.n, 3);
+  assert.strictEqual(C.normalizeGA({ arena: { g: -5, n: 3 } }).arena.g, 60, "bad number falls back"); assert.strictEqual(C.normalizeGA({ arena: { g: 7, n: 3 } }).arena.n, 3);
   const now = 20800 * 86400000; let rec = null, tot = 0; for (let i = 0; i < 25; i++) { const r = C.decideGemAct(rec, "monster", L.ga, now); rec = r.ga; tot += r.gems; } assert.strictEqual(tot, 400, "20 x 20 then nothing");
   assert.strictEqual(C.decideGemAct(rec, "monster", L.ga, now + 86400000).gems, 20, "new day"); assert.strictEqual(C.decideGemAct(rec, "camp", L.ga, now).gems, 10, "own cap per activity");
   assert.strictEqual(C.decideGemAct(null, "arena", Object.assign({}, L.ga, { on: false }), now).gems, 0); assert.throws(() => C.decideGemAct(null, "nope", L.ga, now), /bad activity/);
   assert.strictEqual(C.DAILY_TASK_GEMS, 40); assert.strictEqual(C.DAILY_CHEST_GEMS, 500);
+});
+t("v2096 Arena: 5 attacks a day, extras after them, old settings upgraded, ties by who was first", () => {
+  const D = C.normalizeLiveops({}), now = 20800 * 86400000 + 3600000; assert.strictEqual(D.arena.tries, 5); assert.deepStrictEqual(D.arena.ms.map((m) => m.at), [20, 40, 60, 100]); assert.deepStrictEqual(D.ga.arena, { g: 60, n: 5 });
+  let f = { ax: 2 }, n = 0; for (let i = 0; i < 12; i++) { const u = C.arenaSpend(f, 5, now); if (!u) break; f = Object.assign({}, f, u); n++; } assert.strictEqual(n, 7, "5 + 2 extra"); assert.strictEqual(f.ax, 0);
+  assert.strictEqual(C.arenaTries(f, 5, now).left, 0); assert.strictEqual(C.arenaTries(f, 5, now + 86400000).left, 5, "new UTC day");
+  const old = JSON.parse(JSON.stringify(D)); delete old.arena.tries; [20, 60, 100, 160].forEach((at, i) => { old.arena.ms[i].at = at; }); old.ga.arena = { g: 30, n: 10 };
+  const up = C.normalizeLiveops(old); assert.deepStrictEqual(up.arena.ms.map((m) => m.at), [20, 40, 60, 100]); assert.deepStrictEqual(up.ga.arena, { g: 60, n: 5 });
+  old.arena.ms[3].at = 170; old.ga.arena = { g: 25, n: 8 }; const keep = C.normalizeLiveops(old); assert.strictEqual(keep.arena.ms[3].at, 170, "own numbers stay"); assert.deepStrictEqual(keep.ga.arena, { g: 25, n: 8 });
+  const a = C.arenaSortKey("d", 20800, 150, now), b = C.arenaSortKey("d", 20800, 150, now + 60000), c = C.arenaSortKey("d", 20800, 160, now + 80000000); assert.ok(a > b && c > a && a < 151);
+  const k = C.arenaKeys(now); const w = C.arenaSortKey("w", k.w, 150, now); assert.ok(w >= 150 && w < 151);
 });
 t("v2081 page chests: Event Shop + Boss Rush pay once a UTC day, tunable, own cap each", () => {
   const L = C.normalizeLiveops({}), now = 20800 * 86400000; assert.deepStrictEqual(L.ga.shopchest, { g: 100, n: 1 }); assert.deepStrictEqual(L.ga.bosschest, { g: 100, n: 1 });

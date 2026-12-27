@@ -451,12 +451,22 @@ const fightSize = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.trunc(+v || 0)))
 exports.fightTicket = wrap(async (req, uid, R, d) => {
   if (d && d.warm) return { warm: true }; /* v1978: the game wakes this function when the Arena opens (its first answer after a sleep takes ~2 s) - nothing read or written */
   if (!Ref.has(R)) throw new C.GameError("failed-precondition", "no_referee");
+  /* v2096: { use: ticket } = Attack was pressed: one of today's Arena attacks is used (once per ticket). Looking at opponents only fetches tickets. */
+  if (d && d.use != null) {
+    const tid = String(d.use), nowU = Date.now(), max = await arenaTriesMax(R); if (!FT_RE.test(tid)) throw new C.GameError("invalid-argument", "bad_ticket");
+    return db.runTransaction(async (tx) => {
+      const s = await tx.get(fightRef(R, uid)), f = s.data() || {}, t = fightFind(f, tid);
+      if (!t || t.u || t.kind === "boss") return { tries: C.arenaTries(f, max, nowU) };
+      const up = arenaUse(f, tid, max, nowU); if (!up) throw new C.GameError("resource-exhausted", "no_tries");
+      tx.update(fightRef(R, uid), up); return { tries: C.arenaTries(Object.assign({}, f, up), max, nowU) };
+    });
+  }
   const kind = d.kind === "boss" ? "boss" : "arena", now = Date.now(), k = C.arenaKeys(now);
   /* v1974 (Harley: "a delay before the fight begins"): the reads in parallel, no fight engine, only my Arena points from my save (not the whole save), the
-     live settings only for Boss Rush */
+     live settings for Boss Rush and (v2096) the Arena attacks a day */
   let opp = null; const bot = kind === "arena" && d.bot != null ? String(d.bot) : null;
   if (bot && !/^bot_[A-Za-z0-9_-]{1,60}$/.test(bot)) throw new C.GameError("invalid-argument", "bad_opponent");
-  const [lo0, bsv, ptsSnap] = await Promise.all([kind === "boss" ? liveopsConfig(R) : null, bot ? db.doc(R + "players/" + bot + "/save/main").get() : null,
+  const [lo0, bsv, ptsSnap] = await Promise.all([liveopsConfig(R), bot ? db.doc(R + "players/" + bot + "/save/main").get() : null,
     kind === "arena" ? db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["arena.points"] }).then((a) => a[0]) : null]);
   const lo = lo0 || {}, BR = lo.br || C.LIVE_BR_DEFAULT;
   if (bot) { if (!bsv || !bsv.exists || !(bsv.data() || {}).isBot) throw new C.GameError("not-found", "no_bot"); opp = C.botArenaOpp(bsv.data(), bot); } /* v1971: a server bot - from its saved game */
@@ -470,10 +480,10 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
     if (kind === "boss") { if (bd !== k.d) { bd = k.d; bn = 0; } if (bn >= (BR.tries || 3)) throw new C.GameError("resource-exhausted", "no_tries"); bn++; }
     else { if (ad !== k.d) { ad = k.d; an = 0; } an++; } /* Arena fights today (the daily task "Fight Arena battles" checks it) */
     /* v1976: the game fetches the next fight's ticket while a fight plays - the last few tickets not reported yet stay valid (each counts once, 20 min) */
-    const ps = (f.id ? [{ id: f.id, seed: f.seed, at: f.at, kind: f.kind, opp: f.opp || null, pts: f.pts || 0 }] : []).concat(Array.isArray(f.ps) ? f.ps : []).filter((x) => x && x.id && now - (x.at || 0) < 20 * 60e3).slice(0, 3);
-    const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an, ps };
+    const ps = (f.id ? [{ id: f.id, seed: f.seed, at: f.at, kind: f.kind, opp: f.opp || null, pts: f.pts || 0, u: !!f.u }] : []).concat(Array.isArray(f.ps) ? f.ps : []).filter((x) => x && x.id && now - (x.at || 0) < 20 * 60e3).slice(0, 3);
+    const t = { id: rid(16), seed: rid(20), at: now, kind, opp, pts, bd, bn, ad, an, ps, u: false, td: f.td == null ? null : f.td, tn: f.tn || 0, ax: f.ax || 0 };
     tx.set(fightRef(R, uid), t);
-    return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null, opp: d.bot != null ? opp : undefined };
+    return { id: t.id, seed: t.seed, triesLeft: kind === "boss" ? Math.max(0, (BR.tries || 3) - bn) : null, opp: d.bot != null ? opp : undefined, tries: kind === "arena" ? C.arenaTries(t, (lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5, now) : undefined };
   });
 });
 /* the report's ticket: re-fight it (outside the transaction - the fight takes ~0.1 s) -> { f, fight, lo } */
@@ -486,6 +496,13 @@ async function fightReplay(R, uid, d, kind) {
   const fight = Ref.arenaFight(R, sv.data(), ((wv.data() || {}).govGear) || null, kind === "arena" ? f.opp : null, "arena|" + f.seed, fightSize(d.rw, 120, 2400), fightSize(d.rh, 60, 1600), lo || null);
   return { f, fight, lo: lo || {} };
 }
+async function arenaTriesMax(R) { const lo = await liveopsConfig(R); return ((lo && lo.arena) || C.LIVE_ARENA_DEFAULT).tries || 5; }
+/* v2096: the change that uses one Arena attack for this ticket (null = none left) and marks the ticket used up */
+function arenaUse(f, tid, max, now) { const sp = C.arenaSpend(f, max, now); if (!sp) return null;
+  return Object.assign(sp, f.id === tid ? { u: true } : { ps: (Array.isArray(f.ps) ? f.ps : []).map((x) => x && x.id === tid ? Object.assign({}, x, { u: true }) : x) }); }
+/* a report whose "use" call hasn't arrived (a one-second fight, a lost call): the attack is used here, so a win never counts for free */
+function arenaUseOnReport(tx, R, uid, s, tid, max, now) { const f = s.data() || {}, t = fightFind(f, tid); if (!t || t.u) return s; const up = arenaUse(f, tid, max, now); if (!up) throw new C.GameError("resource-exhausted", "no_tries");
+  tx.update(fightRef(R, uid), up); const nf = Object.assign({}, f, up); return { data: () => nf }; }
 function fightFind(f, tid) { f = f || {}; if (tid && f.id === tid) return f; return (Array.isArray(f.ps) ? f.ps : []).find((x) => x && x.id === tid) || null; }
 async function fightUse(tx, R, uid, tid) { const s = await tx.get(fightRef(R, uid)); if (!fightFind(s.data(), tid)) throw new C.GameError("failed-precondition", "bad_ticket"); return s; }
 /* a ticket is used: the current one is cleared (the doc keeps today's Boss Rush tries / Arena fight count), an earlier one leaves the list */
@@ -495,7 +512,8 @@ exports.arenaScore = wrap(async (req, uid, R, d) => {
   let gain = Math.trunc(+d.gain || 0), rp = null;
   if (Ref.has(R)) { /* v1970: the server's own re-count decides - and how many points the win is worth */
     rp = await fightReplay(R, uid, d, "arena");
-    if (rp.fight.winner !== "player") { await db.runTransaction(async (tx) => { const fsn = await fightUse(tx, R, uid, String(d.tid)); fightDone(tx, R, uid, fsn, String(d.tid)); }); return { lost: true, fight: { winner: rp.fight.winner, ticks: rp.fight.ticks } }; }
+    const max = (rp.lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5; rp.max = max;
+    if (rp.fight.winner !== "player") { await db.runTransaction(async (tx) => { const fsn = arenaUseOnReport(tx, R, uid, await fightUse(tx, R, uid, String(d.tid)), String(d.tid), max, now); fightDone(tx, R, uid, fsn, String(d.tid)); }); return { lost: true, fight: { winner: rp.fight.winner, ticks: rp.fight.ticks } }; }
     const A = rp.lo.arena || C.LIVE_ARENA_DEFAULT; gain = Math.trunc((+A.win || 0) + ((rp.f.opp && rp.f.opp.points > rp.f.pts) ? (+A.upset || 0) : 0));
     if (gain < 1) return { gain: 0 };
   }
@@ -505,9 +523,9 @@ exports.arenaScore = wrap(async (req, uid, R, d) => {
     const fsn = rp ? await fightUse(tx, R, uid, String(d.tid)) : null;
     const ds = await tx.get(dr), ws = await tx.get(wr), dd = ds.data() || {}, wd = ws.data() || {};
     if ((dd.n || 0) >= 200) throw new C.GameError("resource-exhausted", "daily limit");
-    if (rp) fightDone(tx, R, uid, fsn, String(d.tid)); /* used */
+    if (rp) fightDone(tx, R, uid, arenaUseOnReport(tx, R, uid, fsn, String(d.tid), rp.max, now), String(d.tid)); /* used */
     const dp = (dd.pts || 0) + gain, wp = (wd.pts || 0) + gain;
-    tx.set(dr, { pts: dp, n: (dd.n || 0) + 1, name, tag, at: now }, { merge: true }); tx.set(wr, { pts: wp, n: (wd.n || 0) + 1, name, tag, at: now }, { merge: true });
+    tx.set(dr, { pts: dp, sk: C.arenaSortKey("d", k.d, dp, now), n: (dd.n || 0) + 1, name, tag, at: now }, { merge: true }); tx.set(wr, { pts: wp, sk: C.arenaSortKey("w", k.w, wp, now), n: (wd.n || 0) + 1, name, tag, at: now }, { merge: true }); /* v2096: sk = ties go to whoever got there first */
     return { d: k.d, w: k.w, dpts: dp, wpts: wp, gain };
   });
 }, { memory: "512MiB", timeoutSeconds: 60 });
@@ -517,7 +535,8 @@ exports.claimArenaRank = wrap(async (req, uid, R, d) => {
   const ref = lbCol(K, per, key).doc(uid), s = await ref.get(), me = s.exists ? s.data() : null;
   if (!me || !(me.pts > 0)) throw new C.GameError("not-found", "no score");
   if (me.claimed) return { dup: true, rank: me.rank };
-  const above = await lbCol(K, per, key).where("pts", ">", me.pts).count().get(), rank = above.data().count + 1;
+  const cnt = async (f, v) => (await lbCol(K, per, key).where(f, ">", v).count().get()).data().count;
+  const rank = Math.max(await cnt("pts", me.pts), me.sk ? await cnt("sk", me.sk) : 0) + 1; /* v2096: sk splits equal points (scores from before it have none) */
   const lo = (await liveopsConfig(R)) || {}, A = lo.arena || C.LIVE_ARENA_DEFAULT, items0 = C.arenaRankReward(per === "w" ? A.rankW : A.rankD, rank), items = items0 ? C.resolveFeatured(items0, lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw }) : null;
   return db.runTransaction(async (tx) => {
     const s2 = await tx.get(ref); if (s2.data().claimed) return { dup: true, rank: s2.data().rank };
