@@ -8911,3 +8911,5 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2093 (27 Dec 2026) - Target lock on the Unity map too
 - mapTargetLock also notes each lock in MTL_Q (number, tile, action, time; last 6) so the Unity map can play it: unity_bridge __u_mtl(since), AppShell asks every 0.1 s, kingdom-unity WorldMapTargetLock.cs draws it (the web's keyframes, sizes in CSS px, pictures drawn in code; red / green / cyan). Web look unchanged.
 - Engine v2092 + v2093 copied to Harley's PC (sizes checked).
+- Checked in Harley's Unity (dev hook recordings, not a phone): the target lock plays on the 3D map - green arrows slam in, ring, white flash, fade (attack = red). The lock now plays from the start even if it reaches Unity a frame late (kingdom-unity 0eb7e3d).
+- Popup pop checked in Unity on the Backpack (open, close, open again): it scales in with the small overshoot. Fixed in DomView: CSS animations now restart when a hidden box is shown again (like a browser), so popups whose contents aren't rebuilt also pop every time.

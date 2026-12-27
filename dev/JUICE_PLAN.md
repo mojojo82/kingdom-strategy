@@ -92,4 +92,4 @@ Harley's measuring stick: "does this game look good / how does it compare to the
 
 ## Log
 (newest at the bottom: date, version, what was done, Harley's verdict)
-- 21 Dec 2026, v2091: popups pop in + target lock on the World map (Harley circled them in a High Seas Hero video). Verdict: waiting.
+- 21 Dec 2026, v2091: popups pop in + target lock on the World map (Harley circled them in a High Seas Hero video). Unity copy checked 27 Dec (target lock on the 3D map, popup pop on re-open). Verdict: waiting.
