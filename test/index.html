@@ -3979,6 +3979,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapIdleBtn.full { }
   @media (prefers-reduced-motion: reduce) { #mapIdleBtn.full { animation:none; } }
   /* v927: server chip sits top-right of the map on World; X/Y of the view centre at the bottom middle */
+  /* v2094 (Harley): the server / account chip (shows the sign-in email) only on the Settings screen, not on every page */
+  #ksFbBadge:not(.in-settings) { display:none !important; }
+  #profileAccountSlot > #ksFbBadge { position:static !important; display:block !important; max-width:100% !important; box-sizing:border-box; opacity:1 !important; font-size:13px !important; padding:8px 12px !important; border-radius:8px !important; text-align:center; }
   #mapviewportWrap > #ksFbBadge { position:absolute !important; top:6px !important; right:6px !important; left:auto !important; bottom:auto !important; z-index:7 !important; max-width:52% !important; }
   body[data-screen="world"] #mapMailBtn { top:36px; }
   body[data-screen="world"] #mapReconBtn { top:36px; }
@@ -5066,6 +5069,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
       <button class="hd-actionbtn secondary" id="profileCopyIdBtn" style="margin-top:8px;">📋 Copy Code</button>
       <label class="profile-label" style="margin-top:16px;">Server</label>
       <div id="profileServerDisplay" style="font-size:13px;font-weight:700;letter-spacing:.04em;color:#f0d98c;background:#0d0a06;border:1px solid #6b5730;border-radius:8px;padding:8px 12px;width:100%;box-sizing:border-box;text-align:center;">—</div>
+      <label class="profile-label" style="margin-top:16px;">Account</label>
+      <div id="profileAccountSlot" style="width:100%;"></div>
       <button class="hd-actionbtn" id="profileSaveBtn" style="margin-top:16px;">Save</button>
       <button class="hd-actionbtn secondary" id="profileResetBtn" style="margin-top:8px;">Reset save…</button>
     </div>
@@ -16342,7 +16347,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2094";
+var KS_BUILD = "v2095";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -21653,7 +21658,8 @@ function updateHomeBubble() { /* city off screen -> bubble on the map edge in it
 }
 function ksBadgeDock() { /* World: server chip goes top-right of the map; elsewhere back to its usual corner */
   var b = document.getElementById("ksFbBadge"), w = document.getElementById("mapviewportWrap"); if (!b || !w) return;
-  var want = typeof appScreen !== "undefined" && appScreen === "world" ? w : document.body;
+  var po = document.getElementById("profileOverlay"), slot = document.getElementById("profileAccountSlot"), inSet = !!(po && slot && po.style.display === "flex"); /* v2094: only in Settings */
+  var want = inSet ? slot : document.body; b.classList.toggle("in-settings", inSet);
   if (b.parentNode !== want) want.appendChild(b);
 }
 setInterval(function () { ksBadgeDock(); updateMapCoords(); try { updateHomeBubble(); } catch (e) {} }, 500);
@@ -43588,7 +43594,7 @@ var uiSkinKey = "", uiSkinEls = [];
     'html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active::before { content:\'\'; position:absolute; left:2px; right:2px; top:2px; bottom:0; background:#d4852a; clip-path:polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); z-index:-1; }\n' +
     'html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active::after { content:\'\'; position:absolute; left:6px; right:6px; top:6px; bottom:0; background:linear-gradient(180deg,#fcebb0 0,#fbd76c 7%,#facf63 45%,#f5bb52 80%,#f0a945 100%); box-shadow:inset 0 0 0 2px #f9eca8; clip-path:polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px); z-index:-1; }\n' +
     'html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active .ic { width:50px !important; height:50px !important; }\n' +
-    'html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active, html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active * { color:#fff !important; font-family:"KS Title","Lilita One",sans-serif !important; font-size:17px !important; font-weight:400 !important; letter-spacing:.01em !important; -webkit-text-stroke:3.5px #1c1006 !important; paint-order:stroke fill !important; }\n' +
+    'html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active, html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active * { color:#fff !important; font-family:"KS Title","Lilita One",sans-serif !important; font-size:17px !important; font-weight:400 !important; letter-spacing:.01em !important; -webkit-text-stroke:3.5px #1c1006 !important; paint-order:stroke fill !important; text-shadow:none !important; }\n' + /* v2095: iPhone drew the old navy shadow as a dark blob past the last letter */
     'html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active .ic, html body.skin-classic.ui-blue-nav #bottomNav:not(#z) > .bn.active .ic * { -webkit-text-stroke:0 !important; }\n' +
     /* v1273 (Harley: the gap above the nav closed up on Conquest): on Conquest the nav stays see-through over the Conquest art (its own nav, with the
        original gap) and the buttons are placed on it as before; the cut nav bar is for the other screens */
@@ -44532,6 +44538,7 @@ function openProfileOverlay() {
   renderProfileIdDisplay();
   renderProfileServerDisplay();
   document.getElementById("profileOverlay").style.display = "flex";
+  try { ksBadgeDock(); } catch (e) {} /* v2094: the account chip moves into Settings */
 }
 function closeProfileOverlay() {
   document.getElementById("profileOverlay").style.display = "none";
