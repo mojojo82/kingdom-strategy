@@ -9026,3 +9026,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Node card: Time to empty; the gather buttons say what the formation brings and how long it takes.
 - Unity: WorldMap.cs NodeFood (offline tap line), the rest comes from the engine.
 - Tests (NOT a phone): dev/tests/gather_v2108.js (new), gather_v2030.js, nodes_wander_v2045.js (it sometimes fails because it counts an unrelated save as a write; same on v2107), core, referee.
+
+## v2109 (28 Dec 2026) - The Infirmary like Kingshot
+- Harley: how does the food overflow look with 100-500K troops to heal a week -> the Infirmary held 100 troops a level (3,000 at Lv 30) and World PvP is in test mode, so nobody heals anything. "Go ahead in order": 1. look up Kingshot, 2. match it, 3. real losses (not done: rules first). Sources and step 3: Project doc claude/kingshot-infirmary.md.
+- **Room** by level = Kingshot (INFIRMARY_CAP: 200 ... 1,600 at Lv 10, 10,500 at Lv 20, 66,500 at Lv 30). New tech **Ward Expansion** (Growth, needs the Infirmary): +24.5% a level, +245% at Lv 10 = 229,425 (Kingshot 66,500 + 163,300). It borrows Field Hospital's picture.
+- **Cost** 10% of training (was 50%). **Time** 10% of Kingshot's real base training time per troop (TROOP_HEAL_SEC, T1 1.2 s ... T10 15.2 s), cut only by Healing Speed. Field Hospital +40.5% a level, +405% at Lv 10 (was +30%; Kingshot's Bandaging +404.8%). The Infirmary's level and Training Speed no longer speed healing up (they don't in Kingshot).
+- Infirmary page: healing time shown; Heal treats as many as you can pay for (it was greyed out unless you could pay for all).
+- Found: our training times for T7-T10 (60 / 60 / 120 / 120 s) are the source's rounded-down minutes; the real ones are 83 / 113 / 131 / 152 s. NOT changed - ask Harley.
+- Tests (NOT a phone): dev/tests/infirmary_v2109.js, core, referee.

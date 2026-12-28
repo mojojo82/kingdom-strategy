@@ -7391,7 +7391,7 @@ var BUILDING_DEFS = {
   wall:      { name: "Wall",           maxLevel: 20, baseCost: { stone: 150 }, baseTime: 25, defense: 8, requires: { townhall: 2 } },
   academy:   { name: "Academy",        maxLevel: 30, baseCost: { wood: 180, gold: 20 }, baseTime: 30, research: 0.5, requires: { townhall: 4 } }, // v1133: RP per second per Academy level 3 -> 0.5 (Harley: RP piled up, never the limit - free-player sim had 14M spare by day 10)
   /* v1183 (Harley): Hall of Heroes (tavern) deleted - it only gated recruiting; heroes can be recruited from the start now. Old saves' tavern level is ignored. */
-  infirmary: { name: "Infirmary",      maxLevel: 30, baseCost: { wood: 160, stone: 80 }, baseTime: 30, woundedCap: 100, requires: { townhall: 3 },
+  infirmary: { name: "Infirmary",      maxLevel: 30, baseCost: { wood: 160, stone: 80 }, baseTime: 30, requires: { townhall: 3 },
     costMult: 1.6, timeMult: 1.45 },
   /* v1240 (Harley): Kingshot's Command Center - the biggest source of march size (see MARCH_CC_DEPLOY). Unlocks at Town Hall 10 like Kingshot. */
   commandcenter: { name: "Command Center", maxLevel: 30, baseCost: { wood: 80 }, baseTime: 2, deploy: true, requires: { townhall: 10 } }
@@ -7411,8 +7411,12 @@ function ccDeploy(level) { level = level | 0; return level > 0 ? MARCH_CC_DEPLOY
 // Healing costs a fraction of the troop's training cost and takes time.
 // World PvP is currently exempt (paper losses) — see resolveArrival.
 var INFIRMARY_WOUNDED_SHARE = 0.7;   // fraction of each troop type's losses that can be saved
-var INFIRMARY_HEAL_COST_MULT = 0.5;  // heal cost = this x training cost per troop
-var INFIRMARY_HEAL_TIME_MULT = 0.3;  // heal time per troop = this x training time
+/* v2109 (Harley 28 Dec 2026: "Go ahead in order" - the Infirmary like Kingshot; claude/kingshot-infirmary.md): room by level (kingshotapp.com; was 100 a level = 3,000 at Lv 30),
+   healing = 10% of the training cost and 10% of Kingshot's base training time per troop (kingshot.net: 10,000 T10 infantry = 2.79M bread, 1d 17h 40m = 15 s each; was 50%).
+   The time is only cut by Healing Speed (Field Hospital + First Aid), not by the Infirmary's level or Training Speed any more. */
+var INFIRMARY_CAP = [200, 300, 400, 500, 600, 700, 900, 1100, 1300, 1600, 1900, 2400, 2900, 3500, 4200, 5000, 6000, 7300, 8800, 10500, 13000, 15500, 18500, 22000, 26500, 32000, 38500, 46200, 55500, 66500];
+var INFIRMARY_HEAL_COST_MULT = 0.1;  // heal cost = this x training cost per troop
+var TROOP_HEAL_SEC = [1.2, 1.7, 2.4, 3.2, 4.4, 6, 8.3, 11.3, 13.1, 15.2]; // seconds per troop, T1..T10, before Healing Speed
 var WORLD_PVP_PAPER_LOSSES = true;   // testing: PvP reports losses on both sides but nobody actually loses troops
 
 /* ---- v1991: VIP levels (Harley 3 Dec: "Both, VIP first", perks "as planned, but no 4th march"; troops' own DEF / HP for Kingshot's defense / health -
@@ -7556,7 +7560,6 @@ var TROOP_COST = {
   cavalry: [[32,30,7,2],[51,48,10,3],[81,76,16,4],[105,99,21,5],[136,129,27,7],[163,154,32,8],[244,231,48,11],[488,461,95,22],[1220,1151,237,55],[2440,2301,474,109]]
 };
 function troopCostAt(type, tier) { var c = TROOP_COST[type][tier - 1]; return { food: c[0], wood: c[1], stone: c[2], gold: c[3] }; }
-var TROOP_TIER_TIME_MULT = 1.19; /* v1181: no longer used for training (Kingshot table below); still sets the Infirmary healing time, which is unchanged */
 /* v1181 (Harley): Kingshot's base training time per troop by tier, the same for all three types (kingshotlab.com database, from kingshotcalculator.net;
    matches Harley's screenshot: 300 Tier VI archers = 5:00:00 before bonuses). Building level / research bonuses still apply on top as before. */
 var TROOP_TIER_TRAIN_SEC = [0, 12, 17, 24, 32, 44, 60, 60, 60, 120, 120];
@@ -7581,14 +7584,14 @@ function troopDominantType(army) {
 }
 TROOP_TYPES.forEach(function (type) {
   var base = TROOP_DEFS[type];
-  base.baseType = type; base.tier = 1; base.healTime = base.trainTime; /* v1181: tier 2+ train/heal times below still come from the old T1 time; then T1 trains on the Kingshot table too */
+  base.baseType = type; base.tier = 1; /* v1181: tier 2+ train/heal times below still come from the old T1 time; then T1 trains on the Kingshot table too */
   for (var n = 2; n <= TROOP_MAX_TIER; n++) {
-    var sm = Math.pow(TROOP_TIER_STAT_MULT, n - 1), tm = Math.pow(TROOP_TIER_TIME_MULT, n - 1);
+    var sm = Math.pow(TROOP_TIER_STAT_MULT, n - 1);
     var cost = troopCostAt(type, n);
     TROOP_DEFS[troopKey(type, n)] = {
       name: base.name + " T" + n, baseType: type, tier: n,
       atk: base.atk * sm, def: base.def, hp: base.hp * sm, power: base.power, speed: base.speed,
-      cost: cost, trainTime: TROOP_TIER_TRAIN_SEC[n], healTime: Math.round(base.trainTime * tm), countersType: base.countersType
+      cost: cost, trainTime: TROOP_TIER_TRAIN_SEC[n], countersType: base.countersType
     };
   }
   base.trainTime = TROOP_TIER_TRAIN_SEC[1]; base.cost = troopCostAt(type, 1);
@@ -7650,6 +7653,7 @@ var TECH_DEFS_RAW = {
   efficientBuilders:  { name: "Efficient Builders",  icon: "👷", category: "growth",  maxLevel: 5, baseCost: 70,  costMult: 1.55, effectType: "buildSpeedMult",   effectTarget: null,   perLevel: 0.05, unit: "pct",  statLabel: "Construction Speed" },
   drillSergeant:      { name: "Drill Sergeant",      icon: "📯", category: "growth",  maxLevel: 5, baseCost: 70,  costMult: 1.55, effectType: "trainSpeedMult",   effectTarget: null,   perLevel: 0.05, unit: "pct",  statLabel: "Troop Training Speed" },
   campExpansion:      { name: "Camp Expansion",      icon: "⛺", category: "growth",  maxLevel: 5, baseCost: 70,  costMult: 1.55, effectType: "trainCapFlat",     effectTarget: null,   perLevel: 100,  unit: "flat", statLabel: "Training Capacity (per batch)" }, /* v1028: +50 per level, +500 at level 10 (Kingshot's Camp Expansion) */
+  wardExpansion:      { name: "Ward Expansion",      icon: "🏥", category: "growth",  maxLevel: 5, baseCost: 70,  costMult: 1.55, effectType: "infirmaryCapMult", effectTarget: null,   perLevel: 0.49, unit: "pct",  statLabel: "Infirmary Capacity", reqBuilding: "infirmary", reqBuildingLevel: 1 }, /* v2109: +24.5% a level, +245% at Lv 10 (Lv 30 Infirmary 66,500 -> 229,425); Kingshot's Ward Expansion adds 163,300 in all */
   scholarlyPursuit:   { name: "Scholarly Pursuit",   icon: "🧠", category: "growth",  maxLevel: 5, baseCost: 90,  costMult: 1.6,  effectType: "rpProductionMult", effectTarget: null,   perLevel: 0.06, unit: "pct",  statLabel: "Research Point Production", reqBuilding: "academy", reqBuildingLevel: 1 },
   energonSiphon:      { name: "Energon Siphon",      icon: "🔋", category: "growth",  maxLevel: 5, baseCost: 90,  costMult: 1.6,  effectType: "idleEnergonFlat",  effectTarget: null,   perLevel: 40,   unit: "flat", statLabel: "Idle Energon per hour" }, /* v921: +20/h per level (10 levels, +200/h) */
   fieldLogistics:     { name: "Field Logistics",     icon: "🧰", category: "growth",  maxLevel: 5, baseCost: 90,  costMult: 1.6,  effectType: "idleCapHours",     effectTarget: null,   perLevel: 1.6,  unit: "hours", statLabel: "Idle Chest max time" }, /* v1003: +0.8h per level (8h -> 16h at level 10), drops come a little faster too */
@@ -7672,7 +7676,7 @@ var TECH_DEFS_RAW = {
   compositeBows:       { name: "Arcane Focus",       icon: "🔮", category: "battle", maxLevel: 5, baseCost: 100, costMult: 1.6,  effectType: "troopAtkMult",     effectTarget: "archer",   perLevel: 0.03, unit: "pct", statLabel: "Caster Attack", reqBuilding: "archery", reqBuildingLevel: 1 },
   stirrupTactics:      { name: "Composite Bows",      icon: "🏹", category: "battle", maxLevel: 5, baseCost: 120, costMult: 1.6,  effectType: "troopAtkMult",     effectTarget: "cavalry",  perLevel: 0.03, unit: "pct", statLabel: "Ranged Attack", reqBuilding: "stable", reqBuildingLevel: 1 },
   eliteVanguard:       { name: "Elite Vanguard",       icon: "⭐", category: "battle", maxLevel: 5, baseCost: 180, costMult: 1.7,  effectType: "troopAtkMult",     effectTarget: "all",      perLevel: 0.016, unit: "pct", statLabel: "All Troop Attack", reqTech: "ironDiscipline", reqTechLevel: 3 },
-  fieldHospital:       { name: "Field Hospital",       icon: "🏥", category: "battle", maxLevel: 5, baseCost: 110, costMult: 1.6,  effectType: "healSpeedMult",    effectTarget: null,       perLevel: 0.06, unit: "pct", statLabel: "Infirmary Healing Speed", reqBuilding: "infirmary", reqBuildingLevel: 1 }
+  fieldHospital:       { name: "Field Hospital",       icon: "🏥", category: "battle", maxLevel: 5, baseCost: 110, costMult: 1.6,  effectType: "healSpeedMult",    effectTarget: null,       perLevel: 0.81, unit: "pct", statLabel: "Infirmary Healing Speed", reqBuilding: "infirmary", reqBuildingLevel: 1 }
 };
 
 var TECH_DEFS = TECH_DEFS_RAW;
@@ -10481,7 +10485,7 @@ function createGame(opts) {
   }
   var addResourcesClamped = addResources;
   // ---- Infirmary ----
-  function infirmaryCapacity() { var b = state.buildings.infirmary; return b ? b.level * BUILDING_DEFS.infirmary.woundedCap : 0; }
+  function infirmaryCapacity() { var b = state.buildings.infirmary; return b && b.level > 0 ? Math.round(INFIRMARY_CAP[Math.min(b.level, INFIRMARY_CAP.length) - 1] * (1 + techBonusSum("infirmaryCapMult"))) : 0; }
   function woundedTotal() { var s = 0; for (var t in state.wounded) s += state.wounded[t] || 0; return s; }
   function healingTotal() { var s = 0; state.healQueue.forEach(function (j) { s += j.count; }); return s; }
   // Splits an army's losses into wounded (infirmary, up to free capacity) and dead.
@@ -10505,6 +10509,10 @@ function createGame(opts) {
     for (var r in c) out[r] = Math.ceil(c[r] * INFIRMARY_HEAL_COST_MULT);
     return out;
   }
+  function healSecs(type, count) { return TROOP_HEAL_SEC[(TROOP_DEFS[type].tier || 1) - 1] * count / healSpeedMult(); }
+  function healMax(type) { /* as many of this troop's wounded as the resources cover */
+    var n = Math.floor(state.wounded[type] || 0), c = TROOP_DEFS[type].cost; for (var r in c) if (c[r] > 0) n = Math.min(n, Math.floor((state.resources[r] || 0) / (c[r] * INFIRMARY_HEAL_COST_MULT)));
+    while (n > 0 && !canAfford(healCost(type, n))) n--; return Math.max(0, n); }
   function healWounded(type, count) {
     var b = state.buildings.infirmary;
     if (!b || b.level < 1) return { ok: false, reason: "infirmary_not_built" };
@@ -10514,7 +10522,7 @@ function createGame(opts) {
     if (!canAfford(cost)) return { ok: false, reason: "cannot_afford" };
     spend(cost);
     state.wounded[type] -= count;
-    var dur = ((TROOP_DEFS[type].healTime || TROOP_DEFS[type].trainTime) * INFIRMARY_HEAL_TIME_MULT * count) / (1 + b.level * 0.05) / trainSpeedMult() / healSpeedMult();
+    var dur = healSecs(type, count);
     var startAt = state.healQueue.length ? state.healQueue[state.healQueue.length - 1].finishAt : now();
     state.healQueue.push({ troopType: type, count: count, startedAt: startAt, finishAt: startAt + dur * 1000, duration: dur });
     log("Healing " + count + " " + TROOP_DEFS[type].name + " (" + Math.round(dur) + "s)");
@@ -13951,7 +13959,7 @@ function createGame(opts) {
     sendMarch: sendMarch, resolveArrival: resolveArrival, monsterEnergy: monsterEnergy, monsterEnergyNextSec: monsterEnergyNextSec, formSync: formSync, setFormationHeroSlot: setFormationHeroSlot, formMixSet: formMixSet, reserveOf: reserveOf, reserveAll: reserveAll, formationArmy: formationArmy, formAssign: formAssign, releaseFormation: releaseFormation, equaliseFormation: equaliseFormation, formPresets: formPresets, savePreset: savePreset, applyPreset: applyPreset, formOut: formOut, FORM_PRESET_COUNT: FORM_PRESET_COUNT, marchCapacity: marchCapacity, fitArmyToCap: fitArmyToCap, DAILY_TASKS: DAILY_TASKS, DAILY_TASK_REWARD: DAILY_TASK_REWARD, dailySync: dailySync, dailyBump: dailyBump, dailyPoints: dailyPoints, dailyList: dailyList, dailyChests: dailyChests, dailyClaimable: dailyClaimable, dailyMsLeft: dailyMsLeft, dailyClaimTask: dailyClaimTask, dailyClaimChest: dailyClaimChest, monsterLevelOpen: monsterLevelOpen, previewBattle: function (a, d, hk) { return resolveBattle(a, d, 0, hk); }, setHomeTile: setHomeTile, setWorldVersion: setWorldVersion,
     setServerId: setServerId, regenerateMap: regenerateMap, researchTech: researchTech, researchFortress: researchFortress, costFor: costFor, timeFor: timeFor, troopCost: troopCost,
     WEAPON_LEGEND_PITY: WEAPON_LEGEND_PITY, protectedReserve: protectedReserve, storageCap: protectedReserve, meetsRequirements: meetsRequirements, loadState: loadState, log: log,
-    healSpeedMult: healSpeedMult, techTimeFor: techTimeFor, researchFinishNow: researchFinishNow, techCostFor: techCostFor, techExtraFor: techExtraFor, techExtraAffordable: techExtraAffordable, meetsTechRequirements: meetsTechRequirements, buildSpeedMult: buildSpeedMult,
+    healSpeedMult: healSpeedMult, healSecs: healSecs, healMax: healMax, techTimeFor: techTimeFor, researchFinishNow: researchFinishNow, techCostFor: techCostFor, techExtraFor: techExtraFor, techExtraAffordable: techExtraAffordable, meetsTechRequirements: meetsTechRequirements, buildSpeedMult: buildSpeedMult,
     marchSpeedMult: marchSpeedMult, trainSpeedMult: trainSpeedMult, rpProductionMult: rpProductionMult,
     gatherBonusMult: gatherBonusMult, gatherResMult: gatherResMult, lossReductionAmt: lossReductionAmt, resourceMult: resourceMult,
     troopAtkMult: troopAtkMult, troopDefMult: troopDefMult, troopHpMult: troopHpMult, maxTrainableTier: maxTrainableTier, trainCap: trainCap, maxTrainNow: maxTrainNow, promoteInfo: promoteInfo, promoteTroops: promoteTroops, governorBonus: governorBonus,
@@ -16427,7 +16435,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2108";
+var KS_BUILD = "v2109";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -18398,7 +18406,7 @@ function techBonusText(def, level) {
 /* v1032 (Harley, from a reference screenshot + approved mockup): Research opens on a hub - banners "Economy" (Growth, Economy) and "Warfare"
    (Battle, Fortress I, Fortress III) with one card per tree: hex icon, levels done / total + bar, 👍 when something can be researched now,
    ⏳ when that tree is researching. Tap a card to open its tree; "‹ All research" goes back. The running research shows at the bottom. */
-var RESEARCH_NODE_ART = { pavedRoads: "pavedRoads", efficientBuilders: "efficientBuilders", drillSergeant: "drillSergeant", campExpansion: "campExpansion", scholarlyPursuit: "scholarlyPursuit", energonSiphon: "energonSiphon", fieldLogistics: "fieldLogistics", logistics: "logistics", irrigation: "irrigation", sharperAxes: "sharperAxes", deepShafts: "deepShafts", prospecting: "prospecting", grandStorage: "grandStorage", ironDiscipline: "ironDiscipline", compositeBows: "compositeBows", stirrupTactics: "stirrupTactics", eliteVanguard: "eliteVanguard", fieldHospital: "fieldHospital", heavyShells: "f1_shell", piercing: "f1_shell", hairTrigger: "f1_shell", titan: "f1_shell", loadingDrills: "f1_belt", quickLoader: "f1_belt", doomsday: "f1_belt", blitz: "f1_belt", calibration: "f1_barrel", tempered: "f1_barrel", heavyBarrels: "f1_barrel", siege: "f1_barrel", explosive: "f1_blast", overcharge: "f1_blast", molten: "f1_blast", plating: "f1_plate", frame: "f1_plate", adamant: "f1_plate", bulwark: "f1_wall", bastion: "f1_wall", ironBastion: "f1_wall", core: "f1_core", living: "f1_core", citadel: "f1_core", shrapnel: "f1_shards", volatile: "f1_shards", extBelt: "f1_shards", barrage: "f1_shards", cataclysm: "f1_shards", killShot: "f1_scope", optics: "f1_scope", precStrike: "f1_scope", decimator: "f1_skull", lethal: "f1_skull", decimator2: "f1_skull", apocalypse: "f1_skull", worldEnder: "f1_skull", t2_drums: "f2_drum", t2_horns: "f2_drum", t2_muster: "f2_drum", t2_drill: "f2_drum", t2_post: "f2_hourglass", t2_briefing: "f2_hourglass", t2_couriers: "f2_hourglass", t2_lightning: "f2_hourglass", t2_towers: "f2_tower", t2_hall: "f2_tower", t2_high: "f2_tower", t2_warroom: "f2_tower", t2_orders: "f2_clock", t2_clockwork: "f2_clock", t2_marshal: "f2_clock", t2_supreme: "f2_clock", t2_banner: "f2_banner", t2_hymns: "f2_banner", t2_officers: "f2_banner", t2_chain: "f2_banner", t2_table: "f2_map", t2_maproom: "f2_map", t2_staff: "f2_map", t2_grand: "f2_map", t2_oath: "f2_oath", t2_veteran: "f2_oath", t2_resolve: "f2_oath", t2_mettle: "f2_oath", t2_edge: "f2_fury", t2_fury: "f2_fury", t2_unbroken: "f2_fury", t3_walls: "f3_bricks", t3_rampart: "f3_bricks", t3_endless: "f3_bricks", t3_colossus: "f3_bricks", t3_buttress: "f3_bricks", t3_footings: "f3_found", t3_deep: "f3_found", t3_titanfound: "f3_found", t3_mortar: "f3_found", t3_cisterns: "f3_found", t3_bastion: "f3_keep", t3_keep: "f3_keep", t3_vault: "f3_keep", t3_living: "f3_heart", t3_citadel: "f3_heart", t3_mountain: "f3_heart", t3_immortal: "f3_heart", t3_ablative: "f3_plates", t3_spaced: "f3_plates", t3_reactive: "f3_plates", t3_ironbulwark: "f3_plates", t3_deflect: "f3_deflect", t3_glacis: "f3_deflect", t3_baffles: "f3_deflect", t3_curtain: "f3_gate", t3_gate: "f3_gate", t3_seal: "f3_gate", t3_domes: "f3_aegis", t3_aegis: "f3_aegis", t3_eternal: "f3_aegis", t3_laststand: "f3_aegis" }; /* v1801: research item key -> picture name (art/items/research_<name>.webp); items that are just a higher tier of an earlier one reuse its picture */
+var RESEARCH_NODE_ART = { wardExpansion: "fieldHospital", pavedRoads: "pavedRoads", efficientBuilders: "efficientBuilders", drillSergeant: "drillSergeant", campExpansion: "campExpansion", scholarlyPursuit: "scholarlyPursuit", energonSiphon: "energonSiphon", fieldLogistics: "fieldLogistics", logistics: "logistics", irrigation: "irrigation", sharperAxes: "sharperAxes", deepShafts: "deepShafts", prospecting: "prospecting", grandStorage: "grandStorage", ironDiscipline: "ironDiscipline", compositeBows: "compositeBows", stirrupTactics: "stirrupTactics", eliteVanguard: "eliteVanguard", fieldHospital: "fieldHospital", heavyShells: "f1_shell", piercing: "f1_shell", hairTrigger: "f1_shell", titan: "f1_shell", loadingDrills: "f1_belt", quickLoader: "f1_belt", doomsday: "f1_belt", blitz: "f1_belt", calibration: "f1_barrel", tempered: "f1_barrel", heavyBarrels: "f1_barrel", siege: "f1_barrel", explosive: "f1_blast", overcharge: "f1_blast", molten: "f1_blast", plating: "f1_plate", frame: "f1_plate", adamant: "f1_plate", bulwark: "f1_wall", bastion: "f1_wall", ironBastion: "f1_wall", core: "f1_core", living: "f1_core", citadel: "f1_core", shrapnel: "f1_shards", volatile: "f1_shards", extBelt: "f1_shards", barrage: "f1_shards", cataclysm: "f1_shards", killShot: "f1_scope", optics: "f1_scope", precStrike: "f1_scope", decimator: "f1_skull", lethal: "f1_skull", decimator2: "f1_skull", apocalypse: "f1_skull", worldEnder: "f1_skull", t2_drums: "f2_drum", t2_horns: "f2_drum", t2_muster: "f2_drum", t2_drill: "f2_drum", t2_post: "f2_hourglass", t2_briefing: "f2_hourglass", t2_couriers: "f2_hourglass", t2_lightning: "f2_hourglass", t2_towers: "f2_tower", t2_hall: "f2_tower", t2_high: "f2_tower", t2_warroom: "f2_tower", t2_orders: "f2_clock", t2_clockwork: "f2_clock", t2_marshal: "f2_clock", t2_supreme: "f2_clock", t2_banner: "f2_banner", t2_hymns: "f2_banner", t2_officers: "f2_banner", t2_chain: "f2_banner", t2_table: "f2_map", t2_maproom: "f2_map", t2_staff: "f2_map", t2_grand: "f2_map", t2_oath: "f2_oath", t2_veteran: "f2_oath", t2_resolve: "f2_oath", t2_mettle: "f2_oath", t2_edge: "f2_fury", t2_fury: "f2_fury", t2_unbroken: "f2_fury", t3_walls: "f3_bricks", t3_rampart: "f3_bricks", t3_endless: "f3_bricks", t3_colossus: "f3_bricks", t3_buttress: "f3_bricks", t3_footings: "f3_found", t3_deep: "f3_found", t3_titanfound: "f3_found", t3_mortar: "f3_found", t3_cisterns: "f3_found", t3_bastion: "f3_keep", t3_keep: "f3_keep", t3_vault: "f3_keep", t3_living: "f3_heart", t3_citadel: "f3_heart", t3_mountain: "f3_heart", t3_immortal: "f3_heart", t3_ablative: "f3_plates", t3_spaced: "f3_plates", t3_reactive: "f3_plates", t3_ironbulwark: "f3_plates", t3_deflect: "f3_deflect", t3_glacis: "f3_deflect", t3_baffles: "f3_deflect", t3_curtain: "f3_gate", t3_gate: "f3_gate", t3_seal: "f3_gate", t3_domes: "f3_aegis", t3_aegis: "f3_aegis", t3_eternal: "f3_aegis", t3_laststand: "f3_aegis" }; /* v1801: research item key -> picture name (art/items/research_<name>.webp); items that are just a higher tier of an earlier one reuse its picture */
 function researchIcon(key, emoji) { var n = RESEARCH_NODE_ART[key]; return n ? itemArt("research_" + n) : TECH_DEFS[key] && TECH_DEFS[key].resIcon ? ico(TECH_DEFS[key].resIcon) : (emoji || "🔬"); }
 var RESEARCH_HUB_ART = { growth: 1, economy: 1, battle: 1, fortress1: 1, fortress2: 1, fortress3: 1 }; /* v1800: ChatGPT icons art/items/research_<key>.webp (originals art/originals/items/research/) */
 var RESEARCH_HUB = [
@@ -19867,13 +19875,12 @@ function renderInfirmary() {
   Object.keys(TROOP_DEFS).forEach(function (type) {
     var n = Math.floor(st.wounded[type] || 0);
     if (!troopShown(type, n)) return; // higher tiers only appear once some are wounded
-    var cost = game.healCost(type, n);
-    var costTxt = n > 0 ? Object.keys(cost).map(function (r) { return RES_ICON[r] + fmt(cost[r]); }).join(" ") : "";
-    var afford = n > 0 && Object.keys(cost).every(function (r) { return (st.resources[r] || 0) >= cost[r]; });
+    var can = game.healMax(type), show = can > 0 ? can : n, cost = game.healCost(type, show); /* v2109: heals as many as you can pay for */
+    var costTxt = n > 0 ? Object.keys(cost).map(function (r) { return '<span style="white-space:nowrap">' + RES_ICON[r] + fmt(cost[r]) + "</span>"; }).join(" ") + ' <span style="white-space:nowrap">⏱ ' + fmtTime(game.healSecs(type, show)) + "</span>" : "";
     html += '<div class="troop-row"><div class="icon-badge ' + troopBase(type) + '">' + TROOP_ICON[type] + '</div>' +
       '<div style="flex:1;"><div class="name">' + TROOP_DEFS[type].name + ' <span class="count">x' + fmt(n) + ' wounded</span></div>' +
-      '<div class="sub" style="color:var(--muted);font-size:11.5px;">' + (n > 0 ? 'Heal all: ' + costTxt : 'None wounded') + '</div></div>' +
-      '<button data-heal="' + type + '"' + (afford ? '' : ' disabled') + '>Heal</button></div>';
+      '<div class="sub" style="color:var(--muted);font-size:11.5px;">' + (n > 0 ? 'Heal ' + (show < n ? fmt(show) : 'all') + ': ' + costTxt : 'None wounded') + '</div></div>' +
+      '<button data-heal="' + type + '"' + (can > 0 ? '' : ' disabled') + '>Heal</button></div>';
   });
   if (st.healQueue.length) {
     html += '<div class="queueitem">⚕️ Healing: ' + st.healQueue.map(function (j) { return j.count + "x " + TROOP_DEFS[j.troopType].name; }).join(", ") + '</div>';
@@ -19886,7 +19893,7 @@ function renderInfirmary() {
   }
   el.innerHTML = html;
   el.querySelectorAll("button[data-heal]").forEach(function (btn) {
-    btn.onclick = function () { game.healWounded(btn.getAttribute("data-heal"), 1e9); persist(); render(); };
+    btn.onclick = function () { var hk = btn.getAttribute("data-heal"); game.healWounded(hk, game.healMax(hk)); persist(); render(); };
   });
 }
 var troopTrainCount = { infantry: 0, archer: 0, cavalry: 0 }; // v1027: number the player picked (0 = fill with the max)
