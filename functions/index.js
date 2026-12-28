@@ -1702,7 +1702,7 @@ exports.claimGemAct = wrap(async (req, uid, R, d) => {
    <K>solb/meta { e: event key, v, c: days closed (7 = overall too), lock }; <K>solb_<key>_<day 0-5>/<uid> = a day's score { n (from the game), f (still being
    gathered today), s (server's), pts, sk, fin }; <K>solb_<key>/<uid> = the whole week { d: { i: pts }, pts, sk }. Players never read these: soSync answers.
    Things the server sees itself (ships, raids, Arena wins, Arcsteel, top-ups) are counted on players/<uid>/wallet/so { d, s }. */
-const SO_BOOT = { "*": { day: 20816, v: 1 } }; /* TEST only, until the admin console saves its own start: 29 Dec 2026 (Harley: "activate the event on the test server when it gets added") */
+const SO_BOOT = { "*": { day: 20815, v: 1 } }; /* TEST only, until the admin console saves its own start: Monday 28 Dec 2026 (Harley: "activate the event on the test server when it gets added") */
 const soDay = (K, key, i) => db.collection(K + "solb/" + key + "_" + i + "/p"), soAll = (K, key) => db.collection(K + "solb/" + key + "/p"), soMeta = (K) => db.doc(K + "solb/meta"), soSrvRef = (R, uid) => db.doc(R + "players/" + uid + "/wallet/so");
 const soItemOk = (id) => id === "gems" || (!!C.ITEMS[id] && id[0] !== "_" && C.ITEMS[id].kind === "save"), soBad = (m) => new C.GameError("invalid-argument", m);
 async function soConfig(R) { const s = await db.doc(R + "config/so").get(), v = s.exists ? s.data() || {} : {}; let cfg; try { cfg = SO.normalize(v.cfg, soItemOk, soBad); } catch (e) { cfg = SO.normalize(null); } return { cfg, start: v.start || (R === "envs/test/" ? SO_BOOT : {}) }; }
