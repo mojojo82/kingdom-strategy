@@ -16486,7 +16486,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2116";
+var KS_BUILD = "v2117";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -28441,14 +28441,25 @@ function tradeMyFort() { var h = mapTileById(game.state.map, game.state.homeTile
 /* ---- world map: every ship on the road as a march between two forts ---- */
 var trMapCache = {};
 function tradeAnyOnMap() { var now = Date.now(); for (var k in TRD.ships) { var x = TRD.ships[k]; if (x && x.t1 > now && x.t0 <= now) return true; } return false; }
+/* v2117 (Harley: "These are visually moving too slow. It almost looks still"): the trip is still 3 h, but a ship used to do only the ~220 tiles to the next fort in that
+   time (0.02 tiles a second; a march does 0.5-1). Now it calls at every fort of the ring: TRADE_LAPS laps, then on to its port (~0.65 tiles a second). Drawing only - when it
+   arrives, where it ends and who can raid it are the server's, unchanged. Each stretch between two forts is given to the map as its own march. */
+var TRADE_LAPS = 2;
+function tradePath(x) { /* { w: [[x, y]...] corner tiles, d: [distance sailed at each corner], L } - passing forts on their inner side, starting / ending at a fort's edge */
+  var A = tradeFort(x.f), B = tradeFort(x.to); if (!A || !B) return null; var n = 16, st = (x.to - x.f + n) % n, legs = TRADE_LAPS * n + 1, w = [], c = mapSizeTiles() / 2;
+  for (var i = 1; i < legs; i++) { var fi = st === 1 || st === n - 1 ? (x.f + i * st) % n : (i % 2 ? x.to : x.f), F = tradeFort(fi); if (!F) continue; var ux = c - F.x, uy = c - F.y, ul = Math.sqrt(ux * ux + uy * uy) || 1; w.push([Math.round(F.x + ux / ul * 7), Math.round(F.y + uy / ul * 7)]); }
+  var edge = function (F, q) { var dx = q[0] - F.x, dy = q[1] - F.y, dl = Math.sqrt(dx * dx + dy * dy) || 1, off = Math.min(5, dl / 3); return [F.x + Math.round(dx / dl * off), F.y + Math.round(dy / dl * off)]; };
+  w.unshift(edge(A, w[0] || [B.x, B.y])); w.push(edge(B, w[w.length - 1])); var d = [0]; for (var k = 1; k < w.length; k++) d.push(d[k - 1] + Math.max(0.01, Math.sqrt((w[k][0] - w[k - 1][0]) * (w[k][0] - w[k - 1][0]) + (w[k][1] - w[k - 1][1]) * (w[k][1] - w[k - 1][1]))));
+  return { w: w, d: d, L: d[d.length - 1] };
+}
 function tradeMarchList(t) {
   var out = []; if (!tradeOn()) return out; try { tradeSubscribe(); } catch (e) {}
   Object.keys(TRD.ships).forEach(function (k) { var x = TRD.ships[k]; if (!x || !(t < x.t1) || x.t0 > t) return;
-    var c = trMapCache[k]; if (!c) { var A = tradeFort(x.f), B = tradeFort(x.to); if (!A || !B) return;
-      var ddx = B.x - A.x, ddy = B.y - A.y, dl = Math.sqrt(ddx * ddx + ddy * ddy) || 1, off = Math.min(5, dl / 3), ox = Math.round(ddx / dl * off), oy = Math.round(ddy / dl * off); /* leave from / arrive at the fort's edge, not its roof */
-      var hA = mapTileAt(game.state.map, A.x + ox, A.y + oy), hB = mapTileAt(game.state.map, B.x - ox, B.y - oy); if (!hA || !hB) return;
-      var h0 = 0; for (var i = 0; i < k.length; i++) h0 = (h0 * 31 + k.charCodeAt(i)) % 9973; c = trMapCache[k] = { home: hA, tid: hB.id, h: h0 }; }
-    out.push({ id: "tr_" + k, _sid: 3000 + c.h, foreign: x.o !== PLAYER_ID, noPath: true, skin: "trade_" + (TRADE_RAR_NAME[x.r] ? x.r : "c"), ownerName: x.on, status: "outbound", arriveAt: x.t1, travelSec: (x.t1 - x.t0) / 1000, tileId: c.tid, action: "trade", _home: c.home }); });
+    var c = trMapCache[k]; if (!c || c.rev !== terrainRev) { var P = tradePath(x); if (!P) return; var h0 = 0; for (var i = 0; i < k.length; i++) h0 = (h0 * 31 + k.charCodeAt(i)) % 9973; c = trMapCache[k] = { p: P, h: h0, g: -1, rev: terrainRev }; }
+    var D = c.p.d, W = c.p.w, at = (t - x.t0) / (x.t1 - x.t0) * c.p.L, g = c.g >= 0 && at >= D[c.g] ? c.g : 0; while (g < D.length - 2 && at >= D[g + 1]) g++;
+    if (g !== c.g) { var hA = mapTileAt(game.state.map, W[g][0], W[g][1]), hB = mapTileAt(game.state.map, W[g + 1][0], W[g + 1][1]); if (!hA || !hB) return; c.g = g; c.home = hA; c.tid = hB.id; }
+    var ms = (x.t1 - x.t0) / c.p.L, a1 = x.t0 + D[g + 1] * ms;
+    out.push({ id: "tr_" + k, _sid: 3000 + c.h, foreign: x.o !== PLAYER_ID, noPath: true, skin: "trade_" + (TRADE_RAR_NAME[x.r] ? x.r : "c"), ownerName: x.on, status: "outbound", arriveAt: a1, travelSec: (D[g + 1] - D[g]) * ms / 1000, tileId: c.tid, action: "trade", _home: c.home }); });
   return out;
 }
 /* v2115 (Harley: "On the trade route screen i didnt see a way to look at mine or other ships out on the real map"): "View on map" on a ship's card flies the map to
@@ -28462,15 +28473,17 @@ function tradeShipNear(tx, ty, pxTile) { /* the trade ship under a tap at tile (
   Object.keys(TRD.ships).forEach(function (id) { if (TRD.ships[id].pend) return; var p = tradeShipTile(id); if (!p) return; var d = Math.sqrt((p.x - tx) * (p.x - tx) + (p.y - ty) * (p.y - ty)); if (d < bd) { bd = d; best = id; } });
   return best; }
 function tradeOpenFromMap(id) { var x = TRD.ships[id]; if (!x) return false; TRD.tab = x.o === PLAYER_ID ? "mine" : "others"; selectedTile = null; try { renderVisibleTiles(); renderTileInfo(); } catch (e) {} tradeOpen(id); return !!document.getElementById("trWin"); }
-var trMarkT = 0;
-function tradeMarkOff() { clearTimeout(trMarkT); var o = document.getElementById("trMark"); if (o) o.remove(); }
+var trMarkT = 0, trMarkI = 0;
+function tradeTilePx(p) { var m = typeof __u_mapXf !== "undefined" && __u_mapXf; return m ? { x: m[0] * p.x + m[1] * p.y, y: m[3] * p.x + m[4] * p.y } : tileCenterPx(p); } /* where a tile is, up to a fixed shift (Unity: its own camera) */
+function tradeMarkOff() { clearTimeout(trMarkT); clearInterval(trMarkI); var o = document.getElementById("trMark"); if (o) o.remove(); }
 function tradeViewOnMap(id) {
   var x = TRD.ships[id], p = x && tradeShipTile(id); if (!p) { tradeNote(x && x.t1 <= Date.now() ? "That ship has arrived." : "Can't find that ship on the map right now."); return; }
   tradeClose(); setScreen("world"); tradeMarkOff();
-  setTimeout(function () { var vp = document.getElementById("mapviewport"); if (!vp || !vp.clientWidth) return; worldMapKeep = null; var c = tileCenterPx(p);
+  setTimeout(function () { p = tradeShipTile(id) || p; var vp = document.getElementById("mapviewport"); if (!vp || !vp.clientWidth) return; worldMapKeep = null; var c = tileCenterPx(p);
     vp.scrollTo({ left: Math.max(0, c.x - vp.clientWidth / 2), top: Math.max(0, c.y - vp.clientHeight / 2), behavior: "auto" }); setTimeout(updateMapCoords, 50);
     var r = vp.getBoundingClientRect(), o = document.createElement("div"); o.id = "trMark"; o.style.left = Math.round(r.left + r.width / 2 - 100) + "px"; o.style.top = Math.round(r.top + r.height / 2 - 48) + "px";
-    o.innerHTML = '<i></i><b>' + escapeHtml(x.o === PLAYER_ID ? "My ship" : tradeShipLabel(x)) + "</b>"; document.body.appendChild(o); trMarkT = setTimeout(tradeMarkOff, 5000); }, 120);
+    o.innerHTML = '<i></i><b>' + escapeHtml(x.o === PLAYER_ID ? "My ship" : tradeShipLabel(x)) + "</b>"; document.body.appendChild(o); trMarkT = setTimeout(tradeMarkOff, 5000);
+    var x0 = parseFloat(o.style.left), y0 = parseFloat(o.style.top); trMarkI = setInterval(function () { var q = tradeShipTile(id); if (!q || appScreen !== "world") { tradeMarkOff(); return; } var a = tradeTilePx(p), b = tradeTilePx(q); o.style.left = (x0 + b.x - a.x).toFixed(1) + "px"; o.style.top = (y0 + b.y - a.y).toFixed(1) + "px"; }, 50); }, 120); /* v2117: the ring sails with it */
 }
 (function () { var world = document.getElementById("mapworld"), vp = document.getElementById("mapviewport"); if (!world || !vp) return;
   world.addEventListener("click", function (e) { if (!tradeAnyOnMap()) return; var r = world.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, o = tileCenterPx({ x: 0, y: 0 }), a = tileCenterPx({ x: 1, y: 0 }), b = tileCenterPx({ x: 0, y: 1 });

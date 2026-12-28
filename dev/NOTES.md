@@ -9081,3 +9081,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2116 (28 Dec 2026) - "Arrives in" spacing in Unity
 - The gap before the time is a margin now (Unity dropped the space: "Arrives in21m"). View on map + tap-a-ship checked in Harley's Unity.
+
+## v2117 (28 Dec 2026) - Trade ships visibly sail on the world map
+- Harley (phone screenshot): "These are visually moving too slow. It almost looks still" / "Its just a visual rep of the ship. It should have no bearing on the real trip duration".
+- They did ~220 tiles in the 3 h trip (0.02 tiles a second). Now the drawn route is two laps of the 16 Sea Forts, then on to the port (TRADE_LAPS, tradePath): **0.65 tiles a second, ~32x faster** (marches: infantry 0.5, cavalry 1). Trip time, arrival, port and raids unchanged (server untouched).
+- Every player still sees the ship in the same place. The "View on map" ring follows the ship.
+- Test (NOT a phone): dev/tests/trade_onmap_e2e.js (speed, both ends, no jumps, both directions), trade_screen_e2e, trade_e2e.
