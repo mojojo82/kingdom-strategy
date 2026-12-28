@@ -9071,3 +9071,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Formation cards: fixed rows of two instead of a wrapping row (Unity gave each wrapped row the whole block's height).
 - The river was plain blue in Unity: the first frame drew at size 0 (not laid out yet), failed and stopped the drawing loop. tradeDrawRiver skips a size of 0; an error can't stop the loop any more.
 - Unity only (DomView.cs): max-height: calc(100% - Npx) now uses the parent's height (was the 430 px width: the Trade card stopped at 360 px and hid its buttons; also the Rally / Reinforce box).
+
+## v2115 (28 Dec 2026) - Trade ships: View on map + tap a ship on the map
+- Harley: "On the trade route screen i didnt see a way to look at mine or other ships out on the real map" - then "Yes add".
+- **View on map** on every sailing ship's card (others' and mine): closes the Trade screen and jumps the world map to where the ship is right now; a gold ring + the owner's name marks it for 5 seconds (gone at the first touch). Zoom is left as it is.
+- **Tap a trade ship on the map** = the same card opens (raid from there). Reach: its hull, or ~14 px when zoomed out; on a tile with a base only right on the hull, so bases stay tappable.
+- tradeShipTile / tradeShipNear / tradeOpenFromMap / tradeViewOnMap; Unity: the bridge's __u_tapTile checks for a ship first (WorldMap.cs sends the exact tap point).
+- Test (NOT a phone): dev/tests/trade_onmap_e2e.js, trade_formations_e2e, trade_screen_e2e, trade_e2e, core, referee.

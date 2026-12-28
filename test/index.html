@@ -3054,7 +3054,10 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #trWin .tr-sailtop .tr-big { left:4px; right:auto; top:0; bottom:auto; font-size:32px; }
   #trWin .tr-sailtop .tr-eta { margin-top:4px; font-family:'KS Title','Lilita One',sans-serif; font-size:16px; color:#4a2a10; }
   #trWin .tr-cargo { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:8px 0; } #trWin .tr-cargo .evw-tile { margin:0; }
-  #trWin .tr-btns { display:flex; gap:8px; }
+  #trWin .tr-btns { display:flex; gap:8px; } #trWin .tr-btns.tr-mb { margin-top:8px; }
+  #trMark { position:fixed; z-index:45; width:200px; display:flex; flex-direction:column; align-items:center; pointer-events:none; } /* v2115: marks the ship "View on map" flew to */
+  #trMark i { display:block; box-sizing:border-box; width:96px; height:96px; border-radius:50%; border:4px solid #ffd977; box-shadow:0 0 0 2px rgba(26,14,8,.7); animation:trMk 1s ease-in-out infinite alternate; } @keyframes trMk { from { transform:scale(1.12); } to { transform:scale(.92); } }
+  #trMark b { margin-top:8px; max-width:200px; padding:4px 12px; border-radius:10px; background:rgba(12,22,42,.88); color:#fff; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #trWin .tr-btn { flex:1; height:44px; font-size:18px; cursor:pointer; }
   #trWin .tr-sub { margin-top:6px; font-size:11.5px; color:#7a4a18; line-height:1.35; text-align:center; }
   #trWin .tr-fmt { margin:2px 0 5px; font-family:'KS Title','Lilita One',sans-serif; font-size:15px; color:#4a2a10; text-align:center; } /* v2113 formation picker */
@@ -16482,7 +16485,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2114";
+var KS_BUILD = "v2115";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -28447,6 +28450,33 @@ function tradeMarchList(t) {
     out.push({ id: "tr_" + k, _sid: 3000 + c.h, foreign: x.o !== PLAYER_ID, noPath: true, skin: "trade_" + (TRADE_RAR_NAME[x.r] ? x.r : "c"), ownerName: x.on, status: "outbound", arriveAt: x.t1, travelSec: (x.t1 - x.t0) / 1000, tileId: c.tid, action: "trade", _home: c.home }); });
   return out;
 }
+/* v2115 (Harley: "On the trade route screen i didnt see a way to look at mine or other ships out on the real map"): "View on map" on a ship's card flies the map to
+   where the ship is right now (a ring + name marks it for a few seconds), and tapping a trade ship on the map opens that same card. */
+function tradeShipTile(id) { /* where ship id is right now, in (fractional) tiles; null = not on the map */
+  var t = vnow(), m = tradeMarchList(t).filter(function (q) { return q.id === "tr_" + id; })[0]; if (!m) return null;
+  var b = tileXY(m.tileId), k = m.travelSec > 0 ? clamp01((t - (m.arriveAt - m.travelSec * 1000)) / (m.travelSec * 1000)) : 1;
+  return { x: m._home.x + (b[0] - m._home.x) * k, y: m._home.y + (b[1] - m._home.y) * k }; }
+function tradeShipNear(tx, ty, pxTile) { /* the trade ship under a tap at tile (tx, ty) (fractional), or "": its hull, or a fingertip's reach when the map is zoomed out. A tap on a base only counts right on the hull */
+  if (!tradeOn() || !tradeAnyOnMap()) return ""; var best = "", bd = Math.max(1.2, 14 / Math.max(0.5, pxTile || 30)); try { if (baseCenterNear(Math.round(tx), Math.round(ty))) bd = 0.8; } catch (e) {}
+  Object.keys(TRD.ships).forEach(function (id) { if (TRD.ships[id].pend) return; var p = tradeShipTile(id); if (!p) return; var d = Math.sqrt((p.x - tx) * (p.x - tx) + (p.y - ty) * (p.y - ty)); if (d < bd) { bd = d; best = id; } });
+  return best; }
+function tradeOpenFromMap(id) { var x = TRD.ships[id]; if (!x) return false; TRD.tab = x.o === PLAYER_ID ? "mine" : "others"; selectedTile = null; try { renderVisibleTiles(); renderTileInfo(); } catch (e) {} tradeOpen(id); return !!document.getElementById("trWin"); }
+var trMarkT = 0;
+function tradeMarkOff() { clearTimeout(trMarkT); var o = document.getElementById("trMark"); if (o) o.remove(); }
+function tradeViewOnMap(id) {
+  var x = TRD.ships[id], p = x && tradeShipTile(id); if (!p) { tradeNote(x && x.t1 <= Date.now() ? "That ship has arrived." : "Can't find that ship on the map right now."); return; }
+  tradeClose(); setScreen("world"); tradeMarkOff();
+  setTimeout(function () { var vp = document.getElementById("mapviewport"); if (!vp || !vp.clientWidth) return; worldMapKeep = null; var c = tileCenterPx(p);
+    vp.scrollTo({ left: Math.max(0, c.x - vp.clientWidth / 2), top: Math.max(0, c.y - vp.clientHeight / 2), behavior: "auto" }); setTimeout(updateMapCoords, 50);
+    var r = vp.getBoundingClientRect(), o = document.createElement("div"); o.id = "trMark"; o.style.left = Math.round(r.left + r.width / 2 - 100) + "px"; o.style.top = Math.round(r.top + r.height / 2 - 48) + "px";
+    o.innerHTML = '<i></i><b>' + escapeHtml(x.o === PLAYER_ID ? "My ship" : tradeShipLabel(x)) + "</b>"; document.body.appendChild(o); trMarkT = setTimeout(tradeMarkOff, 5000); }, 120);
+}
+(function () { var world = document.getElementById("mapworld"), vp = document.getElementById("mapviewport"); if (!world || !vp) return;
+  world.addEventListener("click", function (e) { if (!tradeAnyOnMap()) return; var r = world.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, o = tileCenterPx({ x: 0, y: 0 }), a = tileCenterPx({ x: 1, y: 0 }), b = tileCenterPx({ x: 0, y: 1 });
+    var ax = a.x - o.x, ay = a.y - o.y, bx = b.x - o.x, by = b.y - o.y, det = ax * by - ay * bx; if (!det) return; var dx = mx - o.x, dy = my - o.y;
+    var id = tradeShipNear((dx * by - dy * bx) / det, (ax * dy - ay * dx) / det, Math.sqrt(ax * ax + ay * ay)); if (id && tradeOpenFromMap(id)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  ["pointerdown", "touchstart", "wheel"].forEach(function (t) { vp.addEventListener(t, tradeMarkOff, { passive: true }); }); })();
+function tradeMapBtn(x) { return x.pend || x.t1 <= Date.now() ? "" : '<button type="button" class="tr-btn ks-btn" data-tr="onmap" data-id="' + escapeHtml(x.id) + '">🗺️ View on map</button>'; }
 /* ---- the Trade screen ---- */
 /* v1979 (Harley, 2 Dec 2026, from High Seas Hero's screens: "full-screen river + pop-up card", "more ships, fewer names, raided ships burn", "My Ships: slots on
    the river + Set Sail pop-up", "majorly improve the graphics"): the river fills the screen (ChatGPT river art, art/trade/river.webp, scrolls slowly);
@@ -28502,6 +28532,7 @@ function tradeClick(e) {
   if (a === "tab") { TRD.tab = b.getAttribute("data-t"); TRD.sel = null; TRD.pop = null; TRD.res = null; if (TRD.tab === "mine") { tradeEnsureRoll(); tradeFetchMine(); } tradeRender(); return; }
   if (a === "unsel") { TRD.sel = null; TRD.pop = null; TRD.res = null; tradeRender(); return; }
   if (a === "collect") { tradeCollect(b.getAttribute("data-id")); return; } /* v2080 */
+  if (a === "onmap") { if (!(TRD.busy && TRD.raidFx)) tradeViewOnMap(b.getAttribute("data-id")); return; } /* v2115 */
   if (a === "reroll" && TRD.busy && TRD.rerolling) { TRD.rrQ = 1; return; } /* v2080: a tap while the last reroll is still being checked runs right after it */
   if (a === "send" && TRD.busy && TRD.rerolling) { TRD.sendQ = 1; TRD.rrQ = 0; return; } /* v2080: Set Sail right after a reroll: it sails once the reroll is checked */
   if (a === "hist") { TRD.pop = TRD.pop === "hist" ? null : "hist"; TRD.sel = null; TRD.res = null; tradeRender(); return; } /* v1979 */
@@ -29276,7 +29307,8 @@ function tradePopShip(x, now, t) { /* someone else's ship: owner, rarity, cargo,
   var h = tradePopHead('Arrives in&nbsp;<b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
     + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⚓</div><div><b>' + (x.at ? "[" + escapeHtml(x.at) + "] " : "") + escapeHtml(x.on || "A merchant") + '</b><span class="pw">⚡ ' + fmtShort(x.pw || 0) + "</span><span>" + (x.th ? "Engine Generator " + x.th + " · " : "") + "Raided " + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span></div></div>" + tradeShipPic(x.r) + "</div>" + tradeTiles(x.c);
   if (TRD.res && TRD.res.id === x.id) h += tradeResHtml(TRD.res);
-  else h += why ? '<div class="tr-why">' + why + "</div>" : tradeFormPick("raid") + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy || !tradeFormCur("raid") ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button></div><div class="tr-sub">An Arena fight, no troops. Win and you take 10-40% of the cargo.</div>';
+  else h += why ? '<div class="tr-why">' + why + "</div>" : tradeFormPick("raid") + '<div class="tr-btns">' + tradeMapBtn(x) + '<button type="button" class="tr-btn ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy || !tradeFormCur("raid") ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button></div><div class="tr-sub">An Arena fight, no troops. Win and you take 10-40% of the cargo.</div>';
+  if ((why || (TRD.res && TRD.res.id === x.id)) && tradeMapBtn(x)) h += '<div class="tr-btns tr-mb">' + tradeMapBtn(x) + "</div>"; /* v2115 */
   return h;
 }
 function tradePopMine(x, now) { /* my own ship on the road */
@@ -29285,7 +29317,7 @@ function tradePopMine(x, now) { /* my own ship on the road */
   return tradePopHead(ar ? "✅ Arrived" : 'Arrives in&nbsp;<b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
     + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⛵</div><div><b>My ship</b><span>Raided ' + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span><span>" + (ar ? "Back safe - collect its cargo" : (x.fh ? "Guarded by " + escapeHtml(x.fn || "your formation") : "Your City Guard heroes defend it")) + "</span></div></div>" + tradeShipPic(x.r) + "</div>"
     + (x.fh ? '<div class="tr-grd">' + tradeFaces(x.fh, true) + "</div>" : "") + tradeTiles(x.c) + (rr ? '<div class="tr-rr">' + rr + "</div>" : "")
-    + (ar ? '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="collect" data-id="' + escapeHtml(x.id) + '">📦 Collect</button></div>' : "");
+    + (ar ? '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="collect" data-id="' + escapeHtml(x.id) + '">📦 Collect</button></div>' : tradeMapBtn(x) ? '<div class="tr-btns tr-mb">' + tradeMapBtn(x) + "</div>" : "");
 }
 function tradePopSail(t, now) { /* the next ship: rarity, cargo, dice reroll, Set Sail */
   if (t.sent >= TRADE_C.SHIPS_DAY) return tradePopHead("Merchant Ship") + '<div class="tr-empty">All 4 ships sent today. New ships tomorrow (UTC).</div>';
