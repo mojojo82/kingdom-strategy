@@ -504,7 +504,7 @@ async function arenaSeedBots(K, w, now, mark) { mark = mark || "bw"; /* v2107: m
 async function arenaMine(R, K, w, uid, d, now) { /* my score doc, made (or its name / power brought up to date) from my saved game */
   const ref = seaCol(K, w).doc(uid), s = await ref.get(), me = s.data() || null, up = {}, name = d.name != null ? lbName(d.name) : null, tag = d.name != null ? arTag(d.tag) : null;
   if (name != null && (!me || me.name !== name)) up.name = name; if (tag != null && (!me || (me.tag || "") !== tag)) up.tag = tag;
-  if (!me || (!d.season && !(now - (me.pwAt || 0) < 10 * 60e3))) { /* v2107: not when the ladder is only looked at - it loads the whole game engine */ const sv = await db.doc(R + "players/" + uid + "/save/main").get(); if (sv.exists) { up.pw = Ref.botPower(R, sv.data()); up.pwAt = now; } }
+  if (!me || !(me.pw > 0)) { /* v2107: it loads the whole game engine, so not when the ladder is looked at; v2123: nor for the list - arenaSettle does it after a fight */ const sv = await db.doc(R + "players/" + uid + "/save/main").get(); if (sv.exists) { up.pw = Ref.botPower(R, sv.data()); up.pwAt = now; } }
   if (!me) return db.runTransaction(async (tx) => { const s2 = await tx.get(ref); if (s2.exists) return s2.data(); const v = Object.assign({ name: "Governor", tag: "", pw: 0, bot: false, pts: C.ARENA_RULES.start, sk: C.arenaSortKey("w", w, C.ARENA_RULES.start, now), n: 0, w: 0, at: now }, up); tx.set(ref, v); return v; });
   if (Object.keys(up).length) await ref.set(up, { merge: true }); return Object.assign(me, up);
 }
@@ -512,27 +512,35 @@ async function arenaNear(K, w, me, uid) { /* the 40 scores around mine */
   const [a, b] = await Promise.all([seaCol(K, w).where("sk", ">=", me.sk).orderBy("sk", "asc").limit(21).get(), seaCol(K, w).where("sk", "<", me.sk).orderBy("sk", "desc").limit(20).get()]);
   return a.docs.concat(b.docs).filter((x) => x.id !== uid).map((x) => { const v = x.data(); return { o: x.id, n: v.name || "Governor", t: v.tag || "", pts: v.pts || 0, pw: v.pw || 0, bot: !!v.bot }; });
 }
-async function arenaGroupNew(R, K, w, me, uid, prev) { /* five opponents; Sentinels (made here, no score of their own) only when the kingdom has fewer than five others */
-  const g = C.arenaPickFive(await arenaNear(K, w, me, uid), me.pw || 0, prev, Math.random).map((r) => ({ o: r.o, g: C.arenaGain(me.pts, r.pts) }));
+async function arenaGroupNew(R, K, w, me, uid, prev, near) { /* five opponents; Sentinels (made here, no score of their own) only when the kingdom has fewer than five others */
+  const g = C.arenaPickFive(near || await arenaNear(K, w, me, uid), me.pw || 0, prev, Math.random).map((r) => ({ o: r.o, g: C.arenaGain(me.pts, r.pts) }));
   for (let i = 1; g.length < 5 && i <= 5; i++) { const sv = Ref.botSave(R, Math.min(3, i - 1), { owner: "sentinel" + i, power: [0, 4e5, 1e6, 2.5e6, 6e6, 12e6][i], day: [0, 1, 3, 7, 14, 25][i], name: "Sentinel" + i, aid: null, tag: "", now: Date.now() }) /* v2101: the same five for everybody */, opp = Ref.arenaDefOpp(R, sv, null, "sentinel" + i); g.push({ o: "sentinel" + i, s: { n: "Sentinel" + i, p: Ref.botPower(R, sv), opp } }); }
   return g;
 }
-async function arenaGroupRows(K, w, me, gl) { /* what the Challenge List shows: today's points and power */
+async function arenaGroupRows(K, w, me, gl, cut) { /* what the Challenge List shows: today's points and power -> [the first `cut` opponents, the rest] */
   const real = gl.filter((x) => !x.s), sn = real.length ? await db.getAll(...real.map((x) => seaCol(K, w).doc(x.o))) : [], by = {}; real.forEach((x, i) => { by[x.o] = sn[i].data() || {}; });
-  return gl.map((x) => { const v = x.s ? { name: x.s.n, pw: x.s.p, pts: me.pts } : by[x.o]; return { o: x.o, n: v.name || "Governor", t: v.tag || "", pw: v.pw || 0, pts: v.pts == null ? C.ARENA_RULES.start : v.pts, bot: !!v.bot, s: !!x.s, gain: x.g || C.arenaGain(me.pts, v.pts == null ? C.ARENA_RULES.start : v.pts) }; }).sort((a, b) => b.pts - a.pts || b.pw - a.pw);
+  const row = (x) => { const v = x.s ? { name: x.s.n, pw: x.s.p, pts: me.pts } : by[x.o]; return { o: x.o, n: v.name || "Governor", t: v.tag || "", pw: v.pw || 0, pts: v.pts == null ? C.ARENA_RULES.start : v.pts, bot: !!v.bot, s: !!x.s, gain: x.g || C.arenaGain(me.pts, v.pts == null ? C.ARENA_RULES.start : v.pts) }; }, by2 = (a, b) => b.pts - a.pts || b.pw - a.pw; return [gl.slice(0, cut).map(row).sort(by2), gl.slice(cut).map(row).sort(by2)];
 }
 const arenaFree = (f, A, now) => Math.max(0, (A.refresh == null ? 5 : A.refresh) - (f.ld === C.arenaKeys(now).d ? f.lf || 0 : 0));
-async function arenaSeason(R, uid, d) { /* { season } = my score, rank and defence report; { list } = my five opponents too ({ refresh: 1 } = a free new five) */
-  const K = kingdomRoot(R, d.srv), now = Date.now(), w = C.arenaKeys(now).w; await arenaOpen(K, now); await arenaSeedBots(K, w, now);
-  const [me, lo] = await Promise.all([arenaMine(R, K, w, uid, d, now), liveopsConfig(R)]), A = (lo && lo.arena) || C.LIVE_ARENA_DEFAULT, [fs, above] = await Promise.all([fightRef(R, uid).get(), seaCol(K, w).where("sk", ">", me.sk).count().get()]); let f = fs.data() || {};
-  const out = { w, pts: me.pts, rank: above.data().count + 1, n: me.n || 0, log: me.log || [] };
+/* v2123 (Harley 29 Dec 2026: "very slow to refresh/load opponents" - 1.5-2.4 s, nearly all of it lookups done one after the other): the day / bots check is one read
+   next to the others, my power (it loads the fight engine) is worked out after a fight instead, and the NEXT five (f.gn) are always
+   made ahead and sent along - the game shows them the moment Refresh is tapped or a fight ends. */
+const loC = {};
+async function liveopsSoon(R) { const c = loC[R], now = Date.now(); if (c && now - c.t < 20e3 && now >= c.t) return c.v; const v = await liveopsConfig(R); loC[R] = { t: now, v }; return v; }
+async function arenaSeason(R, uid, d) { /* { season } = my score, rank and defence report; { list } = my five opponents and the next five ({ refresh: 1 } = move on to the next five, free) */
+  const K = kingdomRoot(R, d.srv), now = Date.now(), { w, d: day } = C.arenaKeys(now); const look = () => Promise.all([arenaMine(R, K, w, uid, d, now), liveopsSoon(R), fightRef(R, uid).get()]);
+  let [mt, got] = await Promise.all([arMeta(K).get(), look()]); mt = mt.data() || {}; if (!(mt.d >= day) || mt.bw !== w) { await arenaOpen(K, now); await arenaSeedBots(K, w, now); got = await look(); } /* a new day / week, or the bots changed: first that, then my own numbers again */
+  const [me, lo, fs] = got, A = (lo && lo.arena) || C.LIVE_ARENA_DEFAULT; let f = fs.data() || {};
+  const above = d.season || !d.list ? seaCol(K, w).where("sk", ">", me.sk).count().get() : null, out = { w, pts: me.pts, n: me.n || 0, log: me.log || [] };
   if (d.list) {
-    if (d.refresh && arenaFree(f, A, now) <= 0) throw new C.GameError("resource-exhausted", "no free refreshes left today");
-    if (d.refresh || !Array.isArray(f.gl) || !f.gl.length || f.gw !== w || f.gk !== K) { const day = C.arenaKeys(now).d, gl = await arenaGroupNew(R, K, w, me, uid, (f.gl || f.gp || []).map((x) => x.o || x));
-      f = await db.runTransaction(async (tx) => { const s = await tx.get(fightRef(R, uid)), c = s.data() || {}; if (d.refresh && arenaFree(c, A, now) <= 0) throw new C.GameError("resource-exhausted", "no free refreshes left today");
-        const up = Object.assign({ gl, gw: w, gk: K }, d.refresh ? { ld: day, lf: (c.ld === day ? c.lf || 0 : 0) + 1 } : {}); if (s.exists) tx.update(fightRef(R, uid), up); else tx.set(fightRef(R, uid), up); return Object.assign({}, c, up); }); }
-    out.list = await arenaGroupRows(K, w, me, f.gl);
+    const none = () => new C.GameError("resource-exhausted", "no free refreshes left today"), ok = (l) => (Array.isArray(l) && l.length && f.gw === w && f.gk === K ? l : null); if (d.refresh && arenaFree(f, A, now) <= 0) { if (above) above.catch(() => {}); throw none(); }
+    const cur = ok(f.gl), nxt = ok(f.gn); let gl = d.refresh ? nxt : cur || nxt, gn = !d.refresh && cur ? nxt : null;
+    if (!gl || !gn) { const near = await arenaNear(K, w, me, uid), ids = (l) => (l || []).map((x) => x.o || x); if (!gl) gl = await arenaGroupNew(R, K, w, me, uid, ids(f.gl || f.gp), near); gn = await arenaGroupNew(R, K, w, me, uid, ids(gl), near); }
+    const [rows] = await Promise.all([arenaGroupRows(K, w, me, gl.concat(gn), gl.length), gl === cur && gn === nxt ? null : db.runTransaction(async (tx) => { const s = await tx.get(fightRef(R, uid)), c = s.data() || {}; if (d.refresh && arenaFree(c, A, now) <= 0) throw none();
+      const up = Object.assign({ gl, gn, gw: w, gk: K }, d.refresh ? { ld: day, lf: (c.ld === day ? c.lf || 0 : 0) + 1 } : {}); if (s.exists) tx.update(fightRef(R, uid), up); else tx.set(fightRef(R, uid), up); f = Object.assign({}, c, up); })]);
+    out.list = rows[0]; out.next = rows[1];
   }
+  if (above) out.rank = (await above).data().count + 1;
   out.last = (Array.isArray(f.lr) ? f.lr : []).filter((x) => x && now - (x.at || 0) < 2 * 86400e3); /* v2102: my last settled fights - a game that was closed during one shows it now */
   out.tries = C.arenaTries(f, A.tries || 5, now); out.free = arenaFree(f, A, now); return out;
 }
@@ -562,7 +570,8 @@ async function arenaSettle(R, uid, d) {
         const all = Object.assign({}, up, f.id === tid ? { id: "", opp: null } : {}, { ps: (Array.isArray(up.ps) ? up.ps : Array.isArray(f.ps) ? f.ps : []).filter((y) => y && y.id !== tid), lr: [x].concat(Array.isArray(f.lr) ? f.lr : []).slice(0, 5) }); tx.update(fightRef(R, uid), all); nf = Object.assign({}, f, all); }; }, rp.f.opp && rp.f.opp.gain); }
   catch (e) { const o2 = await seen(); if (o2) return Object.assign(give(o2.f, o2.x), { dup: true }); throw e; }
   if (won) await soBump(R, uid, { arena: 1 }); /* v2118 */
-  return give(nf, x, await above(r.sk));
+  const md = ms.exists ? ms.data() : {}, pw = !(Date.now() - (md.pwAt || 0) < 10 * 60e3) ? seaCol(K, w).doc(uid).set({ pw: Ref.botPower(R, rp.sv), pwAt: Date.now() }, { merge: true }).catch(() => {}) : null; /* v2123: my power on the ladder, now that the engine is loaded anyway */
+  const [rk] = await Promise.all([above(r.sk), pw]); return give(nf, x, rk);
 }
 /* the bots' own attacks (botsTick): each bot has the same number a day as a player, at its own times, five opponents from the same pool, a real fight */
 async function arenaBotsAttack(R, K, list, now) {
@@ -597,7 +606,7 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
     const lo = (await liveopsConfig(R)) || {}, A = lo.arena || C.LIVE_ARENA_DEFAULT, nowB = Date.now();
     return db.runTransaction(async (tx) => {
       const ws = await tx.get(walletRef(R, uid)), fs = await tx.get(fightRef(R, uid)), wd = ws.data() || {}, f = fs.data() || {}, old = rqSeen(wd, d.rq); if (old) return old;
-      const ref = d.buy === "refresh", r = ref ? C.decideArenaRefresh(f, wd.gems || 0, A.rbuy, d.price, nowB) : C.decideArenaBuy(f, wd.gems || 0, A.buy, d.price, nowB), ng = ref ? Object.assign({}, r.up, { gl: null, gp: (f.gl || []).map((x) => x.o) }) : r.up, out = { gems: r.gems, tries: C.arenaTries(Object.assign({}, f, r.up), A.tries || 5, nowB) };
+      const ref = d.buy === "refresh", r = ref ? C.decideArenaRefresh(f, wd.gems || 0, A.rbuy, d.price, nowB) : C.decideArenaBuy(f, wd.gems || 0, A.buy, d.price, nowB), ng = ref ? Object.assign({}, r.up, { gl: Array.isArray(f.gn) && f.gn.length ? f.gn : null, gn: null, gp: (f.gl || []).map((x) => x.o) }) : r.up, out = { gems: r.gems, tries: C.arenaTries(Object.assign({}, f, r.up), A.tries || 5, nowB) };
       ledger(tx, R, uid, "gems", -r.cost, r.gems, ref ? "arena_refresh" : "arena_attack", "day" + (ref ? r.up.rd + "#" + r.up.rn : r.up.xd + "#" + r.up.xn));
       if (fs.exists) tx.update(fightRef(R, uid), ng); else tx.set(fightRef(R, uid), ng); tx.set(walletRef(R, uid), Object.assign({ gems: r.gems }, rqPut(wd, d.rq, out)), { merge: true }); return out;
     });
@@ -638,12 +647,12 @@ async function fightReplay(R, uid, d, kind) {
   if (f.id !== tid || f.kind !== kind || Date.now() - (f.at || 0) > 20 * 60e3) throw new C.GameError("failed-precondition", "bad_ticket");
   if (!sv.exists) throw new C.GameError("failed-precondition", "no_save");
   const fight = Ref.arenaFight(R, sv.data(), ((wv.data() || {}).govGear) || null, kind === "arena" ? f.opp : null, "arena|" + f.seed, fightSize(d.rw, 120, 2400), fightSize(d.rh, 60, 1600), lo || null);
-  return { f, fight, lo: lo || {} };
+  return { f, fight, lo: lo || {}, sv: sv.data() };
 }
 async function arenaTriesMax(R) { const lo = await liveopsConfig(R); return ((lo && lo.arena) || C.LIVE_ARENA_DEFAULT).tries || 5; }
 /* v2096: the change that uses one Arena attack for this ticket (null = none left) and marks the ticket used up */
 function arenaUse(f, tid, max, now) { const sp = C.arenaSpend(f, max, now); if (!sp) return null;
-  sp.gl = null; sp.gp = (f.gl || []).map((x) => x.o); /* v2100: this five is done, win or lose */
+  sp.gl = Array.isArray(f.gn) && f.gn.length ? f.gn : null; sp.gn = null; sp.gp = (f.gl || []).map((x) => x.o); /* v2100: this five is done, win or lose; v2123: the next five are already there */
   return Object.assign(sp, f.id === tid ? { u: true } : { ps: (Array.isArray(f.ps) ? f.ps : []).map((x) => x && x.id === tid ? Object.assign({}, x, { u: true }) : x) }); }
 /* a report whose "use" call hasn't arrived (a one-second fight, a lost call): the attack is used here, so a win never counts for free */
 function arenaUseOnReport(tx, R, uid, s, tid, max, now) { const f = s.data() || {}, t = fightFind(f, tid); if (!t || t.u) return s; const up = arenaUse(f, tid, max, now); if (!up) throw new C.GameError("resource-exhausted", "no_tries");

@@ -9122,3 +9122,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2122 (29 Dec 2026) - Item squares in Kingshot's style
 - Harley: "lets mock up some different styles for the square. Try kingshots styled square in terms of colours. Dont change how round the corners of the squares are" -> four styles (dev/tests/bag_square_mock.js) -> "Just go with A as is".
 - Backpack and every reward square (Events, Strongest Overlord, Trade Route, VIP, Alliance, reports, deal pop-ups): rim in the rarity colour, dark at the top to light at the bottom (colours measured from his screenshots), a darker strip behind the amount on top. Corners unchanged. The Events milestone tracks lost their gold rim for it; READY keeps its cyan rim. evTile adds class "tp" when there is an amount on top.
+
+## v2123 (29 Dec 2026) - Arena: opponents without the wait
+- Harley (screenshots of "Finding opponents..." / Refresh): "they are very slow to refresh/load opponents". Measured on the TEST server from his PC: a call there and back 0.23 s, list 1.5-2.2 s, refresh 2.2-2.4 s, first call after the server slept 12 s. The time was server lookups done one after the other, and the game only asked once the player was already waiting.
+- Server (fightTicket { list }): lookups together; the fight engine is no longer loaded for the list (my power on the ladder is updated after a fight); always makes the NEXT five ahead (wallet/fight gn) and sends them along (`next`). Using an attack or a gem refresh moves gn into gl.
+- Game: Refresh shows `next` on the tap; the list comes with the ladder (season + list in one call), is fetched again while a fight plays, and the last one is kept on the device (ks_arena_list). Challenge waits for a list that is still on its way. A failed refresh puts the old five back.
+- Tests: arena_season_server, arena_settle_server, arena_season_e2e, arena_settle_e2e, arena_rematch_e2e, arena_tries_e2e, arena_ladder_speed.

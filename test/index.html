@@ -16561,7 +16561,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2122";
+var KS_BUILD = "v2123";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27555,7 +27555,7 @@ function arenaGainFor(me, opp) { var A = ARENA_RULES; return Math.max(A.lo, Math
 var ASN = { w: null, got: false, at: 0, busy: null, rows: null, rowsAt: 0, rank: null, list: null, free: 0, log: [], err: "", useP: null, repP: null, openBusy: false };
 function arenaSeasonOn() { return arenaRefOn() && !!cloudDb && !!PLAYER_ID; }
 function arenaMeBody(o) { return Object.assign({ name: getPlayerName() || "", tag: (typeof ALLY !== "undefined" && ALLY.my && ALLY.my.tag) || "" }, o); }
-function arenaSeasonTake(r) { if (!r) return; ASN.w = r.w; ASN.got = true; ASN.at = Date.now(); ASN.err = ""; if (r.rank != null) ASN.rank = r.rank; if (r.log) ASN.log = r.log; if (r.list) ASN.list = r.list; if (r.free != null) ASN.free = r.free;
+function arenaSeasonTake(r) { if (!r) return; ASN.w = r.w; ASN.got = true; ASN.at = Date.now(); ASN.err = ""; if (r.rank != null) ASN.rank = r.rank; if (r.log) ASN.log = r.log; if (r.free != null) ASN.free = r.free; if (r.list) { ASN.list = r.list; ASN.next = r.next || null; ASN.listAt = Date.now(); arenaListKeep(); }
   if (r.last) { arenaResultsLate(r.last); if (!ARS.busy && !ARS.cur) game.evSync().arPend = ""; } /* v2102: (the server has answered: a fight that isn't in the list never happened) */
   if (typeof r.pts === "number") game.state.arena.points = r.pts; if (r.tries) game.evArenaTriesSrv(r.tries, arenaUseBusy > 0); arenaLeaderboardCache = null; }
 function arenaRedraw() { try { if (appScreen === "more" && appSub === "arena" && arenaView !== "battle") renderArena(); } catch (e) {} try { evWinRender(true); } catch (e) {} }
@@ -27563,7 +27563,7 @@ function arenaSeasonSync(force) { /* my score, rank, defence report + the top 50
   if (!arenaSeasonOn()) return; if (ASN.busy || (!force && Date.now() - ASN.at < 30000)) return;
   /* v2107 (Harley: "Slow to show the ladder"): the top 50 is read at the same time as my score (it used to wait for the server's answer first) */
   ASN.busy = Promise.all([ASN.useP, ASN.repP]).then(function () { var top = arenaRowsLoad(game.evWeekNow()).then(function (n) { arenaRedraw(); return n; }, function () { return -1; });
-    return Promise.all([KS_BACKEND.call("fightTicket", arenaMeBody({ season: 1 })), top]); }).then(function (x) { var r = x[0]; arenaSeasonTake(r); EVA.prevAt = 0;
+    return Promise.all([KS_BACKEND.call("fightTicket", arenaMeBody({ season: 1, list: 1 })), top]); }).then(function (x) { var r = x[0]; arenaSeasonTake(r); EVA.prevAt = 0;
     var L = arenaRowsNow() || [], me = L.filter(function (y) { return y.id === PLAYER_ID; })[0]; /* read again only when that first look was too early: a new week, a new player, or my score changed */
     if (x[1] < 2 || r.w !== game.evWeekNow() || (me ? me.pts !== r.pts : L.length < 50 || (r.rank > 0 && r.rank <= 50))) return arenaRowsLoad(r.w); })
     .catch(function (e) { ASN.at = Date.now(); ASN.err = ksErrText(e); }).then(function () { ASN.busy = null; arenaRedraw(); });
@@ -27584,15 +27584,23 @@ function arenaSeasonEntries() { /* the ladder: the top 50, and me with my real r
   if (!seen) L.push(mine); return L; }
 function arenaPrizeRow(rows, rank) { if (!(rank > 0)) return null; for (var i = 0; i < (rows || []).length; i++) if (!rows[i].to || rank <= rows[i].to) return rows[i].items; return null; }
 function arenaPrizeHtml(rank, wk) { var it = arenaPrizeRow((LIVEOPS.arena || {})[wk ? "rankW" : "rankD"], rank); if (!it) return ""; return '<span class="mka-prize">' + (it.gems ? ico("gems") + "<i>" + it.gems + "</i>" : "") + (it.arena_medals ? '<img alt="" src="' + evArt("icon_arena_medal") + '"><i>' + it.arena_medals + "</i>" : "") + "</span>"; }
+function arenaListKeep() { try { localStorage.setItem("ks_arena_list", JSON.stringify({ k: arenaRowsKey(game.evWeekNow()) + "|" + PLAYER_ID, list: ASN.list, next: ASN.next, free: ASN.free, at: Date.now() })); } catch (e) {} }
+function arenaListHave() { /* v2123: the five I was last shown (kept on this device) - shown at once, the server's answer replaces them */
+  if (ASN.list || ASN.listLook) return !!ASN.list; ASN.listLook = true; try { var o = JSON.parse(localStorage.getItem("ks_arena_list") || "null"); if (o && o.k === arenaRowsKey(game.evWeekNow()) + "|" + PLAYER_ID && Date.now() - o.at < 6 * 3600e3 && Array.isArray(o.list) && o.list.length) { ASN.list = o.list; ASN.next = o.next || null; if (Math.floor(o.at / 86400000) === game.dailyDayNow()) ASN.free = o.free; } } catch (e) {} return !!ASN.list; }
+/* v2123 (Harley 29 Dec 2026: "very slow to refresh/load opponents"): the server always sends the next five along. Refresh shows them on the tap, a fight that starts
+   puts them in the list, and the list is fetched while the ladder / the fight is on screen - the player only waits when none of that has arrived yet. */
+function arenaListNext() { ASN.list = ASN.next || null; ASN.next = null; }
 function arenaListLoad(o) { /* my five from the server; o = { refresh: 1 } a free new group */
-  if (ASN.listBusy) return ASN.listBusy; ASN.err = ""; var b = document.getElementById("arenaRefreshBtn"); if (b) b.disabled = true;
-  ASN.listBusy = Promise.all([ASN.useP, ASN.repP]).then(function () { return KS_BACKEND.call("fightTicket", arenaMeBody(Object.assign({ list: 1 }, o || {}))); }).then(arenaSeasonTake, function (e) { ASN.err = ksErrText(e); }).then(function () { ASN.listBusy = null; if (arenaView === "list") renderArena(); });
+  if (ASN.listBusy) return ASN.listBusy; ASN.err = ""; var b = document.getElementById("arenaRefreshBtn"), was = null; if (b) b.disabled = true;
+  if (o && o.refresh && ASN.next) { was = { list: ASN.list, next: ASN.next, free: ASN.free }; arenaListNext(); ASN.free = Math.max(0, ASN.free - 1); }
+  ASN.listBusy = Promise.all([ASN.useP, ASN.repP]).then(function () { return KS_BACKEND.call("fightTicket", arenaMeBody(Object.assign({ list: 1 }, o || {}))); }).then(arenaSeasonTake, function (e) { if (was) { ASN.list = was.list; ASN.next = was.next; ASN.free = was.free; } ASN.err = ksErrText(e); if (was) try { miniToast(ASN.err); } catch (x) {} }).then(function () { ASN.listBusy = null; if (arenaView === "list") renderArena(); });
+  if (was && arenaView === "list") renderArena();
   return ASN.listBusy; }
 function arenaOpenVs(o, btn) { /* Challenge: the server builds the opponent from their saved Arena team and gives the fight its ticket */
-  if (ASN.openBusy) return; ASN.openBusy = true; if (btn) { btn.disabled = true; btn.textContent = "…"; }
-  KS_BACKEND.call("fightTicket", { kind: "arena", vs: o }).then(function (r) { ASN.openBusy = false; if (arenaView !== "list" || !r || !r.opp) return; if (r.tries) game.evArenaTriesSrv(r.tries, arenaUseBusy > 0);
+  if (ASN.openBusy) return; ASN.openBusy = true; ASN.openO = o; if (btn) { btn.disabled = true; btn.textContent = "…"; }
+  (ASN.listBusy || Promise.resolve()).then(function () { /* v2123: a list still on its way decides first who is in my five */ return KS_BACKEND.call("fightTicket", { kind: "arena", vs: o }); }).then(function (r) { ASN.openBusy = false; if (arenaView !== "list" || !r || !r.opp) return; if (r.tries) game.evArenaTriesSrv(r.tries, arenaUseBusy > 0);
     arenaOpponent = r.opp; arenaFought = false; arenaTicketN++; arenaTicket = { id: r.id, kind: "arena", opp: null, key: arenaOppKey() }; arenaNextSeed = "arena|" + r.seed; arenaTicketAt = arenaTicketDoneAt = Date.now(); arenaView = "battle"; renderArena(); },
-    function (e) { ASN.openBusy = false; ksTell(ksErrText(e)); arenaListLoad(); }); }
+    function (e) { ASN.openBusy = false; ksTell(ksErrText(e)); arenaListLoad(); if (arenaView === "list") renderArena(); }); }
 function arenaLogNew() { var t = game.evSync().arSeen || 0; return (ASN.log || []).filter(function (x) { return x.t > t; }).length; }
 function renderArenaDef() { /* the defence report */
   var el = document.getElementById("arenaCard"); if (!el) return; var L = ASN.log || [], lost = 0, today = game.dailyDayNow(); L.forEach(function (x) { if (Math.floor(x.t / 86400000) === today) lost += x.d || 0; });
@@ -27637,20 +27645,20 @@ function arenaGroupRefreshPaid() {
   if ((game.state.gems || 0) < pr) { ksTell("A refresh costs 💎 " + pr + ". You have 💎 " + Math.floor(game.state.gems || 0).toLocaleString("en-US") + "."); return; }
   var go = function () { if (arenaRefBusy) return; arenaRefBusy = true; arenaRefAskDay = day; var b = document.getElementById("arenaRefreshBtn"); if (b) b.disabled = true;
     ksCallSafe("fightTicket", { buy: "refresh", price: pr, rq: ksRq() }).then(function (r) { arenaRefBusy = false; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } if (r && r.tries) game.evArenaTriesSrv(r.tries, arenaUseBusy > 0);
-      persist(); try { render(); } catch (e) {} return arenaListLoad(); /* v2100: the new five come from the server */ },
+      persist(); try { render(); } catch (e) {} arenaListNext(); var pl = arenaListLoad(); if (arenaView === "list") renderArena(); return pl; /* v2100: the new five come from the server */ },
       function (e) { arenaRefBusy = false; if (arenaView === "list") renderArena(); ksTell("Not refreshed - " + ksErrText(e)); }); };
   if (arenaRefAskDay === day || (game.evSync().ad.rp || 0) > 0) go(); else ksAsk("Your 5 free refreshes are used.\n\nNew opponents for 💎 ".replace("5", String((LIVEOPS.arena || {}).refresh == null ? 5 : LIVEOPS.arena.refresh)) + pr + "?\n(The price goes up a little each time today)", go, { yes: "Refresh" });
 }
 function arenaGroupRefresh() { if (arenaSeasonOn()) { if (ASN.free > 0) arenaListLoad({ refresh: 1 }); else arenaGroupRefreshPaid(); return; } if (!arenaGroup()) return; if (!game.evArenaUseRefresh()) { arenaGroupRefreshPaid(); return; }
   game.state.arena.group = arenaGroupMake(game.state.arena.group); persist(); renderArena(); }
-function arenaToList() { stopArenaAnimLoop(); arenaOpponent = null; if (arenaFought) ASN.list = null; arenaFought = false; arenaView = "list"; renderArena(); if (arenaSeasonOn()) arenaListLoad(); }
+function arenaToList() { stopArenaAnimLoop(); arenaOpponent = null; arenaFought = false; arenaView = "list"; if (arenaSeasonOn()) arenaListHave(); renderArena(); if (arenaSeasonOn() && !(ASN.list && Date.now() - (ASN.listAt || 0) < 20000)) arenaListLoad(); }
 function renderArenaList() {
   var el = document.getElementById("arenaCard"); if (!el) return; var rows = arenaGroupRows(), me = arenaMyPower(), left = arenaSeasonOn() ? ASN.free : game.evArenaRefreshLeft(), rpr = left > 0 ? 0 : game.evArenaRefreshPrice(); /* v2099 */
   el.innerHTML = '<div class="mka mka-gl"><div class="mka-page">'
     + '<div class="mka-gtop"><div><small>My power</small><b>' + POWER_ICON_HTML + " " + fmtShort(me) + '</b></div><div class="mka-tries"><span id="arenaTriesLb">Attacks left today: ' + game.evArenaTriesLeft() + '</span><button type="button" class="ks-btn" id="arenaBuyBtn" aria-label="Buy an attack">+</button></div></div>'
     + '<div class="mka-list">' + (!rows ? '<div class="mka-gwait">' + (ASN.err ? escapeHtml(ASN.err) + '<br><br><button type="button" class="ks-btn" id="arenaRetry">Try again</button>' : "Finding opponents…") + "</div>" : rows.map(function (e) { return '<div class="mka-row"><span class="mka-av">' + e.icon + '</span><div class="mka-in"><div class="nm">' + escapeHtml((e.tag ? "[" + e.tag + "] " : "") + e.name) + '</div><div class="pw ' + (e.power < me ? "lo" : "hi") + '">' + POWER_ICON_HTML + " " + fmtShort(e.power)
-      + '</div><div class="gp"><span class="star">★</span>' + fmt(e.points) + " · win <b>+" + (e.gain || arenaPointsDelta(e.points, 1)) + '</b></div></div><button type="button" class="ks-btn" data-ag="' + e.i + '">Challenge</button></div>'; }).join("")) + "</div>"
-    + '<div class="mka-foot"><button type="button" class="ks-btn mka-gref" id="arenaRefreshBtn"' + ((left > 0 || rpr) && rows && !arenaRefBusy ? "" : " disabled") + ">" + (left > 0 ? "Refresh (" + left + " free)" : rpr ? "Refresh 💎 " + rpr : "No refreshes left today") + '</button><div class="mka-gnote">A new group comes after every fight, win or lose.</div></div>'
+      + '</div><div class="gp"><span class="star">★</span>' + fmt(e.points) + " · win <b>+" + (e.gain || arenaPointsDelta(e.points, 1)) + '</b></div></div><button type="button" class="ks-btn" data-ag="' + e.i + '"' + (ASN.openBusy && ASN.openO === e.i ? " disabled>…" : ">Challenge") + '</button></div>'; }).join("")) + "</div>"
+    + '<div class="mka-foot"><button type="button" class="ks-btn mka-gref" id="arenaRefreshBtn"' + ((left > 0 || rpr) && rows && !arenaRefBusy && !(arenaSeasonOn() && ASN.listBusy) ? "" : " disabled") + ">" + (left > 0 ? "Refresh (" + left + " free)" : rpr ? "Refresh 💎 " + rpr : "No refreshes left today") + '</button><div class="mka-gnote">A new group comes after every fight, win or lose.</div></div>'
     + "</div></div>";
   el.querySelector(".mka").insertBefore(ksBarEl("CHALLENGE LIST", "", function () { arenaView = "leaderboard"; renderArena(); }), el.querySelector(".mka-page"));
   var rt = document.getElementById("arenaRetry"); if (rt) rt.onclick = function () { arenaListLoad(); renderArena(); };
@@ -47696,7 +47704,7 @@ function arenaResultShow(r, got, o) {
   var t0 = Date.now(); el.onclick = function () { if (Date.now() - t0 < 350) return; arenaResultHide(); if (o && o.close) o.close(); }; /* a tap meant for the fight doesn't close it at once */
   document.body.appendChild(el); }
 function arenaResultsLate(L) { /* fights settled while this game was closed or offline */
-  if (ARS.busy || ARS.cur || arenaBattleRunning) return; var E = game.evSync(), n = (L || []).filter(function (r) { return r && r.id && E.arDone.indexOf(r.id) < 0; }).reverse(); if (!n.length) return; if (arenaView === "battle") { arenaOpponent = null; arenaView = "leaderboard"; arenaRedraw(); } ASN.list = null;
+  if (ARS.busy || ARS.cur || arenaBattleRunning) return; var E = game.evSync(), n = (L || []).filter(function (r) { return r && r.id && E.arDone.indexOf(r.id) < 0; }).reverse(); if (!n.length) return; if (arenaView === "battle") { arenaOpponent = null; arenaView = "leaderboard"; arenaRedraw(); } ASN.list = ASN.next = null;
   var got = null; n.forEach(function (r) { got = arenaResultTake(r); }); arenaResultShow(n[n.length - 1], got, { late: true }); }
 setInterval(function () { try { if (arenaSeasonOn() && cloudSyncReady && !ARS.busy && !ARS.cur && !arenaBattleRunning && game.evSync().arPend && Date.now() - (ARS.lateAt || 0) > 30000) { ARS.lateAt = Date.now(); arenaSeasonSync(true); } } catch (e) {} }, 4000); /* a fight was being settled when the game closed or lost its connection: ask how it ended */
 function arenaTellUse() { var t = arenaTicket; if (!arenaRefOn() || !t || t.kind !== "arena" || !arenaNextSeed) return; arenaUseBusy++;
@@ -49580,7 +49588,7 @@ function renderArenaBattleScreen() {
     }
     if (!KJ && arenaTicketReady()) arenaUseTicketOpp(); /* v1976 */
     if (!KJ && arenaSettleOn() && !ARS.go) { arenaSettleStart(); return; } /* v2102: the server decides the fight first, then it plays */
-    if (!KJ) { if (!ARS.go) { game.evArenaUseTry(); arenaTellUse(); } arenaFought = true; ASN.list = null; if (!arenaSeasonOn()) game.state.arena.group = arenaGroupMake(game.state.arena.group); persist(); arenaTriesUi(); } /* v2096; v2098: this group is done, win or lose */
+    if (!KJ) { if (!ARS.go) { game.evArenaUseTry(); arenaTellUse(); } arenaFought = true; arenaListNext(); if (arenaSeasonOn()) setTimeout(function () { arenaListLoad(); }, 50); /* v2123: the next five, fetched while the fight plays */ if (!arenaSeasonOn()) game.state.arena.group = arenaGroupMake(game.state.arena.group); persist(); arenaTriesUi(); } /* v2096; v2098: this group is done, win or lose */
     if (KJ) kaijuState.lvShown = 1;
     if (KJ && !arenaOpponent.kaijuTest) { var brS = game.evBRStart(); if (!brS.ok) { document.getElementById("arenaLog").textContent = brS.reason === "tries" ? "No tries left today - come back tomorrow." : "Boss Rush isn't running right now."; var ae = document.getElementById("arenaActions"); if (ae) ae.classList.remove("hide"); return; } /* v1996: the opening hid the buttons */ persist(); } if (KJ) { kaijuState.mode = "idle"; kaijuState.quake = null; }
     document.getElementById("arenaResult").textContent = "";
