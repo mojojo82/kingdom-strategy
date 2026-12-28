@@ -51,3 +51,16 @@ The shield sits above the ribbon and must not cover the ribbon's empty front fac
 NO text, NO letters, NO numbers. No sparkles, no smoke, no glow, no shadow on the background. The same flat pure green #00FF00 background, no green on the object. Landscape 1536x1024, the whole object inside the picture with at least 60 px of green on every side.
 
 Results: art/originals/ui/arena_result/arena_victory_gpt_v1.png, arena_defeat_gpt_v1.png (1536x1024). Keyed with dev/ships/key_green.py, 900 px wide -> art/ui/arena_victory.webp, arena_defeat.webp.
+
+## 28 Dec 2026 - Strongest Overlord event art (icons + banner)
+ChatGPT: https://chatgpt.com/c/6b326425-20cc-83ec-b146-5b9bd96817b7
+
+**Prompt 1** - attached: `art/originals/events/style_ref_event_icons.png`
+```
+The attached image shows icons from my mobile strategy game. Match their ART STYLE exactly: bright, glossy, cartoony mobile-game icons, chunky rounded shapes, gold trim with royal blue accents, thick dark outline, soft simple shading, readable at tiny size. Use only the style, do not copy those objects. Make 8 NEW icons in ONE image, a 4 x 2 grid, lots of even space between them, flat pure green #00FF00 background everywhere, no text, no letters, no numbers, no tiles, no frames. No green anywhere on the icons themselves. Row 1: 1) City - a small stone castle tower with a blue roof and a construction hammer leaning on it. 2) Gathering - a wooden crate overflowing with wheat, a wood log, grey stone and gold coins, with a pickaxe. 3) Hero - a shining knight helmet with a blue plume in front of a golden star. 4) Arsenal - a chunky fortress cannon crossed with a golden rocket missile. Row 2: 5) Troop - a blue war banner on a gold pole with a shield and a spear in front of it. 6) Power - a golden fist gripping a glowing blue lightning bolt. 7) Overlord Medal - a round thick gold medal with a royal crown embossed in the centre, a blue enamel ring and a short blue ribbon on top. 8) Strongest Overlord - a grand golden royal crown with blue gems resting on two crossed swords, with laurel leaves in gold on both sides.
+```
+
+**Prompt 2** - attached: `art/originals/events/style_ref_banner.png`
+```
+Now a wide banner picture for the event itself, in the painted style of the newly attached image (one of my game's event banners): warm, rich, cartoony-painted fantasy mobile-game background, crisp shapes. Landscape 1536x1024. Scene: a grand royal hall at golden hour seen from the front: a wide stone staircase with a royal blue carpet leading up to a raised dais, where a large golden crown with blue gems floats above a carved stone pedestal, glowing softly, light rays behind it. Tall blue and gold war banners hang on both sides, torches, stone columns, and through the open arches a fortress city and mountains under a sunset sky. The crown sits in the RIGHT third of the picture. The LEFT half is calmer and a little darker so the game can write a title there. Keep the important parts in the middle band of the picture because the top and bottom will be cropped. No people, no text, no letters, no logos.
+```
