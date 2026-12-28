@@ -5,7 +5,7 @@ const G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8");
 const KS = [["#b3b8ba", "#686e76", "#9fa3a8", "#d3d5d7"], ["#3abe8d", "#26804f", "#47b981", "#8cda9d"], ["#4db0e3", "#2a6da8", "#3c9ddd", "#78d5f3"], ["#a69dff", "#695ac0", "#9485e6", "#ccc4f8"], ["#ffb243", "#d17407", "#f29f42", "#ffcf9e"]];
 const S = ".bg-it.ks2", band = (a) => `html body #bagPop ${S}.tp::before{content:"";position:absolute;left:0;right:0;top:0;height:24%;background:rgba(20,10,40,${a});border-radius:8px 8px 0 0}`, each = (f) => KS.map((c, i) => `html body #bagPop ${S}.r${i}{${f(c, i)}}`).join("");
 const STY = {
-  now: "",
+  now: "", /* v2122: style A is in the game, so "now" is A */
   ks: each((c) => `background:linear-gradient(${c[1]},${c[2]} 50%,${c[3]});border:4px solid ${c[0]};box-shadow:0 2px 0 #9c8b78`) + band(.2),
   rim: each((c) => `background:linear-gradient(${c[1]},${c[2]} 50%,${c[3]});border:2.5px solid #fff6e2;box-shadow:0 2px 0 rgba(60,35,10,.5)`) + band(.2),
   gold: each((c) => `background:linear-gradient(${c[1]},${c[2]} 50%,${c[3]});border:3px solid #e3a43a;box-shadow:0 0 0 1px #7a4a18,0 2.5px 0 1px rgba(60,35,10,.5)`) + band(.2),

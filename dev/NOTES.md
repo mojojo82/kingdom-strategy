@@ -9118,3 +9118,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2121 (29 Dec 2026) - Coloured reward squares everywhere
 - Harley (Kingshot Backpack screenshots): "their squares have different bg colours. Ours are only grey". Strongest Overlord, Trade Route, VIP and the Alliance window had grey reward squares; now the item's rarity colours like the Events window and the Backpack (grey, green, blue, purple, orange). A new window with evTile needs its id in that list (search "v2121").
+
+## v2122 (29 Dec 2026) - Item squares in Kingshot's style
+- Harley: "lets mock up some different styles for the square. Try kingshots styled square in terms of colours. Dont change how round the corners of the squares are" -> four styles (dev/tests/bag_square_mock.js) -> "Just go with A as is".
+- Backpack and every reward square (Events, Strongest Overlord, Trade Route, VIP, Alliance, reports, deal pop-ups): rim in the rarity colour, dark at the top to light at the bottom (colours measured from his screenshots), a darker strip behind the amount on top. Corners unchanged. The Events milestone tracks lost their gold rim for it; READY keeps its cyan rim. evTile adds class "tp" when there is an amount on top.
