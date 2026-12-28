@@ -9015,3 +9015,14 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## Gathering at Kingshot's numbers - simulation only (28 Dec 2026, no game change)
 - Harley: "Copy kingshots numbers but we need to check ... how that affects other types of research". dev/balance/f2p_power.js: new GATHER=1 (GSPEED, GTECH, GAMT) = 3 marches at Kingshot's node sizes and speed; POL=1 = the Academy / camps keep up with the Town Hall. Daily results: dev/balance/results/gathering_{base,k1,k2}.log (no gathering / exact / every time doubled), stopped at day ~224.
 - Findings and proposal: Project doc claude/kingshot-gathering.md.
+
+## v2108 (28 Dec 2026) - Gathering at Kingshot's numbers, four gathering techs, Kingshot's troop costs
+- Harley: "We need to increase gathering time required per level and give the player tech to decrease gathering time per resource type", "Copy kingshots numbers", troop costs "i wasnt aware ours was so cheap", "Yes cap ours at 8 then. But leave have bts stuff if i want to add in lv 9 and 10 later". Research and sources: Project doc claude/kingshot-gathering.md.
+- **Nodes:** RES_NODE_FOOD (food / wood by level: 70K, 150K, 300K, 600K, 1.2M, 3M, 6M, 14M; stone x0.2, gold x0.05 = GATHER_RATIO). The amount follows the level a node has TODAY; when a level opens (or the kingdom's age loads) resCapSync gives untouched nodes on the loaded map their new amount (every 3 s, one sum). The kingdom's age is kept on the device (`ks_srv_made_<id>`) for a march resolved right at the start.
+- **Lv 9 / 10 (20M / 28M, our own numbers) are built and OFF: set RES_NODE_MAX to 9 or 10.** Their places (the middle of the kingdom) and days (35 / 50) are already there; they show as Lv 8 until then.
+- **Time:** GATHER_FOOD_HR = 427,700 food an hour at every level without bonuses (Lv 1 10 min ... Lv 8 32 h 44; Whiteout Survival's base time, same node sizes). **Load** per troop T1 108 ... T10 379 food (was 1-2.8); stone counts 5 times, gold 20.
+- **Techs** (Research > Economy): Food / Wood / Stone (Academy 7) / Gold (Academy 12) Gathering, 10 levels, +24% each (`gatherSpeed`, game.gatherResMult(res)) on top of Gathering Yield. They use the resource icons for now. Not in the bots' or anybody's saves yet = level 0.
+- **Troops:** TROOP_COST = Kingshot's table per tier (T10 infantry 2,788 food, 2,091 wood, 488 stone, 102 gold; was 239 food + 96 wood). T1 is cheaper in food than before but every tier now needs a little stone and gold. Promotion = the difference, healing = half, as before.
+- Node card: Time to empty; the gather buttons say what the formation brings and how long it takes.
+- Unity: WorldMap.cs NodeFood (offline tap line), the rest comes from the engine.
+- Tests (NOT a phone): dev/tests/gather_v2108.js (new), gather_v2030.js, nodes_wander_v2045.js (it sometimes fails because it counts an unrelated save as a write; same on v2107), core, referee.

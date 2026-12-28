@@ -48,21 +48,21 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     async function sweep() { await wait(200); const s0 = stats(); await runWorldFadeSweep(); await wait(600); const s1 = stats(); const dd = (await ref.get()).data() || {}; await heard((d) => nodeMovesSig(d.mv) === nodeMovesSig(dd.mv) && Object.keys(d.tiles || {}).length === Object.keys(dd.tiles || {}).length); await wait(100); return delta(s0, s1); }
     async function heard(fn) { for (let i = 0; i < 100; i++) { const d = chunkSubs[CID] && chunkSubs[CID].data; if (d && fn(d)) return true; await wait(50); } return false; } /* the listener has delivered it (the fake's delivery can lag) */
     async function age(id) { const T = Date.now() - DAY - 3600000; await ref.updateIn([[["tiles", id, "updatedAt"], T], [["tiles", id, "g", "end"], T], [["tiles", id, "g", "t0"], T - 600000]]); await heard((d) => d.tiles && d.tiles[id] && d.tiles[id].updatedAt === T); }
-    async function gatherEmptyOrPart(tile, empty) { /* the node had 200 left (someone gathered it before); a march of 300 takes it all, a march of 50 leaves 150 */
+    async function gatherEmptyOrPart(tile, empty) { /* the node had 200 left (someone gathered it before); a march of 300 takes it all, 1 troop leaves some */
       await ref.updateIn([[["tiles", tile.id], { updatedAt: Date.now(), amountLeft: 200 }]]); await heard((d) => d.tiles && d.tiles[tile.id] && d.tiles[tile.id].amountLeft === 200 && !d.tiles[tile.id].g);
-      const a = await arrive(tile, { infantry: empty ? 300 : 50 }); st.marches = st.marches.filter((m) => m !== a.m); return a.m.result && a.m.result.gather;
+      const a = await arrive(tile, { infantry: empty ? 300 : 1 }); st.marches = st.marches.filter((m) => m !== a.m); return a.m.result && a.m.result.gather;
     }
     /* 1) partly gathered B: refills in place */
     const gB = await gatherEmptyOrPart(B, false); await age(B.id);
     const costRefill = await sweep(); const d1 = await doc();
-    out.refill = { took: gB && gB.cap, entryGone: !(d1.tiles || {})[B.id], noNote: !d1.mv || !Object.keys(d1.mv).length, stillThere: mapTileById(M, B.id).type === "resource", full: mapTileById(M, B.id).amountLeft === resNodeAmount(B.x, B.y), cost: costRefill };
+    out.refill = { took: gB && gB.cap, entryGone: !(d1.tiles || {})[B.id], noNote: !d1.mv || !Object.keys(d1.mv).length, stillThere: mapTileById(M, B.id).type === "resource", full: mapTileById(M, B.id).amountLeft === resNodeAmount(B.x, B.y, B.resourceType), cost: costRefill };
     /* 2) A gathered EMPTY: moves */
     const gA = await gatherEmptyOrPart(A, true); await age(A0);
     const costMove = await sweep(); const d2 = await doc(), to = d2.mv && d2.mv[A0];
     await wait(300); const nA = to && mapTileById(M, to);
     out.move = { took: gA && gA.cap, left: gA && gA.a0 - gA.cap, entryGone: !(d2.tiles || {})[A0], note: to || null, dist: to ? cheb(XY(to), XY(A0)) : null, sameChunk: to ? chunkOf(to) === CID : null,
       notOnNode: to ? !nodeChunkLayout(M.seed, +CID.split("_")[0], +CID.split("_")[1], null).spots[to] : null,
-      oldEmpty: mapTileById(M, A0).type === "empty", newIsNode: !!nA && nA.type === "resource", sameType: !!nA && nA.resourceType === typeA, newAmount: !!nA && nA.amountLeft === resNodeAmount(nA.x, nA.y), cost: costMove };
+      oldEmpty: mapTileById(M, A0).type === "empty", newIsNode: !!nA && nA.type === "resource", sameType: !!nA && nA.resourceType === typeA, newAmount: !!nA && nA.amountLeft === resNodeAmount(nA.x, nA.y, nA.resourceType), cost: costMove };
     /* drawn there on the World map (normal zoom), not at the old tile */
     setMapZoom(1); centerMapOnTile(to); for (let i = 0; i < 30; i++) { renderVisibleTiles(); if (mapTileEls[to]) break; await wait(100); }
     out.drawn = { atNew: !!(mapTileEls[to] && /res|resource/.test(mapTileEls[to].className + mapTileEls[to].innerHTML)), atOld: !!mapTileEls[A0] && /res|resource/.test(mapTileEls[A0].className + mapTileEls[A0].innerHTML), cls: mapTileEls[to] ? mapTileEls[to].className : null,

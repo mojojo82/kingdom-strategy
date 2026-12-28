@@ -39,17 +39,17 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
       await resolveMarchAgainstSharedWorld(m); return { m };
     }
     /* 1) a big march on a full node: takes everything, full node = level x 1 h / gather bonus */
-    const fullA = gatherLeft(A, vnow()), LA = resNodeBaseLevel(A.x, A.y);
+    const fullA = gatherLeft(A, vnow()), LA = resNodeLevel(A);
     const a1 = await arrive(A, { infantry: 100000 });
     const m1 = a1.m, g1 = m1.result && m1.result.gather, entA = (store[SP + "chunks/" + chunkIdForTile(A)] || { tiles: {} }).tiles[A.id];
-    const expTake = Math.min(fullA, game.armyLoad(m1.army)); /* the march is capped to its march size, so its load may be less than the node */
-    out.full = { status: m1.status, take: g1 && g1.cap, expTake: expTake, nodeHad: fullA, fullNodeHours: g1 && +(resNodeAmount(A.x, A.y) / (g1.r * 3600000)).toFixed(3), expectHours: +(LA / game.gatherBonusMult()).toFixed(3),
+    const expTake = Math.min(fullA, Math.floor(game.armyLoad(m1.army) * GATHER_RATIO[A.resourceType])); /* the march is capped to its march size, so its load may be less than the node */
+    out.full = { status: m1.status, take: g1 && g1.cap, expTake: expTake, nodeHad: fullA, fullNodeHours: g1 && +(resNodeAmount(A.x, A.y, A.resourceType) / (g1.r * 3600000)).toFixed(3), expectHours: +(RES_NODE_FOOD[LA - 1] / GATHER_FOOD_HR / game.gatherResMult(A.resourceType)).toFixed(3),
       durOk: g1 && Math.abs((m1.actionEnd - g1.t0) - expTake / g1.r) < 1500, lootMatches: (m1.result.loot || {})[A.resourceType] === expTake,
       entryOwner: entA && entA.g && entA.g.o === me, entryCap: entA && entA.g && entA.g.cap, tileFlag: gatherOn(A, vnow()), parked: marchParked(m1) };
     /* 2) a small march in the SAME chunk: load caps it (300 T1 = 300); the first tile's entry must survive the write */
     const a2 = await arrive(B2, { infantry: 300 });
     const m2 = a2.m, ch = store[SP + "chunks/" + chunkIdForTile(A)];
-    out.load = { take: m2.result.gather && m2.result.gather.cap, loadOf300: game.armyLoad({ infantry: 300 }), t5load: game.armyLoad({ infantry_t5: 100 }), bothInChunk: !!(ch.tiles[A.id] && ch.tiles[A.id].g && ch.tiles[B2.id] && ch.tiles[B2.id].g) };
+    out.load = { take: m2.result.gather && m2.result.gather.cap, loadOf300: Math.min(resNodeAmount(B2.x, B2.y, B2.resourceType), Math.floor(game.armyLoad({ infantry: 300 }) * GATHER_RATIO[B2.resourceType])), t5load: game.armyLoad({ infantry_t5: 100 }), bothInChunk: !!(ch.tiles[A.id] && ch.tiles[A.id].g && ch.tiles[B2.id] && ch.tiles[B2.id].g) };
     /* 3) the map: flag on the node, no ship for parked gatherers, Recall panel on my node */
     try { render(); } catch (e) {}
     try { centerOnTile && centerOnTile(A.id); } catch (e) {}
@@ -127,12 +127,12 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   });
   console.log(JSON.stringify(r, null, 1)); console.log("errors", errs.length ? errs.slice(0, 8) : "none");
   const ok = r.full.status === "acting" && r.full.take === r.full.expTake && r.full.durOk && Math.abs(r.full.fullNodeHours - r.full.expectHours) < 0.01 && r.full.lootMatches && r.full.entryOwner && r.full.tileFlag && r.full.parked
-    && r.load.take === 300 && r.load.loadOf300 === 300 && r.load.t5load === 180 && r.load.bothInChunk
+    && r.load.take > 0 && r.load.take === r.load.loadOf300 && r.load.t5load === 18800 && r.load.bothInChunk
     && r.ui.flagOnMap && r.ui.recallBtn && r.ui.shipMarkers === 0 && !r.ui.anyNonParked
     && r.taken.side === "foe" && r.taken.quick && !Object.keys(r.taken.loot).length && /Bob/.test(r.taken.note || "") && r.taken.stillBobs
     && r.recall.ok && r.recall.close && r.recall.got > 0 && r.recall.entryEnd && r.recall.entryCap && r.recall.nodeLeftOk && r.recall.flagGone
     && r.recallHome.gone && r.recallHome.gained === r.recall.got && r.recallHome.report && r.recallHome.report.recalled
-    && r.natural.gained === 300 && r.natural.report === 300
+    && r.natural.gained === r.load.take && r.natural.report === r.load.take
     && r.foreign.resolved && r.foreign.gatherInRecord && r.foreign.longAction && r.foreign.nodeOwner === "B" && r.foreign.nodeName === "Bob" && r.foreign.notDrawn
     && r.adopt.status === "acting" && r.adopt.hasGather && r.adopt.parked
     && r.once.first && r.once.got > 0 && !r.once.second && !r.once.third && r.once.gained === r.once.got && r.once.reports === 1 && r.once.home

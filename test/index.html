@@ -7548,7 +7548,14 @@ var TROOP_MAX_TIER = 10;
 // the later ones out to the new level-30 cap.
 var TROOP_TIER_UNLOCK_LEVEL = { 1: 1, 2: 4, 3: 7, 4: 11, 5: 13, 6: 16, 7: 19, 8: 22, 9: 26, 10: 30 };
 var TROOP_TIER_STAT_MULT = 1.19;
-var TROOP_TIER_COST_MULT = 1.19;
+/* v2108 (Harley 28 Dec 2026: "i wasnt aware ours was so cheap"): Kingshot's training cost per troop, T1..T10 [food, wood, stone, gold (their iron)]. Infantry = kingshotlab.com;
+   casters (archer) / ranged (cavalry) = the marksman / lancer tables of Whiteout Survival, whose infantry table is the same as Kingshot's. Was T1 x 1.19 a tier (T10 infantry 239 food). */
+var TROOP_COST = {
+  infantry: [[36,27,7,2],[58,44,10,3],[92,69,17,4],[120,90,21,5],[156,117,27,6],[186,140,33,7],[279,210,49,11],[558,419,98,21],[1394,1046,244,51],[2788,2091,488,102]],
+  archer: [[23,34,6,2],[36,54,9,4],[58,86,15,5],[75,111,19,6],[97,144,24,8],[117,173,29,10],[175,258,44,14],[349,516,87,28],[872,1290,217,70],[1743,2579,433,140]],
+  cavalry: [[32,30,7,2],[51,48,10,3],[81,76,16,4],[105,99,21,5],[136,129,27,7],[163,154,32,8],[244,231,48,11],[488,461,95,22],[1220,1151,237,55],[2440,2301,474,109]]
+};
+function troopCostAt(type, tier) { var c = TROOP_COST[type][tier - 1]; return { food: c[0], wood: c[1], stone: c[2], gold: c[3] }; }
 var TROOP_TIER_TIME_MULT = 1.19; /* v1181: no longer used for training (Kingshot table below); still sets the Infirmary healing time, which is unchanged */
 /* v1181 (Harley): Kingshot's base training time per troop by tier, the same for all three types (kingshotlab.com database, from kingshotcalculator.net;
    matches Harley's screenshot: 300 Tier VI archers = 5:00:00 before bonuses). Building level / research bonuses still apply on top as before. */
@@ -7576,16 +7583,15 @@ TROOP_TYPES.forEach(function (type) {
   var base = TROOP_DEFS[type];
   base.baseType = type; base.tier = 1; base.healTime = base.trainTime; /* v1181: tier 2+ train/heal times below still come from the old T1 time; then T1 trains on the Kingshot table too */
   for (var n = 2; n <= TROOP_MAX_TIER; n++) {
-    var sm = Math.pow(TROOP_TIER_STAT_MULT, n - 1), cm = Math.pow(TROOP_TIER_COST_MULT, n - 1), tm = Math.pow(TROOP_TIER_TIME_MULT, n - 1);
-    var cost = {};
-    for (var res in base.cost) cost[res] = Math.round(base.cost[res] * cm);
+    var sm = Math.pow(TROOP_TIER_STAT_MULT, n - 1), tm = Math.pow(TROOP_TIER_TIME_MULT, n - 1);
+    var cost = troopCostAt(type, n);
     TROOP_DEFS[troopKey(type, n)] = {
       name: base.name + " T" + n, baseType: type, tier: n,
       atk: base.atk * sm, def: base.def, hp: base.hp * sm, power: base.power, speed: base.speed,
       cost: cost, trainTime: TROOP_TIER_TRAIN_SEC[n], healTime: Math.round(base.trainTime * tm), countersType: base.countersType
     };
   }
-  base.trainTime = TROOP_TIER_TRAIN_SEC[1];
+  base.trainTime = TROOP_TIER_TRAIN_SEC[1]; base.cost = troopCostAt(type, 1);
 });
 
 // Tech tree organized into three tabs (Growth / Economy / Battle), each tech
@@ -7654,7 +7660,12 @@ var TECH_DEFS_RAW = {
   sharperAxes: { name: "Sharper Axes", icon: "🪓", category: "economy", maxLevel: 5, baseCost: 50, costMult: 1.5,  effectType: "resourceMult", effectTarget: "wood",  perLevel: 0.06, unit: "pct",  statLabel: "Wood Production" },
   deepShafts:  { name: "Deep Shafts",  icon: "⛏️", category: "economy", maxLevel: 5, baseCost: 65, costMult: 1.5,  effectType: "resourceMult", effectTarget: "stone", perLevel: 0.06, unit: "pct",  statLabel: "Stone Production" },
   prospecting: { name: "Prospecting",  icon: "💰", category: "economy", maxLevel: 5, baseCost: 80, costMult: 1.55, effectType: "resourceMult", effectTarget: "gold",  perLevel: 0.06, unit: "pct",  statLabel: "Gold Production" },
+  /* v2108 (Harley: "give the player tech to decrease gathering time per resource type"): +24% a level, +240% at Lv 10 - Kingshot's own research gives about +242% per resource */
+  foodGathering:  { name: "Food Gathering",  icon: "🌾", resIcon: "food",  category: "economy", maxLevel: 5, baseCost: 50, costMult: 1.5,  effectType: "gatherSpeed", effectTarget: "food",  perLevel: 0.48, unit: "pct", statLabel: "Food Gathering Speed" },
+  woodGathering:  { name: "Wood Gathering",  icon: "🪵", resIcon: "wood",  category: "economy", maxLevel: 5, baseCost: 50, costMult: 1.5,  effectType: "gatherSpeed", effectTarget: "wood",  perLevel: 0.48, unit: "pct", statLabel: "Wood Gathering Speed" },
   grandStorage:{ name: "Grand Storage",icon: "🏬", category: "economy", maxLevel: 5, baseCost: 70, costMult: 1.5,  effectType: "storageFlat",  effectTarget: null,    perLevel: 300,  unit: "flat", statLabel: "Protected Reserve", reqBuilding: "warehouse", reqBuildingLevel: 2 },
+  stoneGathering: { name: "Stone Gathering", icon: "🪨", resIcon: "stone", category: "economy", maxLevel: 5, baseCost: 65, costMult: 1.5,  effectType: "gatherSpeed", effectTarget: "stone", perLevel: 0.48, unit: "pct", statLabel: "Stone Gathering Speed", reqBuilding: "academy", reqBuildingLevel: 7 },
+  goldGathering:  { name: "Gold Gathering",  icon: "🪙", resIcon: "gold",  category: "economy", maxLevel: 5, baseCost: 80, costMult: 1.55, effectType: "gatherSpeed", effectTarget: "gold",  perLevel: 0.48, unit: "pct", statLabel: "Gold Gathering Speed", reqBuilding: "academy", reqBuildingLevel: 12 },
 
   // ---- BATTLE ----
   ironDiscipline:      { name: "Iron Discipline",      icon: "🛡️", category: "battle", maxLevel: 5, baseCost: 100, costMult: 1.6,  effectType: "troopAtkMult",     effectTarget: "infantry", perLevel: 0.03, unit: "pct", statLabel: "Infantry Attack", reqBuilding: "barracks", reqBuildingLevel: 1 },
@@ -8679,7 +8690,7 @@ WorldMap.prototype.layoutNodes = function (c) { /* v2045: put this chunk's nodes
   for (var i = 0; i < c.tiles.length; i++) {
     var t = c.tiles[i]; if (t.type !== "empty" && t.type !== "resource") continue;
     var home = lay.spots[t.id], type = home ? proceduralTile(this.seed, +home.split(",")[0], +home.split(",")[1]).resourceType : null;
-    if (home) { if (t.type === "resource" && t.resourceType === type) continue; t.type = "resource"; t.resourceType = type; t.amountLeft = resNodeAmount(t.x, t.y); t.garrison = null; t.gather = null; c.pristine[i] = { garrison: null, amountLeft: t.amountLeft }; changed = true; }
+    if (home) { if (t.type === "resource" && t.resourceType === type) continue; t.type = "resource"; t.resourceType = type; t.amountLeft = resNodeAmount(t.x, t.y, type); t.garrison = null; t.gather = null; c.pristine[i] = { garrison: null, amountLeft: t.amountLeft }; changed = true; }
     else if (t.type === "resource") { t.type = "empty"; delete t.resourceType; delete t.amountLeft; delete t.garrison; delete t.gather; c.pristine[i] = { garrison: undefined, amountLeft: undefined }; changed = true; }
   }
   if (changed) c.res = c.tiles.filter(function (t) { return t.type === "resource"; });
@@ -8726,20 +8737,37 @@ function resNodeBaseLevel(x, y) {
 }
 function resServerDay() {
   try { var o = localStorage.getItem(RES_AGE_KEY); if (o !== null && o !== "") return +o; } catch (e) {}
-  try { var k = kingdomInfo[CURRENT_SERVER_ID]; if (k && k.createdAt) return Math.max(0, Math.floor((Date.now() - +k.createdAt) / 86400000)); } catch (e) {}
+  try { var k = kingdomInfo[CURRENT_SERVER_ID], ck = "ks_srv_made_" + CURRENT_SERVER_ID, made = k && +k.createdAt; if (made) { if (resServerDay.kept !== ck) { resServerDay.kept = ck; localStorage.setItem(ck, String(made)); } } else made = +localStorage.getItem(ck);
+    if (made > 0) return Math.max(0, Math.floor((Date.now() - made) / 86400000)); } catch (e) {} /* v2108: the kingdom's age is kept on the device, so a march resolved right at the start sees the right node level */
   return 0;
 }
-function resLevelCap() { var d = resServerDay(), cap = 1; RES_LEVEL_UNLOCKS.forEach(function (u) { if (d >= u[0]) cap = u[1]; }); return cap; }
-function resNodeLevel(tile) { return Math.min(resNodeBaseLevel(tile.x, tile.y), resLevelCap()); }
-function resNodeAmount(x, y, salt) { var L = resNodeBaseLevel(x, y); return Math.round(3000 * L * (0.85 + mapHash(7331, x, y, salt || 3) * 0.3)); } /* L1 ~3k ... L10 ~30k */
-function resGatherMult(tile) { return 1 + 0.12 * (resNodeLevel(tile) - 1); } /* +12% per level (v2030: no longer used for gathering - see GATHER_HOURS_PER_LEVEL) */
+function resLevelCap() { var d = resServerDay(), cap = 1; RES_LEVEL_UNLOCKS.forEach(function (u) { if (d >= u[0]) cap = u[1]; }); return Math.min(cap, RES_NODE_MAX); }
+/* v2108 (Harley 28 Dec 2026: "Copy kingshots numbers", "cap ours at 8 ... leave bts stuff if i want to add in lv 9 and 10 later"): what a node holds, by the level
+   it has TODAY. Lv 1-8 = Kingshot (food / wood; stone 1/5, gold = their iron 1/20). Lv 9 and 10 are ours and OFF: set RES_NODE_MAX to 9 or 10 to open them
+   (RES_LEVEL_UNLOCKS already has their days, the middle of the kingdom already has their places - it shows as Lv 8 until then). claude/kingshot-gathering.md */
+var RES_NODE_MAX = 8, RES_NODE_FOOD = [70e3, 150e3, 300e3, 600e3, 1.2e6, 3e6, 6e6, 14e6, 20e6, 28e6], GATHER_RATIO = { food: 1, wood: 1, stone: 0.2, gold: 0.05 };
+var RES_CAP_NOW = 0; /* the top level the loaded map was built with (resCapSync keeps it right) */
+function resCapNow() { return RES_CAP_NOW || (RES_CAP_NOW = resLevelCap()); }
+function resCapSync() { /* a new top level opened (or the kingdom's age just loaded): untouched nodes on the loaded map get their new amount. true = changed */
+  var n = resLevelCap(); if (n === RES_CAP_NOW) return false; var first = !RES_CAP_NOW; RES_CAP_NOW = n; if (first) return false;
+  var M = typeof game !== "undefined" && game && game.state && game.state.map; if (!M || !M.chunks) return false;
+  Object.keys(M.chunks).forEach(function (ck) { var c = M.chunks[ck]; for (var i = 0; i < c.tiles.length; i++) { var t = c.tiles[i], p = c.pristine[i]; if (t.type !== "resource") continue; var v = resNodeAmount(t.x, t.y, t.resourceType); if (t.amountLeft === p.amountLeft && !t.gather) t.amountLeft = v; p.amountLeft = v; } });
+  return true; }
+function resCapWatch() { try { if (resCapSync()) { Object.keys(mapTileEls).forEach(function (id) { mapTileEls[id].remove(); }); mapTileEls = {}; renderVisibleTiles(); renderTileInfo(); } } catch (e) {} } /* every 3 s */
+function resNodeLevel(tile) { return Math.min(resNodeBaseLevel(tile.x, tile.y), resCapNow()); }
+function resNodeAmount(x, y, type) { return Math.round(RES_NODE_FOOD[Math.min(resNodeBaseLevel(x, y), resCapNow()) - 1] * (GATHER_RATIO[type] || 1)); } /* v2108: was ~3,000 x level of any type */
+function resGatherMult(tile) { return 1 + 0.12 * (resNodeLevel(tile) - 1); } /* +12% per level (v2030: no longer used for gathering - see GATHER_FOOD_HR) */
 /* v2030 (Harley, 4 Dec 2026): Kingshot-style gathering. A march that reaches a node STAYS there gathering until its load is full, the node is empty,
    it is recalled, or (next step) it loses a fight on the node. The node's shared tile entry gets one record g = { o owner, m march id, n name, a alliance,
    t0 start, end, r amount per ms, a0 amount when it started, cap what this march takes }. Every phone works out "how much is left" and "when it ends"
    from that with one sum - nothing ticks and nothing is saved while it gathers, and parked gatherers are not drawn as ships (a still flag on the node). */
-var GATHER_HOURS_PER_LEVEL = 1; /* a full node with no bonuses takes level x this many hours (Harley: Lv1 1 h ... Lv10 10 h) */
-var TROOP_LOAD = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8]; /* what one troop carries, T1..T10 (Kingshot: a march carries its troops' load; higher tiers carry more) */
-function gatherRatePerMs(tile) { var L = resNodeBaseLevel(tile.x, tile.y); return resNodeAmount(tile.x, tile.y) / (L * GATHER_HOURS_PER_LEVEL * 3600000); }
+/* v2108: speed with no bonus = 427,700 food an hour at every level (a Lv 8 node = 32 h 44 min, Lv 1 = 10 min; Whiteout Survival's in-game base time - same node
+   sizes as Kingshot). A higher level holds more, it isn't faster. TROOP_LOAD = food one troop carries, T1..T10 (Whiteout Survival); stone counts 5 times, gold 20. */
+var GATHER_FOOD_HR = 14e6 / (117847 / 3600);
+var TROOP_LOAD = [108, 124, 142, 164, 188, 217, 249, 287, 330, 379];
+function gatherRatePerMs(tile) { return GATHER_FOOD_HR * (GATHER_RATIO[tile.resourceType] || 1) / 3600000; }
+function gatherPlan(tile, army, t) { /* what this army would bring home from this node now, and how long it would gather */
+  var take = Math.min(gatherLeft(tile, t), Math.floor(armyLoad(army) * (GATHER_RATIO[tile.resourceType] || 1))); return { take: take, sec: take / gatherRatePerMs(tile) / game.gatherResMult(tile.resourceType) / 1000 }; }
 function gatherGot(g, t) { return !g ? 0 : t >= g.end ? (g.cap | 0) : Math.max(0, Math.min(g.cap | 0, Math.floor(g.r * (t - g.t0)))); }
 function gatherOn(tile, t) { var g = tile && tile.gather; return !!(g && t < g.end); }
 function gatherLeft(tile, t) { var g = tile && tile.gather; return g ? Math.max(0, (g.a0 | 0) - gatherGot(g, t)) : tile.amountLeft; }
@@ -8749,7 +8777,7 @@ function gatherSide(g) { if (!g) return ""; if (typeof PLAYER_ID !== "undefined"
 function marchParked(m) { return !!m && m.action === "gather" && m.status === "acting" && !!(m.result && m.result.gather); } /* a gatherer sitting on its node: drawn as the node's flag, not a ship */
 function proceduralTile(seed, x, y) {
   var id = x + "," + y;
-  if (mapHash(seed, x, y, 1) < 0.0596) return { id: id, x: x, y: y, type: "resource", resourceType: PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)], amountLeft: resNodeAmount(x, y), garrison: null };
+  if (mapHash(seed, x, y, 1) < 0.0596) { var rt = PROC_RES_TYPES[Math.floor(mapHash(seed, x, y, 2) * 4)]; return { id: id, x: x, y: y, type: "resource", resourceType: rt, amountLeft: resNodeAmount(x, y, rt), garrison: null }; }
   return { id: id, x: x, y: y, type: "empty" };
 }
 /* v2045 (Harley, 5 Dec 2026): WANDERING NODES. A node gathered EMPTY comes back at its daily refill (the fade sweep, 24 h after its last gatherer left) on a
@@ -10112,6 +10140,7 @@ function createGame(opts) {
     log("↩️ March #" + m.id + " recalled."); return { ok: true };
   }
   /* v2030: call a gathering march home (free, like Kingshot). It keeps what it gathered so far; the node keeps the rest. */
+  function gatherResMult(res) { return gatherBonusMult() + techBonusSum("gatherSpeed", res); } /* v2108: Gathering Yield (all types) + the four gathering techs */
   function gatherRecall(id) {
     var m = marchMine(id), t = now(); if (!m) return { ok: false, reason: "no_march" };
     if (!marchParked(m) || t >= m.actionEnd) return { ok: false, reason: "not_gathering" };
@@ -10582,7 +10611,7 @@ function createGame(opts) {
         log("March #" + march.id + (gOcc ? " found the node taken." : " found the node empty."));
         march.result = { report: null, loot: {} }; march.status = "acting"; march.actionEnd = gT + 1000; return;
       }
-      var gLeft = gatherLeft(tile, gT), gTake = Math.min(gLeft, armyLoad(march.army)), gR = gatherRatePerMs(tile) * gatherBonusMult(), gDur = Math.max(1000, Math.ceil(gTake / gR));
+      var gLeft = gatherLeft(tile, gT), gTake = Math.min(gLeft, Math.floor(armyLoad(march.army) * (GATHER_RATIO[tile.resourceType] || 1))), gR = gatherRatePerMs(tile) * gatherResMult(tile.resourceType), gDur = Math.max(1000, Math.ceil(gTake / gR));
       if (gTake <= 0) { log("March #" + march.id + " had no room to carry anything."); march.result = { report: null, loot: {} }; march.status = "acting"; march.actionEnd = gT + 1000; return; }
       tile.amountLeft = gLeft;
       tile.gather = { o: gOwn, m: march.id, n: march.ownerName || (typeof playerDisplayName === "function" ? playerDisplayName() : null) || null, a: march.ownerAid !== undefined ? march.ownerAid : ((typeof ALLY !== "undefined" && ALLY.my && ALLY.my.aid) || null), t0: gT, end: gT + gDur, r: gR, a0: gLeft, cap: gTake };
@@ -13924,7 +13953,7 @@ function createGame(opts) {
     WEAPON_LEGEND_PITY: WEAPON_LEGEND_PITY, protectedReserve: protectedReserve, storageCap: protectedReserve, meetsRequirements: meetsRequirements, loadState: loadState, log: log,
     healSpeedMult: healSpeedMult, techTimeFor: techTimeFor, researchFinishNow: researchFinishNow, techCostFor: techCostFor, techExtraFor: techExtraFor, techExtraAffordable: techExtraAffordable, meetsTechRequirements: meetsTechRequirements, buildSpeedMult: buildSpeedMult,
     marchSpeedMult: marchSpeedMult, trainSpeedMult: trainSpeedMult, rpProductionMult: rpProductionMult,
-    gatherBonusMult: gatherBonusMult, lossReductionAmt: lossReductionAmt, resourceMult: resourceMult,
+    gatherBonusMult: gatherBonusMult, gatherResMult: gatherResMult, lossReductionAmt: lossReductionAmt, resourceMult: resourceMult,
     troopAtkMult: troopAtkMult, troopDefMult: troopDefMult, troopHpMult: troopHpMult, maxTrainableTier: maxTrainableTier, trainCap: trainCap, maxTrainNow: maxTrainNow, promoteInfo: promoteInfo, promoteTroops: promoteTroops, governorBonus: governorBonus,
     accountUsdValue: accountUsdValue,
     heroLevelCost: heroLevelCost, ufragHeroes: ufragHeroes, heroFragsToMax: heroFragsToMax, recruitHero: recruitHero, levelUpHero: levelUpHero, starUpHero: starUpHero, grantFragments: grantFragments, grantRandomFragments: grantRandomFragments, heroCanAffordLevel: heroCanAffordLevel, heroCanAffordStar: heroCanAffordStar, setGovernor: setGovernor,
@@ -16398,7 +16427,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2107";
+var KS_BUILD = "v2108";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -16902,6 +16931,10 @@ var STATS_ROWS = [
   { icon: "📯", label: "Troop Training Speed", type: "pct", get: function () { return game.trainSpeedMult() * 100; } },
   { icon: "🛣️", label: "March Speed", type: "pct", get: function () { return game.marchSpeedMult() * 100; } },
   { icon: "📦", label: "Gathering Yield", type: "pct", get: function () { return game.gatherBonusMult() * 100; } },
+  { icon: "🌾", label: "Food Gathering Speed", type: "pct", get: function () { return game.gatherResMult("food") * 100; } }, /* v2108 */
+  { icon: "🪵", label: "Wood Gathering Speed", type: "pct", get: function () { return game.gatherResMult("wood") * 100; } },
+  { icon: "🪨", label: "Stone Gathering Speed", type: "pct", get: function () { return game.gatherResMult("stone") * 100; } },
+  { icon: "🪙", label: "Gold Gathering Speed", type: "pct", get: function () { return game.gatherResMult("gold") * 100; } },
   { icon: "🏥", label: "Infirmary Healing Speed", type: "pct", get: function () { return game.healSpeedMult() * 100; } },
   { icon: "❤️", label: "HP", type: "hp", get: function () { return game.idlePlayerMaxHp(); } }
 ];
@@ -18366,7 +18399,7 @@ function techBonusText(def, level) {
    (Battle, Fortress I, Fortress III) with one card per tree: hex icon, levels done / total + bar, 👍 when something can be researched now,
    ⏳ when that tree is researching. Tap a card to open its tree; "‹ All research" goes back. The running research shows at the bottom. */
 var RESEARCH_NODE_ART = { pavedRoads: "pavedRoads", efficientBuilders: "efficientBuilders", drillSergeant: "drillSergeant", campExpansion: "campExpansion", scholarlyPursuit: "scholarlyPursuit", energonSiphon: "energonSiphon", fieldLogistics: "fieldLogistics", logistics: "logistics", irrigation: "irrigation", sharperAxes: "sharperAxes", deepShafts: "deepShafts", prospecting: "prospecting", grandStorage: "grandStorage", ironDiscipline: "ironDiscipline", compositeBows: "compositeBows", stirrupTactics: "stirrupTactics", eliteVanguard: "eliteVanguard", fieldHospital: "fieldHospital", heavyShells: "f1_shell", piercing: "f1_shell", hairTrigger: "f1_shell", titan: "f1_shell", loadingDrills: "f1_belt", quickLoader: "f1_belt", doomsday: "f1_belt", blitz: "f1_belt", calibration: "f1_barrel", tempered: "f1_barrel", heavyBarrels: "f1_barrel", siege: "f1_barrel", explosive: "f1_blast", overcharge: "f1_blast", molten: "f1_blast", plating: "f1_plate", frame: "f1_plate", adamant: "f1_plate", bulwark: "f1_wall", bastion: "f1_wall", ironBastion: "f1_wall", core: "f1_core", living: "f1_core", citadel: "f1_core", shrapnel: "f1_shards", volatile: "f1_shards", extBelt: "f1_shards", barrage: "f1_shards", cataclysm: "f1_shards", killShot: "f1_scope", optics: "f1_scope", precStrike: "f1_scope", decimator: "f1_skull", lethal: "f1_skull", decimator2: "f1_skull", apocalypse: "f1_skull", worldEnder: "f1_skull", t2_drums: "f2_drum", t2_horns: "f2_drum", t2_muster: "f2_drum", t2_drill: "f2_drum", t2_post: "f2_hourglass", t2_briefing: "f2_hourglass", t2_couriers: "f2_hourglass", t2_lightning: "f2_hourglass", t2_towers: "f2_tower", t2_hall: "f2_tower", t2_high: "f2_tower", t2_warroom: "f2_tower", t2_orders: "f2_clock", t2_clockwork: "f2_clock", t2_marshal: "f2_clock", t2_supreme: "f2_clock", t2_banner: "f2_banner", t2_hymns: "f2_banner", t2_officers: "f2_banner", t2_chain: "f2_banner", t2_table: "f2_map", t2_maproom: "f2_map", t2_staff: "f2_map", t2_grand: "f2_map", t2_oath: "f2_oath", t2_veteran: "f2_oath", t2_resolve: "f2_oath", t2_mettle: "f2_oath", t2_edge: "f2_fury", t2_fury: "f2_fury", t2_unbroken: "f2_fury", t3_walls: "f3_bricks", t3_rampart: "f3_bricks", t3_endless: "f3_bricks", t3_colossus: "f3_bricks", t3_buttress: "f3_bricks", t3_footings: "f3_found", t3_deep: "f3_found", t3_titanfound: "f3_found", t3_mortar: "f3_found", t3_cisterns: "f3_found", t3_bastion: "f3_keep", t3_keep: "f3_keep", t3_vault: "f3_keep", t3_living: "f3_heart", t3_citadel: "f3_heart", t3_mountain: "f3_heart", t3_immortal: "f3_heart", t3_ablative: "f3_plates", t3_spaced: "f3_plates", t3_reactive: "f3_plates", t3_ironbulwark: "f3_plates", t3_deflect: "f3_deflect", t3_glacis: "f3_deflect", t3_baffles: "f3_deflect", t3_curtain: "f3_gate", t3_gate: "f3_gate", t3_seal: "f3_gate", t3_domes: "f3_aegis", t3_aegis: "f3_aegis", t3_eternal: "f3_aegis", t3_laststand: "f3_aegis" }; /* v1801: research item key -> picture name (art/items/research_<name>.webp); items that are just a higher tier of an earlier one reuse its picture */
-function researchIcon(key, emoji) { var n = RESEARCH_NODE_ART[key]; return n ? itemArt("research_" + n) : (emoji || "🔬"); }
+function researchIcon(key, emoji) { var n = RESEARCH_NODE_ART[key]; return n ? itemArt("research_" + n) : TECH_DEFS[key] && TECH_DEFS[key].resIcon ? ico(TECH_DEFS[key].resIcon) : (emoji || "🔬"); }
 var RESEARCH_HUB_ART = { growth: 1, economy: 1, battle: 1, fortress1: 1, fortress2: 1, fortress3: 1 }; /* v1800: ChatGPT icons art/items/research_<key>.webp (originals art/originals/items/research/) */
 var RESEARCH_HUB = [
   { banner: "Economy", cls: "eco", cards: [{ key: "growth", name: "Growth", icon: "🌱" }, { key: "economy", name: "Economy", icon: "💰" }] },
@@ -29656,7 +29689,7 @@ function tileHeaderHtml(tile) {
     var rn = tile.resourceType.charAt(0).toUpperCase() + tile.resourceType.slice(1);
     var gNow = vnow(), gg = gatherOn(tile, gNow) ? tile.gather : null, gSide = gatherSide(gg); /* v2030 */
     var gSub = !gg ? "Free to gather" : gSide === "mine" ? "⛏️ Your march is gathering here" : "⛏️ Being gathered by " + escapeHtml(gg.n || "another player") + (gSide === "ally" ? " (alliance)" : "");
-    return ticHtml({ id: tile.id, theme: tile.resourceType, res: true, portrait: RES_ICON[tile.resourceType], name: "Lv " + resNodeLevel(tile) + " " + rn + " Node", sub: gSub, stats: [["Remaining", fmt(gatherLeft(tile, gNow))], ["Gather rate", fmt(Math.round(gatherRatePerMs(tile) * game.gatherBonusMult() * 3600000)) + " / h"]] });
+    return ticHtml({ id: tile.id, theme: tile.resourceType, res: true, portrait: RES_ICON[tile.resourceType], name: "Lv " + resNodeLevel(tile) + " " + rn + " Node", sub: gSub, stats: [["Remaining", fmt(gatherLeft(tile, gNow))], ["Gather rate", fmt(Math.round(gatherRatePerMs(tile) * game.gatherResMult(tile.resourceType) * 3600000)) + " / h"], ["Time to empty", fmtTime(gatherLeft(tile, gNow) / gatherRatePerMs(tile) / game.gatherResMult(tile.resourceType) / 1000)]] });
   }
   if (tile.type === "npc") {
     html += '<div><b>💀 Level ' + tile.level + ' Enemy Camp</b></div>';
@@ -29705,7 +29738,7 @@ function buildFormationAttackForm(tile, action) {
       persist(); render(); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
     };
     form.appendChild(btn);
-    buttons[idx] = { btn: btn, summaryLine: summaryLine };
+    buttons[idx] = { btn: btn, summaryLine: summaryLine, gather: action === "gather" ? tile.id : null };
   });
   updateFormationAttackButtons(buttons);
   currentArmyInputs = null;
@@ -29723,6 +29756,7 @@ function updateFormationAttackButtons(buttons) {
     ref.btn.disabled = total <= 0 || invalid || busyHeroes.length > 0 || outNow;
     var parts = Object.keys(f.troops).filter(function (t) { return f.troops[t] > 0; }).map(function (t) { return troopTag(t) + f.troops[t]; });
     var msg = outNow ? "⚔️ out marching" : parts.length ? fmt(total) + " troops" + (shortBy ? (total > 0 ? " — short of its set numbers (refills from the Reserve)" : " — no troops at home") : "") : "empty — set troops in Formations";
+    var gTile = !outNow && total > 0 && ref.gather && mapTileById(game.state.map, ref.gather); if (gTile && gTile.type === "resource") { var gp = gatherPlan(gTile, fa, vnow()); msg = "brings " + fmtShort(gp.take) + " · " + fmtTime(gp.sec); } /* v2108 */
     if (overCap && total > 0 && !outNow) msg += " — march size " + fmt(mcap);
     if (busyHeroes.length) msg += " — " + busyHeroes.map(function (hk) { return HERO_DEFS[hk].name; }).join(", ") + " away";
     ref.summaryLine.textContent = msg; ref.btn.title = msg;
@@ -39132,10 +39166,11 @@ function devInvasionClear() {
   var t0 = performance.now(), fr = terrainStressGenerate(0.4);
   b.textContent = "🔄 Remove stress-test land (reloads)"; note.textContent = "Stress land ON: " + Math.round(fr * 100) + "% land, built in " + Math.round(performance.now() - t0) + " ms. Not saved - reload removes it."; }, { yes: "Draw" });
 }; })();
+setInterval(resCapWatch, 3000); /* v2108 */
 (function () { var b = document.getElementById("devResAgeBtn"); if (!b) return; /* v1883: pretend the server is older (this phone only) to see the node levels open up */
   var DAYS = ["", "0", "12", "35", "50"], lab = function () { var o = ""; try { o = localStorage.getItem(RES_AGE_KEY) || ""; } catch (e) {} b.textContent = "📅 Node levels: server day " + resServerDay() + (o === "" ? " (real)" : " (pretend)") + " - up to Lv " + resLevelCap(); };
   lab(); setInterval(lab, 5000);
-  b.onclick = function () { var o = ""; try { o = localStorage.getItem(RES_AGE_KEY) || ""; } catch (e) {} var i = (DAYS.indexOf(o) + 1) % DAYS.length; try { if (DAYS[i] === "") localStorage.removeItem(RES_AGE_KEY); else localStorage.setItem(RES_AGE_KEY, DAYS[i]); } catch (e) {} lab(); try { terrainClearAll && 0; Object.keys(mapTileEls).forEach(function (id) { mapTileEls[id].remove(); }); mapTileEls = {}; renderVisibleTiles(); } catch (e) {} };
+  b.onclick = function () { var o = ""; try { o = localStorage.getItem(RES_AGE_KEY) || ""; } catch (e) {} var i = (DAYS.indexOf(o) + 1) % DAYS.length; try { if (DAYS[i] === "") localStorage.removeItem(RES_AGE_KEY); else localStorage.setItem(RES_AGE_KEY, DAYS[i]); } catch (e) {} lab(); try { resCapSync(); terrainClearAll && 0; Object.keys(mapTileEls).forEach(function (id) { mapTileEls[id].remove(); }); mapTileEls = {}; renderVisibleTiles(); } catch (e) {} };
 })();
 (function () { /* v1873: crash hunt - switches + the map state just before the last reload */
   var sw = function (id, key, get, set, name) { var b = document.getElementById(id); if (!b) return; var lab = function () { b.textContent = name + ": " + (get() ? "on" : "off") + " (this phone)"; }; lab();

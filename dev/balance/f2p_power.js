@@ -214,20 +214,20 @@ const C = require(path.join(ROOT, "functions/core.js"));
     window.__useItems();
   });
 
-  /* GATHER=1 (28 Dec 2026, claude/kingshot-gathering.md): World-map gathering at Kingshot's numbers. 3 marches, sent when a check-in starts (back before it
+  /* GATHER=1 (28 Dec 2026, claude/kingshot-gathering.md): World-map gathering at the game's own numbers (v2108; the 28 Dec runs in results/gathering_*.log used 885K / 442K an hour and assumed research). 3 marches, sent when a check-in starts (back before it
      ends) and again when it ends (back at the next one). A march takes what its troops carry (Whiteout Survival's load per tier), from the best node open on
-     that server day; speed = 885K food an hour x GSPEED (0.5 = every time doubled) x (own gathering research, following the Academy like Kingshot's, + the
+     that server day; speed = GATHER_FOOD_HR x GSPEED x (own gathering research + the
      bonuses the game has). Stone 1/5, gold 1/20 of the food amount. Each march goes to the resource the next Town Hall level is shortest of. GTECH=0: no research */
   const GATHER = +(process.env.GATHER || 0), GSPEED = +(process.env.GSPEED || 1), GTECH = +(process.env.GTECH || 1), GAMT = +(process.env.GAMT || 1);
-  await P.evaluate(([GSPEED, GTECH, GAMT]) => { const NODE = [70e3, 150e3, 300e3, 600e3, 1.2e6, 3e6, 6e6, 14e6, 20e6, 28e6], LOAD = [108, 124, 143, 164, 188, 217, 249, 287, 330, 379], RATIO = { food: 1, wood: 1, stone: 0.2, gold: 0.05 };
+  await P.evaluate(([GSPEED, GTECH, GAMT]) => { const NODE = RES_NODE_FOOD, LOAD = TROOP_LOAD, RATIO = GATHER_RATIO; /* v2108: the game's own numbers */
     window.__gather = (hours, day) => window.__simNow(() => { const g = window.__f2p, s = g.state, H = HERO_DEFS, W = window.__W; if (!s.homeTileId && !1) {} const G = W.gather = W.gather || { food: 0, wood: 0, stone: 0, gold: 0, full: 0, trips: 0 };
-      const ac = s.buildings.academy.level, tb = GTECH ? [[5, 0.27], [11, 0.54], [16, 0.905], [21, 1.355], [26, 1.89], [30, 2.425]].reduce((a, x) => ac >= x[0] ? x[1] : a, 0) : 0, sp = 885e3 * GSPEED * (g.gatherBonusMult() + tb);
-      const cap = day >= 50 ? 10 : day >= 35 ? 9 : day >= 12 ? 7 : 4, hk = Object.keys(s.heroes).filter((k) => s.heroes[k].owned && H[k].class !== "governor").sort((a, b) => s.heroes[b].level - s.heroes[a].level);
+      
+      const cap = Math.min(RES_NODE_MAX, day >= 50 ? 10 : day >= 35 ? 9 : day >= 12 ? 7 : 4), hk = Object.keys(s.heroes).filter((k) => s.heroes[k].owned && H[k].class !== "governor").sort((a, b) => s.heroes[b].level - s.heroes[a].level);
       /* best troops first */ const tr = Object.keys(s.troops).filter((k) => s.troops[k] > 0 && TROOP_DEFS[k]).map((k) => ({ n: Math.floor(s.troops[k]), t: TROOP_DEFS[k].tier || 1 })).sort((a, b) => b.t - a.t);
       const th = s.buildings.townhall.level, need = th < 30 ? g.costFor("townhall", th + 1) : g.troopCost("infantry_t10", 1), got = {};
       for (let m = 0; m < 3; m++) { let room = g.marchCapacity(hk.slice(m * 5, m * 5 + 5)), load = 0; tr.forEach((x) => { const n = Math.min(room, x.n); x.n -= n; room -= n; load += n * LOAD[x.t - 1]; }); if (load < 1000) continue;
         const res = Object.keys(RATIO).filter((k) => need[k] > 0).sort((a, b) => ((s.resources[a] + (got[a] || 0)) / need[a]) - ((s.resources[b] + (got[b] || 0)) / need[b]))[0] || (m % 2 ? "wood" : "food");
-        const q = Math.min(load, NODE[cap - 1], Math.max(0, hours - 0.17) * sp) * GAMT * RATIO[res]; got[res] = (got[res] || 0) + q; G[res] += q; G.trips++; if (load >= NODE[cap - 1]) G.full++; }
+        const q = Math.min(load, NODE[cap - 1], Math.max(0, hours - 0.17) * GATHER_FOOD_HR * GSPEED * (GTECH ? g.gatherResMult(res) : g.gatherBonusMult())) * GAMT * RATIO[res]; got[res] = (got[res] || 0) + q; G[res] += q; G.trips++; if (load >= NODE[cap - 1]) G.full++; }
       return got; }); window.__gGive = (o) => window.__simNow(() => { const s = window.__f2p.state; Object.keys(o || {}).forEach((k) => { s.resources[k] += o[k]; }); }); }, [GSPEED, GTECH, GAMT]);
   let away = null;
 
