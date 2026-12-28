@@ -9087,3 +9087,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - They did ~220 tiles in the 3 h trip (0.02 tiles a second). Now the drawn route is two laps of the 16 Sea Forts, then on to the port (TRADE_LAPS, tradePath): **0.65 tiles a second, ~32x faster** (marches: infantry 0.5, cavalry 1). Trip time, arrival, port and raids unchanged (server untouched).
 - Every player still sees the ship in the same place. The "View on map" ring follows the ship.
 - Test (NOT a phone): dev/tests/trade_onmap_e2e.js (speed, both ends, no jumps, both directions), trade_screen_e2e, trade_e2e.
+
+## Gathering speed: now backed by a Kingshot source (28 Dec 2026, no game change)
+- GATHER_FOOD_HR 427,700 came from Whiteout Survival's data. A Kingshot player's own calculator (github.com/dominicsauer93-png/Kingshot, pull request 229) lists a Lv 8 tile's base speed as 427,680 an hour and says it matches their account (+385% = 2.07M an hour, 6 h 45 for 14M). Keep our number.
+- kingshot.fun's shorter times (Lv 5 1 h 30, Lv 8 15 h 50) then fit a player with roughly +90-105% speed; the page doesn't say. Only Lv 8's base speed is confirmed directly.
