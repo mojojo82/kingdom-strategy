@@ -1764,8 +1764,8 @@ exports.soSync = wrap(async (req, uid, R, d) => {
   const acs = await db.doc(R + "acplayers/" + uid).get(), out0 = acs.exists && acs.data().restricted;
   if (ev.i < 6) { const r = await db.runTransaction(async (tx) => {
     const dr = soDay(K, ev.key, ev.i).doc(uid), ar = soAll(K, ev.key).doc(uid), [ds, as, ss] = [await tx.get(dr), await tx.get(ar), await tx.get(soSrvRef(R, uid))], o = ds.data() || {}, a = as.data() || {}, sv = ss.data() || {}, s = sv.d === ev.key + ev.i ? sv.s || {} : {};
-    const n = Object.assign({}, o.n || {}); let f = o.f || {}; if (same) { const x = SO.cleanCounts(d.n); Object.keys(x).forEach((k) => { n[k] = Math.max(n[k] || 0, x[k]); }); f = {}; const y = SO.cleanCounts(d.f); ["g_fw", "g_st", "g_go"].forEach((k) => { if (y[k]) f[k] = y[k]; }); }
-    const pts = SO.points(cfg, ev.v, ev.i, n, s); if (out0 || (!pts && !Object.keys(f).length)) return { pts, n, s, sk: 0, a: a.pts || 0, d: a.d || {} };
+    const n = Object.assign({}, o.n || {}); let f = o.f || {}; if (same) { const x = SO.cleanCounts(d.n); Object.keys(x).forEach((k) => { n[k] = Math.max(n[k] || 0, x[k]); }); f = {}; const y = SO.cleanCounts(d.f); ["g_fw", "g_st", "g_go"].forEach((k) => { f[k] = y[k] || 0; }); /* all three, every time: a merge keeps keys that aren't sent */ }
+    const pts = SO.points(cfg, ev.v, ev.i, n, s); if (out0 || (!pts && !Object.keys(f).some((k) => f[k] > 0) && !ds.exists)) return { pts, n, s, sk: 0, a: a.pts || 0, d: a.d || {} };
     const up = Object.assign({ n, f, s, pts, at: now }, name ? { name, tag } : ds.exists ? {} : { name: "Governor", tag: "" }); if (!(pts <= (o.pts || 0))) up.sk = SO.sortKey(pts, ev.key + ev.i, 1, now); tx.set(dr, up, { merge: true });
     const dd = Object.assign({}, a.d || {}, { [ev.i]: pts }), tot = Object.keys(dd).reduce((x, k) => x + dd[k], 0), aup = Object.assign({ d: dd, pts: tot, at: now }, name ? { name, tag } : as.exists ? {} : { name: "Governor", tag: "" }); if (!(tot <= (a.pts || 0))) aup.sk = SO.sortKey(tot, ev.key, 6, now); tx.set(ar, aup, { merge: true });
     return { pts, n, s, sk: up.sk || o.sk || 0, a: tot, ask: aup.sk || a.sk || 0, d: dd }; });

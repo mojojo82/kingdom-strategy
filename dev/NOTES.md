@@ -9107,3 +9107,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Old bug fixed: Essence couldn't be sent by mail ("bad catalogue path").
 - Not done: a refunded purchase doesn't take its event points back; the T1-T10 troop points are also in the game (SO_TIERS).
 - Tests (NOT a phone): dev/tests/so_server_test.js (whole event, moved clock), dev/tests/so_e2e.js (932 and 764 high), trade, arena, core, referee. fnrunner transactions now retry like Firestore's.
+
+## v2119 (29 Dec 2026) - Strongest Overlord ranking faces in Unity
+- The ranking's profile pictures were empty in Unity (a % height inside the small frame came out as 0): fixed pixel size now. Same look on the web. Event screen checked in Harley's Unity.
+- The medal counter no longer drops under the timer on 16:9 phones. A march called home no longer leaves its "still to gather" amount in the score (Firestore merge).
