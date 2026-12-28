@@ -7887,7 +7887,7 @@ document.addEventListener("click", function (e) {
   e.stopPropagation();
   var which = b.closest(".fort-pick").getAttribute("data-fp"), t = fortTypeOk(+b.getAttribute("data-ft")) ? +b.getAttribute("data-ft") : 1, st = game.state;
   if (which === "conquest") { fortressSetType(t); }
-  else if (which === "arena" && typeof arenaBattleRunning !== "undefined" && arenaBattleRunning) { return; } /* v1761: locked once the fight has begun */
+  else if (which === "arena" && typeof arenaBattleRunning !== "undefined" && (arenaBattleRunning || ARS.busy)) { return; } /* v1761: locked once the fight has begun */
   else if (which === "arena") { st.arenaFort = t; persist(); try { if (mapMode === "arena") renderArena(); } catch (e2) {} }
   else { var f = st.formations[+which.slice(1)]; if (f) { f.fort = t; persist(); } }
   fortPickSync();
@@ -11500,6 +11500,7 @@ function createGame(opts) {
     var E = state.ev, w = evWeekNow();
     if (!E || typeof E !== "object") E = state.ev = { tok: 0 };
     if (E.w !== w) { E.w = w; E.pts = 0; E.ms = []; E.ck = {}; E.ckc = []; E.kills = 0; E.killPaid = 0; E.buys = {}; E.days = []; E.wkc = false; E.awp = 0; E.abuys = {}; if (state.arena) state.arena.points = 1000; /* v2100: the Arena season starts over every Monday */ }
+    if (!Array.isArray(E.arDone)) E.arDone = []; /* v2102 */
     if (!(E.tok >= 0)) E.tok = 0; if (!(E.am >= 0)) E.am = 0; if (!E.abuys) E.abuys = {}; if (!(E.awp >= 0)) E.awp = 0;
     var dd = dailyDayNow(); if (!E.ad || E.ad.d !== dd) E.ad = { d: dd, pts: 0, ms: [] }; /* v1594: Arena points today */
     return E;
@@ -13689,7 +13690,7 @@ function createGame(opts) {
     if (saved.gaC && typeof saved.gaC === "object") state.gaC = saved.gaC; if (saved.gaL && typeof saved.gaL === "object") state.gaL = saved.gaL; if (Array.isArray(saved.gq)) state.gq = saved.gq.slice(0, 60); /* v1714: activity-gem counts were never loaded back - after every reload the Daily login gift showed Claim again (the server had already paid it) */
     if (saved.ev && typeof saved.ev === "object") { var sev = saved.ev; state.ev = { tok: Math.max(0, Math.floor(+sev.tok || 0)), w: sev.w | 0, pts: Math.max(0, +sev.pts || 0), ms: Array.isArray(sev.ms) ? sev.ms : [], ck: (sev.ck && typeof sev.ck === "object") ? sev.ck : {},
       ckc: Array.isArray(sev.ckc) ? sev.ckc : [], kills: +sev.kills || 0, killPaid: +sev.killPaid || 0, buys: (sev.buys && typeof sev.buys === "object") ? sev.buys : {}, days: Array.isArray(sev.days) ? sev.days : [], wkc: !!sev.wkc,
-      am: Math.max(0, Math.floor(+sev.am || 0)), awp: +sev.awp || 0, abuys: (sev.abuys && typeof sev.abuys === "object") ? sev.abuys : {}, ad: sev.ad && typeof sev.ad === "object" ? { d: sev.ad.d | 0, pts: +sev.ad.pts || 0, ms: Array.isArray(sev.ad.ms) ? sev.ad.ms : [], tr: Math.max(0, sev.ad.tr | 0) /* v2096 */, xn: Math.max(0, sev.ad.xn | 0) /* v2097 */, rf: Math.max(0, sev.ad.rf | 0) /* v2098 */, rp: Math.max(0, sev.ad.rp | 0) /* v2099 */ } : null, ax: Math.max(0, sev.ax | 0), arSeen: Math.max(0, +sev.arSeen || 0), arc: (sev.arc && typeof sev.arc === "object") ? sev.arc : {}, ff: sev.ff && typeof sev.ff === "object" ? { k: sev.ff.k | 0, pts: +sev.ff.pts || 0, ms: Array.isArray(sev.ff.ms) ? sev.ff.ms : [] } : null }; } /* v1593, v1594, v1597 */
+      am: Math.max(0, Math.floor(+sev.am || 0)), awp: +sev.awp || 0, abuys: (sev.abuys && typeof sev.abuys === "object") ? sev.abuys : {}, ad: sev.ad && typeof sev.ad === "object" ? { d: sev.ad.d | 0, pts: +sev.ad.pts || 0, ms: Array.isArray(sev.ad.ms) ? sev.ad.ms : [], tr: Math.max(0, sev.ad.tr | 0) /* v2096 */, xn: Math.max(0, sev.ad.xn | 0) /* v2097 */, rf: Math.max(0, sev.ad.rf | 0) /* v2098 */, rp: Math.max(0, sev.ad.rp | 0) /* v2099 */ } : null, ax: Math.max(0, sev.ax | 0), arSeen: Math.max(0, +sev.arSeen || 0), arPend: typeof sev.arPend === "string" ? sev.arPend.slice(0, 40) : "", arDone: Array.isArray(sev.arDone) ? sev.arDone.filter(function (x) { return typeof x === "string"; }).slice(0, 12) : [], /* v2102 */ arc: (sev.arc && typeof sev.arc === "object") ? sev.arc : {}, ff: sev.ff && typeof sev.ff === "object" ? { k: sev.ff.k | 0, pts: +sev.ff.pts || 0, ms: Array.isArray(sev.ff.ms) ? sev.ff.ms : [] } : null }; } /* v1593, v1594, v1597 */
     if (fortTypeOk(saved.arenaFort)) state.arenaFort = saved.arenaFort; /* v1033: fortress type used in the Arena */
     state.mailApplied = (saved.mailApplied && typeof saved.mailApplied === "object") ? saved.mailApplied : {}; /* v911: mails whose items are already in this save */
     state.mailSaved = (saved.mailSaved && typeof saved.mailSaved === "object") ? saved.mailSaved : {}; /* v914: mails the player starred (Saved tab) */
@@ -16373,7 +16374,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2101";
+var KS_BUILD = "v2102";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27213,6 +27214,7 @@ var ASN = { w: null, got: false, at: 0, busy: null, rows: null, rowsAt: 0, rank:
 function arenaSeasonOn() { return arenaRefOn() && !!cloudDb && !!PLAYER_ID; }
 function arenaMeBody(o) { return Object.assign({ name: getPlayerName() || "", tag: (typeof ALLY !== "undefined" && ALLY.my && ALLY.my.tag) || "" }, o); }
 function arenaSeasonTake(r) { if (!r) return; ASN.w = r.w; ASN.got = true; ASN.at = Date.now(); ASN.err = ""; if (r.rank != null) ASN.rank = r.rank; if (r.log) ASN.log = r.log; if (r.list) ASN.list = r.list; if (r.free != null) ASN.free = r.free;
+  if (r.last) { arenaResultsLate(r.last); if (!ARS.busy && !ARS.cur) game.evSync().arPend = ""; } /* v2102: (the server has answered: a fight that isn't in the list never happened) */
   if (typeof r.pts === "number") game.state.arena.points = r.pts; if (r.tries) game.evArenaTriesSrv(r.tries, arenaUseBusy > 0); arenaLeaderboardCache = null; }
 function arenaRedraw() { try { if (appScreen === "more" && appSub === "arena" && arenaView !== "battle") renderArena(); } catch (e) {} try { evWinRender(true); } catch (e) {} }
 function arenaSeasonSync(force) { /* my score, rank, defence report + the top 50 */
@@ -42497,7 +42499,7 @@ function renderScreenBar() {
     bar.classList.add("on");
     var b = document.createElement("button"); b.className = "secondary sb-back"; b.textContent = "◀ Back";
     b.onclick = function () { /* v1259 (Harley: "2 back buttons"): in an Arena fight, Back goes to the Arena leaderboard (the old "← Leaderboard" button is gone); elsewhere -> More */
-      if (appSub === "arena" && typeof arenaView !== "undefined" && arenaView !== "leaderboard") { if (arenaBattleRunning) return; stopArenaAnimLoop(); if (arenaOpponent && arenaOpponent.kaiju) { kaijuLeave(); return; } if (arenaView === "battle") { arenaToList(); return; } arenaView = "leaderboard"; renderArena(); return; } /* v1599: out of the boss fight -> back to Boss Rush */
+      if (appSub === "arena" && typeof arenaView !== "undefined" && arenaView !== "leaderboard") { if (arenaBattleRunning || ARS.busy) return; stopArenaAnimLoop(); if (arenaOpponent && arenaOpponent.kaiju) { kaijuLeave(); return; } if (arenaView === "battle") { arenaToList(); return; } arenaView = "leaderboard"; renderArena(); return; } /* v1599: out of the boss fight -> back to Boss Rush */
       setScreen("more", "menu"); };
     var ti = document.createElement("div"); ti.className = "sb-title";
     var it = MORE_ITEMS.filter(function (m) { return m.k === appSub; })[0]; ti.textContent = it ? it.ic + " " + it.l : "";
@@ -43983,9 +43985,9 @@ function uiTopApply() {
 (function uiSkinLoop() { var busy = false; try { uiSkinApply(); busy = uiSkinActive(); } catch (e) {} if (busy) requestAnimationFrame(uiSkinLoop); else setTimeout(uiSkinLoop, 250); try { if (appScreen === "world") fpsCounterWake(); else if (appScreen === "more" && appSub === "arena") arenaFightWake(); } catch (e) {} })(); /* v1819 (audit): every frame only where the Blue frame is fitted live (Conquest / Arena fight); elsewhere 4x a second - a screen switch or resize still places it at once */
 window.addEventListener("resize", function () { try { uiNavKey = ""; uiTopKey = ""; uiSkinApply(); } catch (e) {} });
 /* v1761 (Harley: the player can't leave the Arena while a fight runs): any route out (tabs, Back, a shortcut, the Backpack's map jump...) is ignored until it ends */
-(function () { var orig = setScreen; setScreen = function (screen, sub) { if (typeof arenaBattleRunning !== "undefined" && arenaBattleRunning && appScreen === "more" && appSub === "arena" && !(screen === "more" && sub === "arena")) return; return orig.apply(this, arguments); }; })();
+(function () { var orig = setScreen; setScreen = function (screen, sub) { if (typeof arenaBattleRunning !== "undefined" && (arenaBattleRunning || ARS.busy) && appScreen === "more" && appSub === "arena" && !(screen === "more" && sub === "arena")) return; return orig.apply(this, arguments); }; })();
 var arenaFightLoopOn = false; /* v1819 (audit): the "fight running" check only loops while the Arena is open (it ran every frame on every screen) */
-function arenaFightLoop() { var inArena = false; try { inArena = appScreen === "more" && appSub === "arena"; document.body.classList.toggle("arena-fighting", !!(inArena && typeof arenaBattleRunning !== "undefined" && arenaBattleRunning)); } catch (e) {}
+function arenaFightLoop() { var inArena = false; try { inArena = appScreen === "more" && appSub === "arena"; document.body.classList.toggle("arena-fighting", !!(inArena && typeof arenaBattleRunning !== "undefined" && (arenaBattleRunning || ARS.busy))); } catch (e) {}
   if (inArena) requestAnimationFrame(arenaFightLoop); else arenaFightLoopOn = false; }
 function arenaFightWake() { if (arenaFightLoopOn) return; arenaFightLoopOn = true; arenaFightLoop(); }
 arenaFightWake();
@@ -47205,6 +47207,39 @@ function arenaBuyAsk() {
       function (e) { arenaBuyBusy = false; arenaUseBusy--; ksTell("Not bought - " + ksErrText(e)); });
   }, { yes: "Buy" });
 }
+/* v2102 (Harley 28 Dec 2026): the fight is settled on the server the moment Attack is pressed - result, points and the used attack are saved before it
+   plays. No connection = it doesn't start and nothing is used. A game closed during a fight shows the result the next time (E.arPend, the server's
+   `last`). Leaving is still free before Attack, and still not possible once it is pressed. */
+var ARS = { busy: false, go: false, cur: null, kit: null, kitAt: 0, kitP: null };
+function arenaSettleOn() { return arenaSeasonOn() && !!(arenaOpponent && arenaOpponent.vs); }
+function arenaSimSize() { try { var c = document.getElementById("arenaCanvas"), d = canvasDPR(); return [Math.round(c.width / d), Math.round(c.height / d) - arenaSkyPx()]; } catch (e) { return [0, 0]; } } /* v1261 */
+function arenaSettleAsk(body) { /* the same ticket always gives the same answer, so asking again is safe */
+  var once = function () { return Promise.race([KS_BACKEND.call("fightTicket", body), new Promise(function (r, no) { setTimeout(function () { no(new Error("timeout")); }, 12000); })]); }, net = function (e) { return /network|unavailable|deadline|internal|timeout|fetch/i.test(String((e && (e.code || "")) + " " + ((e && e.message) || ""))); };
+  return once().catch(function (e) { if (!net(e)) throw e; return new Promise(function (r) { setTimeout(r, 1000); }).then(once); }).catch(function (e) { if (net(e)) e.net = true; throw e; }); }
+/* the server fights from my SAVED game: it is saved while the opponent is on screen, so Attack only has to save again when something the fight uses changed */
+function arenaKitKey() { var s = game.state, H = {}; (s.conquestRoster || []).forEach(function (k) { var h = s.heroes[k] || {}; H[k] = [h.level, h.stars, h.skillLevels]; });
+  return JSON.stringify([s.conquestRoster, H, s.equippedWeapons, s.weaponLevels, s.weaponFrags, (s.equipment || {}).slots, s.training, s.fortressTech, s.arenaFort, s.tech, s.cards, s.equippedCards, s.equippedEsper, s.espers, s.avatarFrame, s.heroBonus, s.allyTech, s.vipLv, s.duplicateTarget, s.weaponStatOverrides, s.fortressSkin, s.buildings.townhall.level]); }
+function arenaPreSave() { if (!arenaSettleOn()) return; var k = arenaKitKey(); if (ARS.kit === k && Date.now() - ARS.kitAt < 5 * 60e3) return; ARS.kitP = cloudSyncWait(6000).then(function (ok) { ARS.kitP = null; if (ok) { ARS.kit = k; ARS.kitAt = Date.now(); } return ok; }); }
+function arenaSaved() { var ready = function () { return ARS.kit === arenaKitKey() && Date.now() - ARS.kitAt < 15 * 60e3; }, full = function () { arenaPreSave(); return ARS.kitP || Promise.resolve(ready()); }; ARS.kit === arenaKitKey() || ARS.kitP || (ARS.kit = null);
+  return ready() ? Promise.resolve(true) : ARS.kitP ? ARS.kitP.then(function () { return ready() ? true : full(); }) : full(); }
+function arenaSettleStart() {
+  var t = arenaTicketReady() ? arenaTicket : null, sz = arenaSimSize(), off = function () { var e = new Error("offline"); e.net = true; return e; }; ARS.busy = true; ARS.cur = null; arenaIntro(false); var b0 = document.getElementById("arenaAttackBtn"); if (b0) b0.disabled = true;
+  (t && navigator.onLine !== false ? arenaSaved() : Promise.reject(off())).then(function (ok) { if (!ok) throw off(); game.evSync().arPend = t.id; persist(); return arenaSettleAsk({ fight: t.id, rw: sz[0], rh: sz[1] }); }).then(function (r) {
+    ARS.busy = false; if (r.tries) game.evArenaTriesSrv(r.tries, false); var b = document.getElementById("arenaAttackBtn"); if (!b || arenaView !== "battle" || !arenaTicket || arenaTicket.id !== t.id) { arenaResultsLate([r]); return; }
+    ARS.cur = r; b.disabled = false; ARS.go = true; try { b.onclick(); } finally { ARS.go = false; } if (!arenaBattleRunning && ARS.cur) { ARS.cur = null; arenaResultsLate([r]); } /* it couldn't be shown */
+  }).catch(function (e) { ARS.busy = false; try { console.warn("arena fight", e && e.message); } catch (x) {} var m = String((e && e.message) || ""), b = document.getElementById("arenaAttackBtn"), ac = document.getElementById("arenaActions"), lg = document.getElementById("arenaLog"); if (b) b.disabled = false; if (ac) ac.classList.remove("hide");
+    if (lg) lg.textContent = ""; if (/bad_ticket/.test(m)) { arenaTicket = null; arenaNextSeed = null; } if (/no_tries/.test(m)) { ksTell(arenaNoTriesText()); arenaSeasonSync(true); return; } arenaTriesUi();
+    ksTell(e && e.net ? "Couldn't reach the server, so the fight didn't start. Check your connection and press Attack again." : /bad_ticket/.test(m) ? "This opponent was waiting too long. Press Attack again." : ksErrText(e)); arenaPrefetch(); }); }
+function arenaResultTake(r) { /* a settled fight on my own game: record, points, rewards - once per fight. Returns { gain, frag, fragN, ev } or null when it was already taken */
+  var E = game.evSync(), out = { gain: r.gain || 0, ev: 0 }; if (E.arPend === r.id) E.arPend = ""; if (E.arDone.indexOf(r.id) >= 0) return null; E.arDone.unshift(r.id); E.arDone = E.arDone.slice(0, 12);
+  var rec = game.state.arena.record; try { game.dailyBump("arena"); } catch (e) {}
+  if (r.won) { rec.wins++; out.fragN = 1 + Math.floor(Math.random() * 2); out.frag = game.grantRandomFragments(out.fragN); try { game.evAct("arena"); } catch (e) {} try { gemAct("arena"); } catch (e) {} try { out.ev = game.evArenaWin((r.op == null ? r.p0 : r.op) > r.p0); } catch (e) {} }
+  else if (r.w === "draw") rec.draws++; else rec.losses++;
+  game.state.arena.points = r.pts; if (r.r1) ASN.rank = r.r1; ASN.at = 0; arenaLeaderboardCache = null; EVA.lb = {}; persist(); try { cloudSaveSoon(); evWinRender(true); } catch (e) {} return out; }
+function arenaResultsLate(L) { /* fights settled while this game was closed or offline */
+  if (ARS.busy || ARS.cur || arenaBattleRunning) return; var E = game.evSync(), n = (L || []).filter(function (r) { return r && r.id && E.arDone.indexOf(r.id) < 0; }).reverse(); if (!n.length) return; if (arenaView === "battle") { arenaOpponent = null; arenaView = "leaderboard"; arenaRedraw(); } ASN.list = null;
+  n.forEach(function (r) { arenaResultTake(r); }); var r = n[n.length - 1]; ksTell("Your last Arena fight finished while you were away.\n\n" + (r.won ? "🏆 Victory" : r.w === "draw" ? "🤝 Draw" : "💀 Defeat") + " against " + r.on + " (+" + (r.gain || 0) + " points)."); }
+setInterval(function () { try { if (arenaSeasonOn() && cloudSyncReady && !ARS.busy && !ARS.cur && !arenaBattleRunning && game.evSync().arPend && Date.now() - (ARS.lateAt || 0) > 30000) { ARS.lateAt = Date.now(); arenaSeasonSync(true); } } catch (e) {} }, 4000); /* a fight was being settled when the game closed or lost its connection: ask how it ended */
 function arenaTellUse() { var t = arenaTicket; if (!arenaRefOn() || !t || t.kind !== "arena" || !arenaNextSeed) return; arenaUseBusy++;
   ASN.useP = KS_BACKEND.call("fightTicket", { use: t.id }).then(function (r) { arenaUseBusy--; if (r && r.tries) game.evArenaTriesSrv(r.tries, arenaUseBusy > 0); arenaTriesUi(); },
     function (e) { arenaUseBusy--; if (/no_tries/.test(String((e && e.message) || ""))) arenaServerNote("⚠️ This fight isn't counted - the server has no attacks left for you today."); arenaTriesUi(); }); }
@@ -47260,7 +47295,7 @@ function arenaTicketBody(kind) { /* the ticket + arena size for a report - only 
 function arenaServerNote(txt) { setTimeout(function () { try { var el = document.getElementById("arenaLog"); if (el) el.textContent = txt; } catch (e) {} }, 60); } /* after the result screen has cleared the log */
 var arenaNextSeed = null, arenaLastFight = null; /* v1970: the server's fight seed for the next fight; what the last fight was (for the server's re-count) */
 function runArenaBattle(onTick, onDone) {
-  var rw = 0, rh = 0; try { var rcv = document.getElementById("arenaCanvas"), rdpr = canvasDPR(); rw = Math.round(rcv.width / rdpr); rh = Math.round(rcv.height / rdpr) - arenaSkyPx(); } catch (e) {} /* v1261 */
+  var szA = arenaSimSize(), rw = szA[0], rh = szA[1];
   var arSeed = arenaNextSeed || ("arena|" + Date.now() + "|" + Math.random()); /* v954: one seed per battle drives everything in it - same seed, same fight. v1970: the server's seed when it gave one */
   arenaLastFight = { seed: arSeed, rw: rw, rh: rh, srv: !!arenaNextSeed, tk: arenaNextSeed ? arenaTicket : null }; if (arenaNextSeed) arenaTicket = null; arenaNextSeed = null; /* v1976: the ticket goes with this fight */
   var B = arenaBuildSim(rw, rh, arSeed), p = B.p, playerStats = B.playerStats, aiStats = B.aiStats, KJ = B.KJ, sim = B.sim;
@@ -49063,17 +49098,18 @@ function renderArenaBattleScreen() {
   // (now-detached) canvas. Always restart it so it attaches to the fresh one.
   stopArenaAnimLoop();
   startArenaAnimLoop();
+  if (!KJ) setTimeout(arenaPreSave, 60); /* v2102 */
   if (!KJ) setTimeout(arenaPrefetch, 30); /* v1974: the fight ticket is fetched while you look at the opponent, so Attack starts at once (v1978: 300 -> 30 ms) */
 
   document.getElementById("arenaNewOpponentBtn").onclick = function () {
-    if (arenaBattleRunning) return;
+    if (arenaBattleRunning || ARS.busy) return;
     if (KJ) { stopArenaAnimLoop(); kaijuLeave(); return; }
     arenaToList(); /* v2098: back to the five (was "New" = any new opponent) */
   };
   document.getElementById("arenaAttackBtn").onclick = function () {
-    if (arenaBattleRunning || p.roster.length === 0) return;
+    if (arenaBattleRunning || ARS.busy || p.roster.length === 0) return;
     if (!KJ && arenaFought) { arenaToList(); return; } /* v2098 */
-    if (!KJ && game.evArenaTriesLeft() <= 0) { arenaTriesUi(); document.getElementById("arenaLog").textContent = arenaNoTriesText(); arenaBuyAsk(); /* v2097 */ var acN = document.getElementById("arenaActions"); if (acN) acN.classList.remove("hide"); return; } /* v2096 */
+    if (!KJ && !ARS.go && game.evArenaTriesLeft() <= 0) { arenaTriesUi(); document.getElementById("arenaLog").textContent = arenaNoTriesText(); arenaBuyAsk(); /* v2097 */ var acN = document.getElementById("arenaActions"); if (acN) acN.classList.remove("hide"); return; } /* v2096 */
     if (!arenaTicketGo && arenaRefOn() && !(KJ && (arenaOpponent.kaijuTest || game.evBRKey() == null || game.evBRTriesLeft() <= 0)) && !(!KJ && arenaTicketReady())) { /* v1970: the server's fight ticket first (v1974: usually fetched already) */
       var atkB = this, key0 = arenaOppKey(); atkB.disabled = true; arenaIntro(KJ); /* v1996: the fight's opening shows on the tap ("Getting ready…" before), the ticket arrives meanwhile */
       var wait = !KJ && arenaTicketP && arenaTicketKey === arenaOppKey() ? arenaTicketP : (KJ ? arenaTicketGap().then(function () { return arenaGetTicket(true); }) : arenaFetchTicket());
@@ -49082,7 +49118,8 @@ function renderArenaBattleScreen() {
       return;
     }
     if (!KJ && arenaTicketReady()) arenaUseTicketOpp(); /* v1976 */
-    if (!KJ) { game.evArenaUseTry(); arenaTellUse(); arenaFought = true; ASN.list = null; if (!arenaSeasonOn()) game.state.arena.group = arenaGroupMake(game.state.arena.group); persist(); arenaTriesUi(); } /* v2096; v2098: this group is done, win or lose */
+    if (!KJ && arenaSettleOn() && !ARS.go) { arenaSettleStart(); return; } /* v2102: the server decides the fight first, then it plays */
+    if (!KJ) { if (!ARS.go) { game.evArenaUseTry(); arenaTellUse(); } arenaFought = true; ASN.list = null; if (!arenaSeasonOn()) game.state.arena.group = arenaGroupMake(game.state.arena.group); persist(); arenaTriesUi(); } /* v2096; v2098: this group is done, win or lose */
     if (KJ) kaijuState.lvShown = 1;
     if (KJ && !arenaOpponent.kaijuTest) { var brS = game.evBRStart(); if (!brS.ok) { document.getElementById("arenaLog").textContent = brS.reason === "tries" ? "No tries left today - come back tomorrow." : "Boss Rush isn't running right now."; var ae = document.getElementById("arenaActions"); if (ae) ae.classList.remove("hide"); return; } /* v1996: the opening hid the buttons */ persist(); } if (KJ) { kaijuState.mode = "idle"; kaijuState.quake = null; }
     document.getElementById("arenaResult").textContent = "";
@@ -49348,7 +49385,8 @@ function renderArenaBattleScreen() {
       // and a ladder challenge's stored opponent both set it — see
       // generateArenaOpponent/generateArenaLeaderboard).
       if (KJ) { kaijuFightDone(w, h); return; } /* v1599: Boss Rush scores damage, not a win */
-      var pointsDelta = recordArenaResult(result.winner, arenaOpponent.points); arenaPrefetch(); /* v1974: the rematch's ticket (v1976: usually here already) */
+      var rS = ARS.cur; ARS.cur = null; if (rS) { if ((rS.won ? "player" : rS.w === "draw" ? "draw" : "ai") !== result.winner) { arenaServerNote("⚖️ The server's fight came out differently from the one shown here. Its result counts."); try { console.warn("arena: shown", result.winner, "server", rS.w); } catch (eM) {} } result = { winner: rS.won ? "player" : rS.w === "draw" ? "draw" : "ai" }; } /* v2102: the settled result */
+      var pointsDelta = rS ? arenaResultTake(rS).gain : recordArenaResult(result.winner, arenaOpponent.points); arenaPrefetch(); /* v1974: the rematch's ticket (v1976: usually here already) */
       var deltaStr = (pointsDelta >= 0 ? "+" : "") + pointsDelta + " pts";
       var resultEl = document.getElementById("arenaResult");
       document.getElementById("arenaAttackBtn").disabled = false;

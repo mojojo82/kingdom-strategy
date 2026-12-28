@@ -422,6 +422,10 @@ const P = (s) => R + s;
     const w3 = await Dd.call("arenaScore", { tid: t3.id, rw: 430, rh: 237, name: "C" }); assert.ok(w3.gain > 0, "an earlier ticket still counts: " + JSON.stringify(w3));
     await fnErr(Dd.call("arenaScore", { tid: t3.id, rw: 430, rh: 237, name: "C" }), /bad_ticket/);
     const w4 = await Dd.call("arenaScore", { tid: t4.id, rw: 430, rh: 237, name: "C" }); assert.ok(w4.gain > 0, "the newer ticket too: " + JSON.stringify(w4));
+    /* v2102: Attack settles the fight at once; the same ticket again = the same answer, and the old report can't count it a second time */
+    { await sleep(2100); const o5 = await foe(), t5 = await Dd.call("fightTicket", { kind: "arena", vs: o5 }), n0 = (await season(Dd.uid)).n, x1 = await Dd.call("fightTicket", { fight: t5.id, rw: 430, rh: 237 }), x2 = await Dd.call("fightTicket", { fight: t5.id, rw: 430, rh: 237 }), s5 = await season(Dd.uid);
+      assert.ok(x1.won && x1.gain >= 8 && x1.r1 >= 1 && s5.n === n0 + 1 && s5.pts === x1.pts, JSON.stringify([x1, s5])); assert.ok(x2.dup && x2.pts === x1.pts); await fnErr(Dd.call("arenaScore", { tid: t5.id, rw: 430, rh: 237, name: "C" }), /bad_ticket/);
+      const se = await Dd.call("fightTicket", { season: 1, name: "C", tag: "" }); assert.strictEqual(se.last[0].id, t5.id); await sleep(300); const t6 = await Dd.call("fightTicket", { kind: "arena", vs: await foe() }); await fnErr(Dd.call("fightTicket", { fight: t6.id, rw: 430, rh: 237 }), /no_tries/); }
     const L = CORE.normalizeLiveops({}); L.br.days = [0, 1, 2, 3, 4, 5, 6]; L.br.sec = 20; L.br.tries = 2; await ADM.call("adminSaveLiveops", { liveops: L });
     await sleep(2100); const b1 = await Dd.call("fightTicket", { kind: "boss" }); assert.strictEqual(b1.triesLeft, 1);
     const bs = await Dd.call("bossScore", { tid: b1.id, rw: 430, rh: 237, dmg: 1e12, lv: 999, name: "C" }); assert.ok(bs.dmg > 0 && bs.dmg < 1e9, "the server's damage, not the game's: " + JSON.stringify(bs));

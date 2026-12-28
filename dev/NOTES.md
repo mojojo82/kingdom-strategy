@@ -8976,3 +8976,13 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Very Hard was first 3.5 / 7 / 11 / 16M on days 3 / 7 / 14 / 30 (the table Harley saw): the max-effort player won 98-100% of those from day 2 on, so it was raised.
 - Side effect: bot bases on the map are harder to attack than before (real bonuses and growing troops).
 - Tests (NOT a phone): dev/tests/bots_grow_server.js (moved clock, day 1 to 90), core / referee tests, bots_e2e, arena_season_*.
+
+## v2102 (28 Dec 2026) - Arena: the fight is settled when Attack is pressed
+- Harley (with a Lord Rush recording): "what happens if they lose connection here? Should be an auto loss right" -> agreed instead: the server decides the fight at Attack, what plays is that same fight. "Go ahead."
+- **Server:** fightTicket { fight: ticket, rw, rh } (arenaSettle): fights from the saved games, uses the attack, moves both scores, returns { won, gain, pts, p0, on, op, od, r0, r1 (rank before / after), tries }. The last five results stay on wallet/fight `lr`; the same ticket again gives the same answer; { season } returns them as `last`. The old { use } / arenaScore calls still work for games that haven't reloaded.
+- **Game:** Attack -> "To battle!" -> the server's answer -> the fight plays. No answer = it doesn't start and nothing is used (pressing Attack again with the same ticket is safe). Dropping or closing the game during a fight changes nothing: the result and rewards come the next time the game or the Arena opens ("Your last Arena fight finished while you were away"). Points and rewards are only shown when the fight ends. Before: the result was sent after the fight, so a lost connection lost the win; offline, a fight could be watched for free.
+- Leaving is still free before Attack and still locked from the press to the end. Arena fights no longer play uncounted when there's no ticket.
+- The save goes up while the opponent is on screen (arenaPreSave), again at Attack only if something the fight uses changed. Attack to fight: one server call (~0.75 s with 0.7 s of made-up latency; 1.5 s before the pre-save).
+- Found by the older tests: on the day's last attack the fight didn't play (the count was already 0). Fixed, checked in arena_settle_e2e.js.
+- Tests (NOT a phone): dev/tests/arena_settle_server.js, arena_settle_e2e.js (no connection at Attack, answer lost, dropped mid-fight, closed mid-fight, last attack), the other arena_* tests, ci/integration.test.js.
+- Victory / Defeat screen: mockup only (dev/ui/arena_result_mock.js, dev/tests/arena_result_mock.js), waiting for Harley. Art is in art/ui/arena_victory.webp / arena_defeat.webp, not loaded by the game yet.

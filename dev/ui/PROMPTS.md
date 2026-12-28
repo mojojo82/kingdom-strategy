@@ -27,3 +27,27 @@ Prompt:
 Go back to the FIRST mockup (the blue version, not the grey one) and make one change: every corner on every panel, button, slot and frame becomes a round radius corner - no sharp corners, no 45-degree cut/chamfered corners anywhere. Use exactly the same corner radius size on all elements (panels, top bar boxes, stage header, AUTO button, item slots, Forge button, Stats button, speed toggle) - the radius must not change size from element to element. The hero skill circles stay circles. Do NOT change the bottom navigation bar at all: keep it exactly as it is, including the gold tab with its cut corners. Everything else stays the same: layout, colours, battle scene, icons, text.
 
 Result: art/originals/ui/classic_restyle/gpt_conquest_mockup_v3_round.png (851x1847)
+
+## 28 Dec 2026 - Arena Victory / Defeat banners
+Harley: "Go ahead. Use chatgpt to generate any required images for the victory stuff"
+Attachment: art/originals/ui/classic_restyle/ref_concept_heroes.jpg (style only). ChatGPT chat "Victory Header Ornament". The words are written by the game.
+
+Prompt 1 (victory):
+The attached image is only a style reference for my mobile game's UI (clean, chunky, polished 3D-painted game icons, soft shading, bold readable shapes).
+
+Make a VICTORY header ornament for the top of an arena result screen. One single wide object, perfectly symmetrical, centred, front view:
+- a wide ribbon banner across the middle in warm coral red with thin gold edges and folded swallow-tail ends; the front face of the ribbon is large, flat and COMPLETELY EMPTY (the game writes the word on it),
+- standing up behind the ribbon, in the centre, a big shining gold trophy cup with two crossed swords behind it and a gold laurel branch curving up on each side.
+The trophy sits above the ribbon and must not cover the ribbon's empty front face.
+
+NO text, NO letters, NO numbers anywhere. No confetti, no sparkles, no glow, no light rays, no shadow on the background. Flat pure green #00FF00 background, exactly one colour everywhere, no green on the object itself. Landscape 1536x1024, the whole object inside the picture with at least 60 px of green on every side.
+
+Prompt 2 (defeat, same chat):
+Now the matching DEFEAT ornament: same art style, same size, same position in the picture and the same ribbon shape, so the two can swap in the same place.
+- the ribbon is a dull steel blue-grey with thin tarnished silver edges, a little frayed at the tail ends; its front face is large, flat and COMPLETELY EMPTY,
+- instead of the trophy: a big round steel shield split by one large crack, with two crossed swords behind it, one of them broken off, and a drooping dark grey laurel branch on each side.
+The shield sits above the ribbon and must not cover the ribbon's empty front face.
+
+NO text, NO letters, NO numbers. No sparkles, no smoke, no glow, no shadow on the background. The same flat pure green #00FF00 background, no green on the object. Landscape 1536x1024, the whole object inside the picture with at least 60 px of green on every side.
+
+Results: art/originals/ui/arena_result/arena_victory_gpt_v1.png, arena_defeat_gpt_v1.png (1536x1024). Keyed with dev/ships/key_green.py, 900 px wide -> art/ui/arena_victory.webp, arena_defeat.webp.

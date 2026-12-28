@@ -510,6 +510,7 @@ async function arenaSeason(R, uid, d) { /* { season } = my score, rank and defen
         const up = Object.assign({ gl, gw: w, gk: K }, d.refresh ? { ld: day, lf: (c.ld === day ? c.lf || 0 : 0) + 1 } : {}); if (s.exists) tx.update(fightRef(R, uid), up); else tx.set(fightRef(R, uid), up); return Object.assign({}, c, up); }); }
     out.list = await arenaGroupRows(K, w, me, f.gl);
   }
+  out.last = (Array.isArray(f.lr) ? f.lr : []).filter((x) => x && now - (x.at || 0) < 2 * 86400e3); /* v2102: my last settled fights - a game that was closed during one shows it now */
   out.tries = C.arenaTries(f, A.tries || 5, now); out.free = arenaFree(f, A, now); return out;
 }
 /* a finished fight on both scores, in one transaction: won = the server's own fight. more(tx) = the attacker's ticket (players) */
@@ -518,9 +519,26 @@ async function arenaResult(K, uid, opp, won, more, promised) {
     const r = await db.runTransaction(async (tx) => { const ms = await tx.get(arMeta(K)); if (((ms.data() || {}).d) !== k.d) return { again: true };
       const ar = seaCol(K, k.w).doc(uid), dr = opp ? seaCol(K, k.w).doc(opp) : null, as = await tx.get(ar), ds = dr ? await tx.get(dr) : null, done = more ? await more(tx) : null;
       const a = as.data() || { name: "Governor", tag: "", bot: false, pts: C.ARENA_RULES.start }, x = C.arenaApply(a, ds && ds.exists ? ds.data() : null, won, k.w, now, promised);
-      if (done) done(); tx.set(ar, Object.assign(as.exists ? {} : a, x.att), { merge: true }); if (x.def) tx.set(dr, x.def, { merge: true }); return { d: k.d, w: k.w, gain: x.gain, pts: x.att.pts, lost: !won }; });
+      if (done) done(x, ds && ds.exists ? ds.data() : null, a); tx.set(ar, Object.assign(as.exists ? {} : a, x.att), { merge: true }); if (x.def) tx.set(dr, x.def, { merge: true }); return { d: k.d, w: k.w, gain: x.gain, pts: x.att.pts, lost: !won, sk: x.att.sk || a.sk || 0 }; });
     if (!r.again) return r; }
   throw new C.GameError("unavailable", "try again");
+}
+/* v2102 (Harley 28 Dec 2026: "what happens if they lose connection here?"): Attack was pressed -> the server fights the fight NOW, uses the attack and moves
+   both scores; what the player then watches is that same fight. Closing the game or losing the connection can't change or lose it. Asking twice with one ticket
+   gives the same answer (lr = the last five). d: { fight: ticket, rw, rh } */
+async function arenaSettle(R, uid, d) {
+  const tid = String(d.fight), K0 = kingdomRoot(R, d.srv), seen = async () => { const f = (await fightRef(R, uid).get()).data() || {}, x = (Array.isArray(f.lr) ? f.lr : []).find((y) => y && y.id === tid); return x ? { f, x } : null; };
+  if (!FT_RE.test(tid)) throw new C.GameError("invalid-argument", "bad_ticket");
+  const max = await arenaTriesMax(R), give = (f, x, r1) => Object.assign({}, x, { r1: r1 || null, tries: C.arenaTries(f, max, Date.now()) }), old = await seen(); if (old) return Object.assign(give(old.f, old.x), { dup: true });
+  const w = C.arenaKeys(Date.now()).w, [rp, ms] = await Promise.all([fightReplay(R, uid, { tid, rw: d.rw, rh: d.rh }, "arena"), seaCol(K0, w).doc(uid).get()]), K = rp.f.ok || K0, won = rp.fight.winner === "player";
+  if (rp.fight.noHeroes) throw new C.GameError("failed-precondition", "no_heroes");
+  const above = async (sk) => (await seaCol(K, w).where("sk", ">", sk).count().get()).data().count + 1, r0 = ms.exists ? await above(ms.data().sk || 0) : null; let nf = null, x = null;
+  let r; try { r = await arenaResult(K, uid, rp.f.og || null, won, async (tx) => { const s = await tx.get(fightRef(R, uid)), f = s.data() || {}; if ((Array.isArray(f.lr) ? f.lr : []).some((y) => y && y.id === tid)) throw new C.GameError("already-exists", "dup"); const t = fightFind(f, tid); if (!t) throw new C.GameError("failed-precondition", "bad_ticket");
+      return (a, def, me) => { const now = Date.now(), up = t.u ? {} : arenaUse(f, tid, max, now); if (!up) throw new C.GameError("resource-exhausted", "no_tries"); const o = t.opp || {};
+        x = { id: tid, w: rp.fight.winner, won, gain: a.gain, p0: me.pts == null ? C.ARENA_RULES.start : me.pts, pts: a.att.pts, o: o.vs || "", on: String((def && def.name) || o.name || "Governor").slice(0, 24), ot: String((def && def.tag) || o.tag || "").slice(0, 4), op: def ? (def.pts == null ? C.ARENA_RULES.start : def.pts) : null, od: a.lost || 0, r0, at: now };
+        const all = Object.assign({}, up, f.id === tid ? { id: "", opp: null } : {}, { ps: (Array.isArray(up.ps) ? up.ps : Array.isArray(f.ps) ? f.ps : []).filter((y) => y && y.id !== tid), lr: [x].concat(Array.isArray(f.lr) ? f.lr : []).slice(0, 5) }); tx.update(fightRef(R, uid), all); nf = Object.assign({}, f, all); }; }, rp.f.opp && rp.f.opp.gain); }
+  catch (e) { const o2 = await seen(); if (o2) return Object.assign(give(o2.f, o2.x), { dup: true }); throw e; }
+  return give(nf, x, await above(r.sk));
 }
 /* the bots' own attacks (botsTick): each bot has the same number a day as a player, at its own times, five opponents from the same pool, a real fight */
 async function arenaBotsAttack(R, K, list, now) {
@@ -538,6 +556,7 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
   if (d && d.warm) return { warm: true }; /* v1978: the game wakes this function when the Arena opens (its first answer after a sleep takes ~2 s) - nothing read or written */
   if (!Ref.has(R)) throw new C.GameError("failed-precondition", "no_referee");
   if (d && (d.season || d.list)) return arenaSeason(R, uid, d); /* v2100 */
+  if (d && d.fight != null) return arenaSettle(R, uid, d); /* v2102 */
   /* v2096: { use: ticket } = Attack was pressed: one of today's Arena attacks is used (once per ticket). Looking at opponents only fetches tickets. */
   if (d && d.use != null) {
     const tid = String(d.use), nowU = Date.now(), max = await arenaTriesMax(R); if (!FT_RE.test(tid)) throw new C.GameError("invalid-argument", "bad_ticket");

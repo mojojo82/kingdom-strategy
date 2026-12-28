@@ -83,6 +83,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const g0 = (store["envs/test/players/" + uid + "/wallet/main"] || {}).gems || 0;
   await P.evaluate(() => { try { var D = game.dailySync(); if (!(D.p.login >= 1)) game.dailyBump("login"); dailyClaim("task", "login"); } catch (e) { console.warn(e); } try { dailyServerSync(); } catch (e) {} });
   await sleep(6000); info.daily = { gemsBefore: g0, gemsAfter: (store["envs/test/players/" + uid + "/wallet/main"] || {}).gems || 0, paid: await P.evaluate(() => game.dailySync().sv.slice()) };
-  info.pass = !!(info.daily.gemsAfter === g0 + 40 && info.win.server === "player" && info.win.lbPts > 1000 && c1.fight.srv && s1.winner === (c1.wins ? "player" : s1.winner) && s1.aiHp === c1.aiHp && c2.fight.srv && s2.dealt === c2.dmg && bl && bl.dmg === c2.dmg && /Not counted/.test(c3.log) && info.hacked.lbAfter === before3);
+  info.pass = !!(info.daily.gemsAfter === g0 + 40 && info.win.server === "player" && info.win.lbPts > 1000 && c1.fight.srv && s1.winner === (c1.wins ? "player" : s1.winner) && s1.aiHp === c1.aiHp && c2.fight.srv && s2.dealt === c2.dmg && bl && bl.dmg === c2.dmg && /came out differently/.test(c3.log) && /Defeat/.test(c3.result) && info.hacked.lbAfter === before3);
   info.errors = errs.slice(0, 10); console.log(JSON.stringify(info, null, 1)); await b.close();
 })();
