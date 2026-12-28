@@ -33,7 +33,7 @@ const arm = (P, heroes) => P.evaluate((hs) => { const S = game.state; hs.forEach
   const T = { infantry: 2000, archer: 2000, cavalry: 2000 }; Object.keys(T).forEach((k) => { S.troops[k] = (S.troops[k] || 0) + T[k]; });
   const f = S.formations[0]; f.heroKeys = hs.slice(0, 2); f.troops = { infantry: 600, archer: 600, cavalry: 600 }; f.held = { infantry: 600, archer: 600, cavalry: 600 };
   const g = S.formations.filter((x) => x && x.guard)[0]; if (g && hs.length > 2) { g.heroKeys = hs.slice(2); g.troops = { infantry: 500, archer: 500, cavalry: 500 }; g.held = { infantry: 500, archer: 500, cavalry: 500 }; S.guardOn = true; } /* a City Guard */
-  try { game.formSync(); } catch (e) {} persist(); try { cloudSyncNow(true); } catch (e) {} return Object.keys(S.troops).reduce((s, k) => s + S.troops[k], 0); }, heroes);
+  S.shieldUntil = 0; try { game.formSync(); } catch (e) {} persist(); try { cloudSyncNow(true); } catch (e) {} return Object.keys(S.troops).reduce((s, k) => s + S.troops[k], 0); }, heroes);
 const troopsAt = (P) => P.evaluate(() => Object.keys(game.state.troops).reduce((s, k) => s + Math.round(game.state.troops[k] || 0), 0));
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [];
@@ -87,7 +87,7 @@ const troopsAt = (P) => P.evaluate(() => Object.keys(game.state.troops).reduce((
   ok(await until(A, () => WAR.rallies.some((r) => r.done && r.res) && game.state.warOut.length === 0, null, 40000), "the server fought the rally; Alice's troops came home");
   ok(await until(B, () => game.state.warOut.length === 0, null, 40000), "Bob's troops came home");
   const res = store[rp].res; ok(!!res && res.nA >= 4 && res.nD >= 2, "rally result: " + (res ? (res.win ? "WIN" : "loss") + " · heroes " + res.nA + " vs " + res.nD + " · losses " + JSON.stringify(res.losses).slice(0, 160) : "none"));
-  const endA = await troopsAt(A), lostA = Object.values((res && res.losses || {})[alice.pid] || {}).reduce((s, v) => s + v, 0);
+  const endA = await troopsAt(A), lostA = await A.evaluate(() => { const r = game.state.battleReports.filter((x) => x.kind === "rally")[0]; return r && r.loss3 ? r.loss3.k + r.loss3.w : -1; }); /* v2110: killed + wounded; the rest walked home */
   ok(Math.abs(endA - (tA - lostA)) <= 1, "Alice has her troops minus her losses (" + endA + " = " + tA + " - " + lostA + ")");
   ok(await A.evaluate(() => !game.state.heroes.gareth.busy && !game.formOut(0)), "heroes and formation free again");
   ok(await A.evaluate(() => game.state.battleReports[0] && game.state.battleReports[0].kind === "rally"), "Alice got a rally report");
@@ -105,7 +105,7 @@ const troopsAt = (P) => P.evaluate(() => Object.keys(game.state.troops).reduce((
   await A.click("#warWin [data-wgh]"); await A.waitForTimeout(450); await A.click('#ksAsk [data-ask="y"]'); /* v2001: the game's own "are you sure?" box */
   ok(await until(A, () => warGarIds(WAR.myGar).length === 0), "Alice sent Bob's garrison home");
   ok(await until(B, () => game.state.warOut.length === 0, null, 40000), "Bob's troops came home");
-  ok(Math.abs(await troopsAt(B) - (tB - Object.values((res && res.losses || {})[await B.evaluate(() => PLAYER_ID)] || {}).reduce((s, v) => s + v, 0))) <= 1, "Bob has all his garrison troops back");
+  ok(Math.abs(await troopsAt(B) - (tB - await B.evaluate(() => game.state.battleReports.reduce((s, r) => s + (r.loss3 && !r.gone && (r.kind === "rally" || r.kind === "rallydef") ? r.loss3.k + r.loss3.w : 0), 0)))) <= 1, "Bob has all his garrison troops back");
   ok(errs.length === 0, "no page errors " + JSON.stringify(errs.slice(0, 4)));
   console.log(fails ? fails + " FAILED" : "all rally e2e checks passed"); await b.close(); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

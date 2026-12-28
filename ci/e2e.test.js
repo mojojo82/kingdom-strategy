@@ -60,7 +60,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await t("no friendly fire; allies put fires out for free", async () => {
     const home = await A.evaluate(() => game.state.homeTileId);
     /* v1969: a real march - the server re-fights it from B's save (A's City Guard is off, so it's a win), then refuses the hit: same alliance */
-    await A.evaluate(() => { game.state.guardOn = false; persist(); cloudSyncNow(true, true); }); await sleep(1500);
+    await A.evaluate(() => { game.state.guardOn = false; game.state.shieldUntil = 0; /* v2110: new players start with a 3-day shield */ persist(); cloudSyncNow(true, true); }); await sleep(1500);
     const h = await B.evaluate((x) => { game.state.troops.infantry = (game.state.troops.infantry || 0) + 20; var r = game.sendMarch({ infantry: 20 }, x, "attack", []); return r.ok ? hitBase(x, { mid: r.march.id }) : { send: r.reason }; }, home);
     check(h.before === h.after && h.err === "ally_city", "ally hit landed: " + JSON.stringify(h));
   });

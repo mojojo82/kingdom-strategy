@@ -1,0 +1,47 @@
+// v2110: real World PvP losses on the local fake server: a solo attack (won and lost), asking twice, the defender's list, pending losses before the next fight,
+// a garrisoned city, a rally. The fights are the real referee (node tools/build-server-engine.js first). node dev/tests/pvp_losses_server.js
+const store = {}, call = require(__dirname + "/fnrunner.js")(store), C = require(__dirname + "/../../functions/core.js"), Ref = require(__dirname + "/../../functions/referee.js"), R = C.envRoot("test"), E = Ref.engine(R);
+const go = async (fn, uid, data) => JSON.parse(await call(fn, JSON.stringify(Object.assign({ env: "test", srv: "server0" }, data)), JSON.stringify({ uid, token: { firebase: { sign_in_provider: "password" } } })));
+let fails = 0; const ok = (c, m) => { console.log((c ? "ok - " : "FAIL - ") + m); if (!c) fails++; }, plain = (v) => JSON.parse(JSON.stringify(v)), sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0), near = (a, b, t) => Math.abs(a - b) <= (t == null ? 3 : t);
+(async () => {
+  const mk = (seed, n, inf) => { const s = plain(Ref.botSave(R, 1, { seed })); delete s.isBot; s.troops = { infantry: n, archer: n, cavalry: n }; s.shieldUntil = 0; s.wounded = {}; s.healQueue = []; s.buildings.infirmary = { level: inf }; s.buildings.commandcenter = { level: 30 }; s.tech = Object.assign({}, s.tech, { fieldHospital: 0, wardExpansion: 0 });
+    const hk = (s.conquestRoster || []).slice(0, 5); s.formations = [{ troops: {}, heroKeys: [] }, { troops: {}, heroKeys: [] }, { troops: {}, heroKeys: [] }, { guard: true, troops: Object.assign({}, s.troops), held: Object.assign({}, s.troops), heroKeys: hk }]; s.guardOn = true; return s; };
+  const home = { atta0001: "100,100", defe0001: "110,100", garr0001: "112,100", rall0001: "104,100" }, sv = (u) => store[R + "players/" + u + "/save/main"], inc = (u) => ((store[R + "incoming/" + u] || {}).r || {}), city = (u) => store[R + "cities/" + C.cityDocId(home[u])];
+  Object.keys(home).forEach((u, i) => { store[R + "cities/" + C.cityDocId(home[u])] = { owner: u, hp: 10000, hpT: Date.now(), pn: u }; store[R + "players/" + u + "/save/main"] = mk("s" + i, 3000, 20); });
+  store[R + "allyindex/atta0001"] = { aid: "A1", tag: "AAA", rank: 5 }; store[R + "allyindex/rall0001"] = { aid: "A1", tag: "AAA", rank: 1 }; store[R + "allyindex/defe0001"] = { aid: "B1", tag: "BBB", rank: 5 }; store[R + "allyindex/garr0001"] = { aid: "B1", tag: "BBB", rank: 1 };
+  store[R + "players/atta0001/assetitems/kingdom_prototype_playername_v1"] = { data: "Bob" };
+  const march = (id, n) => { sv("atta0001").marches = [{ id, tileId: home.defe0001, action: "attack", army: { infantry: n, archer: n, cavalry: n }, heroKeys: [], arriveAt: 1000 + id, status: "outbound" }]; };
+  const cool = () => { const k = R + "players/atta0001/wallet/hits_" + C.cityDocId(home.defe0001); if (store[k]) store[k].at = 0; };
+  /* 1. a small jab that loses */
+  march(1, 40); const j = (await go("hitBase", "atta0001", { home: home.atta0001, tileId: home.defe0001, mid: 1 })).data; ok(j && j.lost && !j.fight.win, "a jab of 120 loses"); const f = j.fight;
+  ok(sum(f.cas) > 0 && sum(f.cas) <= 120, "its casualties: " + sum(f.cas) + " of 120, the city's " + sum(f.dCas) + " of 9,000"); ok(city("defe0001").hp === 10000, "a lost fight leaves the base alone");
+  const L1 = inc("defe0001"), id1 = Object.keys(L1)[0]; ok(Object.keys(L1).length === 1 && L1[id1].solo && L1[id1].lname === "Bob" && L1[id1].tag === "AAA" && L1[id1].sent === 120 && L1[id1].res.v === 2, "the defender's list has the battle (from [AAA] Bob, 120 troops)");
+  const j2 = (await go("hitBase", "atta0001", { home: home.atta0001, tileId: home.defe0001, mid: 1 })).data; ok(j2.dup && JSON.stringify(j2.fight) === JSON.stringify(f) && Object.keys(inc("defe0001")).length === 1, "asking again: the same answer, no second battle");
+  /* 2. a big attack that wins */
+  sv("defe0001").troops = { infantry: 500, archer: 500, cavalry: 500 }; sv("defe0001").formations[3].troops = plain(sv("defe0001").troops); sv("defe0001").formations[3].held = { infantry: 500, archer: 500, cavalry: 500 }; sv("defe0001").formations[3].heroKeys = []; const H = sv("atta0001").heroes; Object.keys(H).forEach((k) => { H[k].owned = true; H[k].level = 80; }); sv("atta0001").buildings.commandcenter = { level: 30 };
+  march(2, 2500); sv("atta0001").marches[0].heroKeys = Object.keys(H).slice(0, 5); const w = (await go("hitBase", "atta0001", { home: home.atta0001, tileId: home.defe0001, mid: 2 })).data;
+  ok(w.fight.win && w.after === 9000, "a big attack wins: base " + w.before + " -> " + w.after); ok(sum(w.fight.dCas) > 0.8 * sum(w.fight.dArmy), "the loser's casualties: " + sum(w.fight.dCas) + " of " + sum(w.fight.dArmy));
+  ok(sum(w.fight.dArmy) === 1500, "the City Guard had 1,500");
+  march(3, 2500); sv("atta0001").marches[0].heroKeys = Object.keys(H).slice(0, 5); const w3 = (await go("hitBase", "atta0001", { home: home.atta0001, tileId: home.defe0001, mid: 3 })).data;
+  ok(w3.hitErr === "hit_cooldown" && city("defe0001").hp === 9000 && Object.keys(inc("defe0001")).length === 3, "again within 30 s: a battle (both lose troops) but no hit on the base"); ok(near(sum(w3.fight.dArmy), sum(w.fight.dArmy) - 0.35 * sum(w.fight.dCas), 6), "third fight: " + sum(w3.fight.dArmy) + " defenders left (35% of the casualties went to the Infirmary)");
+  /* 3. the owner's game books them once; the server's idea of the save is the same */
+  const G = E.createGame({ mapSize: 3, seed: 1 }); G.loadState(plain(sv("defe0001"))); const t0 = sum(G.state.troops); let wo = 0, dead = 0; const ids = Object.keys(inc("defe0001"));
+  ids.sort((a, b) => inc("defe0001")[a].at - inc("defe0001")[b].at).forEach((k) => { const B = G.cityLosses(inc("defe0001")[k].res.losses.defe0001); wo += E.pvpSum(B.wounded); dead += E.pvpSum(B.dead); });
+  const P = Ref.pendingSave(R, sv("defe0001"), ids.map((k) => ({ id: k, at: inc("defe0001")[k].at, cas: inc("defe0001")[k].res.losses.defe0001 })));
+  ok(dead === 0 && sum(G.state.troops) === t0 - wo && G.woundedTotal() === wo && sum(P.troops) === sum(G.state.troops) && sum(P.wounded) === wo, "the owner: " + wo + " wounded in the Infirmary, nobody dead; the server works out the same");
+  sv("defe0001").warDef = ids; ok(JSON.stringify(Ref.pendingSave(R, sv("defe0001"), ids.map((k) => ({ id: k, cas: { infantry: 5 } })))) === JSON.stringify(sv("defe0001")), "booked battles aren't taken twice"); sv("defe0001").troops = plain(G.state.troops); sv("defe0001").wounded = plain(G.state.wounded); sv("defe0001").formations = plain(G.state.formations);
+  /* 4. a garrison */
+  const g = await go("garrisonSend", "garr0001", { home: home.garr0001, tileId: home.defe0001, army: { infantry: 300, archer: 300 }, heroes: [], name: "Gar" }); ok(!!g.data, "garrison sent" + (g.error ? " " + g.error.message : "")); cool(); march(4, 2500); sv("atta0001").marches[0].heroKeys = Object.keys(H).slice(0, 5);
+  const wg = (await go("hitBase", "atta0001", { home: home.atta0001, tileId: home.defe0001, mid: 4 })).data, gi = Object.values(inc("garr0001"))[0], ga = store[R + "garrison/defe0001"].m.garr0001.army; ok(gi && gi.gar && gi.oname === "defe0001" && sum(gi.res.losses.garr0001) > 0, "the garrison's player got the battle too (" + (gi && sum(gi.res.losses.garr0001)) + " casualties)");
+  const G2 = E.createGame({ mapSize: 3, seed: 1 }); G2.loadState(plain(sv("garr0001"))); const out = { k: "gar", army: { infantry: 300, archer: 300 } }; G2.garrisonLosses(gi.res.losses.garr0001, out); ok(JSON.stringify(out.army) === JSON.stringify(ga) && 600 - sum(ga) === G2.woundedTotal(), "garrison left: " + sum(ga) + " of 600 - the same in their game and on the server");
+  ok(Object.keys(inc("defe0001")).filter((k) => k !== id1).length >= 1 && !inc("defe0001")[ids[0]], "booked battles leave the list");
+  /* 5. a rally */
+  const s = await go("rallyStart", "atta0001", { home: home.atta0001, tileId: home.defe0001, army: { infantry: 500 }, heroes: [], fort: 1, wait: 60, name: "Bob", oname: "Target" }), rp = R + "rallies/A1/r/" + s.data.rid; await go("rallyJoin", "rall0001", { rid: s.data.rid, army: { infantry: 200 }, heroes: [], name: "R2" });
+  store[rp].launch = Date.now() - 2000; store[rp].arrive = Date.now() - 1000; const rh = await go("rallyHit", "atta0001", { rid: s.data.rid }), rr = rh.data && rh.data.res; ok(rr && rr.v === 2 && sum(rr.losses.atta0001) > 0 && sum(rr.losses.rall0001) > 0, "rally casualties " + (rr ? JSON.stringify(rr.losses) : JSON.stringify(rh.error)));
+  const ri = inc("defe0001")[s.data.rid], rg = inc("garr0001")[s.data.rid]; ok(ri && ri.done && ri.res.v === 2 && ri.res.losses.defe0001 != null && rg && rg.gar && rg.res.v === 2, "both defenders got it");
+  /* 6. a full Infirmary */
+  const G3 = E.createGame({ mapSize: 3, seed: 1 }); G3.loadState(mk("x", 200000, 20)); const cap = G3.infirmaryCapacity(), B3 = G3.pvpBook({ infantry_t8: 100000 }, true), d3 = G3.pvpBook({ infantry: 40000, archer: 56000 }, false);
+  ok(cap === 10500 && E.pvpSum(B3.dead) === 15000 && E.pvpSum(B3.wounded) === 10000 && E.pvpSum(B3.light) === 75000, "100k casualties attacking: 15,000 / 10,000 / 75,000");
+  ok(near(E.pvpSum(d3.wounded), 500) && near(E.pvpSum(d3.dead), 0.3 * (33600 - 500), 5) && E.pvpSum(d3.dead) + E.pvpSum(d3.wounded) + E.pvpSum(d3.light) === 96000, "Infirmary full (500 beds left): " + E.pvpSum(d3.dead) + " of 33,100 extra wounded die");
+  console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

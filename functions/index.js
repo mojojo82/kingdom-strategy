@@ -161,14 +161,15 @@ exports.hitBase = wrap(async (req, uid, R, d) => {
     if (city0.owner === att) throw new C.GameError("failed-precondition", "own_city"); /* (the defender's own game may resolve an offline attacker's march - the server fights it) */
     const owner = String(city0.owner || ""), base = (u) => R + "players/" + u + "/";
     if (!owner) throw new C.GameError("failed-precondition", "owner_unreadable");
-    const [as, aw, os, og, G, ov, atl] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get(), garrisonFor(R, kingdomRoot(R, d.srv), owner), vipLevels(R, [owner]), atFor(R, kingdomRoot(R, d.srv), [att, owner])]);
+    const K = kingdomRoot(R, d.srv), [as, aw, os0, og, G, ov, atl, inc0, an, aix] = await Promise.all([db.doc(base(att) + "save/main").get(), walletRef(R, att).get(), db.doc(base(owner) + "save/main").get(), gearPubRef(R, owner).get(), garrisonFor(R, kingdomRoot(R, d.srv), owner), vipLevels(R, [owner]), atFor(R, kingdomRoot(R, d.srv), [att, owner]), rlIncRef(K, owner).get(), db.doc(R + "players/" + att + "/" + NAME_DOC).get(), db.doc(K + "allyindex/" + att).get()]);
+    const os = { exists: os0.exists, data: () => Ref.pendingSave(R, os0.data(), rlPending(inc0, owner)) }; /* v2110: battles the owner hasn't seen yet already cost them troops */
     if (!as.exists) throw new C.GameError("failed-precondition", "attacker_unreadable");
     if (!os.exists) throw new C.GameError("failed-precondition", "owner_unreadable");
     fight = Ref.pvpFight(R, atOn(vipOn(as.data(), vipFromWallet(aw)), atl[att]), ((aw.data() || {}).govGear) || null, atOn(vipOn(os.data(), ov[owner]), atl[owner]), og.exists ? (og.data() || {}).g || null : null, owner, mid, String(d.tileId), G.list.length ? G : null); /* v1988: + the city's garrison; v1991: + real VIP levels */
     if (fight.noMarch) throw new C.GameError("failed-precondition", "no_march");
     if (fight.shield) throw new C.GameError("failed-precondition", "shielded");
-    fight.owner = owner; mkey = mid + ":" + (fight.at || 0);
-    if (!fight.win) return { lost: true, fight: slimFight(fight) };
+    fight.owner = owner; mkey = mid + ":" + (fight.at || 0); fight.aname = lbName(an.exists ? (an.data() || {}).data : ""); fight.atag = aix.exists ? String((aix.data() || {}).tag || "").slice(0, 4) : "";
+    fight.applied = (os0.data() || {}).warDef || [];
   }
   return db.runTransaction(async (tx) => {
     const cs = await tx.get(cityRef(R, d.tileId, d.srv)); const city = cs.exists ? cs.data() : null;
@@ -178,17 +179,36 @@ exports.hitBase = wrap(async (req, uid, R, d) => {
     await homeInKingdom(tx, R, uid, d);
     if (city.owner && !String(city.owner).startsWith("bot_") && await sameAlliance(tx, R, att, city.owner, d.srv)) throw new C.GameError("failed-precondition", "ally_city");
     const limRef = db.doc(R + "players/" + att + "/wallet/hits_" + (d.srv && d.srv !== "server0" ? d.srv + "_" : "") + C.cityDocId(d.tileId));
-    const lim = await tx.get(limRef), ld = lim.exists ? lim.data() || {} : {}; C.checkHitCooldown(ld.at || 0, Date.now());
-    const used = Array.isArray(ld.m) ? ld.m : []; if (mkey && used.indexOf(mkey) >= 0) throw new C.GameError("failed-precondition", "march_used");
-    const botRef = fight && String(city.owner).startsWith("bot_") ? db.doc(R + "players/" + city.owner + "/save/main") : null, bs = botRef ? await tx.get(botRef) : null; /* v1971: a bot's resources */
-    const now = Date.now(), r = C.decideHit(city, now), P = await patchesRead(tx, R, d.srv, [d.tileId]);
-    tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); tx.set(limRef, mkey ? { at: now, m: used.concat([mkey]).slice(-30) } : { at: now }); patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
-    const out = { before: r.before, after: r.after, zeroed: r.zeroed, city: r.cityPatch }; if (fight) out.fight = slimFight(fight);
-    if (bs && bs.exists && (bs.data() || {}).stashCap) { const L = C.decideBotLoot(bs.data(), now); if (Object.keys(L.loot).length) { tx.update(botRef, L.patch); out.loot = L.loot; out.rcpt = receipt(tx, R, att, L.loot, "bot_raid"); } } /* 10% of what is there, to the march's owner */
+    const lim = await tx.get(limRef), ld = lim.exists ? lim.data() || {} : {};
+    if (!fight) { /* LIVE (no referee yet): the old rule */
+      C.checkHitCooldown(ld.at || 0, Date.now());
+      const now = Date.now(), r = C.decideHit(city, now), P = await patchesRead(tx, R, d.srv, [d.tileId]);
+      tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); tx.set(limRef, { at: now }); patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
+      return { before: r.before, after: r.after, zeroed: r.zeroed, city: r.cityPatch };
+    }
+    /* v2110 (Harley 28 Dec: real losses): every battle counts, won or lost. One march = one battle: its answer is kept, so asking again (a closed game, a lost
+       answer, another player's game resolving it) gets the same one and nobody loses troops twice. */
+    const K = kingdomRoot(R, d.srv), owner = fight.owner, bot = owner.startsWith("bot_"), fref = db.doc(R + "players/" + att + "/wallet/fights"), fkey = (d.srv || "server0") + ":" + mkey;
+    const fs = await tx.get(fref), fl = (fs.exists && Array.isArray(fs.data().l) ? fs.data().l : []).slice(), old = fl.filter((x) => x.k === fkey)[0];
+    if (old) return Object.assign({ dup: true }, JSON.parse(old.r));
+    const now = Date.now(), cooling = ld.at && now - ld.at < C.HIT_COOLDOWN_MS, hits = fight.win && !cooling, gars = bot ? [] : Object.keys(fight.dBy || {}).filter((u) => u !== owner);
+    const [bs, inc, gs, gincs] = await Promise.all([bot && hits ? tx.get(db.doc(R + "players/" + owner + "/save/main")) : null, bot ? null : tx.get(rlIncRef(K, owner)), gars.length ? tx.get(db.doc(K + "garrison/" + owner)) : null, Promise.all(gars.map((u) => tx.get(rlIncRef(K, u))))]); /* v1971: a bot's resources */
+    const r = hits ? C.decideHit(city, now) : null, P = hits ? await patchesRead(tx, R, d.srv, [d.tileId]) : null, out = { fight: slimFight(fight) };
+    if (hits) {
+      tx.update(cityRef(R, d.tileId, d.srv), r.cityPatch); tx.set(limRef, { at: now, m: (Array.isArray(ld.m) ? ld.m : []).concat([mkey]).slice(-30) }); patchPut(P, d.tileId, Object.assign({}, city, r.cityPatch)); patchesWrite(tx, P);
+      Object.assign(out, { before: r.before, after: r.after, zeroed: r.zeroed, city: r.cityPatch });
+      if (bs && bs.exists && (bs.data() || {}).stashCap) { const L = C.decideBotLoot(bs.data(), now); if (Object.keys(L.loot).length) { tx.update(db.doc(R + "players/" + owner + "/save/main"), L.patch); out.loot = L.loot; out.rcpt = receipt(tx, R, att, L.loot, "bot_raid"); } } /* 10% of what is there, to the march's owner */
+    } else if (fight.win) out.hitErr = "hit_cooldown"; else out.lost = true;
+    if (!bot) { /* the defenders' side: their own games book the losses from this (warDefReports) */
+      const res = { v: 2, win: !!fight.win, at: now, ap: fight.ap | 0, dp: fight.dp | 0, aLeft: fight.aLeft | 0, dLeft: fight.dLeft | 0, undefended: !!fight.undefended, def: Object.keys(fight.dBy || {}), hit: r ? { before: r.before, after: r.after, zeroed: r.zeroed } : null, losses: fight.dBy || {}, dArmy: fight.dArmy || {} };
+      const e = { solo: true, by: att, tag: fight.atag, lname: fight.aname, tile: String(d.tileId), owner, sent: C.sgArmyTotal(fight.sent || {}), at: now, done: true, res }, id = "b_" + att.slice(0, 10) + "_" + mkey.replace(":", "_");
+      rlIncPut(tx, K, owner, inc, id, e, now, fight.applied); garHit(tx, K, owner, gs, gars, gincs, fight.dBy, id, Object.assign({}, e, { gar: true, oname: lbName(city.pn) }), now);
+    }
+    tx.set(fref, { l: fl.filter((x) => now - x.t < 3 * 86400000).concat([{ k: fkey, t: now, r: JSON.stringify(out) }]).slice(-20) });
     return out;
   });
 }, { memory: "512MiB", timeoutSeconds: 60 });
-const slimFight = (f) => ({ win: !!f.win, ap: f.ap | 0, dp: f.dp | 0, aLeft: f.aLeft | 0, dLeft: f.dLeft | 0, undefended: !!f.undefended, garrison: f.garrison | 0 });
+const slimFight = (f) => ({ win: !!f.win, ap: f.ap | 0, dp: f.dp | 0, aLeft: f.aLeft | 0, dLeft: f.dLeft | 0, undefended: !!f.undefended, garrison: f.garrison | 0, cas: f.cas || {}, dCas: f.dCas || {}, dArmy: f.dArmy || {} }); /* v2110: + casualties per troop type (the game splits them: killed / wounded / walked home) */
 
 // Admin only: add or remove gems (testing now, pack purchases later).
 exports.adminGrantGems = wrap(async (req, uid, R, d) => {
@@ -976,12 +996,24 @@ function rlChat(tx, K, aid, text, now) { tx.set(db.doc(K + "alliances/" + aid + 
 function rlFort(v) { const f = Math.trunc(+v); return [1, 2, 3].indexOf(f) >= 0 ? f : 0; }
 /* v1989: the defender's warning - <K>incoming/<owner> { r: { rid: { aid, tag, lname, home, tile, skin, launch, arrive, n, sent, at, done?, res? } } }, kept 6 h. Bots get none. */
 const rlIncRef = (K, owner) => db.doc(K + "incoming/" + owner);
-function rlIncPut(tx, K, owner, incSnap, rid, entry, now) {
+function rlIncPut(tx, K, owner, incSnap, rid, entry, now, applied) {
   if (!owner || String(owner).startsWith("bot_")) return;
-  const cur = (incSnap && incSnap.exists && incSnap.data().r) || {}, r = {};
-  Object.keys(cur).forEach((k) => { const e = cur[k]; if (e && now - (e.at || 0) < 6 * 3600000) r[k] = e; });
+  const cur = (incSnap && incSnap.exists && incSnap.data().r) || {}, r = {}, done = applied || [];
+  /* 6 h for everything - but a battle whose losses the player's game hasn't booked yet (v2110, res.v 2) waits up to 14 days, the newest 60 of them */
+  const wait = Object.keys(cur).filter((k) => cur[k] && cur[k].res && cur[k].res.v === 2 && done.indexOf(k) < 0 && now - (cur[k].at || 0) < 14 * 86400000).sort((a, b) => cur[b].at - cur[a].at).slice(0, 60);
+  Object.keys(cur).forEach((k) => { const e = cur[k]; if (e && (now - (e.at || 0) < 6 * 3600000 ? !(e.solo && done.indexOf(k) >= 0) : wait.indexOf(k) >= 0)) r[k] = e; });
   if (entry === null) delete r[rid]; else r[rid] = Object.assign({}, r[rid] || {}, entry);
   tx.set(rlIncRef(K, owner), { r });
+}
+/* v2110: the battles in a player's incoming list that carry their losses, for Ref.pendingSave */
+function rlPending(incSnap, uid) { const r = (incSnap && incSnap.exists && incSnap.data().r) || {}; return Object.keys(r).filter((k) => r[k] && r[k].done && r[k].res && r[k].res.v === 2).map((k) => ({ id: k, at: r[k].at || 0, gar: !!r[k].gar, cas: (r[k].res.losses || {})[uid] || null })).filter((x) => x.cas); }
+/* v2110: a battle at a city with garrisons: their wounded (35% of the casualties, rounded like the game's pvpSplit) leave the garrison, and each player gets the battle in their own list */
+function garHit(tx, K, owner, gs, uids, incs, by, id, entry, now) {
+  if (!uids.length) return; const g = gs && gs.exists ? gs.data() || {} : {}, gm = Object.assign({}, g.m || {}); let ch = false;
+  uids.forEach((u, i) => { rlIncPut(tx, K, u, incs[i], id, entry, now); if (!gm[u]) return; const army = Object.assign({}, gm[u].army || {});
+    Object.keys(by[u] || {}).forEach((t) => { const n = Math.min(Math.floor(by[u][t] || 0), army[t] || 0), w = Math.min(n, Math.round(n * 0.35)); if (w > 0) { army[t] -= w; if (army[t] <= 0) delete army[t]; ch = true; } });
+    gm[u] = Object.assign({}, gm[u], { army }); });
+  if (ch) tx.set(db.doc(K + "garrison/" + owner), { m: gm, order: C.garOrder({ m: gm, order: g.order }) });
 }
 function rlDefChat(tx, K, defAid, text, now) { if (defAid) tx.set(db.doc(K + "alliances/" + defAid + "/chat/" + now + "_rdef" + Math.floor(Math.random() * 1e6)), { pid: "system", name: "⚠️ Under attack", text: text.slice(0, 300), ts: now, sys: true }); }
 function rlArmy(d, save, heroes) { /* the troops I send: at home in my latest save, within my march size */
@@ -1076,26 +1108,30 @@ exports.rallyHit = wrap(async (req, uid, R, d) => {
   const rref = db.doc(rlRoot(K, aid) + "/r/" + rid), rs = await rref.get(); if (!rs.exists) throw new C.GameError("not-found", "no such rally");
   const r = rs.data(); if (r.done) return { ok: true, dup: true, res: r.res || null };
   if (now < (r.arrive || 0)) throw new C.GameError("failed-precondition", "not yet");
-  const cs0 = await cityRef(R, r.tile, d.srv).get(), city0 = cs0.exists ? cs0.data() : null; let res;
+  const cs0 = await cityRef(R, r.tile, d.srv).get(), city0 = cs0.exists ? cs0.data() : null; let res, applied = [];
   if (!city0 || city0.owner !== r.owner) res = { win: false, gone: true };
   else { /* the referee fights it from everyone's saves (outside the transaction - it reads a lot) */
     const ids = [r.leader].concat(C.rallyOrder(r)), owner = r.owner, G = await garrisonFor(R, K, owner);
-    const [aSv, lw, oSv, oG, vl, atl] = await Promise.all([Promise.all(ids.map((u) => rlSaveRef(R, u).get())), walletRef(R, r.leader).get(), rlSaveRef(R, owner).get(), gearPubRef(R, owner).get(), vipLevels(R, ids.concat([owner])), atFor(R, K, [r.leader, owner])]);
+    const [aSv, lw, oSv0, oG, vl, atl, inc0] = await Promise.all([Promise.all(ids.map((u) => rlSaveRef(R, u).get())), walletRef(R, r.leader).get(), rlSaveRef(R, owner).get(), gearPubRef(R, owner).get(), vipLevels(R, ids.concat([owner])), atFor(R, K, [r.leader, owner]), rlIncRef(K, owner).get()]);
+    const oSv = { exists: oSv0.exists, data: () => Ref.pendingSave(R, oSv0.data(), rlPending(inc0, owner)) }; applied = ((oSv0.exists && oSv0.data()) || {}).warDef || []; /* v2110 */
     const saves = Object.assign({}, G.saves), gears = Object.assign({}, G.gears); ids.forEach((u, i) => { if (aSv[i].exists) saves[u] = atOn(vipOn(aSv[i].data(), u === r.leader ? vipFromWallet(lw) : vl[u]), atl[r.leader]); }); /* v1991: + real VIP levels; v1992: + the rally's alliance tech */
     const lg = (lw.data() || {}).govGear; if (lg) gears[r.leader] = lg; else delete gears[r.leader];
     res = Ref.rallyFight(R, { leader: r.leader, order: C.rallyOrder(r), armies: r.armies, heroes: r.heroes, forts: r.forts || {} }, saves, gears, oSv.exists ? atOn(vipOn(oSv.data(), vl[owner]), atl[owner]) : {}, oG.exists ? (oG.data() || {}).g || null : null, G.list, owner, rid, G.order);
   }
   return db.runTransaction(async (tx) => {
     const r2 = (await tx.get(rref)).data() || {}; if (r2.done) return { ok: true, dup: true, res: r2.res || null };
-    const cs = await tx.get(cityRef(R, r.tile, d.srv)), city = cs.exists ? cs.data() : null, bref = db.doc(rlRoot(K, aid)), [bs, inc, oix] = await Promise.all([tx.get(bref), tx.get(rlIncRef(K, r.owner)), tx.get(db.doc(K + "allyindex/" + r.owner))]);
+    const cs = await tx.get(cityRef(R, r.tile, d.srv)), city = cs.exists ? cs.data() : null, bref = db.doc(rlRoot(K, aid)), [bs, inc, oix] = await Promise.all([tx.get(bref), tx.get(rlIncRef(K, r.owner)), tx.get(db.doc(K + "allyindex/" + r.owner))]), gars = Object.keys(res.dLosses || {}).filter((u) => u !== r.owner);
+    const gs = gars.length ? await tx.get(db.doc(K + "garrison/" + r.owner)) : null, gincs = await Promise.all(gars.map((u) => tx.get(rlIncRef(K, u))));
     const win = !!res.win && !res.shield && !!city && city.owner === r.owner, hit = win ? C.decideHit(city, now) : null, P = hit ? await patchesRead(tx, R, d.srv, [r.tile]) : null;
     if (hit) { tx.update(cityRef(R, r.tile, d.srv), hit.cityPatch); patchPut(P, r.tile, Object.assign({}, city, hit.cityPatch)); patchesWrite(tx, P); }
     const busy = Object.assign({}, (bs.exists && bs.data().busy) || {}); Object.keys(r2.members || {}).forEach((u) => { if (busy[u] === rid) delete busy[u]; }); tx.set(bref, { busy });
-    const out = { win, at: now, shield: !!res.shield, gone: !!res.gone, undefended: !!res.undefended, ap: res.ap | 0, dp: res.dp | 0, aLeft: res.aLeft | 0, dLeft: res.dLeft | 0, ticks: res.ticks | 0,
+    const out = { v: 2, win, at: now, shield: !!res.shield, gone: !!res.gone, undefended: !!res.undefended, ap: res.ap | 0, dp: res.dp | 0, aLeft: res.aLeft | 0, dLeft: res.dLeft | 0, ticks: res.ticks | 0,
       used: res.used || null, nA: res.nA | 0, nD: res.nD | 0, losses: res.losses || {}, def: res.def || [], dLead: res.dLead || null, hit: hit ? { before: hit.before, after: hit.after, zeroed: hit.zeroed } : null };
     tx.update(rref, { done: true, res: out });
-    rlIncPut(tx, K, r.owner, inc, rid, { done: true, res: { win: out.win, at: now, ap: out.ap, dp: out.dp, aLeft: out.aLeft, dLeft: out.dLeft, nA: out.nA, nD: out.nD, gone: out.gone, shield: out.shield, undefended: out.undefended, def: out.def, hit: out.hit,
-      losses: res.dLosses || {}, dArmy: res.dArmy || {} } }, now); /* v1989: the defender's report (losses are shown, not taken - world PvP never takes a defender's troops) */
+    rlIncPut(tx, K, r.owner, inc, rid, { done: true, res: { v: 2, win: out.win, at: now, ap: out.ap, dp: out.dp, aLeft: out.aLeft, dLeft: out.dLeft, nA: out.nA, nD: out.nD, gone: out.gone, shield: out.shield, undefended: out.undefended, def: out.def, hit: out.hit,
+      losses: res.dLosses || {}, dArmy: res.dArmy || {} }, owner: r.owner, lname: r.lname, tag: r.tag || "", at: r.at || now }, now, applied); /* v1989: the defender's report; v2110: their game books the losses from it */
+    if (gars.length) garHit(tx, K, r.owner, gs, gars, gincs, res.dLosses, rid, { gar: true, owner: r.owner, oname: r.oname, tile: r.tile, tag: r.tag || "", lname: r.lname, n: Object.keys(r.members || {}).length, sent: r.sent || 0, at: now, done: true,
+      res: { v: 2, win: out.win, at: now, ap: out.ap, dp: out.dp, aLeft: out.aLeft, dLeft: out.dLeft, nA: out.nA, nD: out.nD, def: out.def, hit: out.hit, losses: res.dLosses, dArmy: res.dArmy || {} } }, now);
     const defAid = oix.exists ? oix.data().aid : null; if (defAid && !out.gone) rlDefChat(tx, K, defAid, (win ? "💥 " + r.oname + "'s city was hit by " + (r.tag ? "[" + r.tag + "] " : "") + r.lname + "'s rally" + (hit && hit.zeroed ? " and raided." : ".") : "🛡️ " + r.oname + "'s city held against " + (r.tag ? "[" + r.tag + "] " : "") + r.lname + "'s rally!"), now);
     rlChat(tx, K, aid, "📣 Rally on " + r.oname + ": " + (out.gone ? "the city wasn't there any more - troops are home." : out.shield ? "a Peace Shield went up - no battle." : win ? "Victory! " + (out.undefended ? "Undefended - " : "") + "their base took a hit" + (hit.zeroed ? " and was raided." : " (" + hit.before.toLocaleString("en-US") + " -> " + hit.after.toLocaleString("en-US") + " HP).") : "Defeat."), now);
     return { ok: true, res: out };

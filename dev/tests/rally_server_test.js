@@ -60,7 +60,7 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
   const f = hb.data && hb.data.fight; ok(!!f && f.garrison >= 2, "solo attack fought the garrison too (" + (f ? (f.win ? "win" : "loss") + ", " + f.garrison + " defenders" : hb.error && hb.error.message) + ")");
   ok(/only the city owner/.test((await go("garrisonRecall", "lead0001", { member: "garr0001" })).error.message), "only the owner sends someone else's garrison home");
   ok((await go("garrisonRecall", "ally0002", { member: "garr0001" })).data.ok && !store[R + "garout/garr0001"] && !store[R + "garrison/ally0002"].m.garr0001, "owner sent a garrison home");
-  const rc = await go("garrisonRecall", "memb0002", {}); ok(rc.data.ok && rc.data.army && rc.data.army.infantry === 300, "my garrison recalled with its troops");
+  const rc = await go("garrisonRecall", "memb0002", {}); ok(rc.data.ok && rc.data.army && rc.data.army.infantry > 190 && rc.data.army.infantry <= 300, "my garrison recalled with its troops (" + (rc.data.army || {}).infantry + " of 300: its wounded left it, v2110)");
   console.log(fails ? fails + " FAILED" : "all rally server checks passed");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

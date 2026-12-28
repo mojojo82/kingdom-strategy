@@ -7409,7 +7409,7 @@ function ccDeploy(level) { level = level | 0; return level > 0 ? MARCH_CC_DEPLOY
 // Infirmary rules (Kingshot-style): troops lost on a march are split — a share
 // go to the infirmary as "wounded" (up to its free capacity), the rest die.
 // Healing costs a fraction of the troop's training cost and takes time.
-// World PvP is currently exempt (paper losses) — see resolveArrival.
+// World PvP (cities, rallies, garrisons) has its own split - pvpSplit below.
 var INFIRMARY_WOUNDED_SHARE = 0.7;   // fraction of each troop type's losses that can be saved
 /* v2109 (Harley 28 Dec 2026: "Go ahead in order" - the Infirmary like Kingshot; claude/kingshot-infirmary.md): room by level (kingshotapp.com; was 100 a level = 3,000 at Lv 30),
    healing = 10% of the training cost and 10% of Kingshot's base training time per troop (kingshot.net: 10,000 T10 infantry = 2.79M bread, 1d 17h 40m = 15 s each; was 50%).
@@ -7417,7 +7417,18 @@ var INFIRMARY_WOUNDED_SHARE = 0.7;   // fraction of each troop type's losses tha
 var INFIRMARY_CAP = [200, 300, 400, 500, 600, 700, 900, 1100, 1300, 1600, 1900, 2400, 2900, 3500, 4200, 5000, 6000, 7300, 8800, 10500, 13000, 15500, 18500, 22000, 26500, 32000, 38500, 46200, 55500, 66500];
 var INFIRMARY_HEAL_COST_MULT = 0.1;  // heal cost = this x training cost per troop
 var TROOP_HEAL_SEC = [1.2, 1.7, 2.4, 3.2, 4.4, 6, 8.3, 11.3, 13.1, 15.2]; // seconds per troop, T1..T10, before Healing Speed
-var WORLD_PVP_PAPER_LOSSES = true;   // testing: PvP reports losses on both sides but nobody actually loses troops
+/* v2110 (Harley 28 Dec 2026): REAL losses in World PvP, Kingshot's split with a softer attack (claude/kingshot-infirmary.md). Casualties = the share of the army's
+   HP it lost (the loser of a fight to the end: everybody) x (1 - loss reduction). Attacker: 15% die (Kingshot 35%), 10% wounded, 75% walk home. Defender (city
+   owner + garrisons): nobody dies outright, 35% wounded, 65% walk home. Wounded who don't fit in the Infirmary: 70% are saved, 30% die (Kingshot's Enlistment Office). */
+var PVP_ATK_DEAD = 0.15, PVP_ATK_WOUNDED = 0.1, PVP_DEF_WOUNDED = 0.35, PVP_OVERFLOW_DEAD = 0.3;
+var NEW_PLAYER_SHIELD_MS = 3 * 86400000; /* v2110: a brand-new player starts with a 3-day Peace Shield */
+function pvpSplit(cas, atk) { /* casualties {type: n} -> { dead, wounded, light, lost (= dead + wounded) } before the Infirmary's room counts */
+  var o = { dead: {}, wounded: {}, light: {}, lost: {} };
+  Object.keys(cas || {}).forEach(function (t) { var n = Math.max(0, Math.floor(+cas[t] || 0)); if (!n || !TROOP_DEFS[t]) return;
+    var d = atk ? Math.round(n * PVP_ATK_DEAD) : 0, w = Math.min(n - d, Math.round(n * (atk ? PVP_ATK_WOUNDED : PVP_DEF_WOUNDED)));
+    if (d) o.dead[t] = d; if (w) o.wounded[t] = w; if (n - d - w) o.light[t] = n - d - w; if (d + w) o.lost[t] = d + w; });
+  return o; }
+function pvpSum(o) { var n = 0; for (var k in o || {}) n += o[k] || 0; return n; }
 
 /* ---- v1991: VIP levels (Harley 3 Dec: "Both, VIP first", perks "as planned, but no 4th march"; troops' own DEF / HP for Kingshot's defense / health -
    "Last i recall our troops had those stats alrdy"). Permanent levels 1-12 from VIP XP (server-held: wallet.vipXp). Keep VIP_C / VIP_CHEST / VIP_STORE
@@ -10504,6 +10515,31 @@ function createGame(opts) {
     }
     return { wounded: wounded, dead: dead };
   }
+  /* v2110: one World PvP battle's casualties: wounded into the Infirmary (every type the same share when it's short), 30% of those who don't fit die, the rest of
+     them walk home. -> { dead, wounded, light, lost (dead + wounded: they don't come home now), over (didn't fit), overDead } */
+  function pvpBook(cas, atk) {
+    var S = pvpSplit(cas, atk), want = pvpSum(S.wounded), free = Math.max(0, infirmaryCapacity() - woundedTotal() - healingTotal()), sc = want > free ? free / want : 1, over = 0, overDead = 0;
+    Object.keys(S.wounded).forEach(function (t) { var w = S.wounded[t], inb = sc >= 1 ? w : Math.floor(w * sc), ov = w - inb, od = Math.round(ov * PVP_OVERFLOW_DEAD); over += ov; overDead += od;
+      if (inb) { S.wounded[t] = inb; state.wounded[t] = (state.wounded[t] || 0) + inb; } else delete S.wounded[t];
+      if (od) S.dead[t] = (S.dead[t] || 0) + od; if (ov - od) S.light[t] = (S.light[t] || 0) + ov - od;
+      var l = (S.dead[t] || 0) + inb; if (l) S.lost[t] = l; else delete S.lost[t]; });
+    S.over = over; S.overDead = overDead; return S;
+  }
+  /* my city was attacked: the City Guard's casualties (never more than I still have) */
+  function cityLosses(cas) {
+    var c = {}, g = (state.formations || []).filter(function (f) { return f && f.guard; })[0];
+    Object.keys(cas || {}).forEach(function (t) { var n = Math.min(Math.floor(+cas[t] || 0), Math.floor(state.troops[t] || 0)); if (TROOP_DEFS[t] && n > 0) c[t] = n; });
+    var B = pvpBook(c, false);
+    Object.keys(B.lost).forEach(function (t) { state.troops[t] = Math.max(0, (state.troops[t] || 0) - B.lost[t]); if (g && g.held && g.held[t]) g.held[t] = Math.max(0, g.held[t] - B.lost[t]); });
+    if (pvpSum(B.lost)) formSync(); return B;
+  }
+  /* my garrison in an ally's city: every wounded one leaves it (the server took the same number out of the garrison); those the Infirmary can't take but are saved go home */
+  function garrisonLosses(cas, out) {
+    var c = {}, a = out && out.army; Object.keys(cas || {}).forEach(function (t) { var n = Math.min(Math.floor(+cas[t] || 0), Math.floor((a ? a[t] : state.troops[t]) || 0)); if (TROOP_DEFS[t] && n > 0) c[t] = n; });
+    var w = pvpSplit(c, false).wounded, B = pvpBook(c, false);
+    Object.keys(w).forEach(function (t) { if (a) { a[t] = Math.max(0, a[t] - w[t]); state.troops[t] = (state.troops[t] || 0) + w[t] - (B.lost[t] || 0); } else state.troops[t] = Math.max(0, (state.troops[t] || 0) - (B.lost[t] || 0)); });
+    if (pvpSum(w)) formSync(); return B;
+  }
   function healCost(type, count) {
     var c = troopCost(type, count), out = {};
     for (var r in c) out[r] = Math.ceil(c[r] * INFIRMARY_HEAL_COST_MULT);
@@ -10533,21 +10569,23 @@ function createGame(opts) {
     if (march.monster) return resolveMonsterArrival(march, authoritative);
     var tile = mapTileById(state.map, march.tileId);
     // PvP: another player's city. pvp = { army, ownerId } is that owner's saved
-    // formation, fetched by the UI layer. For now defender troops are NOT
-    // depleted in their save and nothing is looted — only the attacker takes
-    // losses and gets a report.
+    // formation, fetched by the UI layer; pvp.result = the fight (the server's, where there is a
+    // referee). v2110: the attacker's losses are real and booked here; the defender's are booked by
+    // their own game from <K>incoming/<them> (warDefReports).
     if (tile.type === "empty" && pvp && march.action === "attack") {
       var atkSnap = Object.assign({}, march.army), defSnap = Object.assign({}, pvp.army);
       var pr = pvp.result || resolveBattle(march.army, pvp.army, 0, march.heroKeys || march.heroKey);
-      if (!WORLD_PVP_PAPER_LOSSES) march.army = applyLosses(march.army, pr.attackerLosses);
-      log("March #" + march.id + (pr.win ? " overpowered" : " was repelled by") + " another player's city." + (WORLD_PVP_PAPER_LOSSES ? " (test mode: losses are report-only)" : ""));
+      var aB = pvpBook(pr.attackerLosses, true), dB = pvpSplit(pr.defenderLosses, false);
+      march.army = applyLosses(march.army, aB.lost);
+      log("March #" + march.id + (pr.win ? " overpowered" : " was repelled by") + " another player's city.");
       state.battleReports.unshift({
         id: state.nextBattleReportId++, marchId: march.id, time: now(),
         tileId: tile.id, tileType: "city", tileLevel: null, resourceType: null, ownerId: pvp.ownerId || null,
         win: pr.win, atkPower: pr.atkPower, defPower: pr.defPower,
         attackerArmy: atkSnap, defenderArmy: defSnap,
-        attackerLosses: pr.attackerLosses, defenderLosses: pr.defenderLosses,
-        loot: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey), paperLosses: !!WORLD_PVP_PAPER_LOSSES,
+        attackerLosses: aB.lost, defenderLosses: dB.lost, woundedSent: aB.wounded, deadTroops: aB.dead,
+        loss3: loss3Of(aB), foe3: loss3Of(dB), /* v2110: killed / wounded / walked home */
+        loot: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey),
         homeTileId: state.homeTileId, defenderHeroKeys: pr.defHeroKeys || [],
         atkArmor: pr.atkArmor, defArmor: pr.defArmor,
         atkHpMax: pr.atkPower, defHpMax: pr.defPower,
@@ -13746,7 +13784,7 @@ function createGame(opts) {
     state.allyTech = {}; if (saved.allyTech && typeof saved.allyTech === "object") Object.keys(saved.allyTech).forEach(function (k) { var t = atTechOf(k), v = Math.floor(+saved.allyTech[k]) || 0; if (t && v > 0) state.allyTech[k] = Math.min(t.max, v); }); /* v1992 */
     state.sgOut = Array.isArray(saved.sgOut) ? saved.sgOut.filter(function (o) { return o && o.rid && o.army; }) : []; /* v1705 */
     state.warOut = Array.isArray(saved.warOut) ? saved.warOut.filter(function (o) { return o && o.army && (o.k === "gar" || o.rid); }) : []; /* v1988 */
-    state.warDef = Array.isArray(saved.warDef) ? saved.warDef.filter(function (x) { return typeof x === "string"; }).slice(-60) : []; /* v1989 */
+    state.warDef = Array.isArray(saved.warDef) ? saved.warDef.filter(function (x) { return typeof x === "string"; }).slice(-200) : []; /* v1989 */
     if (saved.rcpt && typeof saved.rcpt === "object") { state.rcpt = {}; var rcNow = Date.now(); Object.keys(saved.rcpt).forEach(function (k) { var t = +saved.rcpt[k] || 0; if (rcNow - t < 30 * 86400000) state.rcpt[k] = t; }); } /* v1968: delivery receipts already added (30 days) */
     if (saved.gaC && typeof saved.gaC === "object") state.gaC = saved.gaC; if (saved.gaL && typeof saved.gaL === "object") state.gaL = saved.gaL; if (Array.isArray(saved.gq)) state.gq = saved.gq.slice(0, 60); /* v1714: activity-gem counts were never loaded back - after every reload the Daily login gift showed Claim again (the server had already paid it) */
     if (saved.ev && typeof saved.ev === "object") { var sev = saved.ev; state.ev = { tok: Math.max(0, Math.floor(+sev.tok || 0)), w: sev.w | 0, pts: Math.max(0, +sev.pts || 0), ms: Array.isArray(sev.ms) ? sev.ms : [], ck: (sev.ck && typeof sev.ck === "object") ? sev.ck : {},
@@ -13959,7 +13997,7 @@ function createGame(opts) {
     sendMarch: sendMarch, resolveArrival: resolveArrival, monsterEnergy: monsterEnergy, monsterEnergyNextSec: monsterEnergyNextSec, formSync: formSync, setFormationHeroSlot: setFormationHeroSlot, formMixSet: formMixSet, reserveOf: reserveOf, reserveAll: reserveAll, formationArmy: formationArmy, formAssign: formAssign, releaseFormation: releaseFormation, equaliseFormation: equaliseFormation, formPresets: formPresets, savePreset: savePreset, applyPreset: applyPreset, formOut: formOut, FORM_PRESET_COUNT: FORM_PRESET_COUNT, marchCapacity: marchCapacity, fitArmyToCap: fitArmyToCap, DAILY_TASKS: DAILY_TASKS, DAILY_TASK_REWARD: DAILY_TASK_REWARD, dailySync: dailySync, dailyBump: dailyBump, dailyPoints: dailyPoints, dailyList: dailyList, dailyChests: dailyChests, dailyClaimable: dailyClaimable, dailyMsLeft: dailyMsLeft, dailyClaimTask: dailyClaimTask, dailyClaimChest: dailyClaimChest, monsterLevelOpen: monsterLevelOpen, previewBattle: function (a, d, hk) { return resolveBattle(a, d, 0, hk); }, setHomeTile: setHomeTile, setWorldVersion: setWorldVersion,
     setServerId: setServerId, regenerateMap: regenerateMap, researchTech: researchTech, researchFortress: researchFortress, costFor: costFor, timeFor: timeFor, troopCost: troopCost,
     WEAPON_LEGEND_PITY: WEAPON_LEGEND_PITY, protectedReserve: protectedReserve, storageCap: protectedReserve, meetsRequirements: meetsRequirements, loadState: loadState, log: log,
-    healSpeedMult: healSpeedMult, healSecs: healSecs, healMax: healMax, techTimeFor: techTimeFor, researchFinishNow: researchFinishNow, techCostFor: techCostFor, techExtraFor: techExtraFor, techExtraAffordable: techExtraAffordable, meetsTechRequirements: meetsTechRequirements, buildSpeedMult: buildSpeedMult,
+    healSpeedMult: healSpeedMult, healSecs: healSecs, healMax: healMax, pvpBook: pvpBook, cityLosses: cityLosses, garrisonLosses: garrisonLosses, techTimeFor: techTimeFor, researchFinishNow: researchFinishNow, techCostFor: techCostFor, techExtraFor: techExtraFor, techExtraAffordable: techExtraAffordable, meetsTechRequirements: meetsTechRequirements, buildSpeedMult: buildSpeedMult,
     marchSpeedMult: marchSpeedMult, trainSpeedMult: trainSpeedMult, rpProductionMult: rpProductionMult,
     gatherBonusMult: gatherBonusMult, gatherResMult: gatherResMult, lossReductionAmt: lossReductionAmt, resourceMult: resourceMult,
     troopAtkMult: troopAtkMult, troopDefMult: troopDefMult, troopHpMult: troopHpMult, maxTrainableTier: maxTrainableTier, trainCap: trainCap, maxTrainNow: maxTrainNow, promoteInfo: promoteInfo, promoteTroops: promoteTroops, governorBonus: governorBonus,
@@ -16435,7 +16473,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2109";
+var KS_BUILD = "v2110";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -19468,7 +19506,7 @@ function pvpSimRun(n) {
   card.innerHTML = '<div class="status">' + (n > 1 ? 'Run 1 (seed ' + seed0 + ')' : 'Seed ' + seed0) + ' <span class="tag ' + (first.win ? "done" : "") + '" style="' + (first.win ? "" : "background:var(--bad);") + '">' + (first.win ? "✅ Victory" : "❌ Defeat") + '</span></div>';
   card.appendChild(reportColumns({ tileType: "city", ownerId: "cpu", tileId: null, homeTileId: null, win: first.win, atkPower: first.atkPower, defPower: first.defPower,
     atkHpMax: first.atkPower, defHpMax: first.defPower, atkHpLeft: first.atkHpLeft, defHpLeft: first.defHpLeft, atkArmor: first.atkArmor, defArmor: first.defArmor,
-    attackerArmy: a.army, defenderArmy: d.army, attackerLosses: first.attackerLosses, defenderLosses: first.defenderLosses, heroKeys: a.heroKeys, defenderHeroKeys: d.heroKeys,
+    attackerArmy: a.army, defenderArmy: d.army, attackerLosses: pvpSplit(first.attackerLosses, true).lost, defenderLosses: pvpSplit(first.defenderLosses, false).lost, loss3: loss3Of(pvpSplit(first.attackerLosses, true)), foe3: loss3Of(pvpSplit(first.defenderLosses, false)), heroKeys: a.heroKeys, defenderHeroKeys: d.heroKeys,
     atkDmgSrc: first.atkDmgSrc, defDmgSrc: first.defDmgSrc }));
   var info = document.createElement("div"); info.className = "sub"; info.textContent = "Fight lasted " + first.ticks + " ticks (" + (first.ticks * ARENA_TICK_MS / 1000).toFixed(1) + "s of Arena time).";
   card.appendChild(info);
@@ -19871,7 +19909,7 @@ function renderInfirmary() {
     el.innerHTML = html; return;
   }
   var wounded = game.woundedTotal(), healing = game.healingTotal();
-  html += '<div class="sub" style="margin-bottom:8px;">Level ' + b.level + ' · holds ' + fmt(wounded + healing) + ' / ' + fmt(cap) + ' · ' + Math.round(INFIRMARY_WOUNDED_SHARE * 100) + '% of troops lost on camps and nodes are saved here if there is room.</div>';
+  html += '<div class="sub" style="margin-bottom:8px;">Level ' + b.level + ' · holds ' + fmt(wounded + healing) + ' / ' + fmt(cap) + ' · ' + Math.round(INFIRMARY_WOUNDED_SHARE * 100) + '% of troops lost on camps and nodes are saved here if there is room. Troops wounded in player battles come here too - if it is full, ' + Math.round(PVP_OVERFLOW_DEAD * 100) + '% of the extra wounded die.</div>';
   Object.keys(TROOP_DEFS).forEach(function (type) {
     var n = Math.floor(st.wounded[type] || 0);
     if (!troopShown(type, n)) return; // higher tiers only appear once some are wounded
@@ -22817,9 +22855,9 @@ var BASE_FIRE_SPOTS = [[0.30, 0.53, 0.93, 0], [0.58, 0.36, 1.07, 5], [0.48, 0.68
 //  - a hit (attack on an unguarded city, or one that beat the City Guard) takes BASE_HIT_HP and sets the base on fire if it isn't already (no stacking, no reset);
 //  - a fire nibbles 1 HP every BASE_BURN_SEC_PER_HP seconds until it has burnt BASE_BURN_MAX in total (or the base hits 0), or the owner puts it out for gems;
 //  - while not burning, HP regenerates very slowly; gems buy a faster repair;
-//  - a hit that takes a base to 0 marks it raided: its owner loses a small share of the troops at home (report-only while PvP is in test mode).
+//  - a hit that takes a base to 0 marks it raided: its owner gets a report (v2110: no troops are carried off).
 var BASE_HP_MAX = 10000, BASE_HIT_HP = 1000, BASE_BURN_MAX = 3000, BASE_BURN_SEC_PER_HP = 3, BASE_REGEN_PER_HOUR = 100;
-var BASE_EXTINGUISH_GEMS = 100, BASE_REPAIR_GEMS = 225, BASE_REPAIR_HP = 2000, BASE_RAID_SHARE = 0.03;
+var BASE_EXTINGUISH_GEMS = 100, BASE_REPAIR_GEMS = 225, BASE_REPAIR_HP = 2000;
 var cityHp = {};
 function baseHpAt(rec, t) { /* -> { hp, burning, burnLeft } at time t */
   if (!rec) return { hp: BASE_HP_MAX, burning: false, burnLeft: 0 };
@@ -22845,7 +22883,7 @@ function cloudSyncWait(ms) { /* push my save now and wait (up to ms) until the c
   var t0 = Date.now(); try { cloudSyncNow(true, true); } catch (e) { return Promise.resolve(false); }
   return new Promise(function (res) { (function poll() { if (cloudOkAt >= t0) return res(true); if (Date.now() - t0 > (ms || 6000)) return res(false); setTimeout(poll, 120); })(); });
 }
-var HIT_ERR = { lost: "the server re-checked this fight from the saved games and it was a loss", no_march: "the server couldn't find this march in your saved game", shielded: "that city has a Peace Shield", march_used: "this march already hit that base", hit_cooldown: "you hit that base less than 30 seconds ago", ally_city: "that city is in your alliance", server: "the server didn't answer" };
+var HIT_ERR = { lost: "the server re-checked this fight from the saved games and it was a loss", no_march: "the server couldn't find this march in your saved game", shielded: "that city has a Peace Shield", march_used: "this march already hit that base", hit_cooldown: "you hit that base less than 30 seconds ago", no_city: "the city had moved", city_changed: "the city had moved", own_city: "that's your own city", owner_unreadable: "that city's saved game couldn't be read", attacker_unreadable: "the attacker's saved game couldn't be read", other_kingdom: "that city is in another kingdom", ally_city: "that city is in your alliance", server: "the server didn't answer" };
 function hitBase(tileId, mk) { /* -> promise of { before, after, zeroed, lost?, err? } */
   if (patchMode() && !patchKnown(tileId)) return ensurePatchFor(tileId).then(function () { return hitBase(tileId, mk); }); /* v1086: in patch mode the target may be far from what I'm looking at - read its patch first */
   if (ksFb() && isBaseTile(tileId)) { var hb = Math.round(baseHpNow(tileId).hp);
@@ -22853,15 +22891,18 @@ function hitBase(tileId, mk) { /* -> promise of { before, after, zeroed, lost?, 
        (same maths as the server), then take the server's answer, or put the base back as it was if the server refuses. */
     var prevRec = cityHp[tileId] ? Object.assign({}, cityHp[tileId]) : null, nowL = Date.now(), curL = baseHpAt(prevRec, nowL), afterL = Math.max(0, curL.hp - BASE_HIT_HP);
     var optRec = { hp: afterL, hpT: nowL, burnLeft: afterL > 0 ? (curL.burning ? curL.burnLeft : BASE_BURN_MAX) : 0 }; if (afterL <= 0 && curL.hp > 0) optRec.raidedAt = nowL;
-    cityHp[tileId] = Object.assign({}, prevRec || {}, optRec); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
+    if (!(mk && mk.win === false)) cityHp[tileId] = Object.assign({}, prevRec || {}, optRec); /* v2110: a fight my game lost shows no fire */ try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
     var undo = function () { if (prevRec) cityHp[tileId] = prevRec; else delete cityHp[tileId]; try { renderVisibleTiles(); renderTileInfo(); } catch (e2) {} };
     var body = { tileId: tileId }; if (mk && mk.mid != null) { body.mid = mk.mid; if (mk.att) body.att = mk.att; }
     return (mk && !mk.att ? cloudSyncWait(6000) : Promise.resolve()).then(function () { return KS_BACKEND.call("hitBase", body); }).then(function (r) {
+        if (r.hitErr) { undo(); return { before: hb, after: hb, zeroed: false, err: r.hitErr, fight: r.fight }; } /* v2110: the battle was fought (and cost troops), but the base takes no hit (30 s cooldown) */
         if (r.lost) { undo(); return { before: hb, after: hb, zeroed: false, lost: true, fight: r.fight }; } /* v1969: the server's re-fight was a loss - no hit */
         if (r.city) cityHp[tileId] = Object.assign({}, cityHp[tileId] || {}, r.city); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
         if (r.loot && r.rcpt && !(mk && mk.att)) { try { rcptGrant(r.rcpt, r.loot); } catch (e) {} } /* v1971: a bot's resources (an offline attacker gets them by receipt) */
         return { before: r.before, after: r.after, zeroed: r.zeroed, fight: r.fight, loot: r.loot || null }; },
-      function (e) { console.warn("hitBase:", e && e.message); undo(); var em = String((e && e.message) || ""), k = Object.keys(HIT_ERR).filter(function (x) { return em.indexOf(x) >= 0; })[0]; return { before: hb, after: hb, zeroed: false, err: k || "server" }; }); } /* v905: the server applies hits */
+      function (e) { console.warn("hitBase:", e && e.message); undo(); var em = String((e && e.message) || ""), k = Object.keys(HIT_ERR).filter(function (x) { return x !== "lost" && x !== "server" && em.indexOf(x) >= 0; })[0];
+        if (!k && mk && mk.again > 0) return new Promise(function (res) { setTimeout(res, 2500); }).then(function () { return hitBase(tileId, Object.assign({}, mk, { again: mk.again - 1 })); }); /* v2110: no answer - ask again (the server never fights the same march twice) */
+        return { before: hb, after: hb, zeroed: false, err: k || "server" }; }); } /* v905: the server applies hits */
   var read = cloudDb && isBaseTile(tileId) ? cloudDb.doc(serverPrefix() + "cities/" + tileIdToDocId(tileId)).get().then(function (snap) { var d = snap.exists ? snap.data() : null; return d && typeof d.hp === "number" ? d : null; }).catch(function () { return cityHp[tileId] || null; }) : Promise.resolve(cityHp[tileId] || null);
   return read.then(function (doc) {
     var now = Date.now(), cur = baseHpAt(doc, now), after = Math.max(0, cur.hp - BASE_HIT_HP), zeroed = after <= 0 && cur.hp > 0;
@@ -24190,7 +24231,7 @@ function ksRepDetail(m) {
     + '<div class="rp2-kv"><span>Damage taken</span><b>' + fmt(Math.max(0, Math.round(aMax - aLeft))) + "</b></div>"
     + '<div class="rp2-kv"><span>Your armor</span><b>' + (r.atkArmor != null ? Math.round(r.atkArmor * 100) + "%" : "-") + "</b></div>"
     + '<div class="rp2-kv"><span>Their armor</span><b>' + (r.defArmor != null ? Math.round(r.defArmor * 100) + "%" : "-") + "</b></div></div>";
-  if (r.baseHit != null) h += '<div class="rp2-sec">Base hit</div><div class="rp2-fire">🔥 -' + fmt(r.baseHit) + " HP" + ksRepBar(r.baseHpLeft, BASE_HP_MAX, true) + '<small>' + (r.baseZeroed ? "Knocked down to 0 - your raiders took a share of their troops." : "Their base is on fire.") + "</small></div>";
+  if (r.baseHit != null) h += '<div class="rp2-sec">Base hit</div><div class="rp2-fire">🔥 -' + fmt(r.baseHit) + " HP" + ksRepBar(r.baseHpLeft, BASE_HP_MAX, true) + '<small>' + (r.baseZeroed ? "Knocked down to 0." : "Their base is on fire.") + "</small></div>";
   h += '<div class="rp2-sec">Your heroes</div>' + ksRepHeroes(r.heroKeys);
   if (r.tileType === "city") h += '<div class="rp2-sec">Their heroes</div>' + ksRepHeroes(r.defenderHeroKeys);
   h += '<div class="rp2-sec">Your troops</div>' + ksRepTroops(r.attackerArmy, r.attackerLosses, r.woundedSent, r.deadTroops, true);
@@ -24235,16 +24276,20 @@ function repFullAvatar(src, fallback, frame) { /* v1842 (Harley): square like th
 function repFullHeroes(keys, info) { keys = (keys || []).filter(function (k) { return HERO_DEFS[k]; }); if (!keys.length) return '<div class="rf-none">No heroes</div>';
   var lv = {}; ((info && info.heroes) || []).forEach(function (x) { lv[x[0]] = x; });
   return '<div class="rf-wps rf-hts">' + keys.map(function (k) { var d = HERO_DEFS[k], x = lv[k]; return '<div class="rf-wp">' + heroTileHtml(k, x ? x[1] : null) + "</div>"; }).join("") + "</div>"; } /* v1851: same tiles as the weapons */
-function repFullTroops(army, losses, wounded, mine) {
+function loss3Any(x) { return !!x && (x.k || 0) + (x.w || 0) + (x.l || 0) > 0; }
+function repLoss3(x) { /* v2110: killed / wounded / walked home */
+  return '<div class="rf-kv"><span>☠️ Killed</span><b>' + fmt(x.k || 0) + '</b></div><div class="rf-kv"><span>🏥 Wounded</span><b>' + fmt(x.w || 0) + '</b></div><div class="rf-kv"><span>🚶 Walked home</span><b>' + fmt(x.l || 0) + "</b></div>"
+    + (x.o ? '<div class="rf-small">Infirmary full: ' + fmt(x.o) + " wounded didn't fit - " + fmt(x.o - x.od) + " saved, " + fmt(x.od) + " died.</div>" : ""); }
+function repFullTroops(army, losses, wounded, mine, l3) {
   var ts = Object.keys(TROOP_DEFS).filter(function (t) { return (army && army[t]) || (losses && losses[t]); });
   if (!ts.length) return '<div class="rf-none">No troops</div>';
   var ta = 0, tl = 0, tw = 0;
   var rows = ts.map(function (t) { var a = (army && army[t]) || 0, l = (losses && losses[t]) || 0, w = (wounded && wounded[t]) || 0; ta += a; tl += l; tw += w;
     return '<div class="rf-tr"><span class="rf-tn">' + TROOP_ICON[t] + " " + escapeHtml(TROOP_DEFS[t].name) + '</span><span class="rf-tc">' + fmt(a) + '</span><span class="rf-tl">' + (l ? "-" + fmt(l) : "0") + "</span></div>"
-      + (mine && w ? '<div class="rf-tw">🏥 ' + fmt(w) + " wounded</div>" : ""); }).join("");
+      + (mine && w && !l3 ? '<div class="rf-tw">🏥 ' + fmt(w) + " wounded</div>" : ""); }).join("");
   return '<div class="rf-trh"><span>Troop</span><span>' + (mine ? "Sent" : "Had") + "</span><span>Lost</span></div>" + rows
     + '<div class="rf-tr tot"><span class="rf-tn">Total</span><span class="rf-tc">' + fmt(ta) + '</span><span class="rf-tl">' + (tl ? "-" + fmt(tl) : "0") + "</span></div>"
-    + '<div class="rf-left">' + (mine ? "Came back: " : "Left: ") + "<b>" + fmt(Math.max(0, ta - tl)) + "</b></div>";
+    + '<div class="rf-left">' + (mine ? "Came back: " : "Left: ") + "<b>" + fmt(Math.max(0, ta - tl)) + "</b></div>" + (loss3Any(l3) ? repLoss3(l3) : "");
 }
 function repFullSide(o) {
   return '<div class="rf-side ' + o.cls + '"><div class="rf-tagline">' + escapeHtml(o.cls === "me" ? o.name : "Opponent") + "</div>" + repFullAvatar(o.av, o.avFb, o.frame) + '<div class="rf-name">' + escapeHtml(o.name) + "</div>"
@@ -24252,7 +24297,7 @@ function repFullSide(o) {
     + (o.info && o.info.pw ? '<div class="rf-pw">⚡ ' + fmt(o.info.pw) + " power</div>" : "") + '<div class="rf-hpl">Battle HP</div>' + ksRepBar(o.left, o.max, o.cls === "foe")
     + '<div class="rf-kv"><span>Armor</span><b>' + (o.armor != null ? Math.round(o.armor * 100) + "%" : "-") + "</b></div>"
     + '<div class="rf-kv"><span>Damage dealt</span><b>' + fmt(Math.max(0, Math.round(o.dealt || 0))) + "</b></div>"
-    + '<div class="rf-sec">Heroes</div>' + repFullHeroes(o.heroes, o.info) + '<div class="rf-sec">Troops</div>' + repFullTroops(o.army, o.losses, o.wounded, o.cls === "me") + (o.noInfo ? "" : repFullInfo(o.info)) + "</div>";
+    + '<div class="rf-sec">Heroes</div>' + repFullHeroes(o.heroes, o.info) + '<div class="rf-sec">Troops</div>' + repFullTroops(o.army, o.losses, o.wounded, o.cls === "me", o.l3) + (o.noInfo ? "" : repFullInfo(o.info)) + "</div>";
 }
 function repFullHtml(r) {
   var when = new Date(r.time || 0).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), h = "";
@@ -24262,7 +24307,7 @@ function repFullHtml(r) {
     h += '<div class="rf-cols one">' + repFullSide({ cls: "me", name: getPlayerName(), av: getAvatar(), avFb: "👑", frame: game.state.avatarFrame, tile: r.tileId, power: 0, left: 1, max: 1, heroes: r.heroKeys, army: r.attackerArmy, losses: {}, noInfo: true }).replace(/<div class="rf-pw">[\s\S]*?<div class="rf-sec">Heroes/, '<div class="rf-sec">Heroes') + "</div>";
     return h;
   }
-  if (r.note) return h + '<div class="rf-ban n"><b>' + escapeHtml(ksRepTitle(r)) + "</b><span>" + escapeHtml(when) + '</span></div><div class="rf-card"><div class="rf-note">' + escapeHtml(r.note) + "</div></div>";
+  if (r.note) return h + '<div class="rf-ban n"><b>' + escapeHtml(ksRepTitle(r)) + "</b><span>" + escapeHtml(when) + '</span></div><div class="rf-card"><div class="rf-note">' + escapeHtml(r.note) + "</div></div>" + (r.loss3 && loss3Any(r.loss3) ? '<div class="rf-card"><div class="rf-sec">Your losses</div>' + repLoss3(r.loss3) + "</div>" : "");
   var mut = r.tileType === "city" && r.atkHpLeft === 0 && r.defHpLeft === 0 && !r.win, foe = ksRepFoe(r), prof = r.ownerId ? fetchOwnerProfile(r.ownerId) : null;
   var aMax = r.atkHpMax != null ? r.atkHpMax : r.atkPower, dMax = r.defHpMax != null ? r.defHpMax : r.defPower;
   var aLeft = r.atkHpLeft != null ? r.atkHpLeft : (r.win ? Math.max(0, r.atkPower - r.defPower) : 0), dLeft = r.defHpLeft != null ? r.defHpLeft : (r.win ? 0 : Math.max(0, r.defPower - r.atkPower));
@@ -24270,15 +24315,15 @@ function repFullHtml(r) {
   if (r.hitNote) h += '<div class="rf-card"><div class="rf-note">' + escapeHtml(r.hitNote) + "</div></div>"; /* v1969: the server's referee - right under the banner */
   var foeFb = r.tileType === "city" ? "👑" : r.tileType === "monster" ? "👹" : r.tileType === "resource" ? "⛏️" : "💀";
   h += '<div class="rf-cols">'
-    + repFullSide({ cls: "me", name: getPlayerName(), av: getAvatar(), avFb: "👑", frame: game.state.avatarFrame, tile: r.homeTileId, power: r.atkPower, left: aLeft, max: aMax, armor: r.atkArmor, dealt: dMax - dLeft, heroes: r.heroKeys, army: r.attackerArmy, losses: r.attackerLosses, wounded: r.woundedSent, info: r.atkInfo })
+    + repFullSide({ cls: "me", name: getPlayerName(), av: getAvatar(), avFb: "👑", frame: game.state.avatarFrame, tile: r.homeTileId, power: r.atkPower, left: aLeft, max: aMax, armor: r.atkArmor, dealt: dMax - dLeft, heroes: r.heroKeys, army: r.attackerArmy, losses: r.attackerLosses, wounded: r.woundedSent, info: r.atkInfo, l3: r.loss3 })
     + '<div class="rf-vs">VS</div>'
-    + repFullSide({ cls: "foe", name: r.tileType === "city" ? foe : ksRepPlace(r), av: prof && prof.avatar, avFb: foeFb, frame: r.tileType === "city" && prof ? prof.frame : null, tile: r.tileId, power: r.defPower, left: dLeft, max: dMax, armor: r.defArmor, dealt: aMax - aLeft, heroes: r.tileType === "city" ? r.defenderHeroKeys : [], army: r.defenderArmy, losses: r.defenderLosses, info: r.defInfo, noInfo: r.tileType !== "city" })
+    + repFullSide({ cls: "foe", name: r.tileType === "city" ? foe : ksRepPlace(r), av: prof && prof.avatar, avFb: foeFb, frame: r.tileType === "city" && prof ? prof.frame : null, tile: r.tileId, power: r.defPower, left: dLeft, max: dMax, armor: r.defArmor, dealt: aMax - aLeft, heroes: r.tileType === "city" ? r.defenderHeroKeys : [], army: r.defenderArmy, losses: r.defenderLosses, l3: r.foe3, info: r.defInfo, noInfo: r.tileType !== "city" })
     + "</div>";
   var notes = [];
   if (r.undefended) notes.push("🚪 Their City Guard was off - no fight, straight to the walls.");
   if (r.paperLosses) notes.push("🧪 Test mode - these losses are report-only.");
-  if (r.woundedSent && ksRepSum(r.woundedSent)) notes.push("🏥 " + fmt(ksRepSum(r.woundedSent)) + " wounded went to the Infirmary" + (r.deadTroops && ksRepSum(r.deadTroops) ? " · " + fmt(ksRepSum(r.deadTroops)) + " lost for good" : "") + ".");
-  if (r.baseHit != null) h += '<div class="rf-card"><div class="rf-sec">🔥 Base hit</div><div class="rf-fire">-' + fmt(r.baseHit) + " HP</div>" + ksRepBar(r.baseHpLeft, BASE_HP_MAX, true) + '<div class="rf-small">' + (r.baseZeroed ? "Knocked down to 0 - your raiders took a share of their troops." : "Their base is on fire.") + "</div></div>";
+  if (!r.loss3 && r.woundedSent && ksRepSum(r.woundedSent)) notes.push("🏥 " + fmt(ksRepSum(r.woundedSent)) + " wounded went to the Infirmary" + (r.deadTroops && ksRepSum(r.deadTroops) ? " · " + fmt(ksRepSum(r.deadTroops)) + " lost for good" : "") + ".");
+  if (r.baseHit != null) h += '<div class="rf-card"><div class="rf-sec">🔥 Base hit</div><div class="rf-fire">-' + fmt(r.baseHit) + " HP</div>" + ksRepBar(r.baseHpLeft, BASE_HP_MAX, true) + '<div class="rf-small">' + (r.baseZeroed ? "Knocked down to 0." : "Their base is on fire.") + "</div></div>";
   var lk = Object.keys(r.loot || {}).filter(function (k) { return r.loot[k] > 0; }), rw = lk.map(function (k) { return [RES_ICON[k], ksRepCap(k), r.loot[k]]; });
   if (r.valor) rw.push(["🎖️", "Valor", r.valor]); if (r.frags && HERO_DEFS[r.frags.hero]) rw.push(["🧩", HERO_DEFS[r.frags.hero].name + " fragments", r.frags.n]);
   if (rw.length) h += '<div class="rf-card"><div class="rf-sec">Rewards</div><div class="rf-rw">' + rw.map(function (x) { return '<div class="rf-chip"><i>' + x[0] + "</i><span>" + escapeHtml(x[1]) + "</span><b>+" + fmt(x[2]) + "</b></div>"; }).join("") + "</div></div>";
@@ -24392,31 +24437,48 @@ function repairMyBase() {
   game.state.gems -= BASE_REPAIR_GEMS; persist();
   writeCityHp(id, { hp: Math.min(BASE_HP_MAX, cur.hp + BASE_REPAIR_HP), hpT: Date.now(), burnLeft: cur.burnLeft }); render();
 }
-function applyRaidIfNew(at) { /* my base was zeroed: lose a small share of troops at home (report-only while PvP losses are paper) */
+function applyRaidIfNew(at) { /* my base was zeroed: a report (v2110: no troops are carried off - only the battles themselves cost troops) */
   var st = game.state; if (!at || at <= (st.lastRaidApplied || 0)) return;
-  st.lastRaidApplied = at; var lost = {}, any = false;
-  for (var t in st.troops) { var n = Math.floor((st.troops[t] || 0) * BASE_RAID_SHARE); if (n > 0) { lost[t] = n; any = true; if (!WORLD_PVP_PAPER_LOSSES) st.troops[t] -= n; } }
+  st.lastRaidApplied = at;
   st.battleReports.unshift({ id: st.nextBattleReportId++, time: Date.now(), tileId: st.homeTileId, tileType: "city", homeTileId: st.homeTileId, win: false, atkPower: 0, defPower: 0, attackerArmy: {}, defenderArmy: {}, attackerLosses: {}, defenderLosses: {}, loot: {}, heroKeys: [],
-    note: "🔥 Your base was knocked down to 0 HP. " + (any ? "Raiders carried off " + reportTroopLine(lost) + (WORLD_PVP_PAPER_LOSSES ? " (test mode: report only, nothing was actually lost)." : ".") : "You had no troops at home to lose.") });
+    note: "🔥 Your base was knocked down to 0 HP." });
   if (st.battleReports.length > BATTLE_REPORTS_MAX) st.battleReports.length = BATTLE_REPORTS_MAX;
   persist();
 }
 // One attack on a player's city: an unguarded city just takes the hit; a guarded one fights first and only takes the hit if the attacker wins.
+/* v2110: with a server referee (Firebase) the SERVER's fight is the result - for a loss too. It is asked first (its answer also books the defender's losses,
+   functions/index.js hitBase), then the march resolves with it, so both sides' reports and losses are the same fight. Asking again for the same march gives the
+   same answer, so a closed game or a lost answer never fights twice. */
+var PVP_NO_FIGHT = { shielded: "🛡️ No battle: that city is protected by a Peace Shield.", ally_city: "🤝 No battle: that city belongs to your alliance.", no_city: "No battle: the city had moved.", city_changed: "No battle: the city had moved.",
+  own_city: "No battle: that's your own city.", owner_unreadable: "No battle: couldn't read that city's saved game.", other_kingdom: "No battle: that city is in another kingdom." };
+var pvpFiring = {}; /* march ids whose ship already fires while the server's answer is on its way */
 function cityAttackOutcome(G, m, def, ownerId, battleFn) {
   var pr = def.undefended ? { win: true, atkPower: 0, defPower: 0, attackerLosses: {}, defenderLosses: {}, atkHpLeft: 0, defHpLeft: 0, defHeroKeys: [] } : battleFn();
-  G.resolveArrival(m, null, { army: def.army, ownerId: ownerId, result: pr });
-  var rep = G.state.battleReports[0] && G.state.battleReports[0].marchId === m.id ? G.state.battleReports[0] : null;
-  if (rep && def.undefended) rep.undefended = true;
-  if (rep && pr) { if (pr.atkInfo) rep.atkInfo = pr.atkInfo; if (pr.defInfo) rep.defInfo = pr.defInfo; } /* v1840 */
-  if (rep && !rep.atkInfo && G === game) rep.atkInfo = repSideSnap(game, m.heroKeys || [], game.state.equippedEsper, game.state.fortressTech || {}, 0);
-  if (rep && ownerId) { var opf = fetchOwnerProfile(ownerId); if (opf && opf.name) rep.defName = opf.name; } /* v1838: their name in the report */
-  if (!pr || !pr.win) return Promise.resolve();
-  if (G === game && m.actionEnd) holdBaseFire(m.tileId, (m.actionEnd - vnow()) / (devSpeedMult || 1) + BASE_FIRE_AFTER_SHOTS_MS); /* v1205: the fire waits for the ship's volleys to finish */
-  return hitBase(m.tileId, { mid: m.id, att: m.ownerId || null }).then(function (h) { if (rep) { rep.baseHit = h.before - h.after; rep.baseHpLeft = h.after; rep.baseZeroed = h.zeroed;
-      if (h.lost) { var f = h.fight || {}; rep.win = false; rep.serverLost = true; rep.atkPower = f.ap || rep.atkPower; rep.defPower = f.dp || rep.defPower; rep.atkHpLeft = f.aLeft || 0; rep.defHpLeft = f.dLeft || 0; rep.atkHpMax = null; rep.defHpMax = null;
-        rep.hitNote = "⚖️ No damage: " + HIT_ERR.lost + "."; } /* v1969: the report shows the server's fight */
-      else if (h.err) rep.hitNote = "⚠️ The hit didn't count: " + (HIT_ERR[h.err] || h.err) + ".";
-      if (h.loot) rep.loot = h.loot; } /* v1971: raided from a bot */ try { persist(); } catch (e) {} try { render(); } catch (e) {} });
+  var finish = function (h) {
+    var army = def.army, und = !!def.undefended, f = h && h.fight, mine = pr.win;
+    if (f && f.cas) { /* the server's fight */
+      pr = Object.assign({}, pr, { win: !!f.win, atkPower: f.ap || 0, defPower: f.dp || 0, atkHpLeft: f.aLeft || 0, defHpLeft: f.dLeft || 0, attackerLosses: f.cas, defenderLosses: f.dCas || {} });
+      und = !!f.undefended; if (f.dArmy) army = f.dArmy; }
+    G.resolveArrival(m, null, { army: army, ownerId: ownerId, result: pr });
+    var rep = G.state.battleReports[0] && G.state.battleReports[0].marchId === m.id ? G.state.battleReports[0] : null; if (!rep) return;
+    if (und) rep.undefended = true;
+    if (pr.atkInfo) rep.atkInfo = pr.atkInfo; if (pr.defInfo) rep.defInfo = pr.defInfo; /* v1840 */
+    if (!rep.atkInfo && G === game) rep.atkInfo = repSideSnap(game, m.heroKeys || [], game.state.equippedEsper, game.state.fortressTech || {}, 0);
+    if (ownerId) { var opf = fetchOwnerProfile(ownerId); if (opf && opf.name) rep.defName = opf.name; } /* v1838: their name in the report */
+    if (!h) return;
+    if (pr.win || h.lost) { rep.baseHit = h.before - h.after; rep.baseHpLeft = h.after; rep.baseZeroed = h.zeroed; }
+    if (h.lost && mine) { rep.serverLost = true; rep.hitNote = f && f.garrison > 0 ? "🛡️ Other players' troops helped defend this city." : "⚖️ No damage: " + HIT_ERR.lost + "."; } /* v1969 */
+    else if (h.err && pr.win) rep.hitNote = "⚠️ The hit didn't count: " + (HIT_ERR[h.err] || h.err) + ".";
+    if (h.loot) rep.loot = h.loot; /* v1971: raided from a bot */
+    try { persist(); } catch (e) {} try { render(); } catch (e) {} };
+  if (pr.win && G === game && m.arriveAt) holdBaseFire(m.tileId, (Math.min(vnow(), m.arriveAt) + 5000 - vnow()) / (devSpeedMult || 1) + BASE_FIRE_AFTER_SHOTS_MS); /* v1205: the fire waits for the ship's volleys to finish */
+  if (!(ksFb() && isBaseTile(m.tileId))) { if (!pr.win) { finish(null); return Promise.resolve(); } return hitBase(m.tileId, { mid: m.id, att: m.ownerId || null }).then(finish); }
+  if (G === game) pvpFiring[m.id] = 1;
+  return hitBase(m.tileId, { mid: m.id, att: m.ownerId || null, win: !!pr.win, again: 2 }).then(function (h) { delete pvpFiring[m.id];
+    if (h.err && PVP_NO_FIGHT[h.err] && !h.fight) { G.state.battleReports.unshift({ id: G.state.nextBattleReportId++, marchId: m.id, time: Date.now(), tileId: m.tileId, tileType: "city", tileLevel: null, resourceType: null, homeTileId: G.state.homeTileId, win: false, atkPower: 0, defPower: 0,
+        attackerArmy: Object.assign({}, m.army), defenderArmy: {}, attackerLosses: {}, defenderLosses: {}, loot: {}, heroKeys: (m.heroKeys || []).slice(), note: PVP_NO_FIGHT[h.err] });
+      if (G.state.battleReports.length > BATTLE_REPORTS_MAX) G.state.battleReports.length = BATTLE_REPORTS_MAX; G.resolveArrival(m); return; }
+    finish(h); });
 }
 function baseFirePlace(box, tileId) {
   var xy = tileXY(tileId), c = tileCenterPx({ x: xy[0], y: xy[1] }), Wb = tilePxZ() * (mapIso ? isoCfg.base : 2.2), k = Wb / 340;
@@ -25973,7 +26035,7 @@ function updateMarchMarkers(manual) {
         var pA = m.status === "returning" ? targetPx : homePx, pB = m.status === "returning" ? homePx : targetPx, pclip = pview ? clipSegToRect(pA, pB, pview) : [0, 1], pathIn = !!pclip;
         var needEl = !use3d || m.status === "acting"; /* v1951: with 3D ships the marker only carries the acting badge - otherwise no element (an empty one still moved, and repainted, every frame) */
         if (shipIn && needEl) seen[m.id] = true;
-        if (shipIn && m.status === "acting" && isAtk && !golemBeamOk(m)) marchFxVolley(m.id, px, py, targetPx, layer); /* v2041: golems on a base fire their beam instead */
+        if (shipIn && (m.status === "acting" || pvpFiring[m.id]) && isAtk && !golemBeamOk(m)) marchFxVolley(m.id, px, py, targetPx, layer); /* v2041: golems on a base fire their beam instead */
         if (pathIn && !m.noPath && (m.status === "outbound" || m.status === "returning")) { /* v856: route arrows (v1965: not for trade ships) */
           var pdx = pB.x - pA.x, pdy = pB.y - pA.y, plen = Math.sqrt(pdx * pdx + pdy * pdy);
           /* v1075: only the part of the arrow near the screen is drawn (a long route used to be one strip up to ~30,000px wide). The start is snapped to the 16px arrow pattern so the arrows don't jump */
@@ -27775,6 +27837,7 @@ function resolveServerAssignment() {
   return assignServerForNewPlayer(JOIN_KINGDOM_ID).then(function (id) {
     game.setServerId(id);
     CURRENT_SERVER_ID = id;
+    game.state.shieldUntil = Math.max(game.state.shieldUntil || 0, Date.now() + NEW_PLAYER_SHIELD_MS); game.log("🛡️ New player: nobody can attack your city for 3 days. Attacking another city ends the shield."); /* v2110 (Harley) */
     persist();
     if (id !== LEGACY_SERVER_ID) {
       // Only reached with no homeTileId yet, so there's nothing meaningful
@@ -28054,9 +28117,9 @@ function worldPvpBattle(march, def, ownerId, opts) {
   var sim = arenaMakeSim(atkStats, defStats, { rng: worldPvpSeededRng(seedStr), critSeed: seedStr, playerCannon: opts.atkCannon !== false, aiCannon: opts.defCannon !== false, maxTicks: WORLD_PVP_MAX_TICKS, dmgRamp: atkDmgRamp, regen: atkRegen, summonCall: atkSummonCall, aiSummonCall: opts.defSummonCall || null, cardMods: atkCardMods, aiCardMods: opts.defCardMods || null, aiDmgRamp: opts.defDmgRamp || null, aiRegen: opts.defRegen || null, weapons: atkKit ? atkKit.specs : opts.atkWeapons, aiWeapons: defKit ? defKit.specs : opts.defWeapons, shieldPct: atkKit ? atkKit.shieldPct : (opts.atkShieldPct || 0), aiShieldPct: defKit ? defKit.shieldPct : (opts.defShieldPct || 0), salvoP: atkKit ? atkKit.salvo : (opts.atkSalvo || null), salvoA: defKit ? defKit.salvo : (opts.defSalvo || null), trace: opts.trace }); /* v1756: atkSalvo/defSalvo = Missile Salvo for the simulators' hand-built weapon lists */
   var winner = sim.runToEnd();
   var atkFrac = atkMax > 0 ? 1 - sim.playerHp / atkMax : 0, defFrac = defMax > 0 ? 1 - sim.aiHp / defMax : 0;
-  var atkRatio = atkFrac * LOSS_FACTOR * (1 - asim.lossReductionAmt()) * (1 - asim.heroLeadLossReduction(atkKeys));
-  var defRatio = defFrac * LOSS_FACTOR * (1 - dsim.lossReductionAmt()) * (1 - dsim.heroLeadLossReduction(def.heroKeys));
-  var aL = {}, dL = {};
+  var atkRatio = atkFrac * (1 - asim.lossReductionAmt()) * (1 - asim.heroLeadLossReduction(atkKeys));
+  var defRatio = defFrac * (1 - dsim.lossReductionAmt()) * (1 - dsim.heroLeadLossReduction(def.heroKeys));
+  var aL = {}, dL = {}; /* v2110: CASUALTIES (Kingshot: a side that loses to the end loses everybody) - pvpSplit says who dies, who is wounded and who walks home */
   for (var ta in march.army) aL[ta] = Math.min(march.army[ta], Math.round(march.army[ta] * atkRatio));
   for (var td in def.army) dL[td] = Math.min(def.army[td], Math.round(def.army[td] * defRatio));
   return { win: winner === "player", atkPower: atkMax, defPower: defMax, attackerLosses: aL, defenderLosses: dL, ticks: sim.tick, atkHpLeft: Math.round(sim.playerHp), defHpLeft: Math.round(sim.aiHp), atkArmor: atkStats.armor, defArmor: defStats.armor, defHeroKeys: def.heroKeys.slice(),
@@ -28536,13 +28599,24 @@ function pvpCityFight(atkSave, atkGear, defSave, defGear, ownerId, mid, tileId, 
   if (gar && gar.list && gar.list.length) { /* v1988: the city has a garrison - one Arena-style fight against the owner + every garrison (hero line) */
     var sv0 = {}, gs0 = {}; sv0["__att"] = a; Object.keys(gar.saves || {}).forEach(function (u) { sv0[u] = gar.saves[u]; }); Object.keys(gar.gears || {}).forEach(function (u) { gs0[u] = gar.gears[u]; }); if (atkGear) gs0["__att"] = atkGear;
     var rf = pvpRallyFight({ leader: "__att", order: [], armies: { __att: army }, heroes: { __att: hk }, forts: { __att: fortTypeOk(sm.fort) ? sm.fort : 0 } }, sv0, gs0, defSave, defGear, gar.list, ownerId, String(mid) + "|" + tileId + "|" + ownerId, nowMs, gar.order);
-    if (rf.undefended) return { win: true, undefended: true, at: at, ap: 0, dp: 0, aLeft: 0, dLeft: 0, heroes: hk, defHeroes: [] };
-    return { win: !!rf.win, at: at, ap: rf.ap | 0, dp: rf.dp | 0, aLeft: rf.aLeft | 0, dLeft: rf.dLeft | 0, ticks: rf.ticks | 0, heroes: hk, defHeroes: [], garrison: (rf.def || []).length, line: true }; }
+    if (rf.undefended) return { win: true, undefended: true, at: at, ap: 0, dp: 0, aLeft: 0, dLeft: 0, heroes: hk, defHeroes: [], sent: army, cas: {}, dCas: {}, dBy: {}, dArmy: {} };
+    return { win: !!rf.win, at: at, ap: rf.ap | 0, dp: rf.dp | 0, aLeft: rf.aLeft | 0, dLeft: rf.dLeft | 0, ticks: rf.ticks | 0, heroes: hk, defHeroes: [], garrison: (rf.def || []).length, line: true, sent: army, cas: (rf.losses || {}).__att || {}, dBy: rf.dLosses || {}, dCas: pvpMerge(rf.dLosses), dArmy: rf.dArmy || {} }; }
   var d = defenderFromSave(o, { cityGuard: true });
-  if (d.undefended) return { win: true, undefended: true, at: at, ap: 0, dp: 0, aLeft: 0, dLeft: 0, heroes: hk, defHeroes: [] };
+  if (d.undefended) return { win: true, undefended: true, at: at, ap: 0, dp: 0, aLeft: 0, dLeft: 0, heroes: hk, defHeroes: [], sent: army, cas: {}, dCas: {}, dBy: {}, dArmy: {} };
   var m = { id: sm.id, army: army, tileId: tileId, action: "attack", heroKeys: hk, heroKey: hk[0] || null }; if (fortTypeOk(sm.fort)) m.fort = sm.fort;
   var r = worldPvpBattle(m, d, ownerId, { atkSim: asim, atkBaseHp: arenaBaseHpPlayer });
-  return { win: !!r.win, at: at, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0), aLeft: Math.round(r.atkHpLeft || 0), dLeft: Math.round(r.defHpLeft || 0), ticks: r.ticks | 0, heroes: hk, defHeroes: (d.heroKeys || []).slice() };
+  return { win: !!r.win, at: at, ap: Math.round(r.atkPower || 0), dp: Math.round(r.defPower || 0), aLeft: Math.round(r.atkHpLeft || 0), dLeft: Math.round(r.defHpLeft || 0), ticks: r.ticks | 0, heroes: hk, defHeroes: (d.heroKeys || []).slice(), sent: army, cas: r.attackerLosses, dCas: r.defenderLosses, dBy: (function () { var o = {}; o[ownerId] = r.defenderLosses; return o; })(), dArmy: Object.assign({}, d.army) };
+}
+function pvpMerge(by) { var o = {}; Object.keys(by || {}).forEach(function (u) { Object.keys(by[u] || {}).forEach(function (t) { o[t] = (o[t] || 0) + by[u][t]; }); }); return o; }
+/* v2110: a city that was attacked while its owner was away keeps its old saved game until they play. L = its battles from <K>incoming ({ id, cas, gar }) that this save
+   hasn't booked yet (save.warDef): they are taken off here before the next fight, exactly as the owner's own game will. */
+function pvpPendingSave(save, L) {
+  var done = (save && save.warDef) || [], P = (L || []).filter(function (x) { return x && x.cas && done.indexOf(x.id) < 0; }); if (!P.length) return save;
+  var sim = createGame({ mapSize: 3, seed: 1 }); sim.loadState(JSON.parse(JSON.stringify(save))); P.sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  P.forEach(function (x) { if (x.gar) sim.garrisonLosses(x.cas, (sim.state.warOut || []).filter(function (o) { return o.k === "gar"; })[0] || null); else sim.cityLosses(x.cas); });
+  var o = Object.assign({}, save, { troops: sim.state.troops, wounded: sim.state.wounded });
+  if (Array.isArray(save.formations) && save.formations.some(function (f) { return f && f.guard; })) o.formations = sim.state.formations; /* a save from before the City Guard keeps the old rule (defenderFromSave) */
+  return o;
 }
 /* ---- v1988 (Harley, 3 Dec 2026): PLAYER RALLIES + GARRISONS (claude/rally-design.md). One Arena-style fight (60 s, same as Arena): every participant's
    heroes queue in a line (5 on the field, the next walks in when one is knocked out, nobody revives), every participant's troops are pooled into one army
@@ -28597,7 +28671,7 @@ function worldRallyBattle(atkParts, defParts, seedStr, wallLevel, dLead) {
     weapons: ak.specs, aiWeapons: dk.specs, shieldPct: ak.shieldPct, aiShieldPct: dk.shieldPct, salvoP: ak.salvo, salvoA: dk.salvo, line: { P: A.queue, A: D.queue } });
   var winner = sim.runToEnd(), atkMax = A.st.maxHp, defMax = D.st.maxHp;
   var aFrac = atkMax > 0 ? 1 - sim.playerHp / atkMax : 0, dFrac = defMax > 0 ? 1 - sim.aiHp / defMax : 0;
-  var aR = aFrac * LOSS_FACTOR * (1 - aL.sim.lossReductionAmt()) * (1 - aL.sim.heroLeadLossReduction(A.lead)), dR = dFrac * LOSS_FACTOR * (1 - dL.sim.lossReductionAmt()) * (1 - dL.sim.heroLeadLossReduction(D.lead));
+  var aR = aFrac * (1 - aL.sim.lossReductionAmt()) * (1 - aL.sim.heroLeadLossReduction(A.lead)), dR = dFrac * (1 - dL.sim.lossReductionAmt()) * (1 - dL.sim.heroLeadLossReduction(D.lead));
   var lossOf = function (army, r) { var o = {}; Object.keys(army || {}).forEach(function (t) { var n = Math.min(Math.floor(+army[t] || 0), Math.round((+army[t] || 0) * r)); if (TROOP_DEFS[t] && n > 0) o[t] = n; }); return o; };
   return { win: winner === "player", draw: winner === "draw", ap: Math.round(atkMax), dp: Math.round(defMax), aLeft: Math.max(0, Math.round(sim.playerHp)), dLeft: Math.max(0, Math.round(sim.aiHp)), ticks: sim.tick,
     used: sim.lineUsed(), nA: A.keys.length, nD: D.keys.length, aArmy: aArmy, dArmy: dArmy,
@@ -28738,6 +28812,7 @@ function warPickSend() {
     Object.keys(sent).forEach(function (k) { S.troops[k] = Math.max(0, (S.troops[k] || 0) - sent[k]); if (f && f.held) f.held[k] = Math.max(0, (f.held[k] || 0) - sent[k]); });
     hk.forEach(function (k) { if (S.heroes[k]) S.heroes[k].busy = true; });
     var r = rJoin; /* v1995: looked up before the box closed */
+    if (P.mode !== "gar" && (game.state.shieldUntil || 0) > Date.now()) { game.state.shieldUntil = 0; game.log("🛡️ Your Peace Shield ended - you joined an attack on another city."); } /* v2110: like a solo attack */
     S.warOut.push({ k: P.mode === "gar" ? "gar" : "rally", rid: res.rid || P.rid || null, aid: WAR.aid, tile: P.mode === "join" && r ? r.tile : P.tile, owner: P.mode === "gar" ? res.owner : (r ? r.owner : P.owner || null), oname: P.mode === "join" && r ? r.oname : P.oname || "",
       army: sent, fi: fi, heroes: hk, at: Date.now() });
     warPickClose(); try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); renderTileInfo(); } catch (e) {}
@@ -28746,16 +28821,19 @@ function warPickSend() {
   }, function (e) { WAR.busy = false; WAR.pick = keepP; WAR.note = "Not sent - " + warErr(e); var el = document.getElementById("warPick"); if (el) el.style.display = "flex"; warPickRender(); });
 }
 /* troops (and their heroes) come home; losses = what the rally lost of mine */
-function warBack(o, losses) { var S = game.state, i = S.warOut.indexOf(o); if (i < 0) return; S.warOut.splice(i, 1);
+function warBack(o, losses, v) { /* v2110: v = 2: losses are casualties - 15% die, 10% go to the Infirmary, the rest come home */
+  var book = v === 2 ? game.pvpBook(losses || {}, true) : null; if (book) losses = book.lost; var S = game.state, i = S.warOut.indexOf(o); if (i < 0) return; S.warOut.splice(i, 1);
   var f = o.fi >= 0 ? S.formations[o.fi] : null, lost = 0;
   Object.keys(o.army || {}).forEach(function (k) { if (!TROOP_DEFS[k]) return; var l = Math.min(o.army[k], Math.max(0, Math.floor(((losses || {})[k]) || 0))), n = o.army[k] - l; lost += l;
     S.troops[k] = (S.troops[k] || 0) + n; if (f) { f.held = f.held || {}; f.held[k] = (f.held[k] || 0) + n; } });
   (o.heroes || []).forEach(function (k) { var h = S.heroes[k]; if (h && !(S.marches || []).some(function (m) { return (m.heroKeys || []).indexOf(k) >= 0; })) h.busy = false; });
-  if (f) f.homeAt = Date.now(); try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} return lost; }
-function warReport(o, r) { /* a Reports entry for my part of a rally */
+  if (f) f.homeAt = Date.now(); try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} return book || lost; }
+function loss3Of(B) { return { k: pvpSum(B.dead), w: pvpSum(B.wounded), l: pvpSum(B.light), o: B.over || 0, od: B.overDead || 0 }; }
+function loss3Txt(x) { return fmt(x.k) + " killed · " + fmt(x.w) + " wounded · " + fmt(x.l) + " walked home" + (x.o ? " (Infirmary full: " + fmt(x.o - x.od) + " of " + fmt(x.o) + " extra wounded saved)" : ""); }
+function warReport(o, r, book) { /* a Reports entry for my part of a rally */
   var st = game.state, res = r.res || {}, lose = (res.losses || {})[PLAYER_ID] || {};
   st.battleReports.unshift({ id: st.nextBattleReportId++, kind: "rally", time: res.at || Date.now(), tileId: r.tile, tileType: "city", homeTileId: st.homeTileId, win: !!res.win, atkPower: res.ap || 0, defPower: res.dp || 0,
-    atkHpLeft: res.aLeft || 0, defHpLeft: res.dLeft || 0, attackerArmy: Object.assign({}, o.army), defenderArmy: {}, attackerLosses: lose, defenderLosses: {}, loot: {}, heroKeys: (o.heroes || []).slice(), defName: r.oname || null,
+    atkHpLeft: res.aLeft || 0, defHpLeft: res.dLeft || 0, attackerArmy: Object.assign({}, o.army), defenderArmy: {}, attackerLosses: lose, defenderLosses: {}, loot: {}, heroKeys: (o.heroes || []).slice(), defName: r.oname || null, loss3: book && book.lost ? loss3Of(book) : null,
     baseHit: res.hit ? res.hit.before - res.hit.after : 0, baseHpLeft: res.hit ? res.hit.after : null, baseZeroed: !!(res.hit && res.hit.zeroed),
     note: "📣 Rally (" + Object.keys(r.members || {}).length + " players, led by " + (r.lname || "?") + ") · heroes in line: " + (res.nA || 0) + " vs " + (res.nD || 0) + (res.def && res.def.length > 1 ? " · " + (res.def.length - 1) + " garrison" + (res.def.length > 2 ? "s" : "") + " defended" : "")
       + (res.gone ? " · the city had moved - no battle" : res.shield ? " · a Peace Shield went up - no battle" : res.undefended ? " · the city was undefended" : "") });
@@ -28796,18 +28874,19 @@ function warAlertRender() { /* a red banner on the World map while a rally is co
   if (el._h !== txt) { el._h = txt; el.innerHTML = txt; } el.style.display = "";
   if (!WAR.seenInc) WAR.seenInc = {}; if (!WAR.seenInc[e.id]) { WAR.seenInc[e.id] = 1; try { miniToast("⚠️ A rally is coming for your city - open Rallies & Garrisons"); } catch (x) {} }
 }
-function warDefReports() { /* one Reports entry per rally that hit my city */
-  var S = game.state; if (!S || !WAR.inc) return; S.warDef = Array.isArray(S.warDef) ? S.warDef : []; var add = false;
-  Object.keys(WAR.inc).forEach(function (rid) { var e = WAR.inc[rid], r = e && e.res; if (!e || !e.done || !r || S.warDef.indexOf(rid) >= 0) return; S.warDef.push(rid); add = true;
-    var mine = (r.losses || {})[PLAYER_ID] || {}, def = r.def || [];
-    S.battleReports.unshift({ id: S.nextBattleReportId++, kind: "rallydef", time: r.at || Date.now(), tileId: S.homeTileId, tileType: "city", homeTileId: S.homeTileId, win: !r.win, atkPower: r.ap || 0, defPower: r.dp || 0,
-      atkHpLeft: r.aLeft || 0, defHpLeft: r.dLeft || 0, attackerArmy: {}, defenderArmy: Object.assign({}, r.dArmy || {}), attackerLosses: {}, defenderLosses: mine, loot: {}, heroKeys: [], defName: (e.tag ? "[" + e.tag + "] " : "") + (e.lname || "?") + "'s rally",
+function warDefReports() { /* one Reports entry per battle at my city (or at an ally's city my garrison is in); v2110: solo attacks too, and my losses are booked here, once */
+  var S = game.state; if (!S || !WAR.inc || !cloudSyncReady) return; S.warDef = Array.isArray(S.warDef) ? S.warDef : []; var add = false;
+  Object.keys(WAR.inc).sort(function (a, b) { return ((WAR.inc[a] || {}).at || 0) - ((WAR.inc[b] || {}).at || 0); }).forEach(function (rid) { var e = WAR.inc[rid], r = e && e.res; if (!e || !e.done || !r || S.warDef.indexOf(rid) >= 0) return; S.warDef.push(rid); add = true;
+    var cas = (r.losses || {})[PLAYER_ID] || {}, def = r.def || [], who = (e.tag ? "[" + e.tag + "] " : "") + (e.lname || "?"), B = r.v === 2 ? (e.gar ? game.garrisonLosses(cas, warMyGarOut()) : game.cityLosses(cas)) : null, l3 = B ? loss3Of(B) : null;
+    var city = e.gar ? (e.oname || "an ally") + "'s city" : "your city", helpers = def.length - (def.indexOf(e.gar ? e.owner : PLAYER_ID) >= 0 ? 1 : 0);
+    S.battleReports.unshift({ id: S.nextBattleReportId++, kind: "rallydef", time: r.at || Date.now(), tileId: e.gar ? e.tile : S.homeTileId, tileType: "city", homeTileId: S.homeTileId, win: !r.win, atkPower: r.ap || 0, defPower: r.dp || 0,
+      atkHpLeft: r.aLeft || 0, defHpLeft: r.dLeft || 0, attackerArmy: {}, defenderArmy: Object.assign({}, r.dArmy || {}), attackerLosses: {}, defenderLosses: B ? B.lost : cas, loot: {}, heroKeys: [], defName: who + (e.solo ? "" : "'s rally"), loss3: l3,
       baseHit: r.hit ? r.hit.before - r.hit.after : 0, baseHpLeft: r.hit ? r.hit.after : null, baseZeroed: !!(r.hit && r.hit.zeroed),
-      note: "🛡️ Defence against " + (e.tag ? "[" + e.tag + "] " : "") + (e.lname || "?") + "'s rally (" + (e.n || 1) + " players) · " + (r.win ? "your city took a hit" + (r.hit && r.hit.zeroed ? " and was raided" : "") : "your city held")
-        + " · heroes " + (r.nA || 0) + " vs " + (r.nD || 0) + (def.length > 1 ? " · " + (def.length - (def.indexOf(PLAYER_ID) >= 0 ? 1 : 0)) + " garrison" + (def.length > 2 ? "s" : "") + " helped" : "") + (r.undefended ? " · your city was undefended" : "") });
-    try { miniToast(r.win ? "💥 A rally hit your city" : "🛡️ Your city held against a rally"); } catch (x) {} });
-  if (S.warDef.length > 60) S.warDef = S.warDef.slice(-60);
-  if (add) { if (S.battleReports.length > BATTLE_REPORTS_MAX) S.battleReports.length = BATTLE_REPORTS_MAX; persist(); try { render(); } catch (e) {} }
+      note: (e.solo ? "🛡️ " + who + " attacked " + city + (e.sent ? " with " + fmt(e.sent) + " troops" : "") : "🛡️ Defence against " + who + "'s rally (" + (e.n || 1) + " players)" + (e.gar ? " at " + city : "")) + " · " + (r.win ? (r.hit || !e.solo ? city + " took a hit" + (r.hit && r.hit.zeroed ? " and was raided" : "") : "they won the battle") : city + " held")
+        + (r.nA || r.nD ? " · heroes " + (r.nA || 0) + " vs " + (r.nD || 0) : "") + (helpers > 0 ? " · " + helpers + " garrison" + (helpers > 1 ? "s" : "") + " helped" : "") + (r.undefended ? " · " + city + " was undefended" : "") });
+    try { miniToast(r.win ? "💥 " + who + (e.solo ? "" : "'s rally") + " hit " + city : "🛡️ " + ksRepCap(city) + " held against " + who + (e.solo ? "" : "'s rally")); } catch (x) {} });
+  if (S.warDef.length > 200) S.warDef = S.warDef.slice(-200);
+  if (add) { if (S.battleReports.length > BATTLE_REPORTS_MAX) S.battleReports.length = BATTLE_REPORTS_MAX; persist(); try { cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} }
 }
 function warTick() {
   warSync(); var now = Date.now(), S = game.state; if (!S || !S.warOut) return;
@@ -28817,12 +28896,12 @@ function warTick() {
   S.warOut.slice().forEach(function (o) {
     if (o.k === "gar") { if (WAR.outReady && !WAR.out && now - o.at > 15000) { warBack(o, null); miniToast("🛡️ Your reinforcements came home"); } return; } /* recalled, or sent home by the city owner */
     var r = WAR.rallies.filter(function (x) { return x.id === o.rid; })[0];
-    if (r && (r.done || r.cancelled)) { var lost = warBack(o, r.res ? (r.res.losses || {})[PLAYER_ID] : null);
-      if (r.res) { warReport(o, r); miniToast("📣 Rally " + (r.res.win ? "won" : "lost") + (lost ? " · " + fmt(lost) + " troops lost" : "") + " · troops home"); } else miniToast("📣 Rally called off · troops home"); return; }
+    if (r && (r.done || r.cancelled)) { var lost = warBack(o, r.res ? (r.res.losses || {})[PLAYER_ID] : null, r.res && r.res.v), bk = lost && lost.lost ? lost : null; if (bk) lost = pvpSum(bk.dead);
+      if (r.res) { warReport(o, r, bk); miniToast("📣 Rally " + (r.res.win ? "won" : "lost") + (lost ? " · " + fmt(lost) + " troops lost" : "") + " · troops home"); } else miniToast("📣 Rally called off · troops home"); return; }
     if (now - o.at > 6 * 3600000) { warBack(o, null); return; } /* safety net */
     if (r || !cloudDb || !o.aid || !o.rid || (WAR.chk[o.rid] && now - WAR.chk[o.rid] < 15000)) return; WAR.chk[o.rid] = now; /* not in the live list: look it up */
     cloudDb.doc(allyPath("rallies/" + o.aid + "/r/" + o.rid)).get().then(function (sn) { var d = sn && sn.exists ? sn.data() : null; if (!d) { warBack(o, null); return; }
-      if (d.done) { d.id = o.rid; var lost = warBack(o, d.res ? (d.res.losses || {})[PLAYER_ID] : null); if (d.res) warReport(o, d); } }, function () {});
+      if (d.done) { d.id = o.rid; var bk = warBack(o, d.res ? (d.res.losses || {})[PLAYER_ID] : null, d.res && d.res.v); if (d.res) warReport(o, d, bk && bk.lost ? bk : null); } }, function () {});
   });
   var w = document.getElementById("warWin"); if (w && w.style.display !== "none" && !(w.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) warRender();
 }
@@ -40911,12 +40990,12 @@ function renderReports() {
     var body = document.createElement("div");
     body.className = "sub";
     var lines = [];
-    if (r.note) lines.push(r.note);
+    if (r.note) { lines.push(r.note); if (loss3Any(r.loss3)) lines.push("Your losses: " + loss3Txt(r.loss3)); }
     else {
       if (r.undefended) lines.push("🚪 Their City Guard was off — no fight, straight to the walls.");
-      if (r.baseHit != null) lines.push("🔥 Base hit: -" + fmt(r.baseHit) + " HP (" + fmt(r.baseHpLeft) + " / " + fmt(BASE_HP_MAX) + " left)" + (r.baseZeroed ? " — knocked down to 0, raiders took a share of their troops." : " and set on fire."));
+      if (r.baseHit != null) lines.push("🔥 Base hit: -" + fmt(r.baseHit) + " HP (" + fmt(r.baseHpLeft) + " / " + fmt(BASE_HP_MAX) + " left)" + (r.baseZeroed ? " — knocked down to 0." : " and set on fire."));
       if (r.paperLosses) lines.push("🧪 Test mode — these losses are report-only, no troops were actually lost.");
-      if (r.woundedSent && r.deadTroops) lines.push("🏥 Wounded (infirmary): " + reportTroopLine(r.woundedSent) + " · Lost for good: " + reportTroopLine(r.deadTroops));
+      if (r.loss3) lines.push("Your losses: " + loss3Txt(r.loss3)); else if (r.woundedSent && r.deadTroops) lines.push("🏥 Wounded (infirmary): " + reportTroopLine(r.woundedSent) + " · Lost for good: " + reportTroopLine(r.deadTroops));
       var lootKeys = Object.keys(r.loot || {}).filter(function (k) { return r.loot[k] > 0; });
       if (lootKeys.length) lines.push("Looted: " + lootKeys.map(function (k) { return RES_ICON[k] + fmt(r.loot[k]); }).join(" "));
       if (r.valor) lines.push("🎖️ Valor +" + fmt(r.valor) + (r.frags && HERO_DEFS[r.frags.hero] ? " · 🧩 " + HERO_DEFS[r.frags.hero].name + " fragments +" + r.frags.n : "")); /* v1215 */

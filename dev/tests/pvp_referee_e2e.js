@@ -43,7 +43,7 @@ async function attack(B, home, n) {
   const aid = await A.evaluate(() => PLAYER_ID), home = await A.evaluate(() => game.state.homeTileId); info.home = home;
   await sleep(3000); /* Bob's map learns about Alice's city */
   // 1. honest win
-  await A.evaluate(() => { game.state.guardOn = false; persist(); cloudSyncNow(true, true); }); await sleep(1200);
+  await A.evaluate(() => { window.__sh = game.shieldLeftSec(); game.state.shieldUntil = 0; game.state.guardOn = false; persist(); cloudSyncNow(true, true); }); await sleep(1200);
   info.hp0 = cityDoc(home).hp == null ? 10000 : cityDoc(home).hp;
   info.honest = await attack(B, home, 20); info.hp1 = cityDoc(home).hp;
   // 2. hacked phone: Alice gets a strong City Guard; Bob's game always says "you won"

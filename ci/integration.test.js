@@ -86,7 +86,7 @@ const P = (s) => R + s;
   await setDoc(doc(Cc.db, P("players/" + Cc.uid + "/save/main")), Object.assign({ marches: [MARCH(1, "40,40", 1), MARCH(2, "10,10", 10)] }, OFF));
   await t("hits: server only, no hitting yourself, 30s cooldown per target", async () => {
     const h = await B.call("hitBase", { tileId: "10,10", mid: 1 }); assert.strictEqual(h.before, 10000); assert.strictEqual(h.after, 9000); assert.strictEqual(h.fight.win, true);
-    await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1 }), /hit_cooldown/);
+    const again = await B.call("hitBase", { tileId: "10,10", mid: 1 }); assert.ok(again.dup && again.after === 9000, JSON.stringify(again)); /* v2110: one march = one battle - asking again gives the same answer */
     await fnErr(A.call("hitBase", { tileId: "10,10", mid: 1 }), /own_city/);
     await denied(updateDoc(doc(A.db, P("cities/10_10")), { burnLeft: 0 }));
     await denied(updateDoc(doc(A.db, P("cities/10_10")), { hp: 10000 }));
@@ -99,7 +99,8 @@ const P = (s) => R + s;
     assert.ok(!(await getDoc(doc(B.db, P("cities/40_40")))).data().hp, "a lost fight leaves the base alone");
     await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1, att: Cc.uid }), /no_march/); /* resolving someone else's march: THEIR save is fought */
     await adminDb(adminApp.getApp()).doc(P("players/" + B.uid + "/wallet/hits_10_10")).update({ at: 0 }); /* skip the 30 s wait */
-    await fnErr(B.call("hitBase", { tileId: "10,10", mid: 1 }), /march_used/);
+    assert.ok((await B.call("hitBase", { tileId: "10,10", mid: 1 })).dup); assert.strictEqual((await getDoc(doc(A.db, P("cities/10_10")))).data().hp, 9000, "one march hits once");
+    const bi = (await getDoc(doc(B.db, P("incoming/" + B.uid)))).data().r, be = Object.values(bi)[0]; assert.ok(be.solo && be.res.v === 2 && be.res.losses[B.uid], "v2110: the defender gets the battle and its casualties: " + JSON.stringify(bi)); await denied(getDoc(doc(Cc.db, P("incoming/" + B.uid))));
   });
   await t("putting out my fire costs 100 gems (server-side)", async () => {
     const r = await A.call("extinguishBase", { tileId: "10,10" }); assert.strictEqual(r.gems, 0); assert.strictEqual(r.city.burnLeft, 0);

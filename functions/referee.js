@@ -35,6 +35,8 @@ function rallyFight(R, rally, saves, gears, defSave, defGear, garrison, ownerId,
   const E = engine(R);
   return plain(E.pvpRallyFight(plain(rally), plain(saves) || {}, plain(gears) || {}, plain(defSave) || {}, plain(defGear), plain(garrison) || [], String(ownerId), String(seed), Date.now(), plain(gOrder) || []));
 }
+/* v2110: a defender's save with the battles their own game hasn't booked yet taken off (L = [{ id, at, cas, gar }]) */
+function pendingSave(R, save, L) { return L && L.length && save ? plain(engine(R).pvpPendingSave(plain(save), plain(L))) : save; }
 /* v1970: an Arena fight (opp = the ticket's opponent) or a Boss Rush fight (opp = null) from the player's save + gear, the server's seed, the phone's
    arena size and the live-event settings. Returns { winner: "player" | "ai" | "draw" | "none", dealt, lv, ... } */
 function arenaFight(R, save, gear, opp, seed, rw, rh, lo) {
@@ -49,4 +51,4 @@ function arenaDefOpp(R, save, gear, owner) { return plain(engine(R).arenaDefOpp(
 function botPower(R, save) { return engine(R).botPowerOf(plain(save)) | 0; }
 function botName(R, i, used) { return String(engine(R).botGamerName(used)); } /* v1973: natural player-style names */
 const has = (R) => !!ENGINES[R]; /* does this environment have a fight referee? (TEST yes; LIVE when a refereed feature goes live) */
-module.exports = { engine, raidFight, pvpFight, rallyFight, arenaFight, botSave, botOpp, arenaDefOpp, botPower, botName, has };
+module.exports = { engine, raidFight, pendingSave, pvpFight, rallyFight, arenaFight, botSave, botOpp, arenaDefOpp, botPower, botName, has };
