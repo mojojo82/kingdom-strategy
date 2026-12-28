@@ -5,7 +5,7 @@ set -o pipefail; LOG="${1:-ci-out/deploy.log}"
 clean() { sed 's/\x1b\[[0-9;]*m//g' "$LOG"; }
 missing() { comm -23 <(clean | grep -oE '(updating|creating) Node\.js [0-9]+ \(2nd Gen\) function [A-Za-z0-9_]+' | awk '{print $NF}' | sort -u) <(clean | grep -oE 'functions\[[A-Za-z0-9_]+\([a-z0-9-]+\)\] Successful' | sed -E 's/functions\[([A-Za-z0-9_]+).*/\1/' | sort -u); }
 [ "$2" = "--list" ] && { missing; exit 0; }
-clean | grep -qE "Successful (update|create)|Deploy complete" || { echo "::error::the deploy failed before it reached the functions"; exit 1; }
+[ "$(clean | grep -cE "Successful (update|create)|Deploy complete")" -gt 0 ] || { echo "::error::the deploy failed before it reached the functions"; exit 1; }
 for try in 1 2 3 4; do
   M=$(missing); [ -z "$M" ] && { echo "ALL FUNCTIONS DEPLOYED" | tee -a "$LOG"; exit 0; }
   echo "== skipped by the last deploy (try $try): $(echo $M)" | tee -a "$LOG"; sleep 75
