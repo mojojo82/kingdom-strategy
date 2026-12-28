@@ -92,6 +92,9 @@ const C = require(path.join(ROOT, "functions/core.js"));
      SNAP=dir: the account's saved game after every check-in of day 1 and at the end of days 2-60, for dev/balance/bots_vs_player.js */
   const CASUAL = !!process.env.CASUAL, SNAP = process.env.SNAP, SESSIONS = CASUAL ? [8, 20] : [7.5, 11, 14.5, 18, 21.5], ONLINE_MIN = +(process.env.ONLINE_MIN || (CASUAL ? 15 : 36));
   await P.evaluate((c) => { window.__CAS = c; }, CASUAL); await P.evaluate((g) => { window.__GATHER = g; }, +(process.env.GATHER || 0)); await P.evaluate((g) => { window.__POL = g; }, +(process.env.POL || 0));
+  /* DEDI=1 (with EVT=1): a free player who goes all in on the event's Gathering and Troop Days (days 7 / 10 of every 14): marches sent again every 90 min from 7:00 to 23:30, general and
+     training speedups kept from day 7 on and all used on training on Troop Day, no resources held back for the Town Hall that day */
+  const DEDI = !!process.env.DEDI, evDay = (day) => { const x = (day + 1 - 6) % 14; return DEDI && day >= 5 ? x : -1; };
   const snapTo = async (n) => { if (!SNAP) return; fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(path.join(SNAP, n + ".json"), await P.evaluate(() => window.__simNow(() => JSON.stringify(window.__f2p.state)))); };
   /* the normal check-in: same as f2p_timeline.js, plus troops, Sword, gear, every hero (not only the 5 in Conquest), all skills, all speedups */
   const act = () => window.__simNow(() => {
@@ -125,7 +128,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
     const trainTroops = () => {
     const few = window.__GATHER && Object.keys(s.troops).reduce((a, k) => a + (s.troops[k] || 0), 0) < 3 * g.marchCapacity(s.conquestRoster); /* gathering: three full marches come before the Town Hall */
     /* troops: every training building busy at its best tier, with resources beyond the next Town Hall level */
-    const th = s.buildings.townhall.level, thc = few ? {} : th >= BUILDING_DEFS.townhall.maxLevel ? {} : (() => { try { return g.costFor("townhall", th + 1) || {}; } catch (e) { return {}; } })(); /* maxed Town Hall: no reserve */
+    const th = s.buildings.townhall.level, thc = few || window.__ED === 4 ? {} : th >= BUILDING_DEFS.townhall.maxLevel ? {} : (() => { try { return g.costFor("townhall", th + 1) || {}; } catch (e) { return {}; } })(); /* maxed Town Hall: no reserve */
     ["barracks", "archery", "stable"].forEach((bk) => { const bd = s.buildings[bk]; if (!bd || bd.level < 1 || (bd.queue && bd.queue.length)) return;
       const tier = g.maxTrainableTier(bk); if (tier < 1) return; const type = BUILDING_DEFS[bk].trains, key = tier > 1 ? type + "_t" + tier : type, unit = g.troopCost(key, 1) || {};
       let n = g.trainCap(bk); Object.keys(unit).forEach((r) => { if (unit[r] > 0) n = Math.min(n, Math.floor(Math.max(0, (s.resources[r] || 0) - (thc[r] || 0)) / unit[r])); });
@@ -138,7 +141,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
     const sumC = (c) => Object.keys(c || {}).reduce((a, r) => a + (c[r] || 0), 0);
     /* POL=1: one build queue - the Academy stays within 4 levels of the Town Hall, the training camps within 6 (else a rich player only ever builds the Town Hall) */
     if (window.__POL && !Object.keys(s.buildings).some((k) => s.buildings[k].upgrading)) { const T = s.buildings.townhall.level; for (const [k, gap] of [["academy", 4], ["barracks", 6], ["archery", 6], ["stable", 6], ["commandcenter", 6]]) if (s.buildings[k] && s.buildings[k].level < T - gap && g.startUpgrade(k).ok) break; }
-    if (!g.startUpgrade("townhall").ok && !Object.keys(s.buildings).some((k) => s.buildings[k].upgrading)) {
+    if (window.__ED !== 4 && !g.startUpgrade("townhall").ok && !Object.keys(s.buildings).some((k) => s.buildings[k].upgrading)) {
       const thl = s.buildings.townhall.level, thSum = thl < BUILDING_DEFS.townhall.maxLevel ? sumC(g.costFor("townhall", thl + 1)) : Infinity;
       const c = BLD.filter((k) => s.buildings[k] && s.buildings[k].level < BUILDING_DEFS[k].maxLevel).sort((a, b) => s.buildings[a].level - s.buildings[b].level);
       for (const k of c) { if (sumC(g.costFor(k, s.buildings[k].level + 1)) > 0.15 * thSum) continue; if (g.startUpgrade(k).ok) break; }
@@ -152,12 +155,14 @@ const C = require(path.join(ROOT, "functions/core.js"));
     /* speedups: research ones on research, construction on buildings, training on troops; general ones on research while Research Points wait, else buildings */
     const sp = s.speedups || {}, fam = (k) => k.split("_")[0];
     const rpWaiting = () => { if (!s.researchQueue) return false; const fk = Object.keys(FORTRESS1_TREE).map((k) => ({ k, lv: ((s.fortressTech || {})[k] || 0) + 1 })).filter((x) => x.lv <= FORTRESS1_TREE[x.k].maxLevel).map((x) => fortressNodeCost(x.k, x.lv)).sort((a, b) => a - b)[0]; return fk != null && s.researchPoints >= fk; };
-    Object.keys(sp).sort((a, b) => (g.SPEEDUP_SEC[b] || 0) - (g.SPEEDUP_SEC[a] || 0)).forEach((k) => { const f = fam(k);
+    Object.keys(sp).sort((a, b) => (g.SPEEDUP_SEC[b] || 0) - (g.SPEEDUP_SEC[a] || 0)).forEach((k) => { const f = fam(k); if (window.__ED >= 1 && window.__ED <= 4 && (f === "general" || f === "training")) return;
       for (let n = 0; n < 500 && (sp[k] || 0) > 0; n++) { let r = { ok: false };
         if ((f === "research" || (f === "general" && rpWaiting())) && s.researchQueue) r = g.useSpeedup(k, "research");
         if (!r.ok && (f === "construction" || f === "general")) { const bk = Object.keys(s.buildings).filter((x) => s.buildings[x].upgrading).sort((a, b) => (a === "townhall" ? -1 : b === "townhall" ? 1 : 0))[0]; if (bk) r = g.useSpeedup(k, "build", bk); }
         if (!r.ok && f === "training") { const bk = ["barracks", "archery", "stable"].filter((x) => s.buildings[x].queue && s.buildings[x].queue.length)[0]; if (bk) r = g.useSpeedup(k, "train", bk); }
         if (!r.ok) break; } });
+    if (window.__ED === 4) for (let n = 0; n < 4000; n++) { const bk = ["barracks", "archery", "stable"].filter((x) => s.buildings[x].queue && s.buildings[x].queue.length)[0]; if (!bk) { trainTroops(); if (!["barracks", "archery", "stable"].some((x) => s.buildings[x].queue && s.buildings[x].queue.length)) break; continue; }
+      const k = Object.keys(sp).filter((x) => (sp[x] || 0) > 0 && (fam(x) === "general" || fam(x) === "training")).sort((a, b) => (g.SPEEDUP_SEC[a] || 0) - (g.SPEEDUP_SEC[b] || 0))[0]; if (!k || !g.useSpeedup(k, "train", bk).ok) break; g.tick(); trainTroops(); }
   });
 
   /* ---------- once a day: every free reward source ---------- */
@@ -252,19 +257,21 @@ const C = require(path.join(ROOT, "functions/core.js"));
   const t0 = Date.now(), reached = {};
   for (let day = 0; day < DAYS; day++) {
     const U = U0 + day, wd = (U + 4) % 7, w = Math.floor((U + 3) / 7);
-    for (let si = 0; si < SESSIONS.length; si++) {
-      const hr = SESSIONS[si];
+    const SS = evDay(day) === 1 ? [7, 8.5, 10, 11.5, 13, 14.5, 16, 17.5, 19, 20.5, 22, 23.4] : SESSIONS, ON = SS === SESSIONS ? ONLINE_MIN : Math.max(5, Math.round(ONLINE_MIN * SESSIONS.length / SS.length));
+    if (DEDI) await P.evaluate((x) => { window.__ED = x; }, evDay(day));
+    for (let si = 0; si < SS.length; si++) {
+      const hr = SS[si];
       await P.evaluate(([day, hr]) => window.__simNow(() => { const C = window.__f2pClock, g = window.__f2p, target = C.start + (day * 24 + hr) * 3600000; if (target > C.get()) { C.add(target - C.get()); g.tick(); } }), [day, hr]);
       if (si === 0) {
         const th = await P.evaluate(() => window.__f2p.state.buildings.townhall.level), power = await P.evaluate(() => window.__f2p.governorPower());
         const trade = []; for (let i = 0; i < C.TRADE.SHIPS_DAY; i++) { const sh = { c: C.tradeRollCargo(C.tradePickRarity(0, rng), th, rng) }, it = {}; sh.c.forEach((x) => { it[x.i] = (it[x.i] || 0) + x.n; }); trade.push(it); }
         await P.evaluate(dailyRewards, { d: day, U, wd, w, trade, power });
       }
-      if (GATHER) { await P.evaluate((o) => window.__gGive(o), away); away = await P.evaluate(([h, d]) => window.__gather(h, d), [ONLINE_MIN / 60, day]); }
+      if (GATHER) { await P.evaluate((o) => window.__gGive(o), away); away = await P.evaluate(([h, d]) => window.__gather(h, d), [ON / 60, day]); }
       await P.evaluate(act);
       await P.evaluate((mins) => window.__simNow(() => { const g = window.__f2p, s = g.state, C = window.__f2pClock, L = window.__f2pLog;
-        for (let i = 0; i < mins * 6; i++) { C.add(10000); g.tick(); const gl = (s.idle.chapter - 1) * 20 + s.idle.levelNum; if (!L.reached[gl]) L.reached[gl] = (C.get() - C.start) / 86400000; } }), ONLINE_MIN);
-      if (GATHER) { await P.evaluate((o) => window.__gGive(o), away); const nx = si + 1 < SESSIONS.length ? SESSIONS[si + 1] : 24 + SESSIONS[0]; away = await P.evaluate(([h, d]) => window.__gather(h, d), [nx - hr - ONLINE_MIN / 60, day]); }
+        for (let i = 0; i < mins * 6; i++) { C.add(10000); g.tick(); const gl = (s.idle.chapter - 1) * 20 + s.idle.levelNum; if (!L.reached[gl]) L.reached[gl] = (C.get() - C.start) / 86400000; } }), ON);
+      if (GATHER) { await P.evaluate((o) => window.__gGive(o), away); const nx = si + 1 < SS.length ? SS[si + 1] : 24 + SESSIONS[0]; away = await P.evaluate(([h, d]) => window.__gather(h, d), [nx - hr - ON / 60, day]); }
       await P.evaluate(act); if (day === 0) await snapTo("d1_" + si);
     }
     if ([1, 2, 3, 5, 7, 10, 14, 20, 25, 30, 40, 50, 60].indexOf(day + 1) >= 0) await snapTo("d" + String(day + 1).padStart(2, "0"));
