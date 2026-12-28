@@ -9044,3 +9044,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Bots don't lose troops. A base knocked down to 0 no longer says raiders took troops (it never did). Starting or joining a rally ends your Peace Shield, like a solo attack.
 - Reports: killed / wounded / walked home for both sides, + what happened when the Infirmary was full.
 - Tests (NOT a phone): dev/tests/pvp_losses_server.js, pvp_losses_e2e.js (two players, a lost answer, an offline defender, a reload), pvp_referee_e2e, rally_server_test, rally_e2e, rally15, allytech, vip, core, referee; CI tests updated.
+
+## v2111 (28 Dec 2026) - Exact Kingshot training times for tiers 7-10
+- v1181 copied Kingshot's table from kingshotlab.com, which shows only whole minutes from T7 up (1m, 1m, 2m, 2m). Exact base seconds: **T7 83, T8 113, T9 131, T10 152** (were 60 / 60 / 120 / 120); T1-T6 were right. Sources: kingshot.net calculator (1m 23s / 1m 53s / 2m 11s / 2m 32s), ks-toolkit.com (T10 152, T9 -> T10 21), kingshot.wiki (1,000 T10 = 1d 18h). kingshotcalculator.net's 600 s for T10 is wrong.
+- **Promotion** = the difference between the two tiers, like Kingshot (T9 -> T10 21 s, T8 -> T10 39 s, T7 -> T10 69 s). The 30% minimum from v1640 is gone: it only covered for tiers that shared a time.
+- Batches already training keep their old finish time. Healing already used these times (v2109).
+- Test (NOT a phone): dev/tests/train_times_v2111.js, core, referee.
