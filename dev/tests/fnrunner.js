@@ -11,17 +11,18 @@ module.exports = function makeRunner(store) {
     getAll: async (...refs) => refs.filter((r) => r && r.path).map((r) => snap(r.path)), /* v920. v1974: a trailing { fieldMask } option is ignored here */
     collection: (c) => ({ get: async () => ({ docs: Object.keys(store).filter((k) => k.indexOf(c + "/") === 0 && k.slice(c.length + 1).indexOf("/") < 0).map((k) => ({ id: k.split("/").pop(), data: () => clone(store[k]) })) }), /* v943 */ orderBy: (f, dir) => ({ limit: (n) => ({ get: async () => ({ docs: Object.keys(store).filter((k) => k.indexOf(c + "/") === 0 && k.slice(c.length + 1).indexOf("/") < 0).map((k) => ({ id: k.split("/").pop(), data: () => clone(store[k]) })).sort((x, y) => ((y.data() || {})[f] || 0) - ((x.data() || {})[f] || 0)).slice(0, n) }) }) }), where: (f, op, v) => ({ get: async () => ({ docs: Object.keys(store).filter((k) => k.indexOf(c + "/") === 0 && k.slice(c.length + 1).indexOf("/") < 0).map((k) => ({ id: k.split("/").pop(), data: () => clone(store[k]) })).filter((d) => { const x = (d.data() || {})[f]; return op === ">=" ? x >= v : op === "==" ? x === v : true; }) }) }), doc: (id) => { const p = c + "/" + (id || ("auto" + Math.random().toString(36).slice(2, 10))); return Object.assign(docRef(p), { set: async (d) => { store[p] = clone(d); } }); }, add: async (d) => { store[c + "/auto" + Math.random().toString(36).slice(2, 10)] = clone(d); } }),
     batch: () => { const w = []; return { set: (r, d, o) => w.push([r, d, o]), delete: (r) => w.push([r, null]), commit: async () => { SS.writes += w.length; for (const [r, d, o] of w) { if (d === null) delete store[r.path]; else store[r.path] = o && o.merge ? Object.assign({}, store[r.path] || {}, clone(d)) : clone(d); } } }; }, /* save import */
-    runTransaction: async (fn) => {
-      const writes = [];
-      const tx = { get: async (r) => snap(r.path), set: (r, d, o) => writes.push(["set", r, d, o]), update: (r, d) => writes.push(["update", r, d]), delete: (r) => writes.push(["delete", r]) };
+    runTransaction: async (fn) => { for (let attempt = 0; ; attempt++) { /* v2118: like Firestore, a transaction runs again when something it read changed before it could write */
+      const writes = [], seen = {};
+      const tx = { get: async (r) => { if (!(r.path in seen)) seen[r.path] = JSON.stringify(store[r.path]); return snap(r.path); }, set: (r, d, o) => writes.push(["set", r, d, o]), update: (r, d) => writes.push(["update", r, d]), delete: (r) => writes.push(["delete", r]) };
       const out = await fn(tx);
+      if (attempt < 8 && Object.keys(seen).some((p) => JSON.stringify(store[p]) !== seen[p])) continue;
       SS.writes += writes.length;
       for (const [op, r, d, o] of writes) {
         if (op === "set") store[r.path] = o && o.merge ? Object.assign({}, store[r.path] || {}, clone(d)) : clone(d);
         else if (op === "update") { if (!store[r.path]) throw new HttpsError("not-found", "no doc"); store[r.path] = Object.assign({}, store[r.path], clone(d)); }
         else delete store[r.path];
       }
-      return out;
+      return out; }
     }
   };
   /* v1594: collection(c).doc(id) and collection(c).where(f, ">", v).count().get() (Arena leaderboards) */

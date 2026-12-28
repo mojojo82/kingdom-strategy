@@ -7,6 +7,7 @@ const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const C = require("./core");
+const SO = require("./so"); /* v2118 Strongest Overlord */
 const Ref = require("./referee"); /* v1966: the server fights raids itself (the game's own rules, functions/engine) */
 const ADMIN_UIDS = require("./admins.json");
 const PACKS = require("./packs.json");
@@ -377,7 +378,7 @@ async function deliverPurchase(R, uid, packId, provider, receiptId, by) {
       if (C.packBuysLeft(pack, mine, Date.now()) <= 0) throw new C.GameError("failed-precondition", "buy limit reached for " + (pack.name || packId), { resetsAt: C.limitPeriodEnd(pack.reset, Date.now()) });
     }
   }
-  return db.runTransaction(async (tx) => {
+  const done = await db.runTransaction(async (tx) => {
     const [ps, ws] = await Promise.all([tx.get(pref), tx.get(walletRef(R, uid))]);
     const r = C.decidePurchase(ps.exists ? ps.data() : null, pack, packId, ws.data(), uid, Date.now());
     if (r.dup) return { dup: true, id, record: r.record };
@@ -393,6 +394,8 @@ async function deliverPurchase(R, uid, packId, provider, receiptId, by) {
     tx.set(pref, rec); if (Object.keys(wpatch).length) tx.set(walletRef(R, uid), wpatch, { merge: true });
     return { dup: false, id, gems: r.gems, record: rec };
   });
+  if (!done.dup && points > 0) await soBump(R, uid, { top: points }); /* v2118 */
+  return done;
 }
 exports.adminDeliverPurchase = wrap(async (req, uid, R, d) => {
   if (!isAdmin(uid, req)) throw new HttpsError("permission-denied", "admin only");
@@ -558,6 +561,7 @@ async function arenaSettle(R, uid, d) {
         x = { id: tid, w: rp.fight.winner, won, gain: a.gain, p0: me.pts == null ? C.ARENA_RULES.start : me.pts, pts: a.att.pts, o: o.vs || "", oh: String((o.roster || [])[0] || "").slice(0, 24), on: String((def && def.name) || o.name || "Governor").slice(0, 24), ot: String((def && def.tag) || o.tag || "").slice(0, 4), op: def ? (def.pts == null ? C.ARENA_RULES.start : def.pts) : null, od: a.lost || 0, r0, at: now };
         const all = Object.assign({}, up, f.id === tid ? { id: "", opp: null } : {}, { ps: (Array.isArray(up.ps) ? up.ps : Array.isArray(f.ps) ? f.ps : []).filter((y) => y && y.id !== tid), lr: [x].concat(Array.isArray(f.lr) ? f.lr : []).slice(0, 5) }); tx.update(fightRef(R, uid), all); nf = Object.assign({}, f, all); }; }, rp.f.opp && rp.f.opp.gain); }
   catch (e) { const o2 = await seen(); if (o2) return Object.assign(give(o2.f, o2.x), { dup: true }); throw e; }
+  if (won) await soBump(R, uid, { arena: 1 }); /* v2118 */
   return give(nf, x, await above(r.sk));
 }
 /* the bots' own attacks (botsTick): each bot has the same number a day as a player, at its own times, five opponents from the same pool, a real fight */
@@ -653,7 +657,8 @@ exports.arenaScore = wrap(async (req, uid, R, d) => {
   const gain = Math.trunc(+d.gain || 0);
   if (Ref.has(R)) { /* v1970: the server's own re-count decides. v2100: on the season's scores - mine up, the beaten defender's down */
     const rp = await fightReplay(R, uid, d, "arena"), tid = String(d.tid), mx = (rp.lo.arena || C.LIVE_ARENA_DEFAULT).tries || 5;
-    return arenaResult(rp.f.ok || K, uid, rp.f.og || null, rp.fight.winner === "player", async (tx) => { const fsn = await fightUse(tx, R, uid, tid); return () => { fightDone(tx, R, uid, arenaUseOnReport(tx, R, uid, fsn, tid, mx, now), tid); }; }, rp.f.opp && rp.f.opp.gain);
+    const ar = await arenaResult(rp.f.ok || K, uid, rp.f.og || null, rp.fight.winner === "player", async (tx) => { const fsn = await fightUse(tx, R, uid, tid); return () => { fightDone(tx, R, uid, arenaUseOnReport(tx, R, uid, fsn, tid, mx, now), tid); }; }, rp.f.opp && rp.f.opp.gain);
+    if (rp.fight.winner === "player") await soBump(R, uid, { arena: 1 }); return ar; /* v2118 */
   }
   if (!(gain >= 1 && gain <= 100)) throw new C.GameError("invalid-argument", "bad gain");
   const dr = lbCol(K, "d", k.d).doc(uid), wr = lbCol(K, "w", k.w).doc(uid);
@@ -790,6 +795,7 @@ exports.botsTick = wrap(async (req, uid, R, d) => {
   const tr = await db.collection(K + "trades").get(); tr.docs.forEach((x) => { const v = x.data() || {}; if (typeof v.o === "string" && v.o.startsWith("bot_") && (v.t1 || 0) < now - 10 * 60e3) { ops.push([db.doc(K + "trades/" + x.id), null, false]); out.cleared++; } });
   for (let i = 0; i < ops.length; i += 400) { const bt = db.batch(); ops.slice(i, i + 400).forEach(([ref, v, merge]) => { if (v === null) bt.delete(ref); else if (merge) bt.set(ref, v, { merge: true }); else bt.set(ref, v); }); await bt.commit(); }
   out.arena = await arenaBotsAttack(R, K, list, now); /* v2100 */
+  try { await soTick(R, K, d.srv, now); } catch (e) { console.warn("soTick", e && e.message); } /* v2118: yesterday's Strongest Overlord prizes */
   return out;
 }, { memory: "512MiB", timeoutSeconds: 120 });
 
@@ -1277,7 +1283,7 @@ exports.claimMail = wrap(async (req, uid, R, d) => {
 // ---- v1842: Overlord gear. Upgrade one piece one step (pays Arcsteel), or reset one piece (uses a Gear Reset item, full Arcsteel refund).
 // The levels are mirrored to players/<uid>/pub/gear so other players' games read the real values when they fight this player.
 const gearPubRef = (R, uid) => db.doc(R + "players/" + uid + "/pub/gear");
-exports.gearUpgrade = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+exports.gearUpgrade = wrap(async (req, uid, R, d) => { const out = await db.runTransaction(async (tx) => {
   const piece = String(d.piece || "");
   const [ws, ss] = await Promise.all([tx.get(walletRef(R, uid)), tx.get(db.doc(R + "players/" + uid + "/save/main"))]);
   const sv = ss.exists ? ss.data() || {} : {}, th = (sv.buildings && sv.buildings.townhall && +sv.buildings.townhall.level) || 0, w0 = ws.data() || {};
@@ -1287,17 +1293,18 @@ exports.gearUpgrade = wrap(async (req, uid, R, d) => db.runTransaction(async (tx
     if (cur + 1 !== to) throw new C.GameError("failed-precondition", "out_of_step", { step: cur });
   }
   const r = C.decideGearUpgrade(w0, piece, th);
-  tx.set(walletRef(R, uid), { arcsteel: r.arcsteel, govGear: r.govGear }, { merge: true });
+  const best0 = Math.max(C.gearStep(w0, piece), Math.trunc(+((w0.gearBest || {})[piece] == null ? -1 : w0.gearBest[piece]))); /* v2118: only a new best step scores in Strongest Overlord (a reset pays the Arcsteel back) */
+  tx.set(walletRef(R, uid), { arcsteel: r.arcsteel, govGear: r.govGear, gearBest: Object.assign({}, w0.gearBest || {}, { [piece]: Math.max(best0, r.step) }) }, { merge: true });
   tx.set(gearPubRef(R, uid), { g: r.govGear, t: Date.now() });
   ledger(tx, R, uid, "arcsteel", -r.cost, r.arcsteel, "gear_" + piece, String(r.step));
-  return { piece, step: r.step, cost: r.cost, arcsteel: r.arcsteel, govGear: r.govGear };
-}));
+  return { piece, step: r.step, cost: r.cost, arcsteel: r.arcsteel, govGear: r.govGear, so: r.step > best0 ? r.cost : 0 };
+}); if (out.so > 0) await soBump(R, uid, { arc: out.so }); return out; });
 exports.gearReset = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
   const piece = String(d.piece || "");
   const ws = await tx.get(walletRef(R, uid)), w0 = ws.data() || {};
   if (d.from != null && C.gearStep(w0, piece) < 0) return { dup: true, piece, refund: 0, arcsteel: Math.max(0, Math.floor(w0.arcsteel || 0)), gearReset: Math.max(0, Math.floor(w0.gearReset || 0)), govGear: w0.govGear || {} }; /* v1995: a resend after the reset went through */
   const r = C.decideGearReset(w0, piece);
-  tx.set(walletRef(R, uid), { arcsteel: r.arcsteel, gearReset: r.gearReset, govGear: r.govGear }, { merge: true });
+  tx.set(walletRef(R, uid), { arcsteel: r.arcsteel, gearReset: r.gearReset, govGear: r.govGear, gearBest: Object.assign({}, w0.gearBest || {}, { [piece]: Math.max(C.gearStep(w0, piece), Math.trunc(+((w0.gearBest || {})[piece] == null ? -1 : w0.gearBest[piece]))) }) }, { merge: true }); /* v2118 gearBest */
   tx.set(gearPubRef(R, uid), { g: r.govGear, t: Date.now() });
   ledger(tx, R, uid, "arcsteel", r.refund, r.arcsteel, "gear_reset_" + piece, null);
   ledger(tx, R, uid, "gearReset", -1, r.gearReset, "gear_reset_" + piece, null);
@@ -1361,12 +1368,13 @@ exports.tradeSend = wrap(async (req, uid, R, d) => {
   if (d && d.warm) return { warm: true }; /* v1980: the Trade screen wakes this function when it opens (its first answer after a sleep takes ~2 s) */
   tradeTestOnly(R);
   const me = await tradeMe(R, uid, true), team = C.tradeTeam(d, me.save), K = kingdomRoot(R, d.srv), ai = await db.doc(K + "allyindex/" + uid).get(), ax = ai.exists ? ai.data() || {} : {};
-  return db.runTransaction(async (tx) => {
+  const out = await db.runTransaction(async (tx) => {
     if (d.srv !== undefined || d.home !== undefined) await homeInKingdom(tx, R, uid, d);
     const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, ref = db.collection(K + "trades").doc();
     const r = C.decideTradeSend(wd.trade, d.from, { uid, name: tradeName(d), aid: ax.aid || null, tag: ax.tag || "", power: me.power, th: me.th, team }, ref.id, Date.now(), Math.random);
     tx.set(ref, r.ship); tx.set(walletRef(R, uid), { trade: r.trade }, { merge: true });
     return { id: ref.id, ship: r.ship, trade: r.trade }; });
+  await soBump(R, uid, { ship: 1 }); return out;
 });
 exports.tradeRaid = wrap(async (req, uid, R, d) => {
   if (d && d.warm) return { warm: true }; /* v1980: the Trade screen wakes this function when it opens (its first answer after a sleep takes ~2 s) */
@@ -1384,7 +1392,7 @@ exports.tradeRaid = wrap(async (req, uid, R, d) => {
   const fight = Ref.raidFight(R, rs.exists ? rs.data() : {}, ((rw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, ship0.o, id + "|" + uid,
     { atk: C.tradeTeam(d, rs.exists ? rs.data() : {}), def: Array.isArray(ship0.fh) ? { fh: ship0.fh, ff: ship0.ff | 0 } : null }); /* v2113: the formation the raider picked against the formation on the ship */
   if (fight.noHeroes) throw new C.GameError("failed-precondition", "no_heroes");
-  return db.runTransaction(async (tx) => {
+  const out = await db.runTransaction(async (tx) => {
     const [ss, ws, ai, ow] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid)), tx.get(walletRef(R, ship0.o))]); /* v1990: + the owner's wallet (their Defense report) */
     const ship = ss.exists ? ss.data() : null, ax = ai.exists ? ai.data() || {} : {};
     const ally = !!(ship && ship.o !== uid && await sameAlliance(tx, R, uid, ship.o, d.srv));
@@ -1393,6 +1401,7 @@ exports.tradeRaid = wrap(async (req, uid, R, d) => {
     tx.update(sref, r.shipPatch); tx.set(walletRef(R, uid), Object.assign({ trade: r.trade }, pay.patch), { merge: true });
     if (ship.o === ship0.o && !String(ship0.o).startsWith("bot_")) tx.set(walletRef(R, ship0.o), { trade: r.ownerTrade }, { merge: true }); /* v1990: the owner's Warfare gets the Defense Victory / Defeat now */
     return { trade: r.trade, took: r.took, items: pay.save, wallet: pay.patch, rcpt: receipt(tx, R, uid, pay.save, "trade_raid"), entry: r.entry, fight: { win: fight.win, ap: fight.ap, dp: fight.dp, aLeft: fight.aLeft, dLeft: fight.dLeft } }; });
+  if (out.fight && out.fight.win) await soBump(R, uid, { raid: 1 }); return out;
 }, { memory: "512MiB", timeoutSeconds: 60 });
 exports.tradeClaim = wrap(async (req, uid, R, d) => {
   tradeTestOnly(R);
@@ -1689,6 +1698,107 @@ exports.claimGemAct = wrap(async (req, uid, R, d) => {
    never sends items or amounts), checks the event period and that this reward wasn't paid before, pays gems into the wallet (daily cap) and records
    the server-paid items in the ledger. Progress (points, task counts) is the game's own count - as with Daily Tasks.
    Record: players/<uid>/evclaims/<src>_<period> { r: [refs] }. */
+/* ---- v2118 (Harley 28 Dec 2026: "Start building"): STRONGEST OVERLORD. Rules + numbers: so.js. Settings: <root>config/so { cfg, start: { <kingdom> | "*": { day, v } | { off } } }.
+   <K>solb/meta { e: event key, v, c: days closed (7 = overall too), lock }; <K>solb_<key>_<day 0-5>/<uid> = a day's score { n (from the game), f (still being
+   gathered today), s (server's), pts, sk, fin }; <K>solb_<key>/<uid> = the whole week { d: { i: pts }, pts, sk }. Players never read these: soSync answers.
+   Things the server sees itself (ships, raids, Arena wins, Arcsteel, top-ups) are counted on players/<uid>/wallet/so { d, s }. */
+const SO_BOOT = { "*": { day: 20816, v: 1 } }; /* TEST only, until the admin console saves its own start: 29 Dec 2026 (Harley: "activate the event on the test server when it gets added") */
+const soDay = (K, key, i) => db.collection(K + "solb/" + key + "_" + i + "/p"), soAll = (K, key) => db.collection(K + "solb/" + key + "/p"), soMeta = (K) => db.doc(K + "solb/meta"), soSrvRef = (R, uid) => db.doc(R + "players/" + uid + "/wallet/so");
+const soItemOk = (id) => id === "gems" || (!!C.ITEMS[id] && id[0] !== "_" && C.ITEMS[id].kind === "save"), soBad = (m) => new C.GameError("invalid-argument", m);
+async function soConfig(R) { const s = await db.doc(R + "config/so").get(), v = s.exists ? s.data() || {} : {}; let cfg; try { cfg = SO.normalize(v.cfg, soItemOk, soBad); } catch (e) { cfg = SO.normalize(null); } return { cfg, start: v.start || (R === "envs/test/" ? SO_BOOT : {}) }; }
+async function soEvent(R, srv, now, conf) { conf = conf || await soConfig(R); srv = String(srv || "server0"); let made = 0; if (conf.cfg.auto) { const m = await db.doc(R + "servers/" + srv).get(); made = m.exists ? +(m.data() || {}).createdAt || 0 : 0; } return SO.eventAt(conf.cfg, conf.start[srv] || conf.start["*"], made, now); }
+async function soBump(R, uid, add) { /* counts what the server saw happen; never breaks the thing that happened */
+  try { const d = SO.day(Date.now()); await db.runTransaction(async (tx) => { const r = soSrvRef(R, uid), s = await tx.get(r), o = s.data() || {}, c = o.d === d ? Object.assign({}, o.s || {}) : {}; Object.keys(add).forEach((k) => { c[k] = (c[k] || 0) + add[k]; }); tx.set(r, { d, s: c }); }); } catch (e) { console.warn("soBump", uid, add, e && e.message); }
+}
+const soOk = {}, soBotsC = {};
+async function soBots(K, now) { const c = soBotsC[K]; if (c && now - c.at < 300e3 && now >= c.at) return c.list; const [cs, is] = await Promise.all([botsRef(K, "config").get(), botsRef(K, "index").get()]), list = (cs.data() || {}).on && Array.isArray((is.data() || {}).list) ? is.data().list.map((b) => ({ o: b.o, n: String(b.n || "Governor").slice(0, 24), t: arTag(b.t), tier: b.tier || 0 })) : []; soBotsC[K] = { at: now, list }; return list; }
+/* moves the event on: closes finished days (prizes + unopened chests by mail) and, after day six, the whole week. One caller does the work (lock), the others go on. */
+async function soTick(R, K, srv, now, conf, ev) {
+  conf = conf || await soConfig(R); if (ev === undefined) ev = await soEvent(R, srv, now, conf); const d = SO.day(now), tag = (ev ? ev.key + ":" + ev.i : "-") + ":" + d; if (soOk[K] === tag) return ev;
+  for (let g = 0; g < 9; g++) {
+    const job = await db.runTransaction(async (tx) => { const s = await tx.get(soMeta(K)), m = s.data() || {};
+      if (m.e != null) { const done = Math.max(0, Math.min(6, d - m.e)), over = d >= m.e + 6, live = ev && ev.key === m.e;
+        if ((m.c || 0) < done || (over && (m.c || 0) < 7)) { if (m.lock && now - m.lock < 120e3 && now >= m.lock) return { wait: true }; tx.set(soMeta(K), { lock: now }, { merge: true }); return { key: m.e, v: m.v || 1, i: m.c || 0 }; }
+        if (live) return null; if (!ev && !s.exists) return null; }
+      if (ev) tx.set(soMeta(K), { e: ev.key, v: ev.v, c: ev.i, lock: 0 }); else if (m.e != null) tx.set(soMeta(K), { e: null, c: 0, lock: 0 }); return null; });
+    if (!job) { soOk[K] = tag; return ev; } if (job.wait) return ev;
+    if (job.i < 6) await soCloseDay(R, K, conf.cfg, job, now); else await soCloseWeek(R, K, conf.cfg, job, now);
+    await soMeta(K).set({ c: job.i + 1, lock: 0 }, { merge: true });
+  } return ev;
+}
+async function soEach(list, fn) { for (let i = 0; i < list.length; i += 20) await Promise.all(list.slice(i, i + 20).map(fn)); }
+const soSum = (a, b) => { const o = Object.assign({}, a); Object.keys(b || {}).forEach((k) => { o[k] = (o[k] || 0) + b[k]; }); return o; };
+async function soCloseDay(R, K, cfg, ev, now) {
+  const srv = soSrvOf(R, K), q = await soDay(K, ev.key, ev.i).get(), rows = q.docs.map((x) => { const o = x.data(), n = Object.assign({}, o.n || {}); Object.keys(o.f || {}).forEach((k) => { n[k] = (n[k] || 0) + o.f[k]; }); const pts = Math.max(o.pts || 0, SO.points(cfg, ev.v, ev.i, n, o.s)); return { id: x.id, o, pts, sk: (o.sk || o.pts || 0) + (pts - (o.pts || 0)) }; }).filter((r) => r.pts > 0).sort((a, b) => b.sk - a.sk);
+  const name = cfg.days[ev.i].name;
+  await soEach(rows.map((r, i) => Object.assign(r, { rank: i + 1 })), (r) => db.runTransaction(async (tx) => {
+    const dr = soDay(K, ev.key, ev.i).doc(r.id), ar = soAll(K, ev.key).doc(r.id), cr = db.doc(R + "players/" + r.id + "/evclaims/so_" + ev.key), [ds, as, cs] = [await tx.get(dr), await tx.get(ar), await tx.get(cr)]; if ((ds.data() || {}).fin) return;
+    const a = as.data() || {}, c = cs.data() || {}, refs = Array.isArray(c.r) ? c.r.slice() : [], mailed = []; let left = {}, nLeft = 0;
+    cfg.chests.forEach((ch, j) => { const ref = srv + ":c:" + ev.i + ":" + j; if (r.pts >= SO.chestAt(cfg, ev.i, j) && refs.indexOf(ref) < 0) { refs.push(ref); mailed.push(ref); left = soSum(left, SO.realItems(cfg, ch.items)); nLeft++; } });
+    const dd = Object.assign({}, a.d || {}, { [ev.i]: r.pts }), tot = Object.keys(dd).reduce((x, k) => x + dd[k], 0), prize = SO.dayPrize(cfg, ev.i, r.rank, r.pts);
+    tx.set(dr, { fin: true, rank: r.rank, pts: r.pts, sk: r.sk }, { merge: true }); tx.set(ar, Object.assign({ name: r.o.name || "Governor", tag: r.o.tag || "" }, { d: dd, pts: tot, sk: tot + ((a.sk || 0) % 1) }), { merge: true });
+    if (mailed.length) tx.set(cr, { src: "so", k: ev.key, at: now, r: refs, m: (c.m || []).concat(mailed) }, { merge: true });
+    if (prize) tx.set(mailCol(R, r.id).doc(), C.makeMail("👑 " + name + ": place #" + r.rank, "Strongest Overlord - you scored " + r.pts.toLocaleString("en-US") + " points and finished #" + r.rank + " among the players.", SO.realItems(cfg, prize), "so", now, "system"));
+    if (nLeft) tx.set(mailCol(R, r.id).doc(), C.makeMail("🎁 " + name + ": unopened chests", "You earned " + nLeft + " more chest" + (nLeft > 1 ? "s" : "") + " on " + name + ". Here is what was inside.", left, "so", now, "system"));
+  }));
+}
+async function soCloseWeek(R, K, cfg, ev, now) {
+  const srv = soSrvOf(R, K), rows = (await soAll(K, ev.key).get()).docs.map((x) => Object.assign({ id: x.id }, x.data())).filter((r) => r.pts > 0).sort((a, b) => (b.sk || b.pts) - (a.sk || a.pts));
+  await soEach(rows.map((r, i) => ({ r, rank: i + 1 })), ({ r, rank }) => db.runTransaction(async (tx) => {
+    const ar = soAll(K, ev.key).doc(r.id), cr = db.doc(R + "players/" + r.id + "/evclaims/so_" + ev.key), as = await tx.get(ar), cs = await tx.get(cr); if ((as.data() || {}).fin) return;
+    const c = cs.data() || {}, refs = Array.isArray(c.r) ? c.r.slice() : [], md = SO.medalCount(cfg, soMine(refs, srv)), prize = SO.weekPrize(cfg, rank, r.pts, md), mailed = []; let left = {}, arc = 0;
+    cfg.medals.forEach((m, j) => { const ref = srv + ":m:" + j; if (md >= m.at && refs.indexOf(ref) < 0) { refs.push(ref); mailed.push(ref); left = soSum(left, SO.realItems(cfg, m.items)); if (ev.v === 2 && m.arc2) arc += m.arc2; } });
+    if (arc) left.arcsteel = (left.arcsteel || 0) + arc;
+    tx.set(ar, { fin: true, rank }, { merge: true }); if (mailed.length) tx.set(cr, { src: "so", k: ev.key, at: now, r: refs, m: (c.m || []).concat(mailed) }, { merge: true });
+    if (prize) { const it = SO.realItems(cfg, prize); if (rank === 1 && cfg.frameDays > 0 && C.ITEMS["frame30_" + cfg.frame]) it["frame30_" + cfg.frame] = cfg.frameDays;
+      tx.set(mailCol(R, r.id).doc(), C.makeMail("👑 Strongest Overlord: place #" + rank, (rank === 1 ? "You are the Strongest Overlord of the kingdom! " : "") + "Six days, " + r.pts.toLocaleString("en-US") + " points, place #" + rank + " among the players.", it, "so", now, "system")); }
+    if (mailed.length) tx.set(mailCol(R, r.id).doc(), C.makeMail("🏅 Overlord Medals: your rewards", "You collected " + md + " Overlord Medals. Here are the rewards you hadn't claimed.", left, "so", now, "system"));
+  }));
+}
+function soSrvOf(R, K) { return K === R ? "server0" : K.slice(R.length).split("/")[1]; }
+const soMine = (refs, srv) => (refs || []).filter((x) => x.startsWith(srv + ":")).map((x) => x.slice(srv.length + 1));
+/* d: { srv, key, i, n: counts today, f: still to be gathered today by marches on a node, name, tag, board: 1 = the rankings too, cfg: 1 = the settings too } */
+exports.soSync = wrap(async (req, uid, R, d) => {
+  const K = kingdomRoot(R, d.srv), srv = soSrvOf(R, K), now = Date.now(), conf = await soConfig(R), cfg = conf.cfg, ev = await soTick(R, K, srv, now, conf); if (!ev) return { ev: null, now };
+  const same = +d.key === ev.key && +d.i === ev.i, name = d.name != null ? lbName(d.name) : null, tag = arTag(d.tag), out = { ev, now }; if (d.cfg) out.cfg = Object.assign({ T: SO.TASKS }, cfg);
+  const acs = await db.doc(R + "acplayers/" + uid).get(), out0 = acs.exists && acs.data().restricted;
+  if (ev.i < 6) { const r = await db.runTransaction(async (tx) => {
+    const dr = soDay(K, ev.key, ev.i).doc(uid), ar = soAll(K, ev.key).doc(uid), [ds, as, ss] = [await tx.get(dr), await tx.get(ar), await tx.get(soSrvRef(R, uid))], o = ds.data() || {}, a = as.data() || {}, sv = ss.data() || {}, s = sv.d === ev.key + ev.i ? sv.s || {} : {};
+    const n = Object.assign({}, o.n || {}); let f = o.f || {}; if (same) { const x = SO.cleanCounts(d.n); Object.keys(x).forEach((k) => { n[k] = Math.max(n[k] || 0, x[k]); }); f = {}; const y = SO.cleanCounts(d.f); ["g_fw", "g_st", "g_go"].forEach((k) => { if (y[k]) f[k] = y[k]; }); }
+    const pts = SO.points(cfg, ev.v, ev.i, n, s); if (out0 || (!pts && !Object.keys(f).length)) return { pts, n, s, sk: 0, a: a.pts || 0, d: a.d || {} };
+    const up = Object.assign({ n, f, s, pts, at: now }, name ? { name, tag } : ds.exists ? {} : { name: "Governor", tag: "" }); if (!(pts <= (o.pts || 0))) up.sk = SO.sortKey(pts, ev.key + ev.i, 1, now); tx.set(dr, up, { merge: true });
+    const dd = Object.assign({}, a.d || {}, { [ev.i]: pts }), tot = Object.keys(dd).reduce((x, k) => x + dd[k], 0), aup = Object.assign({ d: dd, pts: tot, at: now }, name ? { name, tag } : as.exists ? {} : { name: "Governor", tag: "" }); if (!(tot <= (a.pts || 0))) aup.sk = SO.sortKey(tot, ev.key, 6, now); tx.set(ar, aup, { merge: true });
+    return { pts, n, s, sk: up.sk || o.sk || 0, a: tot, ask: aup.sk || a.sk || 0, d: dd }; });
+    out.pts = r.pts; out.n = r.n; out.s = r.s; out.all = r.a; out.d = r.d; out._sk = r.sk; out._ask = r.ask || 0; }
+  else { const a = (await soAll(K, ev.key).doc(uid).get()).data() || {}; out.all = a.pts || 0; out.d = a.d || {}; out._ask = a.sk || 0; }
+  const cs = (await db.doc(R + "players/" + uid + "/evclaims/so_" + ev.key).get()).data() || {}; out.r = soMine(cs.r, srv);
+  if (d.board) { const bots = await soBots(K, now), H = C.botHash, i = Math.min(5, ev.i);
+    const board = async (col, my, bp) => { const q = await col.orderBy("sk", "desc").limit(50).get(), B = bots.map((b) => ({ id: b.o, name: b.n, tag: b.t, pts: bp(b), bot: 1 })).filter((b) => b.pts > 0), rows = q.docs.map((x) => { const v = x.data(); return { id: x.id, name: v.name || "Governor", tag: v.tag || "", pts: v.pts || 0, sk: v.sk || 0 }; });
+      const pr = my > 0 ? (await col.where("sk", ">", my).count().get()).data().count + 1 : null, rank = my > 0 ? pr + B.filter((b) => b.pts > my).length : null; /* pr = my place among the players: the prize goes by it */
+      return { pr, rank, rows: rows.concat(B).sort((x, y) => (y.sk || y.pts) - (x.sk || x.pts)).slice(0, 50).map((x) => ({ id: x.id, name: x.name, tag: x.tag, pts: x.pts })) }; };
+    const my = ev.i < 6 ? out._sk : ((await soDay(K, ev.key, 5).doc(uid).get()).data() || {}).sk || 0;
+    [out.day, out.week] = await Promise.all([board(soDay(K, ev.key, i), my, (b) => SO.botDayPts(cfg, H, b.o, b.tier, ev.key, i, now)), board(soAll(K, ev.key), out._ask, (b) => SO.botWeekPts(cfg, H, b.o, b.tier, ev.key, now))]); }
+  delete out._sk; delete out._ask; return out;
+}, { memory: "512MiB", timeoutSeconds: 120 });
+/* chest / medal rewards go through claimEv like every event: ref = "<kingdom>:c:<day>:<chest>" or "<kingdom>:m:<medal reward>" */
+const SO_REF = /^(server\d{1,4}):(?:c:([0-5]):([0-4])|m:(\d{1,2}))$/;
+async function soClaimLoad(tx, R, uid, list, now) { const X = { cfg: (await soConfig(R)).cfg, day: {}, meta: {} };
+  for (const x of list) { const m = SO_REF.exec(x.ref); if (!m) continue; const K = kingdomRoot(R, m[1]), key = Math.trunc(+x.k); if (!X.meta[m[1]]) { const s = await tx.get(soMeta(K)); X.meta[m[1]] = s.data() || {}; } if (m[2] == null) continue; const id = m[1] + ":" + key + ":" + m[2]; if (X.day[id] === undefined) { const s = await tx.get(soDay(K, key, +m[2]).doc(uid)); X.day[id] = s.exists ? s.data().pts || 0 : 0; } } return X; }
+function soPlan(X, x, now) { const m = SO_REF.exec(x.ref), key = Math.trunc(+x.k), d = SO.day(now); if (!m) throw new C.GameError("not-found", "no such reward"); if (!(key <= d && d <= key + 8)) throw new C.GameError("failed-precondition", "event not running");
+  if (m[2] != null) { const c = X.cfg.chests[+m[3]]; if (!c) throw new C.GameError("not-found", "no such reward"); return { k: key, items: SO.realItems(X.cfg, c.items), srv: m[1], day: +m[2], chest: +m[3], ref: x.ref }; }
+  const q = X.cfg.medals[+m[4]]; if (!q) throw new C.GameError("not-found", "no such reward"); const mt = X.meta[m[1]]; return { k: key, items: SO.realItems(X.cfg, q.items), srv: m[1], medal: q.at, arc: q.arc2 && mt.e === key && mt.v === 2 ? q.arc2 : 0, ref: x.ref }; }
+function soRefuse(X, rec, p) { if (rec && (rec.m || []).indexOf(p.ref) >= 0) return new C.GameError("failed-precondition", "it was sent to your mail"); if (rec && (rec.r || []).indexOf(p.ref) >= 0) return null; /* paid before: dup */
+  if (p.day != null) return (X.day[p.srv + ":" + p.k + ":" + p.day] || 0) >= SO.chestAt(X.cfg, p.day, p.chest) ? null : new C.GameError("aborted", "not enough points yet");
+  return SO.medalCount(X.cfg, soMine((rec || {}).r, p.srv)) >= p.medal ? null : new C.GameError("aborted", "not enough medals yet"); }
+/* admin: d.cfg = save the settings; d.start = { srv, day: which day of the event today is (1-6), v } starts it by hand, { srv, off: true } stops it, { srv, clear: true } = back to the automatic dates */
+exports.adminSo = wrap(async (req, uid, R, d) => {
+  adminOnly(uid, req); const ref = db.doc(R + "config/so"), now = Date.now(), cur = await soConfig(R), up = { start: Object.assign({}, cur.start), updatedAt: now, updatedBy: uid };
+  if (d.cfg) up.cfg = SO.normalize(d.cfg, soItemOk, soBad);
+  if (d.start) { const st = d.start, srv = st.srv === "*" ? "*" : soSrvOf(R, kingdomRoot(R, st.srv)); if (srv === "*") up.start = {}; if (st.clear) up.start[srv] = null; else if (st.off) up.start[srv] = { off: true }; else { const n = Math.trunc(+st.day); if (!(n >= 1 && n <= 6)) throw soBad("day must be 1-6"); up.start[srv] = { day: SO.day(now) - n + 1, v: +st.v === 2 ? 2 : 1 }; } }
+  const o = {}; Object.keys(up.start).forEach((k) => { if (up.start[k]) o[k] = up.start[k]; }); up.start = o;
+  if (d.cfg || d.start) { const old = (await ref.get()).data() || {}; await ref.set(Object.assign({}, old.cfg ? { cfg: old.cfg } : {}, up)); await db.collection(R + "adminlog").add({ by: uid, so: d.start ? JSON.stringify(d.start).slice(0, 120) : "settings", at: now }); }
+  const c2 = await soConfig(R); return { cfg: c2.cfg, start: c2.start, T: SO.TASKS, today: SO.day(now), ev: await soEvent(R, d.srv, now, c2) };
+});
 exports.claimEv = wrap(async (req, uid, R, d) => {
   /* v1634: one call can carry many claims (d.list, up to 30 - "Claim all", a queue that built up offline); a single claim still works (d.src/k/ref) */
   const one = !Array.isArray(d.list), list = (one ? [{ src: d.src, k: d.k, ref: d.ref }] : d.list.slice(0, 30)).map((x) => ({ src: String((x && x.src) || ""), k: x && x.k, ref: String((x && x.ref) || "").slice(0, 60) }));
@@ -1702,20 +1812,22 @@ exports.claimEv = wrap(async (req, uid, R, d) => {
     : src === "np" ? ((meta && meta.createdAt) || (save && save.startedAt) || null) : null;
   return db.runTransaction(async (tx) => {
     const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {};
-    const plans = list.map((x) => { try { return { x, plan: C.evClaimPlan(lo, x.src, x.k, x.ref, { now, createdAt: startOf(x.src), save, cards: wd.cards, prem: (k) => R === "envs/test/" || wd.spPrem === k }) }; } /* premium: TEST unlocks it for testing; LIVE needs the purchase (wallet.spPrem = season) */
+    const soX = has("so") ? await soClaimLoad(tx, R, uid, list.filter((x) => x.src === "so"), now) : null; /* v2118 */
+    const plans = list.map((x) => { try { return { x, plan: x.src === "so" ? soPlan(soX, x, now) : C.evClaimPlan(lo, x.src, x.k, x.ref, { now, createdAt: startOf(x.src), save, cards: wd.cards, prem: (k) => R === "envs/test/" || wd.spPrem === k }) }; } /* premium: TEST unlocks it for testing; LIVE needs the purchase (wallet.spPrem = season) */
       catch (e) { if (one || !(e instanceof C.GameError)) throw e; return { x, err: { code: e.code, message: e.message } }; } });
     const recs = {}, refs = {};
     for (const p of plans) { if (!p.plan) continue; const key = p.x.src + "_" + p.plan.k; if (!refs[key]) { refs[key] = db.doc(base + "evclaims/" + key); const cs = await tx.get(refs[key]); recs[key] = cs.exists ? cs.data() : null; } }
-    let g = wd.gems || 0, gd = wd.evg; const out = [], dirty = {};
+    let g = wd.gems || 0, gd = wd.evg, arc = 0; const out = [], dirty = {};
     plans.forEach((p) => { if (p.err) { out.push({ error: p.err }); return; }
-      const key = p.x.src + "_" + p.plan.k, r = C.decideEvClaim(recs[key], p.plan, p.plan.ref || p.x.ref, lo.items, gd, now); /* a card pick: once per milestone whichever choice */
+      const key = p.x.src + "_" + p.plan.k, so = p.x.src === "so"; if (so) { const no = soRefuse(soX, recs[key], p.plan); if (no) { if (one) throw no; out.push({ error: { code: no.code, message: no.message } }); return; } }
+      const r = C.decideEvClaim(recs[key], p.plan, p.plan.ref || p.x.ref, so ? Object.assign({}, lo.items || C.normalizeLiveops({}).items, { gemDay: 1e9 }) : lo.items, so ? null : gd, now); /* a card pick: once per milestone whichever choice. v2118: so = the server checked the score itself, so its gems are outside the day's event gem limit */
       if (r.dup) { out.push({ dup: true }); return; }
-      recs[key] = Object.assign({ src: p.x.src, k: p.plan.k, at: now }, r.rec); dirty[key] = 1; gd = r.gd;
+      recs[key] = Object.assign({ src: p.x.src, k: p.plan.k, at: now }, so && recs[key] && recs[key].m ? { m: recs[key].m } : {}, r.rec); dirty[key] = 1; if (!so) gd = r.gd; if (p.plan.arc > 0) { arc += p.plan.arc; ledger(tx, R, uid, "arcsteel", p.plan.arc, (wd.arcsteel || 0) + arc, "ev_so", p.x.ref); }
       const why = "ev_" + p.x.src, tag = p.plan.k + ":" + p.x.ref + (p.x.src === "cdp" ? ":pick" : ""); if (r.gems > 0) { g += r.gems; ledger(tx, R, uid, "gems", r.gems, g, why, tag); }
       Object.keys(r.save).forEach((id) => { if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, r.save[id], null, why, tag); });
       out.push({ dup: false, added: r.gems, capped: r.capped, save: r.save }); });
     Object.keys(dirty).forEach((key) => tx.set(refs[key], recs[key]));
-    if (Object.keys(dirty).length) tx.set(walletRef(R, uid), Object.assign(g !== (wd.gems || 0) ? { evg: gd, gems: g } : { evg: gd }, gkPut(wd, d.gk)), { merge: true });
+    if (Object.keys(dirty).length) tx.set(walletRef(R, uid), Object.assign({}, gd ? { evg: gd } : {}, g !== (wd.gems || 0) ? { gems: g } : {}, arc ? { arcsteel: Math.max(0, Math.floor(wd.arcsteel || 0)) + arc } : {}, gkPut(wd, d.gk)), { merge: true });
     return one ? Object.assign({ gems: g }, out[0]) : { gems: g, results: out };
   });
 });

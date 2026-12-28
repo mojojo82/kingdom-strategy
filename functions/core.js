@@ -981,7 +981,7 @@ function shopEntryLive(e, now) { return (!e.start || now >= e.start) && (!e.end 
 function packIdFrom(name) { return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "pack"; }
 
 // ---- mail: admin gifts. Any catalogue item; the player claims it once; each item claimed gets a ledger entry. ----
-const SAVE_PATH_OK = /^(resources|troops|heroes\.[a-z0-9_]+|idle|speedups|skins|items|weaponFrags|ev)?\.?[a-zA-Z0-9_]+$/; /* v946: + speedups, skins; v1593: + items (backpack items), weaponFrags */
+const SAVE_PATH_OK = /^(training|frameDays|resources|troops|heroes\.[a-z0-9_]+|idle|speedups|skins|items|weaponFrags|ev)?\.?[a-zA-Z0-9_]+$/; /* v946: + speedups, skins; v1593: + items (backpack items), weaponFrags */
 const WK_HEROES_DEFAULT = ["roran", "kessa", "halo7", "caelum"]; /* the game's default Weekly Chest heroes (used when none are saved) */
 const PICK_SHARDS_LABEL = "🦸 Hero of your choice shards";
 /* the hero picked for a "pick_shards" reward must be one of the Weekly Chest heroes */

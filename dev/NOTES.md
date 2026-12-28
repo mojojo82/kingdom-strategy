@@ -9091,3 +9091,19 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## Gathering speed: now backed by a Kingshot source (28 Dec 2026, no game change)
 - GATHER_FOOD_HR 427,700 came from Whiteout Survival's data. A Kingshot player's own calculator (github.com/dominicsauer93-png/Kingshot, pull request 229) lists a Lv 8 tile's base speed as 427,680 an hour and says it matches their account (+385% = 2.07M an hour, 6 h 45 for 14M). Keep our number.
 - kingshot.fun's shorter times (Lv 5 1 h 30, Lv 8 15 h 50) then fit a player with roughly +90-105% speed; the page doesn't say. Only Lv 8's base speed is confirmed directly.
+
+## v2118 (29 Dec 2026) - STRONGEST OVERLORD, the six-day event (TEST)
+- Harley: "Start building" / "activate the event on the test server when it gets added then i can play myself to test". Plan, points, rewards: claude/strongest-overlord-*.md (project docs). Screen = the approved mockup (dev/tests/so_mock.js).
+- **Rules + every number: functions/so.js** (settings <root>config/so { cfg, start }; admin console > Live events > Strongest Overlord). Server: soSync (my score, rankings, settings), adminSo (settings, start / stop), soTick (closes days), rewards through claimEv (src "so"). The game asks soSync which day it is - there are no dates in the game itself.
+- Running in TEST from **29 Dec 00:00 UTC (8:00 am Manila), day 1 = City Day**, version 1, every kingdom (SO_BOOT in functions/index.js, used until adminSo saves a start). Automatic dates (first Monday after a kingdom opens, every 2 weeks to day 70, then version 2 every 4 weeks) are built but OFF (cfg.auto): **switch on before launch**.
+- Harley's admin account sees "Admin test" at the bottom of the Event tab: make today day 1-6, version 1 / 2, stop. Another day = a new event (scores from 0).
+- Counted by the game (ev.so, game.soAdd / soCounts): speedup minutes really used (the refunded part doesn't count), building cost, gathered today, monsters, shards, books, Valor, tickets, Essence, Forge, troops. Counted by the server (players/<uid>/wallet/so): trade ships, raids, Arena wins, Arcsteel (only a new best step: wallet.gearBest), top-up points.
+- Gathering goes on when the game is closed: the last report also says what the marches will still gather until midnight; it is added when the day closes (soCloseDay).
+- Day close (first soSync / botsTick after 00:00 UTC): rank prizes by mail, unopened chests by mail; day 7: overall prizes, medal rewards, the frame.
+- Bots: scores are worked out from their name (soBots, never stored), always under the second chest. **Prizes go by the place among the players only.** Under the first chest = no daily prize.
+- Event gems from chests are outside the 5,000-a-day event gem limit (the server checks the score itself).
+- **Coronation frame is now the prize** (lent: state.frameTill, item frame30_coronation) - it was free for everyone, so everybody loses its +2% HP.
+- **Old bug fixed: every reload forgot the other events' progress** (state.ev was loaded back with only a few fields): New Player Path, Boss Rush tries + level, Season Pass, Conquest Sprint, cards, and claims waiting for the server. All kept now.
+- Old bug fixed: Essence couldn't be sent by mail ("bad catalogue path").
+- Not done: a refunded purchase doesn't take its event points back; the T1-T10 troop points are also in the game (SO_TIERS).
+- Tests (NOT a phone): dev/tests/so_server_test.js (whole event, moved clock), dev/tests/so_e2e.js (932 and 764 high), trade, arena, core, referee. fnrunner transactions now retry like Firestore's.
