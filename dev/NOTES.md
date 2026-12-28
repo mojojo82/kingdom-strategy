@@ -8986,3 +8986,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Found by the older tests: on the day's last attack the fight didn't play (the count was already 0). Fixed, checked in arena_settle_e2e.js.
 - Tests (NOT a phone): dev/tests/arena_settle_server.js, arena_settle_e2e.js (no connection at Attack, answer lost, dropped mid-fight, closed mid-fight, last attack), the other arena_* tests, ci/integration.test.js.
 - Victory / Defeat screen: mockup only (dev/ui/arena_result_mock.js, dev/tests/arena_result_mock.js), waiting for Harley. Art is in art/ui/arena_victory.webp / arena_defeat.webp, not loaded by the game yet.
+
+## v2103 (28 Dec 2026) - Arena Victory / Defeat screen
+- Harley on the mockup: "Its good as is". About 1.1 s after the fight ends: the banner (art/ui/arena_victory.webp / arena_defeat.webp, the word written by the game), rank (old -> new when it went up), both players with their points and what they won or lost, the hero shards won, or "You lose no points for a failed attack". Tap anywhere -> a new list of five. A fight that finished while the game was closed shows the same screen instead of the text box.
+- arenaResultShow / arenaResultHide in test/index.html, CSS `#arar`. Pictures: the player's own avatar (else their first hero), the opponent's first hero (`oh` in the server's result). The two banners load while the opponent is on screen. Animation: a short pop, transform / opacity only.
+- Tests (NOT a phone): arena_settle_e2e.js (screen, tap, late screen), 430x932 and 360x640, the other arena_* tests.
