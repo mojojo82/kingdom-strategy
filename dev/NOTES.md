@@ -8996,3 +8996,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Found in Harley's Unity (editor): the cream panel covered half of "VICTORY!" / "DEFEAT", and the reward tile had no hero picture or count. Unity draws in page order (no z-index) and the tile's 100% picture had no size there.
 - The banner now comes after the panel in the page, in `.ar-box`, with an empty box (`.ar-sp`) keeping its place; the reward tile is a flex box. The web looks the same as v2103.
 - Tests (NOT a phone): both screens in his Unity editor, arena_settle_e2e.js.
+
+## v2105 (28 Dec 2026) - Power Details: Overlord Gear line, full total
+- Harley upgraded his gear and saw no change. Gear power was already in the total but had no line, and one early step (+41K to +62K) disappears in a total rounded to 0.1M. Arsenal now lists Overlord Gear, and the total at the top of Power Details is the full number (16,214,350, not 16.2M). The top bar is unchanged. No power values changed.
+- Test (NOT a phone): dev/tests/power_details_v2105.js - rows add up to the total, one Blue step = +51,428, fits 430x932 and 360x640.
