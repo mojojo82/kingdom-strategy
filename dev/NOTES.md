@@ -9078,3 +9078,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - **Tap a trade ship on the map** = the same card opens (raid from there). Reach: its hull, or ~14 px when zoomed out; on a tile with a base only right on the hull, so bases stay tappable.
 - tradeShipTile / tradeShipNear / tradeOpenFromMap / tradeViewOnMap; Unity: the bridge's __u_tapTile checks for a ship first (WorldMap.cs sends the exact tap point).
 - Test (NOT a phone): dev/tests/trade_onmap_e2e.js, trade_formations_e2e, trade_screen_e2e, trade_e2e, core, referee.
+
+## v2116 (28 Dec 2026) - "Arrives in" spacing in Unity
+- The gap before the time is a margin now (Unity dropped the space: "Arrives in21m"). View on map + tap-a-ship checked in Harley's Unity.
