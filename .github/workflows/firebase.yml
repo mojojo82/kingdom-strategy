@@ -70,7 +70,8 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa.json
           (cd functions && npm install --no-audit --no-fund)
           node tools/build-rules.js
-          npx -y firebase-tools@13 deploy --only firestore:rules,functions --project kingdom-strategy --non-interactive --force 2>&1 | tee ci-out/deploy.log
+          npx -y firebase-tools@13 deploy --only firestore:rules,functions --project kingdom-strategy --non-interactive --force 2>&1 | tee ci-out/deploy.log || true
+          bash ci/deploy_missing.sh ci-out/deploy.log
       - name: Let the game call the functions (Cloud Run invoker = allUsers)
         id: invoker
         if: steps.deploy.outcome == 'success'
