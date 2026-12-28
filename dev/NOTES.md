@@ -9115,3 +9115,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2120 (29 Dec 2026) - Strongest Overlord title bar
 - Harley (screenshot): "Remove this empty octagon". The event window now uses the current title bar ends (same as Trade Route), no socket on the right. A new window with ksBarEl must be added to the tb2_ cap lists (search "#soWin .ksbar"), or it gets the old bar with the empty socket.
+
+## v2121 (29 Dec 2026) - Coloured reward squares everywhere
+- Harley (Kingshot Backpack screenshots): "their squares have different bg colours. Ours are only grey". Strongest Overlord, Trade Route, VIP and the Alliance window had grey reward squares; now the item's rarity colours like the Events window and the Backpack (grey, green, blue, purple, orange). A new window with evTile needs its id in that list (search "v2121").
