@@ -78,7 +78,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
   /* CASUAL=1 (Dec 2026, bot levels): 2 check-ins a day, 15 min of Conquest each, 40% of the free rewards, half the daily tasks - an ESTIMATE of an ordinary player.
      SNAP=dir: the account's saved game after every check-in of day 1 and at the end of days 2-60, for dev/balance/bots_vs_player.js */
   const CASUAL = !!process.env.CASUAL, SNAP = process.env.SNAP, SESSIONS = CASUAL ? [8, 20] : [7.5, 11, 14.5, 18, 21.5], ONLINE_MIN = +(process.env.ONLINE_MIN || (CASUAL ? 15 : 36));
-  await P.evaluate((c) => { window.__CAS = c; }, CASUAL);
+  await P.evaluate((c) => { window.__CAS = c; }, CASUAL); await P.evaluate((g) => { window.__GATHER = g; }, +(process.env.GATHER || 0)); await P.evaluate((g) => { window.__POL = g; }, +(process.env.POL || 0));
   const snapTo = async (n) => { if (!SNAP) return; fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(path.join(SNAP, n + ".json"), await P.evaluate(() => window.__simNow(() => JSON.stringify(window.__f2p.state)))); };
   /* the normal check-in: same as f2p_timeline.js, plus troops, Sword, gear, every hero (not only the 5 in Conquest), all skills, all speedups */
   const act = () => window.__simNow(() => {
@@ -109,10 +109,22 @@ const C = require(path.join(ROOT, "functions/core.js"));
     /* Overlord Gear (Town Hall 22+): the cheapest next step */
     if (s.buildings.townhall.level >= 22) { if (!s.govGear) s.govGear = {}; for (let n = 0; n < 500; n++) { const pc = Object.keys(GOV_GEAR_PIECES).map((k) => ({ k, st: typeof s.govGear[k] === "number" ? s.govGear[k] : -1 })).filter((x) => x.st + 1 < GOV_GEAR_COST.length).sort((a, b) => a.st - b.st)[0];
       if (!pc) break; const c = GOV_GEAR_COST[pc.st + 1]; if (W.arc < c) break; W.arc -= c; s.govGear[pc.k] = pc.st + 1; } }
+    const trainTroops = () => {
+    const few = window.__GATHER && Object.keys(s.troops).reduce((a, k) => a + (s.troops[k] || 0), 0) < 3 * g.marchCapacity(s.conquestRoster); /* gathering: three full marches come before the Town Hall */
+    /* troops: every training building busy at its best tier, with resources beyond the next Town Hall level */
+    const th = s.buildings.townhall.level, thc = few ? {} : th >= BUILDING_DEFS.townhall.maxLevel ? {} : (() => { try { return g.costFor("townhall", th + 1) || {}; } catch (e) { return {}; } })(); /* maxed Town Hall: no reserve */
+    ["barracks", "archery", "stable"].forEach((bk) => { const bd = s.buildings[bk]; if (!bd || bd.level < 1 || (bd.queue && bd.queue.length)) return;
+      const tier = g.maxTrainableTier(bk); if (tier < 1) return; const type = BUILDING_DEFS[bk].trains, key = tier > 1 ? type + "_t" + tier : type, unit = g.troopCost(key, 1) || {};
+      let n = g.trainCap(bk); Object.keys(unit).forEach((r) => { if (unit[r] > 0) n = Math.min(n, Math.floor(Math.max(0, (s.resources[r] || 0) - (thc[r] || 0)) / unit[r])); });
+      if (n >= 1) g.queueTraining(bk, n, tier); });
+    };
+    if (window.__GATHER) trainTroops();
     /* buildings (one build queue): Town Hall first. While saving for it, only cheap catch-up upgrades of the others (lowest level first, at most 15% of
        the next Town Hall's cost) - a max-effort player saves for the Town Hall (it gates troop tiers and Overlord Gear at 22) */
     const BLD = ["academy", "farm", "sawmill", "barracks", "archery", "stable", "quarry", "goldmine", "warehouse", "wall", "infirmary", "commandcenter"];
     const sumC = (c) => Object.keys(c || {}).reduce((a, r) => a + (c[r] || 0), 0);
+    /* POL=1: one build queue - the Academy stays within 4 levels of the Town Hall, the training camps within 6 (else a rich player only ever builds the Town Hall) */
+    if (window.__POL && !Object.keys(s.buildings).some((k) => s.buildings[k].upgrading)) { const T = s.buildings.townhall.level; for (const [k, gap] of [["academy", 4], ["barracks", 6], ["archery", 6], ["stable", 6], ["commandcenter", 6]]) if (s.buildings[k] && s.buildings[k].level < T - gap && g.startUpgrade(k).ok) break; }
     if (!g.startUpgrade("townhall").ok && !Object.keys(s.buildings).some((k) => s.buildings[k].upgrading)) {
       const thl = s.buildings.townhall.level, thSum = thl < BUILDING_DEFS.townhall.maxLevel ? sumC(g.costFor("townhall", thl + 1)) : Infinity;
       const c = BLD.filter((k) => s.buildings[k] && s.buildings[k].level < BUILDING_DEFS[k].maxLevel).sort((a, b) => s.buildings[a].level - s.buildings[b].level);
@@ -123,12 +135,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
       let ok = false; for (const x of fk) { if (g.researchFortress(x.k).ok) { ok = true; break; } }
       if (!ok) { const tk = Object.keys(TECH_DEFS).map((k) => ({ k, lv: ((s.tech || {})[k] || 0) + 1 })).filter((x) => x.lv <= TECH_DEFS[x.k].maxLevel).sort((a, b) => g.techCostFor(a.k, a.lv) - g.techCostFor(b.k, b.lv)); for (const x of tk) { if (g.researchTech(x.k).ok) break; } }
     }
-    /* troops: every training building busy at its best tier, with resources beyond the next Town Hall level */
-    const th = s.buildings.townhall.level, thc = th >= BUILDING_DEFS.townhall.maxLevel ? {} : (() => { try { return g.costFor("townhall", th + 1) || {}; } catch (e) { return {}; } })(); /* maxed Town Hall: no reserve */
-    ["barracks", "archery", "stable"].forEach((bk) => { const bd = s.buildings[bk]; if (!bd || bd.level < 1 || (bd.queue && bd.queue.length)) return;
-      const tier = g.maxTrainableTier(bk); if (tier < 1) return; const type = BUILDING_DEFS[bk].trains, key = tier > 1 ? type + "_t" + tier : type, unit = g.troopCost(key, 1) || {};
-      let n = g.trainCap(bk); Object.keys(unit).forEach((r) => { if (unit[r] > 0) n = Math.min(n, Math.floor(Math.max(0, (s.resources[r] || 0) - (thc[r] || 0)) / unit[r])); });
-      if (n >= 1) g.queueTraining(bk, n, tier); });
+    trainTroops();
     /* speedups: research ones on research, construction on buildings, training on troops; general ones on research while Research Points wait, else buildings */
     const sp = s.speedups || {}, fam = (k) => k.split("_")[0];
     const rpWaiting = () => { if (!s.researchQueue) return false; const fk = Object.keys(FORTRESS1_TREE).map((k) => ({ k, lv: ((s.fortressTech || {})[k] || 0) + 1 })).filter((x) => x.lv <= FORTRESS1_TREE[x.k].maxLevel).map((x) => fortressNodeCost(x.k, x.lv)).sort((a, b) => a - b)[0]; return fk != null && s.researchPoints >= fk; };
@@ -207,6 +214,23 @@ const C = require(path.join(ROOT, "functions/core.js"));
     window.__useItems();
   });
 
+  /* GATHER=1 (28 Dec 2026, claude/kingshot-gathering.md): World-map gathering at Kingshot's numbers. 3 marches, sent when a check-in starts (back before it
+     ends) and again when it ends (back at the next one). A march takes what its troops carry (Whiteout Survival's load per tier), from the best node open on
+     that server day; speed = 885K food an hour x GSPEED (0.5 = every time doubled) x (own gathering research, following the Academy like Kingshot's, + the
+     bonuses the game has). Stone 1/5, gold 1/20 of the food amount. Each march goes to the resource the next Town Hall level is shortest of. GTECH=0: no research */
+  const GATHER = +(process.env.GATHER || 0), GSPEED = +(process.env.GSPEED || 1), GTECH = +(process.env.GTECH || 1), GAMT = +(process.env.GAMT || 1);
+  await P.evaluate(([GSPEED, GTECH, GAMT]) => { const NODE = [70e3, 150e3, 300e3, 600e3, 1.2e6, 3e6, 6e6, 14e6, 20e6, 28e6], LOAD = [108, 124, 143, 164, 188, 217, 249, 287, 330, 379], RATIO = { food: 1, wood: 1, stone: 0.2, gold: 0.05 };
+    window.__gather = (hours, day) => window.__simNow(() => { const g = window.__f2p, s = g.state, H = HERO_DEFS, W = window.__W; if (!s.homeTileId && !1) {} const G = W.gather = W.gather || { food: 0, wood: 0, stone: 0, gold: 0, full: 0, trips: 0 };
+      const ac = s.buildings.academy.level, tb = GTECH ? [[5, 0.27], [11, 0.54], [16, 0.905], [21, 1.355], [26, 1.89], [30, 2.425]].reduce((a, x) => ac >= x[0] ? x[1] : a, 0) : 0, sp = 885e3 * GSPEED * (g.gatherBonusMult() + tb);
+      const cap = day >= 50 ? 10 : day >= 35 ? 9 : day >= 12 ? 7 : 4, hk = Object.keys(s.heroes).filter((k) => s.heroes[k].owned && H[k].class !== "governor").sort((a, b) => s.heroes[b].level - s.heroes[a].level);
+      /* best troops first */ const tr = Object.keys(s.troops).filter((k) => s.troops[k] > 0 && TROOP_DEFS[k]).map((k) => ({ n: Math.floor(s.troops[k]), t: TROOP_DEFS[k].tier || 1 })).sort((a, b) => b.t - a.t);
+      const th = s.buildings.townhall.level, need = th < 30 ? g.costFor("townhall", th + 1) : g.troopCost("infantry_t10", 1), got = {};
+      for (let m = 0; m < 3; m++) { let room = g.marchCapacity(hk.slice(m * 5, m * 5 + 5)), load = 0; tr.forEach((x) => { const n = Math.min(room, x.n); x.n -= n; room -= n; load += n * LOAD[x.t - 1]; }); if (load < 1000) continue;
+        const res = Object.keys(RATIO).filter((k) => need[k] > 0).sort((a, b) => ((s.resources[a] + (got[a] || 0)) / need[a]) - ((s.resources[b] + (got[b] || 0)) / need[b]))[0] || (m % 2 ? "wood" : "food");
+        const q = Math.min(load, NODE[cap - 1], Math.max(0, hours - 0.17) * sp) * GAMT * RATIO[res]; got[res] = (got[res] || 0) + q; G[res] += q; G.trips++; if (load >= NODE[cap - 1]) G.full++; }
+      return got; }); window.__gGive = (o) => window.__simNow(() => { const s = window.__f2p.state; Object.keys(o || {}).forEach((k) => { s.resources[k] += o[k]; }); }); }, [GSPEED, GTECH, GAMT]);
+  let away = null;
+
   /* constants the page needs from core.js */
   await P.evaluate((k) => { window.C_VIP = k.VIP; window.C_VIP_CHEST = k.VIP_CHEST; window.C_VIP_STORE = k.VIP_STORE; window.C_ALLY_STORE = k.ALLY_STORE; window.DAILY_TASKS_IDS = []; },
     { VIP: C.VIP, VIP_CHEST: C.VIP_CHEST, VIP_STORE: C.VIP_STORE, ALLY_STORE: C.ALLY_STORE });
@@ -223,9 +247,11 @@ const C = require(path.join(ROOT, "functions/core.js"));
         const trade = []; for (let i = 0; i < C.TRADE.SHIPS_DAY; i++) { const sh = { c: C.tradeRollCargo(C.tradePickRarity(0, rng), th, rng) }, it = {}; sh.c.forEach((x) => { it[x.i] = (it[x.i] || 0) + x.n; }); trade.push(it); }
         await P.evaluate(dailyRewards, { d: day, U, wd, w, trade, power });
       }
+      if (GATHER) { await P.evaluate((o) => window.__gGive(o), away); away = await P.evaluate(([h, d]) => window.__gather(h, d), [ONLINE_MIN / 60, day]); }
       await P.evaluate(act);
       await P.evaluate((mins) => window.__simNow(() => { const g = window.__f2p, s = g.state, C = window.__f2pClock, L = window.__f2pLog;
         for (let i = 0; i < mins * 6; i++) { C.add(10000); g.tick(); const gl = (s.idle.chapter - 1) * 20 + s.idle.levelNum; if (!L.reached[gl]) L.reached[gl] = (C.get() - C.start) / 86400000; } }), ONLINE_MIN);
+      if (GATHER) { await P.evaluate((o) => window.__gGive(o), away); const nx = si + 1 < SESSIONS.length ? SESSIONS[si + 1] : 24 + SESSIONS[0]; away = await P.evaluate(([h, d]) => window.__gather(h, d), [nx - hr - ONLINE_MIN / 60, day]); }
       await P.evaluate(act); if (day === 0) await snapTo("d1_" + si);
     }
     if ([1, 2, 3, 5, 7, 10, 14, 20, 25, 30, 40, 50, 60].indexOf(day + 1) >= 0) await snapTo("d" + String(day + 1).padStart(2, "0"));
@@ -236,7 +262,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
       return { day: day + 1, power: M(pw), b: { bld: M(pb.buildings), res: M(pb.research), fort: M(pb.fortress), hero: M(pb.heroes), troop: M(pb.troops), wpn: M(pb.weapons), eq: M(pb.equipment), sword: M(pb.sword), gear: M(pb.gear) },
         level: (s.idle.chapter - 1) * 20 + s.idle.levelNum, th: s.buildings.townhall.level, heroes: hk.length, hLv: Math.round(hk.reduce((a, k) => a + s.heroes[k].level, 0) / hk.length), hStars: Math.round(hk.reduce((a, k) => a + (s.heroes[k].stars | 0), 0) / hk.length * 10) / 10,
         fort: Object.keys(s.fortressTech || {}).filter((k) => k[0] !== "_").reduce((a, k) => a + s.fortressTech[k], 0), sword: s.training ? s.training.atk + s.training.hp + s.training.def : 0, troops,
-        gear: s.govGear ? Object.values(s.govGear).join("/") : "", food: M(s.resources.food), wood: M(s.resources.wood), blds: Object.keys(s.buildings).map((k) => s.buildings[k].level).join(","), vip: W.vipL, gems: W.gems, arc: W.arc, rp: Math.round(s.researchPoints), valor: Math.round(s.idle.valor), ess: s.training ? s.training.essence : 0, err: W.err };
+        gear: s.govGear ? Object.values(s.govGear).join("/") : "", food: M(s.resources.food), wood: M(s.resources.wood), stone: M(s.resources.stone), gold: M(s.resources.gold), res2: Object.keys(s.tech || {}).reduce((a, k) => a + (s.tech[k] || 0), 0), busy: [Object.keys(s.buildings).some((k) => s.buildings[k].upgrading) ? 1 : 0, s.researchQueue ? 1 : 0, ["barracks", "archery", "stable"].filter((k) => s.buildings[k] && s.buildings[k].queue && s.buildings[k].queue.length).length], gath: W.gather ? { f: M(W.gather.food), w: M(W.gather.wood), s: M(W.gather.stone), g: M(W.gather.gold) } : null, blds: Object.keys(s.buildings).map((k) => s.buildings[k].level).join(","), vip: W.vipL, gems: W.gems, arc: W.arc, rp: Math.round(s.researchPoints), valor: Math.round(s.idle.valor), ess: s.training ? s.training.essence : 0, err: W.err };
     }), day);
     MILESTONES.forEach((m) => { if (reached[m] == null && snap.power * 1e6 >= m) reached[m] = day + 1; });
     console.log(JSON.stringify(snap) + "  (" + Math.round((Date.now() - t0) / 1000) + "s)");

@@ -9011,3 +9011,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Server: { season } no longer recounts your power (that loads the whole game engine; Challenge still does), two reads together. New week: `arenaSeedBots(..., "bn")` - on Sunday (UTC) the bots' tick makes next week's list, so Monday's first visitor doesn't wait for it.
 - Measured headless with a made-up 4 s server and 300 ms reads (NOT a real connection): first open 4.34 s -> 0.33 s, through the More menu ~0.01 s, opened before ~0.01 s. A new week whose list isn't made yet still waits for the server.
 - Tests (NOT a phone): dev/tests/arena_ladder_speed.js (new), arena_season_server.js (+ Sunday), core, referee, arena_settle_server / _e2e, arena_season_e2e, arena_tries_e2e. The "win" fight in arena_season_e2e is a loss since stronger bots (same on v2106).
+
+## Gathering at Kingshot's numbers - simulation only (28 Dec 2026, no game change)
+- Harley: "Copy kingshots numbers but we need to check ... how that affects other types of research". dev/balance/f2p_power.js: new GATHER=1 (GSPEED, GTECH, GAMT) = 3 marches at Kingshot's node sizes and speed; POL=1 = the Academy / camps keep up with the Town Hall. Daily results: dev/balance/results/gathering_{base,k1,k2}.log (no gathering / exact / every time doubled), stopped at day ~224.
+- Findings and proposal: Project doc claude/kingshot-gathering.md.
