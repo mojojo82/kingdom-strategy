@@ -1322,9 +1322,9 @@ exports.ackReceipts = wrap(async (req, uid, R, d) => {
 // wallet here; everything else is returned for the game to add to the save (and recorded in the ledger).
 const tradeRef = (R, srv, id) => db.doc(kingdomRoot(R, srv) + "trades/" + id);
 const TRADE_ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
-async function tradeMe(R, uid) { /* v1980: only the two numbers it needs from the saved game (the whole save is ~100 KB) */
-  const sv = (await db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["buildings.townhall.level", "power"] }))[0], s = sv.exists ? sv.data() || {} : {};
-  return { th: (s.buildings && s.buildings.townhall && +s.buildings.townhall.level) || 0, power: +s.power || 0 };
+async function tradeMe(R, uid, heroes) { /* v1980: only the two numbers it needs from the saved game (the whole save is ~100 KB) */
+  const sv = (await db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["buildings.townhall.level", "power"].concat(heroes ? ["heroes"] : []) }))[0], s = sv.exists ? sv.data() || {} : {};
+  return { th: (s.buildings && s.buildings.townhall && +s.buildings.townhall.level) || 0, power: +s.power || 0, save: s };
 }
 function tradePay(tx, R, uid, wd, items, reason, ref) {
   const patch = {}, save = {};
@@ -1360,11 +1360,11 @@ exports.tradeReroll = wrap(async (req, uid, R, d) => {
 exports.tradeSend = wrap(async (req, uid, R, d) => {
   if (d && d.warm) return { warm: true }; /* v1980: the Trade screen wakes this function when it opens (its first answer after a sleep takes ~2 s) */
   tradeTestOnly(R);
-  const me = await tradeMe(R, uid), K = kingdomRoot(R, d.srv), ai = await db.doc(K + "allyindex/" + uid).get(), ax = ai.exists ? ai.data() || {} : {};
+  const me = await tradeMe(R, uid, true), team = C.tradeTeam(d, me.save), K = kingdomRoot(R, d.srv), ai = await db.doc(K + "allyindex/" + uid).get(), ax = ai.exists ? ai.data() || {} : {};
   return db.runTransaction(async (tx) => {
     if (d.srv !== undefined || d.home !== undefined) await homeInKingdom(tx, R, uid, d);
     const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, ref = db.collection(K + "trades").doc();
-    const r = C.decideTradeSend(wd.trade, d.from, { uid, name: tradeName(d), aid: ax.aid || null, tag: ax.tag || "", power: me.power, th: me.th }, ref.id, Date.now(), Math.random);
+    const r = C.decideTradeSend(wd.trade, d.from, { uid, name: tradeName(d), aid: ax.aid || null, tag: ax.tag || "", power: me.power, th: me.th, team }, ref.id, Date.now(), Math.random);
     tx.set(ref, r.ship); tx.set(walletRef(R, uid), { trade: r.trade }, { merge: true });
     return { id: ref.id, ship: r.ship, trade: r.trade }; });
 });
@@ -1381,7 +1381,8 @@ exports.tradeRaid = wrap(async (req, uid, R, d) => {
   const base = (u) => R + "players/" + u + "/";
   const [rs, os, og, rw] = await Promise.all([db.doc(base(uid) + "save/main").get(), db.doc(base(ship0.o) + "save/main").get(), gearPubRef(R, ship0.o).get(), walletRef(R, uid).get()]);
   if (!os.exists) throw new C.GameError("failed-precondition", "owner_unreadable");
-  const fight = Ref.raidFight(R, rs.exists ? rs.data() : {}, ((rw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, ship0.o, id + "|" + uid);
+  const fight = Ref.raidFight(R, rs.exists ? rs.data() : {}, ((rw.data() || {}).govGear) || null, os.data(), og.exists ? (og.data() || {}).g || null : null, ship0.o, id + "|" + uid,
+    { atk: C.tradeTeam(d, rs.exists ? rs.data() : {}), def: Array.isArray(ship0.fh) ? { fh: ship0.fh, ff: ship0.ff | 0 } : null }); /* v2113: the formation the raider picked against the formation on the ship */
   if (fight.noHeroes) throw new C.GameError("failed-precondition", "no_heroes");
   return db.runTransaction(async (tx) => {
     const [ss, ws, ai, ow] = await Promise.all([tx.get(sref), tx.get(walletRef(R, uid)), tx.get(db.doc(K + "allyindex/" + uid)), tx.get(walletRef(R, ship0.o))]); /* v1990: + the owner's wallet (their Defense report) */

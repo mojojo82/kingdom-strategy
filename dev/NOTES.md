@@ -9058,3 +9058,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - **The fight itself is unchanged:** his hits still grow with the damage he has taken, on the old hp1 / hpGrow steps (kaijuBossCfg leaves hpEnd out on purpose). The Alliance Siege boss keeps its old levels.
 - Admin console: Boss Rush has "Damage to reach the top level" and "steepness"; the old health fields are now labelled as his hits.
 - Tests (NOT a phone): dev/tests/kaiju_curve.js, core, referee.
+
+## v2113 (28 Dec 2026) - Pick the formation for raids and trade ships
+- Harley: "the player can select just before a raid which formation to attempt with. Also when sending ships out ... which formation their trade ship is using. So a single formation cannot occupy 2 routes simultaneously."
+- **Raid pop-up:** "Raid with" - a card per formation (name, fortress type, heroes + levels). A formation without heroes can't raid. Was always the active formation.
+- **Set Sail pop-up:** "Guard the ship with" - same cards. The chosen heroes and fortress are kept ON THE SHIP (fm, fn, fh, ff) and defend it for the whole trip, whatever happens to the formation later (was the City Guard). A formation at sea can't guard a second ship until the first arrives; neither can one of its heroes moved to another formation (server: formation_at_sea / hero_at_sea). An empty formation may guard a ship (only the fortress defends; the pop-up says so).
+- Only trade routes are blocked: a formation on a ship can still march, raid, rally. City Guard can't be picked. A player with no heroes in any formation gets "Conquest team" as a choice.
+- The last pick is remembered per device (ks_trf_raid / ks_trf_send). My ship's card shows who guards it. Ships already at sea and bots' ships: the City Guard rule as before.
+- Tests (NOT a phone): dev/tests/trade_formations_e2e.js (430x932 and 430x764), trade_e2e, trade_screen_e2e, trade_collect_e2e, core, referee.

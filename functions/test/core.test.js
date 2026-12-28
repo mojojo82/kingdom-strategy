@@ -592,6 +592,14 @@ t("v1965 trade ships: roll, reroll, send, raid, claim", () => {
   assert.ok(tr4.roll && tr4.roll.k === 0, "v2080: tomorrow's first ship is ready already");
   assert.throws(() => C.decideTradeRoll(tr4, 20, later, rng), /no_ships_left/);
   assert.strictEqual(C.decideTradeRoll(tr4, 20, later + 86400000, rng).trade.sent, 0, "new day, new ships");
+  /* v2113: a ship's formation (and its heroes) can't be on two ships at sea at once */
+  const sv = { heroes: { gareth: { owned: true }, lyra: { owned: true }, kessa: { owned: false } } }, T0 = C.tradeTeam({ fm: 0, fn: "A<b>", heroes: ["gareth", "kessa", "zzz"], fort: 2 }, sv), T1 = C.tradeTeam({ fm: 1, heroes: ["lyra"], fort: 9 }, sv);
+  assert.deepStrictEqual(T0, { fm: 0, fn: "Ab", fh: ["gareth"], ff: 2 }); assert.deepStrictEqual(T1, { fm: 1, fn: "Formation 2", fh: ["lyra"], ff: 0 }); assert.strictEqual(C.tradeTeam({ heroes: ["gareth"] }, sv), null);
+  const q1 = C.decideTradeSend(C.decideTradeRoll({}, 20, now, rng).trade, 1, { uid: "a", team: T0 }, "q1", now, rng); assert.deepStrictEqual([q1.ship.fm, q1.ship.fh, q1.ship.ff, q1.trade.out[0].fm], [0, ["gareth"], 2, 0]);
+  assert.throws(() => C.decideTradeSend(q1.trade, 1, { uid: "a", team: T0 }, "q2", now, rng), /formation_at_sea/);
+  assert.throws(() => C.decideTradeSend(q1.trade, 1, { uid: "a", team: Object.assign({}, T1, { fh: ["lyra", "gareth"] }) }, "q2", now, rng), /hero_at_sea/);
+  assert.strictEqual(C.decideTradeSend(q1.trade, 1, { uid: "a", team: T1 }, "q2", now, rng).trade.out.length, 2);
+  assert.strictEqual(C.decideTradeSend(q1.trade, 1, { uid: "a", team: T0 }, "q2", later, rng).trade.out.length, 2, "free again once it has arrived");
   // raids: not your own, not your alliance, not after arrival, once per raider per ship, 2 wins per ship, 4 wins a day
   const ship = ships[0];
   assert.throws(() => C.decideTradeRaid(ship, null, { uid: "a" }, true, false, now + 5, rng), /own_ship/);

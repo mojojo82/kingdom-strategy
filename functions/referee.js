@@ -20,9 +20,9 @@ function engine(R) {
 }
 const plain = (v) => (v == null ? null : JSON.parse(JSON.stringify(v))); /* Firestore data -> plain JSON for the sandbox */
 /* a trade raid: raider's save + their Overlord Gear (wallet), owner's save + gear (pub/gear). Returns { win, ap, dp, ... } */
-function raidFight(R, raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed) {
+function raidFight(R, raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed, pick) { /* v2113: pick = { atk: { fh, ff }, def: { fh, ff } } - the formations used (null = the old rule) */
   const E = engine(R);
-  const r = E.tradeRaidFight(plain(raiderSave) || {}, plain(raiderGear), plain(ownerSave) || {}, plain(ownerGear), String(ownerId), String(seed));
+  const r = E.tradeRaidFight(plain(raiderSave) || {}, plain(raiderGear), plain(ownerSave) || {}, plain(ownerGear), String(ownerId), String(seed), plain(pick));
   return plain(r);
 }
 /* v1969: a World PvP attack on a city: the attacker's save (the march mid to tileId in it) + their gear, the defender's save + gear. Returns { win, at, ... } */

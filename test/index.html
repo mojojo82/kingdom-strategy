@@ -3057,6 +3057,15 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #trWin .tr-btns { display:flex; gap:8px; }
   #trWin .tr-btn { flex:1; height:44px; font-size:18px; cursor:pointer; }
   #trWin .tr-sub { margin-top:6px; font-size:11.5px; color:#7a4a18; line-height:1.35; text-align:center; }
+  #trWin .tr-fmt { margin:2px 0 5px; font-family:'KS Title','Lilita One',sans-serif; font-size:15px; color:#4a2a10; text-align:center; } /* v2113 formation picker */
+  #trWin .tr-fms { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:9px; }
+  #trWin .tr-fm { flex:1 1 46%; min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:6px 7px; border:2px solid #d9a860; border-radius:10px; background:#fff6e4; color:#4a2a10; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #trWin .tr-fm.on { border-color:#1c8fc4; background:#dff4fd; box-shadow:0 0 0 1.5px #1c8fc4; } #trWin .tr-fm:disabled { opacity:.55; cursor:default; }
+  #trWin .tr-fn { display:flex; align-items:center; justify-content:space-between; gap:6px; } #trWin .tr-fn b { flex:1; min-width:0; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #trWin .tr-fn em { flex:none; font-style:normal; font-size:11px; font-weight:800; color:#fff; background:#7a4a18; border-radius:6px; padding:1px 6px; }
+  #trWin .tr-fcs { display:flex; gap:3px; height:32px; align-items:center; } #trWin .tr-fc { position:relative; flex:none; width:30px; height:30px; border-radius:7px; overflow:hidden; background:#2a5f8f; border:1px solid #7a4a18; font-size:18px; }
+  #trWin .tr-fc img { width:100%; height:100%; object-fit:cover; object-position:50% 15%; display:block; } #trWin .tr-fc i { position:absolute; right:0; bottom:0; font-style:normal; font-size:9px; line-height:11px; font-weight:800; color:#fff; background:rgba(20,12,4,.75); padding:0 2px; border-radius:4px 0 0 0; }
+  #trWin .tr-fno { font-size:11.5px; font-weight:700; color:#7a4a18; line-height:32px; } #trWin .tr-grd { display:flex; justify-content:center; margin-top:4px; }
   #trWin .tr-why { margin-top:4px; padding:8px; border-radius:8px; border:2px dashed #c9883a; background:#fff6e4; font-size:13px; font-weight:800; text-align:center; color:#6b3a12; }
   #trWin .tr-xs { flex:none; width:32px; height:32px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; border:2px solid #e3a43a; background:#fff4dc; color:#6b3a12; cursor:pointer; box-shadow:0 0 0 1px #7a4a18; }
   #trWin .tr-xs svg { display:block; }
@@ -16473,7 +16482,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2112";
+var KS_BUILD = "v2113";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -28477,7 +28486,7 @@ function tradeTick() { /* countdowns once a second; ships that arrive get claime
   if (TRD.note && Date.now() - TRD.noteT > 6000) { TRD.note = ""; tradeRender(); }
   if (due || s % 5 === 0) { if (s % 5 === 0) tradeFetchMine(); tradeRender(); } /* v2080: no auto-collect; a ship that has just arrived gets its Collect at once */
 }
-function tradeErr(e) { var m = String((e && e.message) || e || ""); var map = { no_ships_left: "No ships left today - 4 a day.", road_full: "2 ships are already on the road.", collect_first: "Collect your arrived ship first - tap it on My Ships.", not_enough_gems: "Not enough gems.", no_voucher: "No Trade Vouchers.", own_ship: "That's your own ship.",
+function tradeErr(e) { var m = String((e && e.message) || e || ""); var map = { no_ships_left: "No ships left today - 4 a day.", formation_at_sea: "That formation is already on a ship.", hero_at_sea: "One of those heroes is already on a ship.", road_full: "2 ships are already on the road.", collect_first: "Collect your arrived ship first - tap it on My Ships.", not_enough_gems: "Not enough gems.", no_voucher: "No Trade Vouchers.", own_ship: "That's your own ship.",
   ally_ship: "That ship belongs to your alliance.", arrived: "Too late - that ship has arrived.", tried: "You've already raided that ship.", raided_out: "That ship has been raided twice already.", no_raids_left: "No raids left today - 4 a day.", not_arrived: "Not arrived yet.", other_kingdom: "That's in another kingdom.", no_heroes: "Put heroes in your formation first.", owner_unreadable: "Couldn't read that ship's defenders - try again.", trade_test_only: "Trade ships are only on the TEST game for now." };
   for (var k in map) if (m.indexOf(k) >= 0) return map[k]; return /network|unavailable|internal|deadline/i.test(m) ? "Couldn't reach the server - try again." : m; }
 function tradeEnsureRoll() { var t = tradeSt(); if ((t.roll && t.nx && t.fs) || t.sent >= TRADE_C.SHIPS_DAY || TRD.rolling) return; TRD.rolling = true; /* v2080: + the rolled-ahead reroll / next ship */
@@ -28497,16 +28506,17 @@ function tradeClick(e) {
   if (a === "send" && TRD.busy && TRD.rerolling) { TRD.sendQ = 1; TRD.rrQ = 0; return; } /* v2080: Set Sail right after a reroll: it sails once the reroll is checked */
   if (a === "hist") { TRD.pop = TRD.pop === "hist" ? null : "hist"; TRD.sel = null; TRD.res = null; tradeRender(); return; } /* v1979 */
   if (TRD.busy) return;
+  if (a === "fm") { tradeFormSet(b.getAttribute("data-m") === "raid" ? "raid" : "send", +b.getAttribute("data-i")); try { sfxTone && sfxTone(440, 0.05); } catch (er) {} tradeRender(); return; } /* v2113 */
   if (a === "reroll") { tradeReroll(); return; }
   if (a === "send") { tradeSendShip(); return; }
   if (a === "raid") { var x = TRD.ships[b.getAttribute("data-id")]; if (x) tradeRaid(x); return; }
   if (a === "refresh") { tradeRefresh(); return; }
 }
 function tradeSendShip() { /* v1995: the ship sails on the tap (into its slot, sound, note); the server's answer swaps in the real ship, a refusal takes it back */
-    var t0s = tradeSt(), roll = t0s.roll; if (!roll || TRD.busy) return; var keepT = KSW.trade ? JSON.parse(JSON.stringify(KSW.trade)) : null, nowS = Date.now(), pid = "_pend" + nowS;
-    TRD.ships[pid] = { id: pid, o: PLAYER_ID, on: (KS_BACKEND.name || "").slice(0, 16), r: roll.r, c: (roll.c || []).slice(), c0: (roll.c || []).slice(), t0: nowS, t1: nowS + 3 * 3600e3, rd: [], rn: 0, pend: true };
-    KSW.trade = Object.assign({}, t0s, { roll: t0s.fs || null, fs: null, nx: null, sent: (t0s.sent | 0) + 1, out: t0s.out.concat([{ id: pid, t1: nowS + 3 * 3600e3 }]) }); TRD.busy = true; TRD.opt = (TRD.opt || 0) + 1; /* v2080: the next ship (rolled ahead) is ready at once */ TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeChanged();
-    KS_BACKEND.call("tradeSend", { from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (r) { TRD.opt--; TRD.busy = false; delete TRD.ships[pid];
+    var t0s = tradeSt(), roll = t0s.roll, fmS = tradeFormCur("send"); if (!roll || TRD.busy) return; if (!fmS) { tradeNote("All your formations are at sea."); return; } tradeFormSet("send", fmS.i); var keepT = KSW.trade ? JSON.parse(JSON.stringify(KSW.trade)) : null, nowS = Date.now(), pid = "_pend" + nowS;
+    TRD.ships[pid] = { id: pid, o: PLAYER_ID, on: (KS_BACKEND.name || "").slice(0, 16), r: roll.r, c: (roll.c || []).slice(), c0: (roll.c || []).slice(), t0: nowS, t1: nowS + 3 * 3600e3, rd: [], rn: 0, pend: true, fm: fmS.i, fn: fmS.name, fh: fmS.hk.slice(), ff: fmS.fort };
+    KSW.trade = Object.assign({}, t0s, { roll: t0s.fs || null, fs: null, nx: null, sent: (t0s.sent | 0) + 1, out: t0s.out.concat([{ id: pid, t1: nowS + 3 * 3600e3, fm: fmS.i, fh: fmS.hk.slice() }]) }); TRD.busy = true; TRD.opt = (TRD.opt || 0) + 1; /* v2080: the next ship (rolled ahead) is ready at once */ TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeChanged();
+    KS_BACKEND.call("tradeSend", Object.assign({ from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }, tradeTeamArgs(fmS))).then(function (r) { TRD.opt--; TRD.busy = false; delete TRD.ships[pid];
       if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } tradeEnsureRoll(); tradeChanged(); },
     function (er) { TRD.opt--; TRD.busy = false; delete TRD.ships[pid]; if (keepT) KSW.trade = keepT; tradeNote("Not sent - " + tradeErr(er)); tradeChanged(); });
 }
@@ -28539,10 +28549,10 @@ function tradeAttackerOf(st) { /* a raider's heroes: their active formation's; e
   return { heroKeys: hk, fort: f ? formationFortType(f, st.fortressTech) : null }; }
 function tradeRaid(x) { /* v1966: the server fights the raid (tradeRaidFight on the server, from both saves) and decides; this only asks and shows the result */
   var t = tradeSt(); if (t.raids >= TRADE_C.RAIDS_DAY) { tradeNote(tradeErr("no_raids_left")); return; }
-  if (!tradeAttacker().heroKeys.length) { tradeNote("Put heroes in your formation first - raids are hero fights (no troops)."); return; }
+  var fmR = tradeFormCur("raid"); if (!fmR) { tradeNote("Put heroes in a formation first - raids are hero fights (no troops)."); return; } tradeFormSet("raid", fmR.i);
   TRD.busy = true; TRD.res = null; TRD.raidFx = { id: x.id, t0: performance.now(), end: null }; try { sfxTone && sfxTone(330, 0.08); } catch (e) {} tradeRender(); /* v1995: the raider sails out on the tap */
   try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} /* the server fights from my saved game - save my latest heroes first */
-  KS_BACKEND.call("tradeRaid", { id: x.id, name: (KS_BACKEND.name || "").slice(0, 16) }).then(function (s) { var fx0 = TRD.raidFx && TRD.raidFx.id === x.id ? TRD.raidFx.t0 : 0; setTimeout(function () { /* v1995: the result lands when the raider reaches the ship (0.7 s at the least) */
+  KS_BACKEND.call("tradeRaid", Object.assign({ id: x.id, name: (KS_BACKEND.name || "").slice(0, 16) }, tradeTeamArgs(fmR))).then(function (s) { var fx0 = TRD.raidFx && TRD.raidFx.id === x.id ? TRD.raidFx.t0 : 0; setTimeout(function () { /* v1995: the result lands when the raider reaches the ship (0.7 s at the least) */
     TRD.busy = false; if (s && s.trade) KSW.trade = s.trade; if (s && s.wallet) Object.keys(s.wallet).forEach(function (k) { KSW[k] = s.wallet[k]; if (k === "gems") game.state.gems = s.wallet[k]; });
     rcptGrant(s && s.rcpt, s && s.items); var took = {}; ((s && s.took) || []).forEach(function (y) { took[y.i] = (took[y.i] || 0) + y.n; }); var f = (s && s.fight) || {};
     TRD.res = { id: x.id, win: !!f.win, took: took, p: s && s.entry ? s.entry.p : 0, ap: f.ap || 0, dp: f.dp || 0 }; if (f.win) { try { sfxReward(); } catch (e) {} }
@@ -28555,13 +28565,34 @@ function tradeRaid(x) { /* v1966: the server fights the raid (tradeRaidFight on 
    worked out from the two SAVES - the server runs exactly this (functions/referee.js, inside the server engine built from this file) and decides the raid;
    the game only shows the result. World PvP rules without troops: the raider's formation heroes vs the owner's City Guard (or best formation) heroes; no dice
    (seeded by ship + raider), so the same two saves always give the same result. gear = each side's Overlord Gear (server-held) or null. */
-function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed) {
+/* v2113 (Harley 28 Dec): the player picks the formation - for each raid ("select just before a raid which formation to attempt with") and for each ship they send. A ship's formation guards it
+   for the whole trip (its heroes are kept on the ship) and can't go on a second ship until it arrives. */
+function tradeForms() { var S = game.state, now = Date.now(), out = tradeSt().out || [], F = (S.formations || []).map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f && !x.f.guard; });
+  var own = function (k) { return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills && S.heroes[k] && S.heroes[k].owned; };
+  if (!F.some(function (x) { return (x.f.heroKeys || []).some(own); })) F.unshift({ i: 19, f: { name: "Conquest team", heroKeys: S.conquestRoster || [] } }); /* a new player with no heroes in a formation yet */
+  return F.map(function (x) { var f = x.f, i = x.i;
+  var hk = (f.heroKeys || []).filter(function (k) { return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills && S.heroes[k] && S.heroes[k].owned; }).slice(0, MAX_FORMATION_HEROES);
+  var at = out.filter(function (x) { return x.t1 > now && x.fm != null && (x.fm === i || (x.fh || []).some(function (k) { return hk.indexOf(k) >= 0; })); })[0] || null;
+  return { i: i, name: f.name || "Formation " + (i + 1), hk: hk, fort: formationFortType(f, S.fortressTech), sea: at ? at.t1 : 0, same: !!at && at.fm === i }; }); }
+function tradeFormCur(mode) { /* the picked formation: the last one used here, else the active one, else the first that can go */
+  var L = tradeForms(), ok = function (f) { return !!f && (mode === "raid" ? f.hk.length > 0 : !f.sea); }, by = function (i) { return L.filter(function (f) { return f.i === i; })[0]; }, kept = null; try { kept = localStorage.getItem("ks_trf_" + mode); } catch (e) {}
+  var c = [TRD["fm_" + mode] != null ? by(TRD["fm_" + mode]) : null, kept != null && kept !== "" ? by(+kept) : null, by(game.state.activeFormation)].concat(L.filter(function (f) { return f.hk.length; }), L).filter(ok);
+  return (mode === "send" ? c.filter(function (f) { return f.hk.length; })[0] : null) || c[0] || null; }
+function tradeFormSet(mode, i) { TRD["fm_" + mode] = i; try { localStorage.setItem("ks_trf_" + mode, String(i)); } catch (e) {} }
+function tradeFaces(hk, lv) { return '<span class="tr-fcs">' + (hk.length ? hk.map(function (k) { var a = evFace(k), h = game.state.heroes[k]; return '<span class="tr-fc">' + (a ? '<img alt="" src="' + a + '">' : HERO_DEFS[k].icon) + (lv && h ? "<i>" + (h.level | 0) + "</i>" : "") + "</span>"; }).join("") : '<small class="tr-fno">No heroes</small>') + "</span>"; }
+function tradeFormPick(mode) { var L = tradeForms(), cur = tradeFormCur(mode);
+  return '<div class="tr-fmt">' + (mode === "raid" ? "Raid with" : "Guard the ship with") + '</div><div class="tr-fms">' + L.map(function (f) { var bad = mode === "raid" ? !f.hk.length : !!f.sea;
+    return '<button type="button" class="tr-fm' + (cur && cur.i === f.i ? " on" : "") + '" data-tr="fm" data-m="' + mode + '" data-i="' + f.i + '"' + (bad ? " disabled" : "") + '><span class="tr-fn"><b>' + escapeHtml(f.name) + "</b><em>" + ["", "I", "II", "III"][f.fort || 1] + "</em></span>"
+      + (mode === "send" && f.sea ? '<small class="tr-fno">' + (f.same ? "⛵ At sea" : "⛵ A hero is at sea") + ' · <span data-cd="' + f.sea + '">' + fmtTime((f.sea - Date.now()) / 1000) + "</span></small>" : tradeFaces(f.hk, true)) + "</button>"; }).join("") + "</div>"; }
+function tradeTeamArgs(f) { return f ? { fm: f.i, fn: f.name, heroes: f.hk, fort: f.fort } : {}; }
+function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed, pick) {
   /* v1993 (Harley 3 Dec: "Literally the same fight model, but minus troops or aka identical to an arena battle"): the raid IS an Arena fight - the Arena's
      own sim builder (arenaBuildSim) with the raider as the player side (their active formation's heroes and fortress) and the ship owner as the Arena
      opponent (their City Guard heroes, real bonuses incl. equipment and Overlord Gear, weapons, esper, fortress). Arena HP (x0.3), the 60 s limit, no Wall
      armor, Arena run distances on a fixed 400 x 220 field. Until v1992 it was the World PvP fight without troops (full HP, 120 s, the owner's Wall armor). */
   var a = Object.assign({}, raiderSave || {}), o = Object.assign({}, ownerSave || {}); if (raiderGear) a.govGear = raiderGear; else delete a.govGear; if (ownerGear) o.govGear = ownerGear; else if (!o.isBot) delete o.govGear;
   var d = defenderFromSave(o, { cityGuard: true }); if (!d || d.undefended || !(d.heroKeys || []).length) d = defenderFromSave(o);
+  if (pick && pick.def && Array.isArray(pick.def.fh)) d = { sim: d.sim, army: {}, heroKeys: pick.def.fh.filter(function (k) { var h = d.sim.state.heroes[k]; return h && h.owned; }), fort: fortTypeOk(pick.def.ff) ? pick.def.ff : 0 }; /* v2113: the formation that sailed on this ship */
   var dsim = d.sim, dst = dsim.state, dKeys = (d.heroKeys || []).filter(function (k) { return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills; }).slice(0, MAX_FORMATION_HEROES);
   var dFort = d.fort ? fortMapAs(dst.fortressTech, d.fort) : (dst.fortressTech || {}), dWl = {}; (dst.equippedWeapons || []).forEach(function (id) { if (dst.weaponLevels && dst.weaponLevels[id] > 0) dWl[id] = dst.weaponLevels[id]; });
   var dHeroes = {}; dKeys.forEach(function (k) { if (dst.heroes && dst.heroes[k]) dHeroes[k] = JSON.parse(JSON.stringify(dst.heroes[k])); });
@@ -28570,7 +28601,8 @@ function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, s
   var keepG = game, keepO = arenaOpponent, keepE = Object.assign({}, equipBonus), keepA = [arenaAnim.playerRoster, arenaAnim.aiRoster, arenaAnim.aiFortressSkin];
   try {
     game = createGame({ mapSize: 3, seed: 1 }); game.loadState(a); /* the raider is "my" game for the fight (their equipment bonus is the one in use), like arenaFightCheck */
-    var me = tradeAttackerOf(game.state); if (!me.heroKeys.length) return { win: false, noHeroes: true, ap: 0, dp: 0 };
+    var me = pick && pick.atk ? { heroKeys: (pick.atk.fh || []).filter(function (k) { var h = game.state.heroes[k]; return HERO_DEFS[k] && HERO_DEFS[k].conquestSkills && h && h.owned; }), fort: fortTypeOk(pick.atk.ff) ? pick.atk.ff : null } : tradeAttackerOf(game.state); /* v2113: the formation picked for this raid */
+    if (!me.heroKeys.length) return { win: false, noHeroes: true, ap: 0, dp: 0 };
     var hk = me.heroKeys.slice(0, MAX_FORMATION_HEROES), aFort = me.fort ? fortMapAs(game.state.fortressTech, me.fort) : myArenaFortMap();
     arenaOpponent = arenaOppReady(opp);
     var B = arenaBuildSim(400, 220, String(seed), { roster: hk, fortMap: aFort }), r = null, n = 0;
@@ -29244,26 +29276,26 @@ function tradePopShip(x, now, t) { /* someone else's ship: owner, rarity, cargo,
   var h = tradePopHead('Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
     + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⚓</div><div><b>' + (x.at ? "[" + escapeHtml(x.at) + "] " : "") + escapeHtml(x.on || "A merchant") + '</b><span class="pw">⚡ ' + fmtShort(x.pw || 0) + "</span><span>" + (x.th ? "Engine Generator " + x.th + " · " : "") + "Raided " + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span></div></div>" + tradeShipPic(x.r) + "</div>" + tradeTiles(x.c);
   if (TRD.res && TRD.res.id === x.id) h += tradeResHtml(TRD.res);
-  else h += why ? '<div class="tr-why">' + why + "</div>" : '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button></div><div class="tr-sub">An Arena fight (no troops): your active formation against their City Guard heroes, fought on the server. Win = take 10-40% of the cargo.</div>';
+  else h += why ? '<div class="tr-why">' + why + "</div>" : tradeFormPick("raid") + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy || !tradeFormCur("raid") ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button></div><div class="tr-sub">An Arena fight, no troops. Win and you take 10-40% of the cargo.</div>';
   return h;
 }
 function tradePopMine(x, now) { /* my own ship on the road */
   var rr = (x.rd || []).map(function (z) { return z.w ? "⚔️ " + escapeHtml(z.n || "?") + " took " + (z.p || 0) + "%" : "🛡️ beat " + escapeHtml(z.n || "?"); }).join(" · ");
   var ar = x.t1 <= now && !x.pend; /* v2080: arrived - waits here until collected */
   return tradePopHead(ar ? "✅ Arrived" : 'Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
-    + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⛵</div><div><b>My ship</b><span>Raided ' + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span><span>" + (ar ? "Back safe - collect its cargo" : "Your City Guard heroes defend it") + "</span></div></div>" + tradeShipPic(x.r) + "</div>"
-    + tradeTiles(x.c) + (rr ? '<div class="tr-rr">' + rr + "</div>" : "")
+    + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⛵</div><div><b>My ship</b><span>Raided ' + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span><span>" + (ar ? "Back safe - collect its cargo" : (x.fh ? "Guarded by " + escapeHtml(x.fn || "your formation") : "Your City Guard heroes defend it")) + "</span></div></div>" + tradeShipPic(x.r) + "</div>"
+    + (x.fh ? '<div class="tr-grd">' + tradeFaces(x.fh, true) + "</div>" : "") + tradeTiles(x.c) + (rr ? '<div class="tr-rr">' + rr + "</div>" : "")
     + (ar ? '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="collect" data-id="' + escapeHtml(x.id) + '">📦 Collect</button></div>' : "");
 }
 function tradePopSail(t, now) { /* the next ship: rarity, cargo, dice reroll, Set Sail */
   if (t.sent >= TRADE_C.SHIPS_DAY) return tradePopHead("Merchant Ship") + '<div class="tr-empty">All 4 ships sent today. New ships tomorrow (UTC).</div>';
   if (!t.roll) return tradePopHead("Merchant Ship") + '<div class="tr-empty">Loading cargo…</div>';
-  var k = t.roll.k | 0, pay = k === 0 ? "Free" : (KSW.tradeVoucher || 0) > 0 ? "🎟️ 1" : "💎 " + TRADE_C.REROLL_GEMS, onR = tradeOnRoad(now), r = TRADE_RAR_NAME[t.roll.r] ? t.roll.r : "c";
+  var k = t.roll.k | 0, pay = k === 0 ? "Free" : (KSW.tradeVoucher || 0) > 0 ? "🎟️ 1" : "💎 " + TRADE_C.REROLL_GEMS, onR = tradeOnRoad(now), r = TRADE_RAR_NAME[t.roll.r] ? t.roll.r : "c", fmC = tradeFormCur("send");
   var held = Math.max(onR, t.out.length), lock = TRD.busy && !TRD.rerolling, slow = TRD.rerolling && TRD.rrSlow; /* v2080: arrived ships keep their slots; a quick reroll doesn't lock the buttons */
   return tradePopHead("Merchant Ship · " + t.sent + "/" + TRADE_C.SHIPS_DAY + " today")
-    + '<div class="tr-sailtop"><img src="' + tradeCardSrc(r) + '" alt=""><em class="tr-big r-' + r + '">' + TRADE_RAR_NAME[r].toUpperCase() + '</em><div class="tr-eta">⏱️ Arrives 3:00:00 after it sets sail</div></div>' + tradeTiles(t.roll.c)
-    + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="reroll"' + (lock || slow ? " disabled" : "") + '><span class="tr-dice">🎲</span> ' + (slow ? "Rolling…" : "Reroll · " + pay) + '</button><button type="button" class="tr-btn ks-btn" data-tr="send"' + (lock || slow || held >= TRADE_C.ON_ROAD ? " disabled" : "") + ">" + (onR >= TRADE_C.ON_ROAD ? "Road full (2/2)" : held >= TRADE_C.ON_ROAD ? "Collect first" : "⛵ Set Sail") + "</button></div>"
-    + '<div class="tr-sub">' + (k ? "Rerolled " + k + "x. " : "") + "Rerolling changes the rarity and cargo; each reroll improves the odds a little. Your City Guard heroes defend the ship against raiders.</div>";
+    + '<div class="tr-sailtop"><img src="' + tradeCardSrc(r) + '" alt=""><em class="tr-big r-' + r + '">' + TRADE_RAR_NAME[r].toUpperCase() + '</em><div class="tr-eta">⏱️ Arrives 3:00:00 after it sets sail</div></div>' + tradeTiles(t.roll.c) + tradeFormPick("send")
+    + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="reroll"' + (lock || slow ? " disabled" : "") + '><span class="tr-dice">🎲</span> ' + (slow ? "Rolling…" : "Reroll · " + pay) + '</button><button type="button" class="tr-btn ks-btn" data-tr="send"' + (lock || slow || held >= TRADE_C.ON_ROAD || !fmC ? " disabled" : "") + ">" + (onR >= TRADE_C.ON_ROAD ? "Road full (2/2)" : held >= TRADE_C.ON_ROAD ? "Collect first" : "⛵ Set Sail") + "</button></div>"
+    + '<div class="tr-sub">' + (k ? "Rerolled " + k + "x. " : "") + (fmC && !fmC.hk.length ? "<b>No heroes in this formation - only your fortress defends the ship.</b>" : "Each reroll improves the odds a little. Your formation guards the ship until it arrives - it can still march and raid.") + "</div>";
 }
 /* v1990 (Harley: "Trade boats only give 1 type of report currently. There should be 2. The other one is the actual battle report data (like world pvp
    reports)"): History has two tabs, like Hero History in High Seas Heroes - Warfare (every raid fight: my raids and raids on my ships, each opening a World
@@ -29315,7 +29347,7 @@ function tradeBatHtml(e) { /* v1990: a Warfare battle - World PvP style: both si
   var tookN = (e.took || []).some(function (x) { return x && x.n > 0; }), lost = raid ? e.w : !e.w;
   h += '<div class="rf-card"><div class="rf-sec">' + (raid ? (e.w ? "Cargo taken" + (e.p ? " (" + e.p + "%)" : "") : "Nothing taken - their heroes held the ship") : (e.w ? "Nothing taken - your heroes held the ship" : "They took" + (e.p ? " " + e.p + "%" : ""))) + "</div>" + (lost && tookN ? tradeRepTiles(e.took) : "") + "</div>";
   if (e.c0 && e.c0.length) h += '<div class="rf-card"><div class="rf-sec">' + (raid ? "Their" : "Your") + " cargo before the raid</div>" + tradeRepTiles(e.c0) + "</div>";
-  h += '<div class="rf-card"><div class="rf-note">' + (e.f && e.f.v === 2 ? (raid ? "An Arena fight (no troops): your formation against the ship owner's City Guard heroes, fought on the server." : "An Arena fight (no troops): the raider's formation against your City Guard heroes, fought on the server.")
+  h += '<div class="rf-card"><div class="rf-note">' + (e.f && e.f.v === 2 ? (raid ? "An Arena fight (no troops): your formation against the heroes guarding the ship, fought on the server." : "An Arena fight (no troops): the raider's formation against the heroes guarding your ship, fought on the server.")
     : "Fought before raids became Arena fights (3 Dec): the World PvP fight without troops.") + "</div></div>"; /* v1993 */
   return h;
 }

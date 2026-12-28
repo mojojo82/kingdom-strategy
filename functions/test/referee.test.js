@@ -12,6 +12,11 @@ assert.strictEqual(Ref.raidFight("envs/test/", strong, null, b, null, "owner1", 
 assert.strictEqual(Ref.raidFight("envs/test/", b, null, strong, null, "owner1", "s|r").win, false, "much weaker heroes lose");
 const none = JSON.parse(JSON.stringify(a)); Object.keys(none.heroes).forEach((k) => { none.heroes[k].owned = false; }); none.formations = []; none.conquestRoster = [];
 assert.strictEqual(Ref.raidFight("envs/test/", none, null, b, null, "owner1", "s|r").noHeroes, true, "no heroes = no fight");
+/* v2113: the picked formation raids; the formation on the ship defends */
+{ const all = (x, l) => { const c = JSON.parse(JSON.stringify(x)); ["gareth", "lyra", "roran", "sera"].forEach((k) => { c.heroes[k].owned = true; c.heroes[k].level = l; }); return c; }, A = all(a, 30), B = all(b, 30);
+  const p1 = Ref.raidFight("envs/test/", A, null, B, null, "o", "s|r", { atk: { fm: 1, fh: ["roran", "sera"], ff: 1 }, def: { fh: ["gareth"], ff: 0 } }); assert.deepStrictEqual([p1.heroes, p1.defHeroes], [["roran", "sera"], ["gareth"]]);
+  const p2 = Ref.raidFight("envs/test/", A, null, B, null, "o", "s|r", { atk: { fm: 1, fh: ["roran", "sera"], ff: 1 }, def: { fh: [], ff: 0 } }); assert.deepStrictEqual(p2.defHeroes, []); assert.strictEqual(p2.win, true, "a ship with no heroes is easy prey");
+  assert.strictEqual(Ref.raidFight("envs/test/", A, null, B, null, "o", "s|r", { atk: { fm: 1, fh: [], ff: 1 }, def: null }).noHeroes, true); assert.ok(Ref.raidFight("envs/test/", A, null, B, null, "o", "s|r", { atk: { fm: 0, fh: ["gareth"], ff: 0 }, def: null }).defHeroes.length > 0, "an older ship: the City Guard rule"); }
 /* v1969: World PvP base hits - the server re-fights the march from the attacker's save against the defender's City Guard */
 const att = JSON.parse(JSON.stringify(strong)); att.troops = { infantry: 0 };
 att.marches = [{ id: 7, tileId: "10,10", action: "attack", army: { infantry: 200 }, heroKeys: ["gareth", "lyra"], arriveAt: 1234, status: "outbound" }];
