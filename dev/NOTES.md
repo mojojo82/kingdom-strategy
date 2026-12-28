@@ -8991,3 +8991,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley on the mockup: "Its good as is". About 1.1 s after the fight ends: the banner (art/ui/arena_victory.webp / arena_defeat.webp, the word written by the game), rank (old -> new when it went up), both players with their points and what they won or lost, the hero shards won, or "You lose no points for a failed attack". Tap anywhere -> a new list of five. A fight that finished while the game was closed shows the same screen instead of the text box.
 - arenaResultShow / arenaResultHide in test/index.html, CSS `#arar`. Pictures: the player's own avatar (else their first hero), the opponent's first hero (`oh` in the server's result). The two banners load while the opponent is on screen. Animation: a short pop, transform / opacity only.
 - Tests (NOT a phone): arena_settle_e2e.js (screen, tap, late screen), 430x932 and 360x640, the other arena_* tests.
+
+## v2104 (28 Dec 2026) - Arena result screen: right in Unity too
+- Found in Harley's Unity (editor): the cream panel covered half of "VICTORY!" / "DEFEAT", and the reward tile had no hero picture or count. Unity draws in page order (no z-index) and the tile's 100% picture had no size there.
+- The banner now comes after the panel in the page, in `.ar-box`, with an empty box (`.ar-sp`) keeping its place; the reward tile is a flex box. The web looks the same as v2103.
+- Tests (NOT a phone): both screens in his Unity editor, arena_settle_e2e.js.

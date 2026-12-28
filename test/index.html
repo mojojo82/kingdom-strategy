@@ -3276,7 +3276,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
 
   /* v2103 (Harley 28 Dec 2026): the Arena Victory / Defeat screen (banners: art/ui/arena_*.webp, the words are written here) */
   #arar { position:fixed; left:0; top:0; right:0; bottom:0; z-index:99990; background:rgba(6,12,28,.74); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 14px; font-family:var(--bodyfont,system-ui); color:#4a2a10; cursor:pointer; }
-  #arar .ar-orn { position:relative; z-index:2; width:100%; max-width:400px; margin-bottom:-52px; line-height:0; animation:arOrn .34s cubic-bezier(.33,.9,.4,1) both; }
+  #arar .ar-box { position:relative; width:100%; max-width:400px; display:flex; flex-direction:column; align-items:center; } #arar .ar-sp { width:100%; aspect-ratio:900/476; margin-bottom:-52px; } /* v2104: the banner comes after the panel in the page (Unity draws in page order), an empty box keeps its place */
+  #arar .ar-orn { position:absolute; left:0; top:0; width:100%; line-height:0; animation:arOrn .34s cubic-bezier(.33,.9,.4,1) both; }
   #arar .ar-orn img { width:100%; aspect-ratio:900/476; }
   #arar .ar-orn b { position:absolute; left:14%; right:14%; top:59.5%; height:26%; display:flex; align-items:center; justify-content:center; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:42px; line-height:1; color:#fff; -webkit-text-stroke:5px #7c1c12; paint-order:stroke fill; letter-spacing:1px; }
   #arar.lose .ar-orn b { -webkit-text-stroke-color:#1d2c3d; }
@@ -3292,7 +3293,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #arar .ar-nm { font-family:'KS Title','Lilita One',sans-serif; font-size:14.5px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #arar .ar-pt { margin-top:5px; font-family:'KS Title','Lilita One',sans-serif; font-size:19px; line-height:1; }
   #arar .ar-pt .s { color:#f2b51f; -webkit-text-stroke:.06em #8a5d00; } #arar .up { color:#2f8a2a; } #arar .dn { color:#c0392b; } #arar .eq { color:#7a5634; }
   #arar .ar-rw { margin-top:12px; text-align:center; } #arar .ar-rw h4 { margin:0 0 7px; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:15px; line-height:1; color:#6b3a12; }
-  #arar .ar-ti { position:relative; width:60px; height:60px; box-sizing:border-box; margin:0 auto; border-radius:11px; border:3px solid #e3a43a; box-shadow:0 0 0 1.5px #7a4a18; background:linear-gradient(#b48be8,#7a4fc0); overflow:hidden; } #arar .ar-ti.r4 { background:linear-gradient(#ffd672,#e89a2a); } #arar .ar-ti.r2 { background:linear-gradient(#8cc6f5,#3f7fd0); }
+  #arar .ar-ti { position:relative; display:flex; width:60px; height:60px; box-sizing:border-box; margin:0 auto; border-radius:11px; border:3px solid #e3a43a; box-shadow:0 0 0 1.5px #7a4a18; background:linear-gradient(#b48be8,#7a4fc0); overflow:hidden; } #arar .ar-ti.r4 { background:linear-gradient(#ffd672,#e89a2a); } #arar .ar-ti.r2 { background:linear-gradient(#8cc6f5,#3f7fd0); }
   #arar .ar-ti .f { width:100%; height:100%; object-fit:cover; } #arar .ar-ti .z { position:absolute; left:1px; top:1px; width:22px; } #arar .ar-ti b { position:absolute; right:4px; bottom:1px; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:18px; line-height:1.1; color:#fff; -webkit-text-stroke:3px #2a1c08; paint-order:stroke fill; }
   #arar .ar-tip { margin-top:12px; text-align:center; font-size:13px; font-weight:700; color:#7a5634; } #arar .ar-go { margin-top:16px; color:#dfe9fb; font-weight:800; font-size:14px; }
   .mka-page { margin:8px 6px 0; background:#f4d5a7; border:3px solid #e3a43a; border-bottom:0; border-radius:12px 12px 0 0; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc; padding:8px 8px 0; }
@@ -16395,7 +16396,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2103";
+var KS_BUILD = "v2104";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -47265,11 +47266,11 @@ function arenaResultShow(r, got, o) {
   arenaResultHide(); var win = !!r.won, el = document.createElement("div"), my = getAvatar(), tg = (typeof ALLY !== "undefined" && ALLY.my && ALLY.my.tag) || "", face = function (k) { var f = k && evFace(k); return f ? '<img alt="" src="' + f + '">' : "👤"; };
   var ch = function (n) { return n > 0 ? '<span class="up">+' + n + "</span>" : n < 0 ? '<span class="dn">−' + -n + "</span>" : '<span class="eq">+0</span>'; }, pl = function (av, tag, n, p, d) { return '<div class="ar-pl"><div class="ar-av">' + av + '</div><div class="ar-nm">' + escapeHtml((tag ? "[" + tag + "] " : "") + n) + '</div><div class="ar-pt">' + (p == null ? "&nbsp;" : '<span class="s">★</span> ' + p.toLocaleString("en-US") + " " + ch(d)) + "</div></div>"; };
   var up = win && r.r0 && r.r1 && r.r1 < r.r0, rank = r.r1 || r.r0, sh = got && got.frag ? evItemInfo("shards_" + got.frag) : null; el.id = "arar"; el.className = win ? "win" : "lose";
-  el.innerHTML = '<div class="ar-orn"><img alt="" src="' + AR_ART + (win ? "victory" : "defeat") + '.webp"><b>' + (win ? "VICTORY!" : r.w === "draw" ? "DRAW" : "DEFEAT") + '</b></div><div class="ar-pg">'
+  el.innerHTML = '<div class="ar-box"><div class="ar-sp"></div><div class="ar-pg">'
     + (rank ? '<div class="ar-rk"><small>RANK</small>' + (up ? "<span>" + r.r0 + '</span><svg viewBox="0 0 22 18"><path d="M1 6h10V1l10 8-10 8v-5H1z" fill="#35b24a" stroke="#14591f" stroke-width="1.6" stroke-linejoin="round"/></svg><i>' + r.r1 + "</i>" : "<span>" + rank + "</span>") + "</div>" : "")
     + '<div class="ar-vs">' + pl(my ? '<img alt="" src="' + my + '">' : face((game.state.conquestRoster || [])[0]), tg, getPlayerName() || "Governor", r.pts, r.gain || 0) + "<em>VS</em>" + pl(face(r.oh), r.ot, r.on, r.op == null ? null : r.op - (r.od || 0), -(r.od || 0)) + "</div>"
     + (sh ? '<div class="ar-rw"><h4>Rewards</h4><div class="ar-ti r' + sh.rar + '"><img class="f" alt="" src="' + sh.face + '"><img class="z" alt="" src="' + ICON_SRC.fragment + '"><b>' + got.fragN + "</b></div></div>" : win ? "" : '<div class="ar-tip">You lose no points for a failed attack.</div>')
-    + (o && o.late ? '<div class="ar-tip">This fight finished while you were away.</div>' : "") + '</div><div class="ar-go">Tap anywhere to continue</div>';
+    + (o && o.late ? '<div class="ar-tip">This fight finished while you were away.</div>' : "") + '</div><div class="ar-orn"><img alt="" src="' + AR_ART + (win ? "victory" : "defeat") + '.webp"><b>' + (win ? "VICTORY!" : r.w === "draw" ? "DRAW" : "DEFEAT") + '</b></div></div><div class="ar-go">Tap anywhere to continue</div>';
   var t0 = Date.now(); el.onclick = function () { if (Date.now() - t0 < 350) return; arenaResultHide(); if (o && o.close) o.close(); }; /* a tap meant for the fight doesn't close it at once */
   document.body.appendChild(el); }
 function arenaResultsLate(L) { /* fights settled while this game was closed or offline */
