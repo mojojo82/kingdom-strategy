@@ -353,6 +353,7 @@ t("v1988 rallies: travel time, line order, garrison order", () => {
 });
 t("v1987 kaiju: hpGrow keeps decimals, level 100 at ~1 billion total damage", () => {
   const L = C.normalizeLiveops({}); assert.strictEqual(L.br.hpGrow, 12.6); assert.strictEqual(L.br.hp1, 1000); assert.strictEqual(L.br.dmgGrow, 8);
+  assert.strictEqual(L.br.hpEnd, 1e9); assert.strictEqual(L.br.hpPow, 4); assert.deepStrictEqual(L.br.ms.map((m) => m.at), [5, 7, 10, 15, 23]); assert.strictEqual(C.normalizeLiveops({ br: { tries: 2 } }).br.hpEnd, 1e9, "v2112: an older saved setting gets the new levels");
   assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: "12.6" } }).br.hpGrow, 12.6); assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: 12.345 } }).br.hpGrow, 12.35);
   assert.strictEqual(C.normalizeLiveops({ br: { hpGrow: 140 } }).br.hpGrow, 12.6, "out of range -> default"); assert.strictEqual(C.normalizeLiveops({ br: { dmgGrow: 7.5 } }).br.dmgGrow, 7.5);
   let tot = 0; for (let l = 1; l < L.br.maxLv; l++) tot += L.br.hp1 * Math.pow(1 + L.br.hpGrow / 100, l - 1); /* the damage to empty bars 1..99 = reach level 100 */

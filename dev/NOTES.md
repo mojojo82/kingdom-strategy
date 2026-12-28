@@ -9050,3 +9050,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - **Promotion** = the difference between the two tiers, like Kingshot (T9 -> T10 21 s, T8 -> T10 39 s, T7 -> T10 69 s). The 30% minimum from v1640 is gone: it only covered for tiers that shared a time.
 - Batches already training keep their old finish time. Healing already used these times (v2109).
 - Test (NOT a phone): dev/tests/train_times_v2111.js, core, referee.
+
+## v2112 (28 Dec 2026) - Kaiju levels spread more evenly
+- Harley: "Its supposed to take a billion damage to reach lv 100. Why am i nearly at lv 50 but not even at 1 million damage?" (657,175 = Lv 38, correct for v1987's +12.6% a level, but Lv 50 was only 0.3% of the way.) He said switch.
+- **Boss Rush level = hpEnd x ((L-1) / (maxLv-1))^hpPow total damage**, hpEnd 1,000,000,000, hpPow 4. Lv 10 = 68K, 20 = 1.36M, 50 = 60M, 80 = 405M, 90 = 653M, 100 = 1B. 657K = Lv 16 (was 38), 10M = Lv 32 (61), 193M = Lv 66 (86).
+- **Rewards moved so they take about the same damage as before:** Lv 5 / 7 / 10 / 15 / 23 (were 5 / 10 / 20 / 35 / 50), same prizes.
+- **The fight itself is unchanged:** his hits still grow with the damage he has taken, on the old hp1 / hpGrow steps (kaijuBossCfg leaves hpEnd out on purpose). The Alliance Siege boss keeps its old levels.
+- Admin console: Boss Rush has "Damage to reach the top level" and "steepness"; the old health fields are now labelled as his hits.
+- Tests (NOT a phone): dev/tests/kaiju_curve.js, core, referee.

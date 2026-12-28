@@ -9686,8 +9686,8 @@ var LIVEOPS_DEFAULT = {
   /* v1631: Comeback Bonus (functions/core.js LIVE_CB_DEFAULT) */
   cb: {"on": true, "away": 7, "days": 7, "hero": "kessa", "name": "Welcome Back", "boost": {"gather": 50, "valor": 50}, "rewards": [{"day": 1, "items": {"gems": 300, "speedup_general_1h": 2, "food": 20000}}, {"day": 2, "items": {"gems": 300, "weapon_tickets": 3, "conquest_books": 20}}, {"day": 3, "items": {"gems": 400, "cb_shards": 10, "speedup_general_1h": 2}}, {"day": 4, "items": {"gems": 400, "item_stamina_10": 2, "wood": 30000}}, {"day": 5, "items": {"gems": 500, "weapon_tickets": 5, "research": 1000}}, {"day": 6, "items": {"gems": 500, "item_chest_eq_3": 1, "speedup_general_1h": 3}}, {"day": 7, "items": {"gems": 1000, "cb_shards": 30, "item_chest_weapon": 1}}]},
   dailyTok: [2, 3, 4, 5, 6],
-  /* v1599/v1604: Boss Rush (functions/core.js LIVE_BR_DEFAULT) - levels: hp1 health at level 1, +hpGrow% health and +dmgGrow% damage a level, unkillable at maxLv; milestones = highest level reached; v1987: hpGrow 12.6 = level 100 at ~1 billion total damage (Harley, option B) */
-  br: {"on": true, "days": [2, 3, 4], "tries": 3, "sec": 60, "hp1": 1000, "hpGrow": 12.6, "dmgGrow": 8, "maxLv": 100, "beam": 300, "stomp": 250, "stompHero": 300, "blastEvery": 6, "stompEvery": 10, "blastFirst": 4, "stompFirst": 9, "ms": [{"at": 5, "items": {"conquest_books": 20}}, {"at": 10, "items": {"event_tokens": 15}}, {"at": 20, "items": {"research": 300}}, {"at": 35, "items": {"event_tokens": 25}}, {"at": 50, "items": {"featured_shards": 10}}], "rank": [{"to": 1, "items": {"featured_shards": 10}}, {"to": 3, "items": {"featured_shards": 5}}, {"to": 10, "items": {"event_tokens": 60}}, {"to": 50, "items": {"event_tokens": 40}}, {"to": 100, "items": {"event_tokens": 25}}, {"to": 0, "items": {"event_tokens": 10}}]},
+  /* v1599/v1604: Boss Rush (functions/core.js LIVE_BR_DEFAULT) - levels: hp1 health at level 1, +hpGrow% health and +dmgGrow% damage a level, unkillable at maxLv; milestones = highest level reached; v1987: hpGrow 12.6 = level 100 at ~1 billion total damage (Harley, option B); v2112: his LEVEL comes from hpEnd / hpPow (level L needs hpEnd x ((L-1)/(maxLv-1))^hpPow damage), hp1 / hpGrow only set how his hits grow (and the Alliance Siege boss) */
+  br: {"on": true, "days": [2, 3, 4], "tries": 3, "sec": 60, "hp1": 1000, "hpGrow": 12.6, "hpEnd": 1000000000, "hpPow": 4, "dmgGrow": 8, "maxLv": 100, "beam": 300, "stomp": 250, "stompHero": 300, "blastEvery": 6, "stompEvery": 10, "blastFirst": 4, "stompFirst": 9, "ms": [{"at": 5, "items": {"conquest_books": 20}}, {"at": 7, "items": {"event_tokens": 15}}, {"at": 10, "items": {"research": 300}}, {"at": 15, "items": {"event_tokens": 25}}, {"at": 23, "items": {"featured_shards": 10}}], "rank": [{"to": 1, "items": {"featured_shards": 10}}, {"to": 3, "items": {"featured_shards": 5}}, {"to": 10, "items": {"event_tokens": 60}}, {"to": 50, "items": {"event_tokens": 40}}, {"to": 100, "items": {"event_tokens": 25}}, {"to": 0, "items": {"event_tokens": 10}}]},
   /* v1597: Forge Frenzy (functions/core.js LIVE_FF_DEFAULT) */
   ff: {"on": true, "parity": 0, "pts": {"ticket": 10, "forge": 1}, "ms": [{"at": 200, "items": {"weapon_tickets": 1}}, {"at": 500, "items": {"event_tokens": 15}}, {"at": 1000, "items": {"weapon_tickets": 2}}, {"at": 2000, "items": {"item_chest_eq_2": 1}}, {"at": 3500, "items": {"item_chest_weapon": 1}}]},
   /* v1594: Arena event (same defaults as functions/core.js LIVE_ARENA_DEFAULT) */
@@ -16473,7 +16473,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2111";
+var KS_BUILD = "v2112";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -32337,7 +32337,12 @@ var KAIJU_INF = 1e15;
 function kaijuBR() { return LIVEOPS.br || LIVEOPS_DEFAULT.br; }
 function kaijuTicks() { return Math.max(10, Math.round((kaijuBR().sec || 60) * 1000 / ARENA_TICK_MS)); }
 function kaijuBossCfg() { var B = kaijuBR(); return { hp1: B.hp1, hpGrow: B.hpGrow, dmgGrow: B.dmgGrow, maxLv: B.maxLv, beam: B.beam, stomp: B.stomp, stompHero: B.stompHero, blastEvery: B.blastEvery, stompEvery: B.stompEvery, blastFirst: B.blastFirst, stompFirst: B.stompFirst }; }
-function kaijuLevel(B, dealt) { /* v1604: his level from the damage taken this fight. Level L has hp1 x (1 + hpGrow%)^(L-1) health; at maxLv the bar never empties */
+/* v2112 (Harley 28 Dec: "Seems like the levels arent spread evenly"): Boss Rush levels. Reaching level L takes hpEnd x ((L - 1) / (maxLv - 1))^hpPow damage in total: 1 billion for level
+   100 as before, but Lv 50 = 60M (was 2.7M) and Lv 90 = 653M (was 307M). kaijuBossCfg() leaves hpEnd out ON PURPOSE: in the fight his hits grow with the damage he has taken exactly as before
+   (the old levels), and the Alliance Siege boss keeps its old levels. */
+function kaijuLevel(B, dealt) { /* v1604: his level from the damage taken this fight. Without hpEnd: level L has hp1 x (1 + hpGrow%)^(L-1) health; at maxLv the bar never empties */
+  if (B.hpEnd > 0 && B.maxLv > 1) { var top = B.maxLv, pw = B.hpPow || 4, at = function (l) { return B.hpEnd * Math.pow((l - 1) / (top - 1), pw); }, d = Math.max(0, dealt || 0), v = Math.max(1, Math.min(top, 1 + Math.floor((top - 1) * Math.pow(d / B.hpEnd, 1 / pw))));
+    while (v < top && d >= at(v + 1)) v++; while (v > 1 && d < at(v)) v--; return { lv: v, into: d - at(v), need: v >= top ? Infinity : at(v + 1) - at(v) }; }
   var g = 1 + (B.hpGrow || 0) / 100, need = Math.max(1, B.hp1 || 1000), lv = 1, max = Math.max(1, B.maxLv || 100); dealt = Math.max(0, dealt || 0);
   while (lv < max && dealt >= need) { dealt -= need; lv++; need *= g; }
   return { lv: lv, into: dealt, need: lv >= max ? Infinity : need };

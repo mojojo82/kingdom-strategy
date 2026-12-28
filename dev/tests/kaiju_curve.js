@@ -19,14 +19,14 @@ const ok = (c, m) => { console.log((c ? "ok - " : "FAIL - ") + m); if (!c) proce
   await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
   await P.fill("#ksE", "kj" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Harley"); await P.click("#ksGo"); await P.waitForTimeout(6000);
-  const r = await P.evaluate(() => { var B = kaijuBR(), L = function (d) { return kaijuLevel(B, d).lv; }, tot = 0, g = 1 + B.hpGrow / 100;
-    for (var l = 1; l < B.maxLv; l++) tot += B.hp1 * Math.pow(g, l - 1);
-    return { hp1: B.hp1, hpGrow: B.hpGrow, dmgGrow: B.dmgGrow, maxLv: B.maxLv, tot: tot, l1e5: L(1e5), l1e6: L(1e6), l1e7: L(1e7), l1e8: L(1e8), l193: L(193e6), below: L(tot - 1), at: L(tot + 1) }; });
+  const r = await P.evaluate(() => { var B = kaijuBR(), L = function (d) { return kaijuLevel(B, d).lv; }, O = kaijuBossCfg(), at = [], ok = true, prev = 0, S = 0;
+    for (var l = 2; l <= 100; l++) { var t = 1e9 * Math.pow((l - 1) / 99, 4); if (L(t * 1.000001) !== l || L(t * 0.999999) !== l - 1) ok = false; if (t - prev < S) ok = false; S = t - prev; prev = t; var K = kaijuLevel(B, t * 1.000001); if (l < 100 && !(K.into >= 0 && K.into < K.need)) ok = false; }
+    return { ms: B.ms.map((m) => m.at), old: [4800, 15156, 67722, 440741, 2652853].map((d) => L(d * 1.01)), at: [1e4, 657175, 1e6, 1e7, 1e8, 193e6, 999e6, 1.001e9].map(L), exact: ok, hit: [1e4, 657175, 1e7, 1e9 + 5e6].map((d) => kaijuLevel(O, d).lv), siege: typeof sgBossCfg === "function" ? kaijuLevel(sgBossCfg(), 657175).lv : null }; });
   console.log(JSON.stringify(r));
-  ok(r.hp1 === 1000 && r.hpGrow === 12.6 && r.dmgGrow === 8 && r.maxLv === 100, "default Boss Rush: level 1 = 1,000 health, +12.6% health, +8% damage, top level 100");
-  ok(r.tot > 0.99e9 && r.tot < 1.01e9, "level 100 needs " + Math.round(r.tot).toLocaleString() + " total damage (~1 billion)");
-  ok(r.below === 99 && r.at === 100, "1 short of that = level 99, reaching it = level 100");
-  ok(r.l1e5 === 22 && r.l1e6 === 41 && r.l1e7 === 61 && r.l1e8 === 80 && r.l193 === 86, "100K = Lv22, 1M = Lv41, 10M = Lv61, 100M = Lv80, 193M = Lv86");
+  ok(r.exact, "all 100 levels start exactly at 1 billion x ((L-1)/99)^4, each bar bigger than the last");
+  ok(r.at.join() === "6,16,18,32,56,66,99,100", "10K = Lv6, 657K = Lv16, 1M = Lv18, 10M = Lv32, 100M = Lv56, 193M = Lv66, 1B = Lv100");
+  ok(r.old.every((l, i) => l >= r.ms[i]), "every reward needs about the same damage as before or less (" + r.ms.join(" / ") + ")");
+  ok(r.hit.join() === "7,38,61,100" && r.siege === 38, "his hits grow as before; the Alliance Siege boss keeps its levels");
   /* a short Boss Test fight: the HUD level follows the damage dealt */
   await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); kaijuFightOpen(true); });
   await P.waitForTimeout(2500);
