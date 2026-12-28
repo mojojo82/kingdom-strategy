@@ -9112,3 +9112,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - The ranking's profile pictures were empty in Unity (a % height inside the small frame came out as 0): fixed pixel size now. Same look on the web. Event screen checked in Harley's Unity.
 - The medal counter no longer drops under the timer on 16:9 phones. A march called home no longer leaves its "still to gather" amount in the score (Firestore merge).
 - Deploys (28 Dec 2026): Google's update limit made "firebase deploy" skip 9 of 97 functions (soSync too) while the run still showed green. ci/deploy_missing.sh now deploys the skipped ones again (up to 4 tries) and fails the run if any are left.
+
+## v2120 (29 Dec 2026) - Strongest Overlord title bar
+- Harley (screenshot): "Remove this empty octagon". The event window now uses the current title bar ends (same as Trade Route), no socket on the right. A new window with ksBarEl must be added to the tb2_ cap lists (search "#soWin .ksbar"), or it gets the old bar with the empty socket.
