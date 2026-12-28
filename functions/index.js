@@ -472,16 +472,16 @@ async function arenaClose(K, day, today) {
     if (r.ad === day && r.an > 0) ops.push([lbCol(K, "d", day).doc(r.id), Object.assign({ n: r.an }, v)]); if (week(today) !== w && r.n > 0) ops.push([lbCol(K, "w", w).doc(r.id), Object.assign({ n: r.n }, v)]); });
   for (let i = 0; i < ops.length; i += 400) { const b = db.batch(); ops.slice(i, i + 400).forEach(([ref, v]) => b.set(ref, v, { merge: true })); await b.commit(); }
 }
-async function arenaSeedBots(K, w, now) { /* every bot of this kingdom is in this week's ranking (once a week, and again after a reset / rename / level-up) */
-  const m = (await arMeta(K).get()).data() || {}; if (m.bw === w) return; const [cs, is] = await Promise.all([botsRef(K, "config").get(), botsRef(K, "index").get()]), list = (cs.data() || {}).on && Array.isArray((is.data() || {}).list) ? is.data().list : [];
+async function arenaSeedBots(K, w, now, mark) { mark = mark || "bw"; /* v2107: mark "bn" = next week's list, made a day early */ /* every bot of this kingdom is in this week's ranking (once a week, and again after a reset / rename / level-up) */
+  const m = (await arMeta(K).get()).data() || {}; if (m[mark] === w) return; const [cs, is] = await Promise.all([botsRef(K, "config").get(), botsRef(K, "index").get()]), list = (cs.data() || {}).on && Array.isArray((is.data() || {}).list) ? is.data().list : [];
   if (list.length) { const have = {}; (await seaCol(K, w).where("bot", "==", true).get()).docs.forEach((x) => { have[x.id] = 1; });
     for (let i = 0; i < list.length; i += 400) { const b = db.batch(); list.slice(i, i + 400).forEach((x) => b.set(seaCol(K, w).doc(x.o), Object.assign({ name: String(x.n || "Governor").slice(0, 24), tag: arTag(x.t), pw: x.p || 0, bot: true }, have[x.o] ? {} : { pts: C.ARENA_RULES.start, sk: C.ARENA_RULES.start + Math.random() * 0.9, n: 0, w: 0, at: now }), { merge: true })); await b.commit(); } }
-  await arMeta(K).set({ bw: w }, { merge: true });
+  await arMeta(K).set({ [mark]: w }, { merge: true });
 }
 async function arenaMine(R, K, w, uid, d, now) { /* my score doc, made (or its name / power brought up to date) from my saved game */
   const ref = seaCol(K, w).doc(uid), s = await ref.get(), me = s.data() || null, up = {}, name = d.name != null ? lbName(d.name) : null, tag = d.name != null ? arTag(d.tag) : null;
   if (name != null && (!me || me.name !== name)) up.name = name; if (tag != null && (!me || (me.tag || "") !== tag)) up.tag = tag;
-  if (!me || !(now - (me.pwAt || 0) < 10 * 60e3)) { const sv = await db.doc(R + "players/" + uid + "/save/main").get(); if (sv.exists) { up.pw = Ref.botPower(R, sv.data()); up.pwAt = now; } }
+  if (!me || (!d.season && !(now - (me.pwAt || 0) < 10 * 60e3))) { /* v2107: not when the ladder is only looked at - it loads the whole game engine */ const sv = await db.doc(R + "players/" + uid + "/save/main").get(); if (sv.exists) { up.pw = Ref.botPower(R, sv.data()); up.pwAt = now; } }
   if (!me) return db.runTransaction(async (tx) => { const s2 = await tx.get(ref); if (s2.exists) return s2.data(); const v = Object.assign({ name: "Governor", tag: "", pw: 0, bot: false, pts: C.ARENA_RULES.start, sk: C.arenaSortKey("w", w, C.ARENA_RULES.start, now), n: 0, w: 0, at: now }, up); tx.set(ref, v); return v; });
   if (Object.keys(up).length) await ref.set(up, { merge: true }); return Object.assign(me, up);
 }
@@ -501,8 +501,8 @@ async function arenaGroupRows(K, w, me, gl) { /* what the Challenge List shows: 
 const arenaFree = (f, A, now) => Math.max(0, (A.refresh == null ? 5 : A.refresh) - (f.ld === C.arenaKeys(now).d ? f.lf || 0 : 0));
 async function arenaSeason(R, uid, d) { /* { season } = my score, rank and defence report; { list } = my five opponents too ({ refresh: 1 } = a free new five) */
   const K = kingdomRoot(R, d.srv), now = Date.now(), w = C.arenaKeys(now).w; await arenaOpen(K, now); await arenaSeedBots(K, w, now);
-  const [me, lo] = await Promise.all([arenaMine(R, K, w, uid, d, now), liveopsConfig(R)]), A = (lo && lo.arena) || C.LIVE_ARENA_DEFAULT, fs = await fightRef(R, uid).get(); let f = fs.data() || {};
-  const out = { w, pts: me.pts, rank: (await seaCol(K, w).where("sk", ">", me.sk).count().get()).data().count + 1, n: me.n || 0, log: me.log || [] };
+  const [me, lo] = await Promise.all([arenaMine(R, K, w, uid, d, now), liveopsConfig(R)]), A = (lo && lo.arena) || C.LIVE_ARENA_DEFAULT, [fs, above] = await Promise.all([fightRef(R, uid).get(), seaCol(K, w).where("sk", ">", me.sk).count().get()]); let f = fs.data() || {};
+  const out = { w, pts: me.pts, rank: above.data().count + 1, n: me.n || 0, log: me.log || [] };
   if (d.list) {
     if (d.refresh && arenaFree(f, A, now) <= 0) throw new C.GameError("resource-exhausted", "no free refreshes left today");
     if (d.refresh || !Array.isArray(f.gl) || !f.gl.length || f.gw !== w || f.gk !== K) { const day = C.arenaKeys(now).d, gl = await arenaGroupNew(R, K, w, me, uid, (f.gl || f.gp || []).map((x) => x.o || x));
@@ -543,6 +543,7 @@ async function arenaSettle(R, uid, d) {
 /* the bots' own attacks (botsTick): each bot has the same number a day as a player, at its own times, five opponents from the same pool, a real fight */
 async function arenaBotsAttack(R, K, list, now) {
   const k = C.arenaKeys(now), out = { fights: 0, wins: 0 }, t0 = Date.now(); if (!list.length) return out; await arenaOpen(K, now); await arenaSeedBots(K, k.w, now);
+  if (C.arenaKeys(now + 86400e3).w !== k.w) await arenaSeedBots(K, k.w + 1, now, "bn"); /* v2107: Sunday - next week's ladder is ready before anybody opens it */
   const lo = (await liveopsConfig(R)) || {}, tries = ((lo.arena || C.LIVE_ARENA_DEFAULT).tries) || 5, sn = await db.getAll(...list.map((b) => seaCol(K, k.w).doc(b.o))), due = [];
   list.forEach((b, i) => { const v = sn[i].data(); if (!v) return; const left = C.arenaBotDue(b.o, k.d, tries, now) - (v.ad === k.d ? v.an || 0 : 0); for (let j = 0; j < left; j++) due.push([Math.random(), b.o]); });
   due.sort((a, b) => a[0] - b[0]); const saves = {}, load = async (o) => { if (!saves[o]) { const [s, g] = await Promise.all([db.doc(R + "players/" + o + "/save/main").get(), gearPubRef(R, o).get()]); saves[o] = { s: s.data() || null, g: g.exists ? (g.data() || {}).g || null : null }; } return saves[o]; };

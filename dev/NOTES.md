@@ -9004,3 +9004,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2106 (28 Dec 2026) - No Forge in the Arena
 - Harley: "Make sure the forge is inaccessible in the arena. Grey out the button". The Arena's Forge button (a copy of Conquest's, `arenaForgeBtn`) is grey and disabled, no "Rewards!" line or glow. openForge() also refuses while the Arena is open, whatever calls it. An event's forge "Go" from the Arena switches to Conquest first. Conquest's button is unchanged.
 - Test (NOT a phone): dev/tests/arena_forge_off.js - list, opponent, mid-fight, event Go, Conquest.
+
+## v2107 (28 Dec 2026) - The Arena ladder shows right away
+- Harley (screenshot, Monday 1 h 44 m into the new week): "Slow to show the ladder". The game waited for the server's answer about your own score (slow when that function is asleep), THEN read the top 50.
+- Now: the top 50 is read at the same time as my score (`arenaRowsLoad`), again only when that first look was too early (`arenaSeasonSync`). The last ladder is kept on the device per kingdom + week (`ks_arena_rows`) and shows at once. Opening the More menu fetches it ahead and wakes the server (`arenaLadderAhead`, at most once a minute). While there is nothing yet: "Loading the ladder…" at full page height (was a half-empty page), with Try again after an error.
+- Server: { season } no longer recounts your power (that loads the whole game engine; Challenge still does), two reads together. New week: `arenaSeedBots(..., "bn")` - on Sunday (UTC) the bots' tick makes next week's list, so Monday's first visitor doesn't wait for it.
+- Measured headless with a made-up 4 s server and 300 ms reads (NOT a real connection): first open 4.34 s -> 0.33 s, through the More menu ~0.01 s, opened before ~0.01 s. A new week whose list isn't made yet still waits for the server.
+- Tests (NOT a phone): dev/tests/arena_ladder_speed.js (new), arena_season_server.js (+ Sunday), core, referee, arena_settle_server / _e2e, arena_season_e2e, arena_tries_e2e. The "win" fight in arena_season_e2e is a loss since stronger bots (same on v2106).

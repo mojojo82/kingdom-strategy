@@ -3312,7 +3312,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .mka-gl .mka-row { cursor:default; padding:9px 10px; } .mka-gl .mka-in .pw.lo { color:#2f7a22; font-size:14.5px; } .mka-gl .mka-in .pw.hi { color:#b3341f; font-size:14.5px; }
   .mka-gl .gp { font-size:12px; font-weight:800; color:#7a5634; } .mka-gl .gp .star { color:#d99a12; margin-right:2px; } .mka-gl .gp b { color:#2f7a22; }
   html body .mka-gl .mka-row .ks-btn:not(#z) { flex:none; height:38px; padding:0 13px; font-size:15px; }
-  html body .mka-gl .mka-gref:not(#z) { display:block; width:100%; height:46px; font-size:18px; } .mka-gnote { margin-top:6px; text-align:center; font-size:12px; font-weight:700; color:#7a5634; } .mka-gwait { padding:40px 0; text-align:center; font-weight:800; color:#7a5634; }
+  html body .mka-gl .mka-gref:not(#z) { display:block; width:100%; height:46px; font-size:18px; } .mka-gnote { margin-top:6px; text-align:center; font-size:12px; font-weight:700; color:#7a5634; } .mka-gwait { padding:40px 0; text-align:center; font-weight:800; color:#7a5634; } .mka-lwait { height:42vh; box-sizing:border-box; } .mka-ban + .mka-head { margin-top:10px; }
   .mka-prize { display:inline-flex; align-items:center; gap:3px; font-size:11.5px; font-weight:800; color:#7a5634; } .mka-prize i { font-style:normal; margin-right:3px; } .mka-prize img { width:16px; height:16px; } .mka-pc .mka-prize { margin-top:5px; justify-content:center; } .mka-row .mka-prize { display:flex; }
   .mka-bar .mka-side { position:relative; } .mka-side .dot { position:absolute; right:2px; top:-5px; min-width:17px; height:17px; padding:0 3px; box-sizing:border-box; border-radius:9px; background:#e23b2e; border:2px solid #fff; color:#fff; font-size:10px; line-height:13px; }
   #evWin .evw-snote { margin:2px 6px 8px; text-align:center; font-size:12.5px; font-weight:800; line-height:1.35; color:#7a5634; }
@@ -16398,7 +16398,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2106";
+var KS_BUILD = "v2107";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23982,7 +23982,7 @@ function evArenaHtml() {
   if (!ksFb()) h += '<div class="evw-foot">Leaderboards need the online game.</div>';
   else { var SN = arenaSeasonOn(); if (SN) arenaSeasonSync(); else evLbLoad(per); evPrevLoad(); /* v2100: one ranking, the season's */
     if (SN) h += '<div class="evw-snote">One ★ score all week, for both prizes.<br>Everyone goes back to ★ 1,000 on Monday (' + evLeft(game.evWeekMsLeft()) + ")</div>";
-    var rows = SN ? ASN.rows : (L && L.rows) || null, mine = -1; if (rows) rows.forEach(function (r, i) { if (r.id === PLAYER_ID) mine = i; });
+    var rows = SN ? arenaRowsNow() : (L && L.rows) || null, mine = -1; if (rows) rows.forEach(function (r, i) { if (r.id === PLAYER_ID) mine = i; });
     h += '<div class="evw-lb">' + (!rows ? '<div class="evw-foot">Loading…</div>' : !rows.length ? '<div class="evw-foot">No scores yet ' + (per === "d" ? "today" : "this week") + " - win an Arena fight to be first.</div>"
       : rows.map(function (r, i) { var rk = i + 1; for (var j = i; j > 0 && rows[j - 1].sk === r.sk; j--) rk = j; return '<div class="evw-lr' + (i === mine ? " me" : "") + (rk <= 3 ? " t" + rk : "") + '"><span class="rk">' + (rk <= 3 ? '<img alt="" src="' + evArt("icon_trophy") + '">' : "") + "<b>" + rk + '</b></span><span class="nm">' + (r.tag ? "[" + escapeHtml(r.tag) + "] " : "") + escapeHtml(r.name) + '</span><span class="pt">' + (SN ? "★ " : "") + r.pts.toLocaleString("en-US") + "</span></div>"; }).join(""))
       + (rows && rows.length && mine < 0 ? '<div class="evw-lr me"><span class="rk"><b>' + (SN ? ASN.rank || "-" : pts > 0 || E.awp > 0 ? "50+" : "-") + '</b></span><span class="nm">You</span><span class="pt">' + (SN ? game.state.arena.points : per === "d" ? pts : E.awp).toLocaleString("en-US") + "</span></div>" : "") + "</div>";
@@ -27243,14 +27243,26 @@ function arenaSeasonTake(r) { if (!r) return; ASN.w = r.w; ASN.got = true; ASN.a
 function arenaRedraw() { try { if (appScreen === "more" && appSub === "arena" && arenaView !== "battle") renderArena(); } catch (e) {} try { evWinRender(true); } catch (e) {} }
 function arenaSeasonSync(force) { /* my score, rank, defence report + the top 50 */
   if (!arenaSeasonOn()) return; if (ASN.busy || (!force && Date.now() - ASN.at < 30000)) return;
-  ASN.busy = Promise.all([ASN.useP, ASN.repP]).then(function () { return KS_BACKEND.call("fightTicket", arenaMeBody({ season: 1 })); }).then(function (r) { arenaSeasonTake(r); EVA.prevAt = 0;
-    return cloudDb.collection(serverPrefix() + "arenalb/s" + r.w + "/p").orderBy("sk", "desc").limit(50).get(); }).then(function (q) {
-    ASN.rows = q.docs.map(function (d, i) { var o = d.data() || {}; return { id: d.id, name: o.name || "Governor", tag: o.tag || "", pts: o.pts || 0, sk: o.sk || o.pts || 0, pw: o.pw || 0, bot: !!o.bot, rank: i + 1 }; }); arenaLeaderboardCache = null; })
+  /* v2107 (Harley: "Slow to show the ladder"): the top 50 is read at the same time as my score (it used to wait for the server's answer first) */
+  ASN.busy = Promise.all([ASN.useP, ASN.repP]).then(function () { var top = arenaRowsLoad(game.evWeekNow()).then(function (n) { arenaRedraw(); return n; }, function () { return -1; });
+    return Promise.all([KS_BACKEND.call("fightTicket", arenaMeBody({ season: 1 })), top]); }).then(function (x) { var r = x[0]; arenaSeasonTake(r); EVA.prevAt = 0;
+    var L = arenaRowsNow() || [], me = L.filter(function (y) { return y.id === PLAYER_ID; })[0]; /* read again only when that first look was too early: a new week, a new player, or my score changed */
+    if (x[1] < 2 || r.w !== game.evWeekNow() || (me ? me.pts !== r.pts : L.length < 50 || (r.rank > 0 && r.rank <= 50))) return arenaRowsLoad(r.w); })
     .catch(function (e) { ASN.at = Date.now(); ASN.err = ksErrText(e); }).then(function () { ASN.busy = null; arenaRedraw(); });
 }
+function arenaRowsKey(w) { return serverPrefix() + "|" + w; }
+function arenaRowsLoad(w) { /* the week's top 50, straight from the ranking; the last one is kept on this device */
+  var k = arenaRowsKey(w); return cloudDb.collection(serverPrefix() + "arenalb/s" + w + "/p").orderBy("sk", "desc").limit(50).get().then(function (q) {
+    var L = q.docs.map(function (d, i) { var o = d.data() || {}; return { id: d.id, name: o.name || "Governor", tag: o.tag || "", pts: o.pts || 0, sk: o.sk || o.pts || 0, pw: o.pw || 0, bot: !!o.bot, rank: i + 1 }; });
+    if (L.length) { ASN.rows = L; ASN.rowsK = k; ASN.rowsAt = Date.now(); arenaLeaderboardCache = null; try { localStorage.setItem("ks_arena_rows", JSON.stringify({ k: k, rows: L })); } catch (e) {} } return L.length; }); }
+function arenaRowsNow() { /* this kingdom's rows of this week, or null */
+  var k = arenaRowsKey(game.evWeekNow()); if (ASN.rows && ASN.rowsK === k) return ASN.rows;
+  if (ASN.rowsLook !== k) { ASN.rowsLook = k; try { var o = JSON.parse(localStorage.getItem("ks_arena_rows") || "null"); if (o && o.k === k && Array.isArray(o.rows) && o.rows.length) { ASN.rows = o.rows; ASN.rowsK = k; return ASN.rows; } } catch (e) {} } return null; }
+function arenaLadderAhead() { /* the More menu is open: wake the server and fetch the ladder before Arena is tapped */
+  try { if (!arenaSeasonOn() || !cloudSyncReady) return; arenaWarm(); if (Date.now() - (ASN.rowsAt || 0) < 60e3 || ASN.busy || ASN.aheadP) return; ASN.aheadP = arenaRowsLoad(game.evWeekNow()).catch(function () {}).then(function () { ASN.aheadP = null; if (arenaView === "leaderboard") arenaRedraw(); }); } catch (e) {} }
 function arenaSeasonEntries() { /* the ladder: the top 50, and me with my real rank */
   var p = arenaPlayerRosterAndHeroes(), mine = { isPlayer: true, name: getPlayerName(), avatar: getAvatar(), points: game.state.arena.points, power: arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap()), record: game.state.arena.record, opponent: null, rank: ASN.rank || "-" }, seen = false;
-  var L = (ASN.rows || []).map(function (r) { if (r.id === PLAYER_ID) { seen = true; mine.rank = r.rank; mine.points = r.pts; return mine; } return { isPlayer: false, id: r.id, name: r.name, tag: r.tag, icon: r.bot ? "🤖" : "👤", points: r.pts, power: r.pw, rank: r.rank, opponent: null }; });
+  var L = (arenaRowsNow() || []).map(function (r) { if (r.id === PLAYER_ID) { seen = true; mine.rank = r.rank; mine.points = r.pts; return mine; } return { isPlayer: false, id: r.id, name: r.name, tag: r.tag, icon: r.bot ? "🤖" : "👤", points: r.pts, power: r.pw, rank: r.rank, opponent: null }; });
   if (!seen) L.push(mine); return L; }
 function arenaPrizeRow(rows, rank) { if (!(rank > 0)) return null; for (var i = 0; i < (rows || []).length; i++) if (!rows[i].to || rank <= rows[i].to) return rows[i].items; return null; }
 function arenaPrizeHtml(rank, wk) { var it = arenaPrizeRow((LIVEOPS.arena || {})[wk ? "rankW" : "rankD"], rank); if (!it) return ""; return '<span class="mka-prize">' + (it.gems ? ico("gems") + "<i>" + it.gems + "</i>" : "") + (it.arena_medals ? '<img alt="" src="' + evArt("icon_arena_medal") + '"><i>' + it.arena_medals + "</i>" : "") + "</span>"; }
@@ -42386,7 +42398,7 @@ function setScreen(screen, sub) {
   var wasWorld = appScreen === "world";
   if (screen === "conquest") ensureConquestStarted();
   if (screen === "city" && !sub) sub = (appScreen === "city" && appSub) || "buildings";
-  if (screen === "more" && !sub) sub = "menu";
+  if (screen === "more" && !sub) sub = "menu"; if (screen === "more" && sub === "menu") arenaLadderAhead(); /* v2107 */
   if (screen === "conquest" && !sub) sub = "scene";
   sub = sub || "";
   if (sub !== "chat") chatReturn = null;
@@ -49034,14 +49046,14 @@ function renderArenaLeaderboard() {
   var pod = function (e) { if (!e) return "<div></div>"; return '<div class="mka-pc p' + e.rank + '" data-lb-rank="' + e.rank + '"><div class="av">' + av(e) + '<span class="bd">' + lbBadge(e.rank) + '</span></div><div class="tg">' + (e.isPlayer ? "You" : e.tag ? "[" + escapeHtml(e.tag) + "]" : "&nbsp;") + '</div><div class="nm">' + (e.isPlayer ? nm(e) || "You" : escapeHtml(e.name)) + '</div><div class="pw">' + POWER_ICON_HTML + " " + fmtShort(e.power) + "</div>" + pts(e.points) + arenaPrizeHtml(e.rank) + "</div>"; };
   var rowsHtml = entries.filter(function (e) { return e.rank > 3 && !e.isPlayer; }).map(function (e) {
     return '<div class="mka-row" data-lb-rank="' + e.rank + '"><span class="mka-rk">' + e.rank + '</span><span class="mka-av">' + av(e) + '</span><div class="mka-in"><div class="nm">' + nm(e) + '</div><div class="pw">' + POWER_ICON_HTML + " " + fmtShort(e.power) + (e.server != null ? '<span class="srv"># ' + e.server + "</span>" : "") + "</div>" + (arenaSeasonOn() ? arenaPrizeHtml(e.rank) : "") + "</div>" + pts(e.points) + "</div>"; }).join("");
-  var record = game.state.arena.record;
+  var record = game.state.arena.record, wait = arenaSeasonOn() && !arenaRowsNow(); /* v2107: nothing to show yet - say so and keep the page's height */
   var me = entries.filter(function (e) { return e.isPlayer; })[0];
-  var meHtml = me ? '<div class="mka-me"><span class="mka-rk">' + me.rank + '</span><span class="mka-av">' + av(me) + '</span><div class="mka-in"><div class="nm">' + nm(me) + "<small>" + (arenaSeasonOn() ? "Your prize today" : "Your standing") + "</small></div><div class=\"pw\">" + (arenaSeasonOn() ? arenaPrizeHtml(me.rank) : POWER_ICON_HTML + " " + fmtShort(me.power)) + "</div></div>" + pts(me.points) + "</div>" : "";
+  var meHtml = me ? '<div class="mka-me"><span class="mka-rk">' + me.rank + '</span><span class="mka-av">' + av(me) + '</span><div class="mka-in"><div class="nm">' + nm(me) + "<small>" + (!arenaSeasonOn() ? "Your standing" : me.rank > 0 ? "Your prize today" : "") + "</small></div><div class=\"pw\">" + (arenaSeasonOn() ? arenaPrizeHtml(me.rank) : POWER_ICON_HTML + " " + fmtShort(me.power)) + "</div></div>" + pts(me.points) + "</div>" : "";
   el.innerHTML = '<div class="mka"><div class="mka-page">'
     + '<div class="mka-ban lb2-banner"><div class="tt"><div><h1>Arena Standings</h1><div class="rec">Week ends in ' + evLeft(game.evWeekMsLeft()) + ' · ' + record.wins + "W – " + record.losses + "L" + (record.draws ? " – " + record.draws + "D" : "") + '</div><div class="rec mka-tries"><span id="arenaTriesLb">Attacks left today: ' + game.evArenaTriesLeft() + '</span><button type="button" class="ks-btn" id="arenaBuyBtn" aria-label="Buy an attack">+</button></div></div><div class="fort">🏰 ' + fortPickHtml("arena") + "</div></div></div>"
-    + '<div class="mka-pod">' + pod(top(2)) + pod(top(1)) + pod(top(3)) + "</div>"
+    + (wait ? "" : '<div class="mka-pod">' + pod(top(2)) + pod(top(1)) + pod(top(3)) + "</div>")
     + '<div class="mka-head"><span>Ranking</span><span>Lord</span><span>Arena Points</span></div>'
-    + '<div class="mka-list">' + rowsHtml + "</div>"
+    + '<div class="mka-list">' + (wait ? '<div class="mka-gwait mka-lwait">' + (ASN.err && !ASN.busy ? escapeHtml(ASN.err) + '<br><br><button type="button" class="ks-btn" id="arenaLbRetry">Try again</button>' : "Loading the ladder…") + "</div>" : rowsHtml) + "</div>"
     + '<div class="mka-foot">' + meHtml + '<div class="mka-bar"><button type="button" class="mka-side" id="arenaRewardsBtn"><span class="ic">🎁</span>Rewards</button><button type="button" class="ks-btn" id="arenaQuickMatchBtn">Challenge</button>' + (arenaSeasonOn() ? '<button type="button" class="mka-side" id="arenaDefBtn"><span class="ic">🛡️</span>Defence' + (arenaLogNew() ? '<span class="dot">' + arenaLogNew() + "</span>" : "") + "</button>" : '<div class="mka-side"><span class="ic">🏅</span>' + fmt(game.state.arena.points) + "</div>") + "</div></div>"
     + "</div></div>";
   el.querySelector(".mka").insertBefore(ksBarEl("ARENA LADDER", "", function () { setScreen("more", "menu"); }), el.querySelector(".mka-page"));
@@ -49050,6 +49062,7 @@ function renderArenaLeaderboard() {
     arenaToList(); /* v2098 */
   };
   document.getElementById("arenaRewardsBtn").onclick = function () { evWinOpen("arena"); };
+  var rt = document.getElementById("arenaLbRetry"); if (rt) rt.onclick = function () { ASN.err = ""; arenaSeasonSync(true); renderArena(); };
   var db = document.getElementById("arenaDefBtn"); if (db) db.onclick = function () { arenaView = "def"; renderArena(); };
   /* v2098: the ladder is for looking - opponents come from the Challenge List */
 }
