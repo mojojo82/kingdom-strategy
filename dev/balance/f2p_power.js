@@ -41,6 +41,19 @@ const C = require(path.join(ROOT, "functions/core.js"));
     window.__f2pLog = { reached: {}, days: [] };
   }, START);
 
+  /* EVT=1 (28 Dec 2026, claude/strongest-overlord-event-plan.md): what the player SPENDS every day, for the event's points (dev/balance/event_points.js reads it) */
+  if (process.env.EVT) await P.evaluate(() => { const g = window.__f2p, s = g.state, H = HERO_DEFS, E = window.__E = {}, add = window.__Eadd = (k, n) => { if (n > 0) E[k] = (E[k] || 0) + n; };
+    const wrap = (fn, before, after) => { const o = g[fn]; if (!o) throw new Error("no " + fn); g[fn] = function () { const b = before ? before.apply(null, arguments) : 0, r = o.apply(g, arguments); if (r && r.ok !== false) after(b, r, arguments); return r; }; };
+    wrap("useSpeedup", null, (b, r, a) => add("sp_" + a[1], (g.SPEEDUP_SEC[a[0]] || 0) / 60));
+    wrap("startUpgrade", (k) => { try { return Object.assign({}, g.costFor(k, s.buildings[k].level + 1)); } catch (e) { return {}; } }, (c) => { ["food", "wood", "stone", "gold"].forEach((x) => add("b_" + x, c[x])); });
+    wrap("levelUpHero", () => s.idle.valor, (b) => add("valor", b - s.idle.valor));
+    wrap("starUpHero", (k) => s.heroes[k].fragments, (b, r, a) => add("sh_" + H[a[0]].rarity, b - s.heroes[a[0]].fragments));
+    wrap("levelUpHeroSkill", () => s.idle.conquestBooks, (b) => add("books", b - s.idle.conquestBooks));
+    wrap("weaponDraw", () => s.weaponTickets, (b) => add("tickets", b - s.weaponTickets));
+    wrap("trainUpgrade", () => s.training.essence, (b) => add("essence", b - s.training.essence));
+    wrap("forgeOnce", null, () => add("forge", 1));
+    wrap("queueTraining", null, (b, r, a) => add("t" + (a[2] || 1), a[1])); });
+
   /* ---------- in-page helpers (defined once) ---------- */
   await P.evaluate(() => {
     const g = window.__f2p, s = g.state, W = window.__W, H = HERO_DEFS;
@@ -108,7 +121,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
     if (s.training) { for (let n = 0; n < 2000; n++) { const t = s.training, k = ["atk", "hp", "def"].sort((a, b) => t[a] - t[b])[0]; if (!g.trainUpgrade(k).ok) break; try { if (g.trainInfo().msReady) g.trainClaimMilestone(); } catch (e) {} } }
     /* Overlord Gear (Town Hall 22+): the cheapest next step */
     if (s.buildings.townhall.level >= 22) { if (!s.govGear) s.govGear = {}; for (let n = 0; n < 500; n++) { const pc = Object.keys(GOV_GEAR_PIECES).map((k) => ({ k, st: typeof s.govGear[k] === "number" ? s.govGear[k] : -1 })).filter((x) => x.st + 1 < GOV_GEAR_COST.length).sort((a, b) => a.st - b.st)[0];
-      if (!pc) break; const c = GOV_GEAR_COST[pc.st + 1]; if (W.arc < c) break; W.arc -= c; s.govGear[pc.k] = pc.st + 1; } }
+      if (!pc) break; const c = GOV_GEAR_COST[pc.st + 1]; if (W.arc < c) break; W.arc -= c; if (window.__Eadd) window.__Eadd("arc", c); s.govGear[pc.k] = pc.st + 1; } }
     const trainTroops = () => {
     const few = window.__GATHER && Object.keys(s.troops).reduce((a, k) => a + (s.troops[k] || 0), 0) < 3 * g.marchCapacity(s.conquestRoster); /* gathering: three full marches come before the Town Hall */
     /* troops: every training building busy at its best tier, with resources beyond the next Town Hall level */
@@ -228,7 +241,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
       for (let m = 0; m < 3; m++) { let room = g.marchCapacity(hk.slice(m * 5, m * 5 + 5)), load = 0; tr.forEach((x) => { const n = Math.min(room, x.n); x.n -= n; room -= n; load += n * LOAD[x.t - 1]; }); if (load < 1000) continue;
         const res = Object.keys(RATIO).filter((k) => need[k] > 0).sort((a, b) => ((s.resources[a] + (got[a] || 0)) / need[a]) - ((s.resources[b] + (got[b] || 0)) / need[b]))[0] || (m % 2 ? "wood" : "food");
         const q = Math.min(load, NODE[cap - 1], Math.max(0, hours - 0.17) * GATHER_FOOD_HR * GSPEED * (GTECH ? g.gatherResMult(res) : g.gatherBonusMult())) * GAMT * RATIO[res]; got[res] = (got[res] || 0) + q; G[res] += q; G.trips++; if (load >= NODE[cap - 1]) G.full++; }
-      return got; }); window.__gGive = (o) => window.__simNow(() => { const s = window.__f2p.state; Object.keys(o || {}).forEach((k) => { s.resources[k] += o[k]; }); }); }, [GSPEED, GTECH, GAMT]);
+      return got; }); window.__gGive = (o) => window.__simNow(() => { const s = window.__f2p.state; Object.keys(o || {}).forEach((k) => { if (window.__Eadd) window.__Eadd("g_" + k, o[k]); s.resources[k] += o[k]; }); }); }, [GSPEED, GTECH, GAMT]);
   let away = null;
 
   /* constants the page needs from core.js */
@@ -264,6 +277,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
         fort: Object.keys(s.fortressTech || {}).filter((k) => k[0] !== "_").reduce((a, k) => a + s.fortressTech[k], 0), sword: s.training ? s.training.atk + s.training.hp + s.training.def : 0, troops,
         gear: s.govGear ? Object.values(s.govGear).join("/") : "", food: M(s.resources.food), wood: M(s.resources.wood), stone: M(s.resources.stone), gold: M(s.resources.gold), res2: Object.keys(s.tech || {}).reduce((a, k) => a + (s.tech[k] || 0), 0), busy: [Object.keys(s.buildings).some((k) => s.buildings[k].upgrading) ? 1 : 0, s.researchQueue ? 1 : 0, ["barracks", "archery", "stable"].filter((k) => s.buildings[k] && s.buildings[k].queue && s.buildings[k].queue.length).length], gath: W.gather ? { f: M(W.gather.food), w: M(W.gather.wood), s: M(W.gather.stone), g: M(W.gather.gold) } : null, blds: Object.keys(s.buildings).map((k) => s.buildings[k].level).join(","), vip: W.vipL, gems: W.gems, arc: W.arc, rp: Math.round(s.researchPoints), valor: Math.round(s.idle.valor), ess: s.training ? s.training.essence : 0, err: W.err };
     }), day);
+    if (process.env.EVT) snap.evt = await P.evaluate(() => { const o = {}; Object.keys(window.__E).forEach((k) => { o[k] = Math.round(window.__E[k]); delete window.__E[k]; }); return o; });
     MILESTONES.forEach((m) => { if (reached[m] == null && snap.power * 1e6 >= m) reached[m] = day + 1; });
     console.log(JSON.stringify(snap) + "  (" + Math.round((Date.now() - t0) / 1000) + "s)");
     if (MILESTONES.every((m) => reached[m] != null)) break;
