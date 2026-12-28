@@ -9066,3 +9066,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Only trade routes are blocked: a formation on a ship can still march, raid, rally. City Guard can't be picked. A player with no heroes in any formation gets "Conquest team" as a choice.
 - The last pick is remembered per device (ks_trf_raid / ks_trf_send). My ship's card shows who guards it. Ships already at sea and bots' ships: the City Guard rule as before.
 - Tests (NOT a phone): dev/tests/trade_formations_e2e.js (430x932 and 430x764), trade_e2e, trade_screen_e2e, trade_collect_e2e, core, referee.
+
+## v2114 (28 Dec 2026) - Trade Route in Unity (checked in Harley's Unity, 1290x2796 and 540x960)
+- Formation cards: fixed rows of two instead of a wrapping row (Unity gave each wrapped row the whole block's height).
+- The river was plain blue in Unity: the first frame drew at size 0 (not laid out yet), failed and stopped the drawing loop. tradeDrawRiver skips a size of 0; an error can't stop the loop any more.
+- Unity only (DomView.cs): max-height: calc(100% - Npx) now uses the parent's height (was the 430 px width: the Trade card stopped at 360 px and hid its buttons; also the Rally / Reinforce box).

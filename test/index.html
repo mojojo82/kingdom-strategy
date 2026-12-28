@@ -3058,8 +3058,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #trWin .tr-btn { flex:1; height:44px; font-size:18px; cursor:pointer; }
   #trWin .tr-sub { margin-top:6px; font-size:11.5px; color:#7a4a18; line-height:1.35; text-align:center; }
   #trWin .tr-fmt { margin:2px 0 5px; font-family:'KS Title','Lilita One',sans-serif; font-size:15px; color:#4a2a10; text-align:center; } /* v2113 formation picker */
-  #trWin .tr-fms { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:9px; }
-  #trWin .tr-fm { flex:1 1 46%; min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:6px 7px; border:2px solid #d9a860; border-radius:10px; background:#fff6e4; color:#4a2a10; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #trWin .tr-fms { display:flex; flex-direction:column; gap:6px; margin-bottom:9px; } #trWin .tr-fmr { display:flex; gap:6px; } /* v2114: rows of two - a wrapping row got the whole block's height in Unity */
+  #trWin .tr-fm { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:6px 7px; border:2px solid #d9a860; border-radius:10px; background:#fff6e4; color:#4a2a10; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #trWin .tr-fm.on { border-color:#1c8fc4; background:#dff4fd; box-shadow:0 0 0 1.5px #1c8fc4; } #trWin .tr-fm:disabled { opacity:.55; cursor:default; }
   #trWin .tr-fn { display:flex; align-items:center; justify-content:space-between; gap:6px; } #trWin .tr-fn b { flex:1; min-width:0; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #trWin .tr-fn em { flex:none; font-style:normal; font-size:11px; font-weight:800; color:#fff; background:#7a4a18; border-radius:6px; padding:1px 6px; }
@@ -16482,7 +16482,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2113";
+var KS_BUILD = "v2114";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -28479,7 +28479,7 @@ function tradeOpen(selId) {
   tradeFetchMine(); tradeEnsureRoll(); tradeWarm(); tradeRender(); tradeLoop(); /* v2080: no auto-collect - arrived ships wait on My Ships */
 }
 function tradeClose() { var w = document.getElementById("trWin"); if (w) w.remove(); cancelAnimationFrame(TRD.raf); TRD.raf = 0; }
-function tradeLoop() { cancelAnimationFrame(TRD.raf); var last = 0; (function fr(ts) { if (!document.getElementById("trWin")) return; if (ts - last > 38) { last = ts; tradeDrawRiver(); tradeTick(); } TRD.raf = requestAnimationFrame(fr); })(0); }
+function tradeLoop() { cancelAnimationFrame(TRD.raf); var last = 0; (function fr(ts) { if (!document.getElementById("trWin")) return; if (ts - last > 38) { last = ts; try { tradeDrawRiver(); tradeTick(); } catch (e) { if (!TRD.drawErr) { TRD.drawErr = 1; console.error("Trade river:", e); } } } TRD.raf = requestAnimationFrame(fr); })(0); }
 function tradeTick() { /* countdowns once a second; ships that arrive get claimed */
   var s = Math.floor(Date.now() / 1000); if (TRD._s === s) return; TRD._s = s;
   var due = false; [].forEach.call(document.querySelectorAll("#trWin [data-cd]"), function (el) { var left = (+el.getAttribute("data-cd") - Date.now()) / 1000; el.textContent = left > 0 ? fmtTime(left) : "Arrived"; if (left <= 0) due = true; });
@@ -28581,9 +28581,9 @@ function tradeFormCur(mode) { /* the picked formation: the last one used here, e
 function tradeFormSet(mode, i) { TRD["fm_" + mode] = i; try { localStorage.setItem("ks_trf_" + mode, String(i)); } catch (e) {} }
 function tradeFaces(hk, lv) { return '<span class="tr-fcs">' + (hk.length ? hk.map(function (k) { var a = evFace(k), h = game.state.heroes[k]; return '<span class="tr-fc">' + (a ? '<img alt="" src="' + a + '">' : HERO_DEFS[k].icon) + (lv && h ? "<i>" + (h.level | 0) + "</i>" : "") + "</span>"; }).join("") : '<small class="tr-fno">No heroes</small>') + "</span>"; }
 function tradeFormPick(mode) { var L = tradeForms(), cur = tradeFormCur(mode);
-  return '<div class="tr-fmt">' + (mode === "raid" ? "Raid with" : "Guard the ship with") + '</div><div class="tr-fms">' + L.map(function (f) { var bad = mode === "raid" ? !f.hk.length : !!f.sea;
-    return '<button type="button" class="tr-fm' + (cur && cur.i === f.i ? " on" : "") + '" data-tr="fm" data-m="' + mode + '" data-i="' + f.i + '"' + (bad ? " disabled" : "") + '><span class="tr-fn"><b>' + escapeHtml(f.name) + "</b><em>" + ["", "I", "II", "III"][f.fort || 1] + "</em></span>"
-      + (mode === "send" && f.sea ? '<small class="tr-fno">' + (f.same ? "⛵ At sea" : "⛵ A hero is at sea") + ' · <span data-cd="' + f.sea + '">' + fmtTime((f.sea - Date.now()) / 1000) + "</span></small>" : tradeFaces(f.hk, true)) + "</button>"; }).join("") + "</div>"; }
+  return '<div class="tr-fmt">' + (mode === "raid" ? "Raid with" : "Guard the ship with") + '</div><div class="tr-fms">' + L.map(function (f, n) { var bad = mode === "raid" ? !f.hk.length : !!f.sea;
+    return (n % 2 ? "" : '<div class="tr-fmr">') + '<button type="button" class="tr-fm' + (cur && cur.i === f.i ? " on" : "") + '" data-tr="fm" data-m="' + mode + '" data-i="' + f.i + '"' + (bad ? " disabled" : "") + '><span class="tr-fn"><b>' + escapeHtml(f.name) + "</b><em>" + ["", "I", "II", "III"][f.fort || 1] + "</em></span>"
+      + (mode === "send" && f.sea ? '<small class="tr-fno">' + (f.same ? "⛵ At sea" : "⛵ A hero is at sea") + ' · <span data-cd="' + f.sea + '">' + fmtTime((f.sea - Date.now()) / 1000) + "</span></small>" : tradeFaces(f.hk, true)) + "</button>" + (n % 2 || n === L.length - 1 ? "</div>" : ""); }).join("") + "</div>"; }
 function tradeTeamArgs(f) { return f ? { fm: f.i, fn: f.name, heroes: f.hk, fort: f.fort } : {}; }
 function tradeRaidFight(raiderSave, raiderGear, ownerSave, ownerGear, ownerId, seed, pick) {
   /* v1993 (Harley 3 Dec: "Literally the same fight model, but minus troops or aka identical to an arena battle"): the raid IS an Arena fight - the Arena's
@@ -29273,7 +29273,7 @@ function tradeShipPic(r) { return '<div class="tr-ship"><img src="' + tradeCardS
 function tradePopShip(x, now, t) { /* someone else's ship: owner, rarity, cargo, Raid */
   var ally = tradeIsAlly(x), mineTried = (x.rd || []).some(function (y) { return y.u === PLAYER_ID; }), out = (x.rn | 0) >= TRADE_C.PER_SHIP, noR = t.raids >= TRADE_C.RAIDS_DAY;
   var why = ally ? "🤝 Your alliance's ship" : mineTried ? "You've raided this ship" : out ? "Raided twice already - nothing more to take" : noR ? "No raids left today" : "";
-  var h = tradePopHead('Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
+  var h = tradePopHead('Arrives in&nbsp;<b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
     + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⚓</div><div><b>' + (x.at ? "[" + escapeHtml(x.at) + "] " : "") + escapeHtml(x.on || "A merchant") + '</b><span class="pw">⚡ ' + fmtShort(x.pw || 0) + "</span><span>" + (x.th ? "Engine Generator " + x.th + " · " : "") + "Raided " + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span></div></div>" + tradeShipPic(x.r) + "</div>" + tradeTiles(x.c);
   if (TRD.res && TRD.res.id === x.id) h += tradeResHtml(TRD.res);
   else h += why ? '<div class="tr-why">' + why + "</div>" : tradeFormPick("raid") + '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="raid" data-id="' + escapeHtml(x.id) + '"' + (TRD.busy || !tradeFormCur("raid") ? " disabled" : "") + ">" + (TRD.busy ? "Raiding…" : "⚔️ Raid") + '</button></div><div class="tr-sub">An Arena fight, no troops. Win and you take 10-40% of the cargo.</div>';
@@ -29282,7 +29282,7 @@ function tradePopShip(x, now, t) { /* someone else's ship: owner, rarity, cargo,
 function tradePopMine(x, now) { /* my own ship on the road */
   var rr = (x.rd || []).map(function (z) { return z.w ? "⚔️ " + escapeHtml(z.n || "?") + " took " + (z.p || 0) + "%" : "🛡️ beat " + escapeHtml(z.n || "?"); }).join(" · ");
   var ar = x.t1 <= now && !x.pend; /* v2080: arrived - waits here until collected */
-  return tradePopHead(ar ? "✅ Arrived" : 'Arrives in <b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
+  return tradePopHead(ar ? "✅ Arrived" : 'Arrives in&nbsp;<b data-cd="' + x.t1 + '">' + fmtTime((x.t1 - now) / 1000) + "</b>")
     + '<div class="tr-pmain"><div class="tr-owner"><div class="tr-av">⛵</div><div><b>My ship</b><span>Raided ' + (x.rn | 0) + "/" + TRADE_C.PER_SHIP + "</span><span>" + (ar ? "Back safe - collect its cargo" : (x.fh ? "Guarded by " + escapeHtml(x.fn || "your formation") : "Your City Guard heroes defend it")) + "</span></div></div>" + tradeShipPic(x.r) + "</div>"
     + (x.fh ? '<div class="tr-grd">' + tradeFaces(x.fh, true) + "</div>" : "") + tradeTiles(x.c) + (rr ? '<div class="tr-rr">' + rr + "</div>" : "")
     + (ar ? '<div class="tr-btns"><button type="button" class="tr-btn ks-btn" data-tr="collect" data-id="' + escapeHtml(x.id) + '">📦 Collect</button></div>' : "");
@@ -29382,7 +29382,7 @@ function tradeResHtml(R) { return '<div class="tr-res ' + (R.win ? "win" : "lose
 /* the river: the ChatGPT river art scrolls down slowly (the ships look like they sail up); a ship's height on the river = how far through its 3 h trip
    (top = arrives soon); ships keep to the water (x 17-82% of the picture) in lanes, never on top of each other (tradeLayout). */
 function tradeDrawRiver() {
-  var cv = document.getElementById("trCv"); if (!cv) return; var box = cv.parentNode, W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cv = document.getElementById("trCv"); if (!cv) return; var box = cv.parentNode, W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (W < 2 || H < 2) return; /* v2114: not laid out yet (Unity: the first frames) - drawing at size 0 failed and stopped the loop: a plain blue river */
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px"; }
   var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); var now = Date.now(), ts = now / 1000, IM = tradeImgs(), bg = IM.river, OT = TRD.tab !== "mine", t = tradeSt();
   if (bg.complete && bg.naturalWidth) { var th = W * bg.naturalHeight / bg.naturalWidth, off = (ts * 10) % th; for (var yy = off - th; yy < H; yy += th) g.drawImage(bg, 0, Math.floor(yy), W, Math.ceil(th) + 1); }
