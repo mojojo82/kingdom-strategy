@@ -4732,6 +4732,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .ps-row2 .idle-forge-btn { position:absolute; top:-36px; left:50%; transform:translateX(-50%); width:clamp(70px, calc(100% - 316px), 98px); box-sizing:border-box; }
   .ps-row2 .idle-forge-btn:active { transform:translateX(-50%) translateY(1px); }
   .idle-forge-btn:active { filter:brightness(1.15); transform:translateY(1px); }
+  html body:not(#rq1):not(#rq2):not(#rq3) #arenaForgeBtn { background:#6b7280 !important; border-color:#3a404b !important; box-shadow:inset 0 0 0 1.5px #8b929e !important; animation:none !important; cursor:default; } /* v2106: the Arena's Forge button is off */
+  html body:not(#rq1):not(#rq2):not(#rq3) #arenaForgeBtn * { color:#c3c8d0 !important; } html body:not(#rq1):not(#rq2):not(#rq3) #arenaForgeBtn :is(img, svg) { opacity:.5; } #arenaForgeBtn .fgb-sub { visibility:hidden; }
   .idle-forge-btn .fgb-t { font-size:13px; letter-spacing:.5px; }
   .idle-forge-btn .fgb-en { font-size:11px; background:rgba(58,34,8,.82); color:#ffe9a8; padding:1px 7px; border-radius:8px; margin-top:2px; }
   .idle-forge-btn .fgb-sub { font-size:9px; opacity:.8; letter-spacing:.6px; }
@@ -16396,7 +16398,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2105";
+var KS_BUILD = "v2106";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23328,7 +23330,7 @@ function evTileG(items, extra) { /* v1625: a reward group shows its first item +
   return h.replace('<div class="evw-tile', '<div data-evgrp="' + ks.map(function (k) { return k + ":" + items[k]; }).join(",") + '" class="evw-tile').replace(/<\/div>$/, '<em class="evw-more">+' + (ks.length - 1) + "</em></div>"); }
 function evLeft(ms) { var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60; return d > 0 ? d + "d " + h + "h" : h > 0 ? h + "h " + m + "m" : m + "m " + (s % 60) + "s"; }
 var EV_GO = { kill: function () { setScreen("conquest"); }, newlevel: function () { setScreen("conquest"); }, boss: function () { setScreen("conquest"); }, arena: function () { setScreen("more", "arena"); },
-  camp: function () { setScreen("world"); }, monster: function () { DAILY_GO.monster(); }, ticket: function () { DAILY_GO.tickets(); }, build: function () { DAILY_GO.build(); }, forge: function () { try { openForge(); } catch (e) { setScreen("conquest"); } },
+  camp: function () { setScreen("world"); }, monster: function () { DAILY_GO.monster(); }, ticket: function () { DAILY_GO.tickets(); }, build: function () { DAILY_GO.build(); }, forge: function () { try { if (appScreen === "more" && appSub === "arena") setScreen("conquest"); openForge(); } catch (e) { setScreen("conquest"); } }, /* v2106: from the Arena, Go switches to Conquest first */
   th: function () { DAILY_GO.build(); }, cq: function () { setScreen("conquest"); }, heroes: function () { setScreen("heroes"); }, heroup: function () { setScreen("heroes"); }, hlv: function () { setScreen("heroes"); }, eq: function () { setScreen("heroes"); }, ally: function () { setScreen("more", "alliance"); } }; /* v1617: New Player Path kinds */
 var EV_KIND_ART = { kill: "speed_training", newlevel: "fragment", boss: "chest_hero_select", arena: "@icon_arena", camp: "march_speed", monster: "stamina", ticket: "ticket", build: "speed_construction",
   th: "speed_construction", heroup: "speed_training", cq: "fragment", heroes: "chest_hero_select", hlv: "speed_training", eq: "chest_equipment", forge: "chest_equipment", ally: "@icon_np_ally" };
@@ -43292,6 +43294,7 @@ function openFgDetail(invId, slot) {
   else { document.getElementById("fgdEq").onclick = function () { game.equipPiece(pc.id); done(); }; document.getElementById("fgdDis").onclick = function () { game.dismantlePiece(pc.id); done(); }; }
 }
 function openForge() {
+  if (appScreen === "more" && appSub === "arena") return; /* v2106 (Harley): the Forge can't be opened in the Arena */
   if (!forgePanelEl) { forgePanelEl = document.createElement("div"); forgePanelEl.id = "forgePanel"; document.body.appendChild(forgePanelEl); }
   forgePanelEl.style.display = "flex"; renderForge();
 }
@@ -43714,7 +43717,7 @@ function arenaBlueParts() {
     else if (c.innerHTML !== src.innerHTML) c.innerHTML = src.innerHTML;
     c._src = src; c.querySelectorAll("[id]").forEach(function (x) { x.removeAttribute("id"); }); return c; };
   mirror(document.querySelector("#idleSkillSpacer .cq-left-grid"), "arenaLeftGrid", band);
-  mirror(document.getElementById("idleForgeBtn"), "arenaForgeBtn", row2);
+  var fgA = mirror(document.getElementById("idleForgeBtn"), "arenaForgeBtn", row2); if (fgA && !fgA.disabled) { fgA.disabled = true; fgA.classList.remove("auto", "has-bucket"); } /* v2106 (Harley): no Forge in the Arena - grey, does nothing */
   if (!row2.querySelector(".fort-pick")) { var fp = document.createElement("div"); fp.className = "idle-fort"; fp.innerHTML = fortPickHtml("arena"); row2.appendChild(fp); }
 }
 function uiSkinActive() {

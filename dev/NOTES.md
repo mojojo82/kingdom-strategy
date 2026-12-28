@@ -9000,3 +9000,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2105 (28 Dec 2026) - Power Details: Overlord Gear line, full total
 - Harley upgraded his gear and saw no change. Gear power was already in the total but had no line, and one early step (+41K to +62K) disappears in a total rounded to 0.1M. Arsenal now lists Overlord Gear, and the total at the top of Power Details is the full number (16,214,350, not 16.2M). The top bar is unchanged. No power values changed.
 - Test (NOT a phone): dev/tests/power_details_v2105.js - rows add up to the total, one Blue step = +51,428, fits 430x932 and 360x640.
+
+## v2106 (28 Dec 2026) - No Forge in the Arena
+- Harley: "Make sure the forge is inaccessible in the arena. Grey out the button". The Arena's Forge button (a copy of Conquest's, `arenaForgeBtn`) is grey and disabled, no "Rewards!" line or glow. openForge() also refuses while the Arena is open, whatever calls it. An event's forge "Go" from the Arena switches to Conquest first. Conquest's button is unchanged.
+- Test (NOT a phone): dev/tests/arena_forge_off.js - list, opponent, mid-fight, event Go, Conquest.
