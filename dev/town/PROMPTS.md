@@ -594,3 +594,194 @@ Row 3: a small stone and steel fountain with cyan water, square base; a short pi
 
 Soft hand-painted mobile game look, crisp edges, no black outlines, no cast shadows on the ground. Plain flat solid magenta (#FF00FF) background, no lines between the cells, no text, no people. Square image, 1254x1254.
 ```
+
+# Version 2 (30 Dec 2026) - Harley liked v1 and asked for the suggested changes
+
+What changed: own roof colour for Academy (turquoise), Warehouse (orange) and Command Center (ivory white); no red cross on the Infirmary (green heart with a pulse line); Academy, Warehouse, Infirmary, Sawmill, Gold Mine, corner tower and left wall piece redrawn at the map's 44 degrees; new empty-plot picture. Everything else is still the v1 picture.
+Edge steepness, v1 -> v2 (target 0.695): Academy 0.61 -> 0.73, Warehouse 0.56 -> 0.72, Infirmary 0.60 -> 0.71, Sawmill 0.56 -> 0.71, Gold Mine 0.59 -> 0.73, corner tower 0.56 -> 0.71, left wall piece about 0.51 -> 0.694.
+For an edit of an existing picture a guide diamond of 0.66-0.68 gave 0.71-0.73; the Warehouse needed a second pass with 0.72.
+compose.py uses the newest file of every part (NAME_v2, else NAME_v1) and no longer changes heights unless a picture is more than 6% off (only Archery Range and Quarry, still v1). compose_v1.py + hud_overlay_v1.png rebuild v1.
+
+## Academy v2: turquoise roofs, 44 degrees (-> academy_v2.png)
+Attached: 1) academy_v1.png; 2) layout guide: plain grey diamond plate, 0.66 times as tall as wide, right edge light, left edge dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d7b0-9114-83ec-83c6-6fe94059307e
+```
+Create an image: redraw the building of image 1 (the Academy of my own mobile strategy game's town) from a SLIGHTLY higher camera, with the changes listed below.
+
+Image 2 is the ground plate with the exact camera angle I need: look at how tall the diamond is compared to its width. In image 1 the diamond is too flat, because the camera is a little too low. In the new picture the foundation must be exactly the diamond of image 2, same corner angles, same position and size, so the camera looks down at about 44 degrees from above. Don't draw the grid lines.
+
+Everything else stays the design and painting style of image 1, so it is clearly the same building: the light stone two storey house with steel corner frames and tall arched cyan windows, the big open observatory dome with the thick brass telescope pointing up to the right, the blueprint panel with the walking machine, the small terrace with the yellow robot arm, the two glass tubes with glowing cyan liquid, the brass double door with steps at the front corner, the stone foundation, all yellow and brass trim.
+
+Changes:
+- all roof surfaces that are dark navy blue in image 1 (the main roof, the porch roof, the terrace roof and the plates of the observatory dome) become a rich, clearly visible TURQUOISE GREEN, like glazed teal tiles or clean painted copper: much greener and brighter than navy, so the building is recognised by its turquoise roof from far away
+- nothing else changes colour
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Warehouse v2, first try: orange roof (-> drafts/warehouse_draft_v2_too_flat.png; colour right, camera still too low)
+Attached: 1) warehouse_v1.png; 2) layout guide: plain grey diamond plate, 0.68 times as tall as wide, right edge light, left edge dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d82c-520c-83ec-9463-cc65b38f354a
+```
+Create an image: redraw the building of image 1 (the Warehouse of my own mobile strategy game's town) from a SLIGHTLY higher camera, with the changes listed below.
+
+Image 2 is the ground plate with the exact camera angle I need: look at how tall the diamond is compared to its width. In image 1 the diamond is too flat, because the camera is a little too low. In the new picture the foundation must be exactly the diamond of image 2, same corner angles, same position and size, so the camera looks down at about 44 degrees from above. Don't draw the grid lines.
+
+Everything else stays the design and painting style of image 1, so it is clearly the same building: the boxy hall with the zigzag roof of three ridges and skylights, the two roller doors with black and yellow hazard stripes (one half open with shelves of crates inside), the yellow overhead crane beam with a hanging crate, the loading platform with crates, green containers and red and yellow barrels, the yellow forklift, the stone foundation.
+
+Changes:
+- the three zigzag roof ridges, dark navy blue in image 1, become a strong warm ORANGE (painted metal sheets, like a bright orange shipping container), clearly orange and not red or brown, so the building is recognised by its orange roof from far away
+- the steel walls become a neutral grey instead of navy blue
+- nothing else changes colour
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Warehouse v2, final: 44 degrees (-> warehouse_v2.png)
+Attached: 1) drafts/warehouse_draft_v2_too_flat.png; 2) layout guide: plain grey diamond plate, 0.72 times as tall as wide, right edge light, left edge dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d8b5-a6f4-83ec-8015-dcee75d51acd
+```
+Create an image: redraw the building of image 1 (the Warehouse of my own mobile strategy game's town) from a SLIGHTLY higher camera.
+
+Image 2 is the ground plate with the exact camera angle I need: look at how tall the diamond is compared to its width. In image 1 the diamond is too flat, because the camera is a little too low. In the new picture the foundation must be exactly the diamond of image 2, same corner angles, same position and size, so the camera looks down at about 44 degrees from above. Don't draw the grid lines.
+
+Everything else stays the design and painting style of image 1, so it is clearly the same building: the boxy grey steel hall with the zigzag ORANGE roof of three ridges and skylights, the two roller doors with black and yellow hazard stripes (one half open with shelves of crates inside), the yellow overhead crane beam with a hanging crate, the loading platform with crates, green containers and red and yellow barrels, the yellow forklift, the stone foundation, all colours.
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Command Center v2: ivory white armour (-> command_center_v2.png)
+Attached: 1) command_center_v1.png
+Chat: https://chatgpt.com/c/6b33d7b2-d66c-83ec-b59f-629425f0a252
+```
+Create an image: the same picture as image 1 (the Command Center of my own mobile strategy game's town), with ONE change of colour. Keep everything else exactly as it is: same design, same camera angle, same position and size in the picture, same painting style, same light, same details.
+
+The change: all armour plates and roof plates of the round bunker, dark navy blue in image 1, become clean IVORY WHITE painted steel (warm white with soft grey-blue shading, light wear on the edges, never pure white), so the building is recognised by its bright white armour from far away.
+
+The stone base, the radar dish, the antenna mast with the red beacon, the glowing blue map screen, the cyan windows, the yellow and brass trim, the door, the steps and the two navy banners with the gold wing emblem stay as they are.
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Command Center, crimson alternative, not used (-> drafts/command_center_draft_v2_crimson.png)
+Attached: 1) command_center_v1.png
+Chat: https://chatgpt.com/c/6b33d833-4f64-83ec-8944-5af441599965
+```
+Create an image: the same picture as image 1 (the Command Center of my own mobile strategy game's town), with ONE change of colour. Keep everything else exactly as it is: same design, same camera angle, same position and size in the picture, same painting style, same light, same details.
+
+The change: all armour plates and roof plates of the round bunker, dark navy blue in image 1, become a deep CRIMSON / wine red painted steel (cool dark red, clearly not brown or orange, light wear on the edges), so the building is recognised by its crimson armour from far away.
+
+The stone base, the radar dish, the antenna mast with the red beacon, the glowing blue map screen, the cyan windows, the yellow and brass trim, the door, the steps and the two navy banners with the gold wing emblem stay as they are.
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Infirmary v2: green heart instead of the red cross, 44 degrees (-> infirmary_v2.png)
+Attached: 1) infirmary_v1.png; 2) layout guide: plain grey diamond plate, 0.67 times as tall as wide, right edge light, left edge dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d7e0-402c-83ec-bd85-b988912b5af8
+```
+Create an image: redraw the building of image 1 (the Infirmary of my own mobile strategy game's town) from a SLIGHTLY higher camera, with the changes listed below.
+
+Image 2 is the ground plate with the exact camera angle I need: look at how tall the diamond is compared to its width. In image 1 the diamond is too flat, because the camera is a little too low. In the new picture the foundation must be exactly the diamond of image 2, same corner angles, same position and size, so the camera looks down at about 44 degrees from above. Don't draw the grid lines.
+
+Everything else stays the design and painting style of image 1, so it is clearly the same building: the cream white L-shaped building with rounded light blue metal roofs, the tall glass healing tank with glowing aqua fluid, the light blue and white striped awning with the hospital beds under it, the courtyard with the tracked ambulance and the stretcher, the gas bottles, the yellow trim, the stone foundation.
+
+Changes:
+- there must be NO CROSS of any kind anywhere in the picture, in no colour: not on the round roof sign, not on the ambulance, not on the medicine box
+- the big round sign on the roof edge now shows one large, simple, glossy GREEN HEART with a white heartbeat pulse line running across it, on a cream white disc with the same yellow frame
+- the ambulance and the medicine box carry the same small green heart instead
+- the light blue roofs stay light blue, a little brighter
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Sawmill v2: 44 degrees (-> sawmill_v2.png)
+Attached: 1) sawmill_v1.png; 2) layout guide: plain grey diamond plate, 0.68 times as tall as wide, right edge light, left edge dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d7dd-ffc0-83ec-93c9-d9131ea96498
+```
+Create an image: redraw the building of image 1 (the Sawmill of my own mobile strategy game's town) from a SLIGHTLY higher camera.
+
+Image 2 is the ground plate with the exact camera angle I need: look at how tall the diamond is compared to its width. In image 1 the diamond is too flat, because the camera is a little too low. In the new picture the foundation must be exactly the diamond of image 2, same corner angles, same position and size, so the camera looks down at about 44 degrees from above. Don't draw the grid lines.
+
+Everything else stays the design and painting style of image 1, so it is clearly the same building: the open timber hall with the red metal roof and steel chimney, the gigantic round saw blade in its yellow machine frame cutting a log on the steel conveyor, the pyramid of logs on the left, the stacks of fresh planks on the right, the yellow log grabber arm at the back left, the packed earth yard with sawdust, the stone and steel edge.
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Gold Mine v2: 44 degrees (-> gold_mine_v2.png)
+Attached: 1) gold_mine_v1.png; 2) layout guide: plain grey diamond plate, 0.67 times as tall as wide, right edge light, left edge dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d86c-c7b8-83ec-8f52-09a3f66404ac
+```
+Create an image: redraw the building of image 1 (the Gold Mine of my own mobile strategy game's town) from a SLIGHTLY higher camera.
+
+Image 2 is the ground plate with the exact camera angle I need: look at how tall the diamond is compared to its width. In image 1 the diamond is too flat, because the camera is a little too low. In the new picture the foundation must be exactly the diamond of image 2, same corner angles, same position and size, so the camera looks down at about 44 degrees from above. Don't draw the grid lines.
+
+Everything else stays the design and painting style of image 1, so it is clearly the same building: the dark rock hill with thick gold veins, the tall yellow mine lift tower with the two big spoked wheels and cables, the mine entrance with warm light, the smelting furnace pouring glowing liquid gold into a ladle with copper pipes and a chimney, the small steel vault house with the round spoked vault door and the slate blue roof, the stacks of gold bars, the mine cart with gold on rails coming to the front, the stone and steel edge.
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+One building only, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground around it, no shadow outside the foundation, no smoke, no text, no people. Square image, 1254x1254.
+```
+
+## Wall: corner tower v2: 44 degrees (-> corner_tower_v2.png)
+Attached: 1) corner_tower_v1.png; 2) tower guide: a plain grey block, 800 px wide, edges 0.70 steep, right side light, left side dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d809-a344-83ec-96e1-44ad6c3a3576
+```
+Create an image: redraw the tower of image 1 (the corner tower of the town wall in my own mobile strategy game) from a SLIGHTLY higher camera.
+
+Image 2 is a plain block that shows the exact camera angle, position and size I need. The stone foot of the tower stands exactly on the bottom diamond of that block: look at how steep its lower edges are. In image 1 these edges are too flat, because the camera is a little too low. In the new picture the camera looks down at about 44 degrees from above, so we see a little more of the platform on top.
+
+Everything else stays the design and painting style of image 1: the square stone tower that gets wider at the top, dark steel armour plates, yellow corner beams, stone battlements, the yellow and steel gun turret with one barrel pointing to the lower right, the cyan slit windows, one navy shield with the gold emblem on each side. No foundation plate, no floor around it, no walls attached.
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+Only the tower, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground, no cast shadow, no text, no people. Square image, 1254x1254.
+```
+
+## Wall: straight piece, left v2: right slope, long side in shade (-> wall_left_v2.png)
+Attached: 1) wall_right_v1.png, mirrored; 2) wall guide: a plain grey block from upper left to lower right, slope 0.76, long side dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d856-1d94-83ec-9f7f-485c786f2310
+```
+Create an image: redraw the straight town wall piece of image 1 for my own mobile strategy game, at a corrected angle and with corrected light. It is a building block that is repeated end to end, so it must be perfectly straight and even.
+
+Image 2 is a layout guide: a plain block that shows the exact slope, position, length, thickness and height. The wall fills exactly this block. It runs from the upper left to the lower right and it must be as STEEP as the block in image 2; in image 1 it is too flat.
+
+The design stays exactly that of image 1: warm grey cut stone, a wider stone foot, one dark riveted steel band in the middle and one along the top edge, three identical steel ribs with a yellow stripe at equal distances, a walkway on top with low yellow rails and evenly spaced square stone battlements on both sides, all battlements the same size and the same distance apart, both ends cut off clean and flat.
+
+Light (this is important, image 1 is wrong): the sun is at the LOWER RIGHT, on the camera's side. The long side we see faces LEFT-front, away from the sun, so the whole long side is in an even, soft, cool blue-grey shade, clearly darker than the tops of the battlements. Only the tops and the short end on the right are lit and warm.
+
+Isometric, no perspective, vertical lines stay vertical. Only the wall piece, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no ground, no cast shadow, no text, no people. Square image, 1254x1254.
+```
+
+## Empty building plot (-> empty_plot_v2.png)
+Attached: 1) command_center_v1.png; 2) layout guide: plain grey diamond plate, 0.68 times as tall as wide, right edge light, left edge dark (drawn by code)
+Chat: https://chatgpt.com/c/6b33d804-6fac-83ec-bbd7-aff77b33ef61
+```
+Create an image: an EMPTY BUILDING PLOT for the town of my own mobile strategy game, the place where a player can put a new building later. Image 1 is a finished building of the same town: match its painting style, colours, camera angle and light EXACTLY. Image 2 is a layout guide: the plot is exactly this diamond, same corner angles, same position and size, but completely flat on the ground (no thick plate, no raised foundation). Don't draw the grid lines.
+
+The plot:
+- cleared, raked, light brown earth with a few small pebbles and thin wheel tracks, and an uneven soft edge of short green grass tufts all around the diamond
+- low wooden stakes with yellow painted tops at the four corners and in the middle of each side, joined by one thin rope
+- four small stone blocks laid out in the middle as marks for a future foundation
+- a small wooden sign on a post near the front corner with a simple hammer picture on it (no letters)
+- one small stack of planks and a shovel near the back corner
+- everything low: nothing taller than the sign, so it clearly reads as empty and waiting
+
+Light: soft daylight with the key light from the LOWER RIGHT, on the camera's side. Every surface that faces right-front is clearly lit and warm, every surface that faces left-front is in a soft cool shade (not black). Isometric, no perspective, vertical lines stay vertical.
+
+Only the plot, all inside the frame with empty space on every side. Plain flat solid magenta (#FF00FF) background, no cast shadow outside the plot, no text, no letters, no people. Square image, 1254x1254.
+```

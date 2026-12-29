@@ -1,5 +1,5 @@
 """Cut a town building off its flat magenta / green background.
-python3 dev/town/key_town.py NAME [--green]   art/originals/town/NAME_v1.png -> art/originals/town/keyed/NAME_v1.png (same canvas, not trimmed)
+python3 dev/town/key_town.py NAME [v2] [--green]   art/originals/town/NAME_v1.png (or _v2) -> art/originals/town/keyed/ same name (same canvas, not trimmed)
 Soft edge only within a few px of the background, so violet / pink / green parts inside a building are never eaten."""
 import sys, os, numpy as np
 from PIL import Image
@@ -33,6 +33,6 @@ def key(im, green=False):
     return Image.fromarray(np.dstack([c, al * 255]).round().astype(np.uint8), "RGBA")
 
 if __name__ == "__main__":
-    n = sys.argv[1]
-    im = key(Image.open(f"{ROOT}/{n}_v1.png"), "--green" in sys.argv)
-    im.save(f"{ROOT}/keyed/{n}_v1.png"); print(n, im.size, im.getbbox())
+    n = sys.argv[1]; v = next((a for a in sys.argv[2:] if a[0] == 'v'), 'v1')
+    im = key(Image.open(f"{ROOT}/{n}_{v}.png"), "--green" in sys.argv)
+    im.save(f"{ROOT}/keyed/{n}_{v}.png"); print(n, im.size, im.getbbox())

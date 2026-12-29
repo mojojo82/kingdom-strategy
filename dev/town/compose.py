@@ -1,41 +1,44 @@
 """Put the town together from the keyed cut-outs. Swap one picture in art/originals/town/keyed/ (or change LAYOUT) and run again:
-    python3 dev/town/compose.py            -> town_map_v1.png, town_map_v1_labels.png, town_phone_v1.png, town_sheet_v1.png
+    python3 dev/town/compose.py            -> town_map_v2.png, town_map_v2_labels.png, town_phone_v2.png, town_sheet_v2.png, town_before_after_v2.png
 Ground units are tiles: gx runs to the lower right of the picture, gy to the lower left, (0,0) = middle of the town.
 Camera = the world map's: 44 deg from above, so a tile is K = sin(44) = 0.695 as tall as wide."""
 import os, sys, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "../../art/originals/town"); KEYED = ROOT + "/keyed"
-K = 0.695; U = 56                       # U = half a tile's width in px
-W, H = 4760, 3680; OX, OY = W // 2, 1930  # picture size, where ground (0,0) sits
-VER = "v1"
+K = 0.695; U = 53                       # U = half a tile's width in px
+W, H = 4960, 3800; OX, OY = W // 2, 2000  # picture size, where ground (0,0) sits
+VER = "v2"                              # names of the finished pictures; every part uses its newest file (NAME_v2 if there is one, else NAME_v1)
 
 # name: (file, label, gx, gy, size in tiles, foundation?)
 LAYOUT = [
  ("engine_generator", "Engine Generator", 0, 0, 6.6),
- ("mage_tower",       "Mage Tower",      -7.7, -7.7, 4.1),
- ("command_center",   "Command Center",   0, -7.7, 4.4),
- ("archery_range",    "Archery Range",    7.7, -7.7, 4.4),
- ("barracks",         "Barracks",         7.7, 0, 4.4),
- ("academy",          "Academy",         -7.7, 0, 4.4),
- ("warehouse",        "Warehouse",       -7.7, 7.7, 4.4),
- ("infirmary",        "Infirmary",        0, 7.7, 4.4),
- ("quarry",           "Quarry",           14.3, -1.0, 4.6),
- ("gold_mine",        "Gold Mine",        14.3, 7.2, 4.6),
- ("sawmill",          "Sawmill",         -1.0, 14.3, 4.6),
- ("farm",             "Farm",             7.2, 14.3, 4.6),
+ ("mage_tower",       "Mage Tower",      -9.2, -9.2, 4.1),
+ ("command_center",   "Command Center",   0, -9.2, 4.4),
+ ("archery_range",    "Archery Range",    9.2, -9.2, 4.4),
+ ("barracks",         "Barracks",         9.2, 0, 4.4),
+ ("academy",          "Academy",         -9.2, 0, 4.4),
+ ("warehouse",        "Warehouse",       -9.2, 9.2, 4.4),
+ ("infirmary",        "Infirmary",        0, 9.2, 4.4),
+ ("quarry",           "Quarry",           15.9, -1.0, 4.6),
+ ("gold_mine",        "Gold Mine",        15.9, 8.2, 4.6),
+ ("sawmill",          "Sawmill",         -1.0, 15.9, 4.6),
+ ("farm",             "Farm",             8.2, 15.9, 4.6),
 ]
-R = 18.6                                # the wall ring runs at +-R
+R = 20.4                                # the wall ring runs at +-R
 GATE = ("gatehouse", "Wall (gatehouse)", 5.6)
 ROADS = [  # x0, y0, x1, y1 in tiles
- (-11.4,-5.1,11.4,-3.8),(-11.4,3.8,11.4,5.1),(-5.1,-11.4,-3.8,11.4),(3.8,-11.4,5.1,11.4),      # streets round the Engine Generator
- (-11.4,-11.4,11.4,-10.3),(-11.4,10.3,11.4,11.4),(-11.4,-11.4,-10.3,11.4),(10.3,-11.4,11.4,11.4),  # outer street
- (11.2,-1.6,12.3,-.4),(11.2,6.6,12.3,7.8),(-1.6,11.2,-.4,12.3),(6.6,11.2,7.8,12.3),              # to the resource plots
+ (-12.9,-5.9,12.9,-4.5),(-12.9,4.5,12.9,5.9),(-5.9,-12.9,-4.5,12.9),(4.5,-12.9,5.9,12.9),          # streets round the Engine Generator
+ (-12.9,-12.9,12.9,-11.7),(-12.9,11.7,12.9,12.9),(-12.9,-12.9,-11.7,12.9),(11.7,-12.9,12.9,12.9),  # outer street
+ (12.7,-1.6,13.8,-.4),(12.7,7.6,13.8,8.8),(-1.6,12.7,-.4,13.8),(7.6,12.7,8.8,13.8),                # to the resource plots
 ]
-PLOTS = [(-14.3,-8.0,4.2),(-14.3,-.2,4.2),(-14.3,7.6,4.2),(-8.0,-14.3,4.2),(-.2,-14.3,4.2),(7.6,-14.3,4.2)]  # free building plots for later
+PLOTS = [(-16.0,-9.4,4.6),(-16.0,-.4,4.6),(-16.0,8.6,4.6),(-9.4,-16.0,4.6),(-.4,-16.0,4.6),(8.6,-16.0,4.6)]  # free building plots for later
 
 def P(gx, gy): return OX + (gx - gy) * U, OY + (gx + gy) * U * K
-def load(n): return Image.open(f"{KEYED}/{n}_{VER}.png").convert("RGBA")
+def newest(folder, n):
+    for v in ("v2", "v1"):
+        if os.path.exists(f"{folder}/{n}_{v}.png"): return f"{folder}/{n}_{v}.png"
+def load(n): return Image.open(newest(KEYED, n)).convert("RGBA")
 
 def foot(im):
     """left / right corner, front corner and steepness of the foundation, measured from the bottom edge of the cut-out"""
@@ -53,7 +56,7 @@ def noise(shape, scale, seed):
 def ground():
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); a = (xx - OX) / U; b = (yy - OY) / (U * K); gx = (a + b) / 2; gy = (b - a) / 2
     def tex(name, tiles):
-        t = np.asarray(Image.open(f"{ROOT}/{name}_{VER}.png").convert("RGB")).astype(np.float32); n = t.shape[0]
+        t = np.asarray(Image.open(newest(ROOT, name)).convert("RGB")).astype(np.float32); n = t.shape[0]
         t = np.concatenate([np.concatenate([t, t[:, ::-1]], 1), np.concatenate([t[::-1], t[::-1, ::-1]], 1)], 0)   # mirrored so it always tiles
         u, v = gx / tiles * n, gy / tiles * n
         return np.dstack([nd.map_coordinates(t[..., c], [v % (2 * n), u % (2 * n)], order=1, mode="grid-wrap") for c in range(3)])
@@ -70,19 +73,14 @@ def ground():
     # main avenue: a diagonal street from the Engine Generator's steps straight down to the gate
     along = (gx + gy) / 2; across = np.abs(gx - gy) / np.sqrt(2)
     av = np.maximum(across - 1.3, np.maximum(3.0 - along, along - (R - .3))); d = np.minimum(d, av)
-    d = np.minimum(d, np.hypot(gx - 8.0, gy - 8.0) - 2.3)                                # round square on the avenue
+    d = np.minimum(d, np.hypot(gx - 9.2, gy - 9.2) - 2.4)                                # round square on the avenue
     d = np.minimum(d, np.maximum(across - 1.5, np.maximum(R - 2.5 - along, along - (R + 9)))) # road outside the gate
     pads = np.full((H, W), 99, np.float32)
     for (n, l, x, y, s) in LAYOUT: pads = np.minimum(pads, rect(x - s / 2 - .22, y - s / 2 - .22, x + s / 2 + .22, y + s / 2 + .22))
-    # free plots: packed earth
-    e = np.full((H, W), 99, np.float32)
-    for x, y, s in PLOTS: e = np.minimum(e, rect(x - s / 2, y - s / 2, x + s / 2, y + s / 2, .35))
     earth = np.array([168, 134, 86], np.float32) * (0.86 + 0.16 * noise((H, W), 60, 8)[..., None] + 0.12 * noise((H, W), 9, 9)[..., None])
     def sm(d, w): return np.clip(.5 - d / w, 0, 1)[..., None]
     wear = sm(np.minimum(d, pads) + wob * 2.2 - .10, .34) * .62                              # worn earth along road edges
     g = g * (1 - wear) + earth * wear
-    t = sm(e + wob * 1.8, .22) * .85; g = g * (1 - t) + earth * t
-    q = np.abs(e + .12); g = g * (1 - .55 * np.clip(1 - q / .05, 0, 1)[..., None]) + np.array([205, 196, 172]) * .55 * np.clip(1 - q / .05, 0, 1)[..., None]  # pale kerb line
     r = sm(d + wob * .5, .05); kerb = np.clip(1 - np.abs(d + .07) / .07, 0, 1)[..., None]
     g = g * (1 - r) + pave * r; g = g * (1 - .45 * kerb) + np.array([92, 94, 104]) * .45 * kerb
     # outside the wall a little darker and calmer
@@ -100,7 +98,7 @@ def cast(sh, im, x, y, base):
     out = nd.map_coordinates(up, [b - hs, sx], order=1, cval=0); add(sh, out, x - pad, y)
 
 def place(items, sh, im, gx, gy, s, key, label=None, foundation=True):
-    x0, x1, f, bot, slope = foot(im); sc = 2 * s * U / (x1 - x0); ky = np.clip(K / slope, .92, 1.09)
+    x0, x1, f, bot, slope = foot(im); sc = 2 * s * U / (x1 - x0); ky = K / slope; ky = 1.0 if abs(ky - 1) < .06 else np.clip(ky, .92, 1.09)
     im = im.crop(im.getbbox()); bw, bh = im.size; nw, nh = round(bw * sc), round(bh * sc * ky); im = im.resize((nw, nh), Image.LANCZOS)
     cx, fy = P(gx + s / 2, gy + s / 2); X = P(gx, gy)[0] - nw / 2; Y = fy - nh + 4
     cast(sh, im, X, Y, nh - s * U * K); items.append((gx + gy, key, im, X, Y, label, (P(gx, gy)[0], Y, s)))
@@ -113,9 +111,9 @@ def prop(items, sh, im, gx, gy, h):
 def scene():
     items = []; sh = shadow_layer()
     for (n, l, x, y, s) in LAYOUT:
-        if not os.path.exists(f"{KEYED}/{n}_{VER}.png"): print("missing", n); continue
+        if not newest(KEYED, n): print("missing", n); continue
         place(items, sh, load(n), x, y, s, n, l)
-    walls(items, sh); scenery(items, sh)
+    plots(items, sh); walls(items, sh); scenery(items, sh)
     base = ground(); a = np.asarray(base).astype(np.float32).copy()
     ao = np.zeros((H, W), np.float32)                                                       # contact shade hugging every foundation
     d = Image.new("L", (W, H)); dr = ImageDraw.Draw(d)
@@ -133,11 +131,25 @@ def paste_clip(out, it):
 
 
 # ---- the wall ring ----
-RIBS = {"wall_right": (341, 1062), "wall_left": (181, 934)}   # x of the first / last steel rib in the picture: the piece between them repeats
+CUT = {"wall_right": (258, 6)}             # where the repeating piece starts (x in the picture, between two ribs) and how many battlements long it is
+def pitch(im):
+    """distance between two battlements, measured on the top edge"""
+    a = np.asarray(im)[..., 3] > 128; x0, _, x1, _ = im.getbbox(); x = np.arange(x0 + 90, x1 - 130); t = np.array([np.nonzero(a[:, i])[0].min() for i in x]).astype(float); t -= np.polyval(np.polyfit(x, t, 1), x)
+    best = max(np.arange(100, 150, .25), key=lambda q: np.corrcoef(t[:int(len(t) - 3 * q)], np.interp(np.arange(int(len(t) - 3 * q)) + 3 * q, np.arange(len(t)), t))[0, 1]); return float(best)
 WALL_SC = .50 * U / 70; T = .75                                # wall scale; half its thickness in tiles
+# wall_left_v2: height above / below the foot line -> (start x, length) of one repeat. Its back battlements, front battlements and ribs each have their own spacing in
+# the picture; every row takes exactly 5 battlements or 2 rib bays, so all of them come out evenly spaced and meet at the joins.
+ROWS = {"wall_left": [(-700, 343, 627), (-476, 343, 627), (-434, 253, 662), (-318, 253, 662), (-300, 260, 707), (60, 260, 707)]}
+def wall_tile_rows(n, w):
+    im = load(n); a = np.asarray(im).astype(np.float32); al = a[..., 3] > 128; cols = np.arange(180, 960); bot = np.array([np.nonzero(al[:, x])[0].max() for x in cols]); sl, c = np.polyfit(cols, bot, 1)
+    r = np.array(ROWS[n], np.float32); w = int(round(w)) + 1; hh = int(720 * WALL_SC); ext = int(K * w) + 2; yy, xx = np.mgrid[0:hh + ext, 0:w].astype(np.float32)
+    v = (yy - (hh - 30 * WALL_SC) - K * xx) / WALL_SC; sx = np.interp(v, r[:, 0], r[:, 1]) + xx / (w - 1) * np.interp(v, r[:, 0], r[:, 2]); sy = v + sl * sx + c
+    pm = a.copy(); pm[..., :3] *= a[..., 3:] / 255; k = max(1.0, 1 / WALL_SC) * .42; o = np.dstack([nd.map_coordinates(nd.gaussian_filter(pm[..., i], k), [sy, sx], order=1, cval=0) for i in range(4)])
+    o[..., :3] = np.where(o[..., 3:] > 0, o[..., :3] * 255 / np.maximum(o[..., 3:], 1), 0); return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), "RGBA"), hh - 30 * WALL_SC
 def wall_tile(n, w):
     """rib-to-rib piece of the straight wall, sheared so it follows the ground grid exactly, w px wide; returns picture + y of its foot at the left edge"""
-    im = load(n); x0, x1 = RIBS[n]; a = np.asarray(im)[..., 3] > 128; cols = np.arange(x0, x1); bot = np.array([np.nonzero(a[:, x])[0].max() for x in cols])
+    if n in ROWS: return wall_tile_rows(n, w)
+    im = load(n); x0, k = CUT[n]; x1 = int(round(x0 + k * pitch(im))); a = np.asarray(im)[..., 3] > 128; cols = np.arange(x0, x1); bot = np.array([np.nonzero(a[:, x])[0].max() for x in cols])
     sl, c = np.polyfit(cols, bot, 1); sc = w / (x1 - x0); want = (-K if n == "wall_right" else K); sh = want - sl * WALL_SC / sc
     piece = im.crop((x0, 0, x1 + 3, im.height)).resize((round(w) + 1, round(im.height * WALL_SC)), Image.LANCZOS); p = np.asarray(piece).astype(np.float32); h, ww = p.shape[:2]
     ext = int(abs(sh) * ww) + 2; top = ext if sh < 0 else 0; out = np.zeros((h + ext, ww, 4), np.float32); yy = np.arange(h + ext, dtype=np.float32)
@@ -145,7 +157,6 @@ def wall_tile(n, w):
     for x in range(ww):
         for ch in range(4): out[:, x, ch] = np.interp(yy - top - sh * x, np.arange(h), pm[:, x, ch], left=0, right=0)
     al = out[..., 3:]; out[..., :3] = np.where(al > 0, out[..., :3] * 255 / np.maximum(al, 1), 0)
-    if n == "wall_left": out[..., :3] *= np.array([.84, .87, .96])          # its long side faces away from the sun
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA"), (sl * x0 + c) * WALL_SC + top
 def wall_run(items, n, g0, g1, side):
     """n = picture; the run goes from ground point g0 to g1 (left to right on screen), foot line on the outer / viewer side"""
@@ -165,7 +176,7 @@ def walls(items, sh):
     np.maximum(sh, np.asarray(im).astype(np.float32) / 255, out=sh)
     place(items, sh, load(GATE[0]), gc, gc, gs, "gatehouse", GATE[1])
     ct = load("corner_tower")
-    for x, y, s in ((-R, -R, 2.7), (R, -R, 2.7), (-R, R, 2.7), (0, -R, 2.3), (-R, 0, 2.3), (R, -6.6, 2.3), (-6.6, R, 2.3)): place(items, sh, ct, x, y, s, "tower"); items[-1] = (items[-1][0] + 2.4,) + items[-1][1:]
+    for x, y, s in ((-R, -R, 2.7), (R, -R, 2.7), (-R, R, 2.7), (0, -R, 2.3), (-R, 0, 2.3), (R, -6.6, 2.3), (-6.6, R, 2.3)): place(items, sh, ct, x, y, s, "tower"); items[-1] = (items[-1][0] + (7 if min(x, y) < -R + 1 and max(x, y) < 9 else 2.4),) + items[-1][1:]
 
 # ---- trees, lamps ... ----
 def props():
@@ -176,25 +187,31 @@ def props():
         if (b[0].stop - b[0].start) < 60: continue
         r = 0 if cy < 438 else 1 if cy < 840 else 2; nme = names[r * 4 + int(cx // 313.5)]; c = im.crop((b[1].start, b[0].start, b[1].stop, b[0].stop)); out[nme] = c
     return out
+def plots(items, sh):
+    """free building plots: flat picture, drawn first, no cast shadow of its own"""
+    im = load("empty_plot"); x0, x1 = im.getbbox()[0], im.getbbox()[2]
+    for gx, gy, s in PLOTS:
+        sc = 2 * s * U / (x1 - x0); p = im.crop(im.getbbox()); p = p.resize((round(p.width * sc), round(p.height * sc)), Image.LANCZOS); x, y = P(gx, gy)
+        items.append((-99 + gx + gy, "plot", p, x - p.width / 2, P(gx + s / 2, gy + s / 2)[1] - p.height + 3, None, None))
 def scenery(items, sh):
     p = props(); rng = np.random.default_rng(11); u = U / 70
     H_ = dict(pine=250, tree=235, tree2=190, bush=78, rocks=95, lamp=132, crates=100, barrels=92, fountain=235, valve=90, sign=120, flowers=52)
     def put(n, x, y, k=1.0): prop(items, sh, p[n], x, y, H_[n] * u * k)
-    put("fountain", 8.0, 8.0, 1.15)
-    for x, y in ((6.0, 9.4), (9.4, 6.0), (10.6, 12.6), (12.6, 10.6), (13.6, 15.6), (15.6, 13.6), (3.5, 5.4), (5.4, 3.5), (-3.5, 5.4), (5.4, -3.5), (-5.4, 3.5), (3.5, -5.4)): put("lamp", x, y)
-    for n, x, y in (("crates", -11.8, 6.4), ("barrels", -11.8, 5.6), ("crates", 11.7, -9.8), ("barrels", 11.8, -4.3), ("valve", -5.5, -5.5), ("valve", 5.6, -5.6), ("sign", 9.9, 11.4), ("rocks", 16.6, -4.6), ("rocks", 12.6, -4.5), ("crates", 4.4, 16.4), ("valve", 11.9, 3.0)): put(n, x, y)
+    put("fountain", 9.2, 9.2, 1.15)
+    for x, y in ((7.0, 10.8), (10.8, 7.0), (12.2, 14.2), (14.2, 12.2), (15.2, 17.2), (17.2, 15.2), (4.1, 6.3), (6.3, 4.1), (-4.1, 6.3), (6.3, -4.1), (-6.3, 4.1), (4.1, -6.3), (-6.3, -4.1), (-4.1, -6.3)): put("lamp", x, y)
+    for n, x, y in (("crates", -13.3, 7.0), ("crates", 13.2, -11.2), ("valve", 6.5, -6.5), ("sign", 11.4, 13.0), ("rocks", 18.2, -4.8), ("rocks", 14.2, -4.9), ("crates", 5.0, 18.0)): put(n, x, y)
     # inside: loose groups along the wall and between the plots
-    for n, x, y, k in (("pine", -16.5, -16.3, 1), ("tree", -14.3, -16.6, .95), ("pine", -16.6, -13.6, .9), ("bush", -12.6, -16.6, 1), ("tree2", -13.4, -12.9, 1), ("tree", 12.6, -16.4, 1), ("pine", 14.6, -16.5, 1), ("bush", 11.0, -16.6, 1),
-        ("tree2", 13.2, -13.4, 1), ("pine", 16.5, -16.3, 1), ("tree", 16.5, -13.6, .95), ("bush", 16.7, -11.6, 1), ("pine", 14.2, -10.6, .95), ("tree2", 16.6, -8.6, 1), ("tree", 13.6, -7.4, .9), ("tree", -16.4, 12.0, 1), ("pine", -16.5, 14.4, 1), ("tree2", -13.6, 13.0, 1), ("tree", -13.4, 16.4, 1), ("pine", -16.3, 16.5, .95), ("bush", -11.4, 16.6, 1),
-        ("pine", -10.4, 13.8, .95), ("tree2", -8.4, 16.4, 1), ("tree", -7.2, 13.4, .9), ("bush", -5.0, 16.5, 1), ("tree2", 16.7, 11.2, 1), ("bush", 16.7, 13.0, 1), ("tree2", 11.2, 16.7, 1), ("bush", 13.0, 16.7, 1), ("tree", 13.0, 3.3, .8), ("tree", 3.2, 13.0, .8), ("bush", 12.8, 11.2, .9), ("bush", 11.2, 12.8, .9), ("bush", 5.6, 7.2, .9), ("bush", 7.2, 5.6, .9), ("tree2", 6.0, 6.0, .8) if 0 else ("bush", 9.7, 5.7, .8), ("bush", 5.7, 9.7, .8)): put(n, x, y, k)
+    for n, x, y, k in (("pine", -18.2, -18.0, 1), ("tree", -15.8, -18.2, .95), ("pine", -18.3, -15.2, .9), ("bush", -13.6, -18.4, 1), ("tree2", -14.9, -14.3, 1), ("tree", 14.0, -18.2, 1), ("pine", 16.2, -18.3, 1), ("bush", 12.4, -18.4, 1),
+        ("tree2", 15.0, -15.0, 1), ("pine", 18.2, -18.0, 1), ("tree", 18.3, -15.2, .95), ("bush", 18.5, -13.0, 1), ("pine", 15.8, -12.0, .95), ("tree2", 18.4, -9.8, 1), ("tree", 15.2, -8.4, .9), ("tree", -18.2, 13.4, 1), ("pine", -18.3, 16.0, 1), ("tree2", -15.2, 14.6, 1), ("tree", -15.0, 18.1, 1), ("pine", -18.0, 18.2, .95), ("bush", -12.8, 18.4, 1),
+        ("pine", -11.8, 15.4, .95), ("tree2", -9.8, 18.2, 1), ("tree", -8.4, 15.0, .9), ("bush", -5.6, 18.3, 1), ("tree2", 18.5, 12.6, 1), ("bush", 18.5, 14.6, 1), ("tree2", 12.6, 18.5, 1), ("bush", 14.6, 18.5, 1), ("tree", 14.8, 3.6, .8), ("tree", 3.6, 14.8, .8), ("bush", 14.4, 12.9, .9), ("bush", 12.9, 14.4, .9), ("bush", 6.5, 8.2, .9), ("bush", 8.2, 6.5, .9), ("bush", 11.3, 6.8, .8), ("bush", 6.8, 11.3, .8)): put(n, x, y, k)
     for _ in range(80):
-        x, y = rng.uniform(-17, 17, 2)
-        if min(abs(abs(x) - 4.45), abs(abs(y) - 4.45), abs(abs(x) - 10.85), abs(abs(y) - 10.85)) < 1.0 or abs(x - y) < 3.2 and x + y > 0: continue
+        x, y = rng.uniform(-18.8, 18.8, 2)
+        if min(abs(abs(x) - 5.2), abs(abs(y) - 5.2), abs(abs(x) - 12.3), abs(abs(y) - 12.3)) < 1.0 or abs(x - y) < 3.2 and x + y > 0: continue
         if any(abs(x - a) < s / 2 + .6 and abs(y - b) < s / 2 + .6 for _, _, a, b, s in LAYOUT) or any(abs(x - a) < s / 2 + .3 and abs(y - b) < s / 2 + .3 for a, b, s in PLOTS): continue
         put("flowers", x, y, rng.uniform(.8, 1.1))
     # outside the wall: forest edge, thicker away from the road
-    for _ in range(900):
-        x, y = rng.uniform(-34, 34, 2); X, Y = P(x, y); m = max(abs(x), abs(y))
+    for _ in range(1150):
+        x, y = rng.uniform(-38, 38, 2); X, Y = P(x, y); m = max(abs(x), abs(y))
         if m < R + 2.2 or not (-60 < X < W + 60 and 60 < Y < H + 160) or (abs(x - y) < 3.4 and x + y > 0): continue
         if rng.random() > min(.75, .12 + (m - R - 2) * .075): continue
         if x > R and y > -R and m < R + 3.2 or y > R and x > -R and m < R + 3.2: continue
@@ -216,21 +233,31 @@ def center(it):
     c = R + T - GATE[2] / 2 + .25; return c, c
 def badge(im, cx, cy, n, r):
     d = ImageDraw.Draw(im, "RGBA"); d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(20, 38, 84, 245), outline=(236, 196, 100, 255), width=int(r * .16)); d.text((cx, cy), str(n), font=font(r * .95), fill=(255, 248, 226), anchor="mm")
-def phone(im, items, sc=.86, cx=0, cy=70):
+def phone(im, items, sc=.80, cx=0, cy=20):
     w, h = 1290 / sc, 2796 / sc; x0, y0 = OX + cx - w / 2, OY + cy - h / 2; y0 = min(max(0, y0), H - h)
     out = im.crop((int(x0), int(y0), int(x0 + w), int(y0 + h))).resize((1290, 2796), Image.LANCZOS).convert("RGBA"); lv = dict(engine_generator=12, gatehouse=9)
     for it in items:
         if it[5]: x, y = P(*center(it)); badge(out, (x - it[6][2] * U * .52 - x0) * sc, (y + it[6][2] * U * K * .52 - y0) * sc, lv.get(it[1], 8 + len(it[1]) % 5), 34)
     out.alpha_composite(Image.open(HERE + "/hud_overlay.png").convert("RGBA")); return out.convert("RGB")
 def sheet():
-    c = [(n, l) for n, l, *_ in LAYOUT]; c = c[:1] + sorted(c[1:], key=lambda t: t[1]) + [("gatehouse", "Wall: gatehouse"), ("corner_tower", "Wall: corner tower"), ("wall_right", "Wall: straight (right)"), ("wall_left", "Wall: straight (left)")]
-    cw, ch, n = 760, 820, 4; rows = -(-len(c) // n); im = Image.new("RGB", (cw * n, ch * rows + 110), (126, 156, 74)); ImageDraw.Draw(im).rectangle((0, 0, cw * n, 110), fill=(18, 30, 62)); ImageDraw.Draw(im).text((cw * n / 2, 55), "Town buildings - concept v1", font=font(54), fill=(255, 236, 190), anchor="mm")
+    c = [(n, l) for n, l, *_ in LAYOUT]; c = c[:1] + sorted(c[1:], key=lambda t: t[1]) + [("gatehouse", "Wall: gatehouse"), ("corner_tower", "Wall: corner tower"), ("wall_right", "Wall: straight (right)"), ("wall_left", "Wall: straight (left)"), ("empty_plot", "Empty plot")]
+    cw, ch, n = 760, 820, 4; rows = -(-len(c) // n); im = Image.new("RGB", (cw * n, ch * rows + 110), (126, 156, 74)); ImageDraw.Draw(im).rectangle((0, 0, cw * n, 110), fill=(18, 30, 62)); ImageDraw.Draw(im).text((cw * n / 2, 55), "Town buildings - concept v2", font=font(54), fill=(255, 236, 190), anchor="mm")
     for i, (k, l) in enumerate(c):
         p = load(k); p = p.crop(p.getbbox()); s = min(690 / p.width, 690 / p.height); p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS); x, y = i % n * cw, 110 + i // n * ch
         ImageDraw.Draw(im).rectangle((x + 6, y + 6, x + cw - 6, y + ch - 6), fill=(140, 170, 84) if (i // n + i) % 2 else (132, 162, 78)); im.paste(p, (x + (cw - p.width) // 2, y + 20 + (690 - p.height)), p); tag(im, x + cw / 2, y + 738, l, 36)
     return im
+CHANGED = [("academy", "Academy"), ("warehouse", "Warehouse"), ("command_center", "Command Center"), ("infirmary", "Infirmary"), ("sawmill", "Sawmill"), ("gold_mine", "Gold Mine"), ("corner_tower", "Corner tower"), ("wall_left", "Wall: straight (left)")]
+def before_after():
+    cw, ch = 620, 700; im = Image.new("RGB", (cw * 4 + 40, ch * 4 + 110), (132, 162, 78)); d = ImageDraw.Draw(im); d.rectangle((0, 0, im.width, 110), fill=(18, 30, 62)); d.text((im.width / 2, 55), "Before (v1) and after (v2)", font=font(50), fill=(255, 236, 190), anchor="mm")
+    for i, (k, l) in enumerate(CHANGED):
+        X, Y = i % 2 * (cw * 2 + 40), 110 + i // 2 * ch; d.rectangle((X + 6, Y + 6, X + cw * 2 - 6, Y + ch - 6), fill=(142, 172, 86))
+        for j, v in enumerate(("v1", "v2")):
+            p = Image.open(f"{KEYED}/{k}_{v}.png").convert("RGBA"); p = p.crop(p.getbbox()); s = min(560 / p.width, 560 / p.height); p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS)
+            im.paste(p, (X + j * cw + (cw - p.width) // 2, Y + 24 + (560 - p.height)), p); tag(im, X + j * cw + cw / 2, Y + 612, l + (" - before" if j == 0 else " - after"), 30)
+        d.polygon([(X + cw - 16, Y + 290), (X + cw + 18, Y + 312), (X + cw - 16, Y + 334)], fill=(255, 236, 190))
+    return im
 def main():
     im, items = scene(); im.save(f"{ROOT}/town_map_{VER}.png", optimize=True); labels(im, items).save(f"{ROOT}/town_map_{VER}_labels.png", optimize=True)
-    phone(im, items).save(f"{ROOT}/town_phone_{VER}.png"); sheet().save(f"{ROOT}/town_sheet_{VER}.png"); print("done", im.size)
+    phone(im, items).save(f"{ROOT}/town_phone_{VER}.png"); sheet().save(f"{ROOT}/town_sheet_{VER}.png"); before_after().save(f"{ROOT}/town_before_after_{VER}.png"); print("done", im.size)
 
 if __name__ == "__main__": main()
