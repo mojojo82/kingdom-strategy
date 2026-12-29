@@ -1,5 +1,5 @@
 """Put the town together from the keyed cut-outs. Swap one picture in art/originals/town/keyed/ (or change LAYOUT) and run again:
-    python3 dev/town/compose.py            -> town_map_v2.png, town_map_v2_labels.png, town_phone_v2.png, town_sheet_v2.png, town_before_after_v2.png
+    python3 dev/town/compose.py            -> town_map_v3.png, town_map_v3_labels.png, town_phone_v3.png, town_sheet_v3.png, town_before_after_v3.png
 Ground units are tiles: gx runs to the lower right of the picture, gy to the lower left, (0,0) = middle of the town.
 Camera = the world map's: 44 deg from above, so a tile is K = sin(44) = 0.695 as tall as wide."""
 import os, sys, numpy as np
@@ -8,7 +8,8 @@ from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "../../art/originals/town"); KEYED = ROOT + "/keyed"
 K = 0.695; U = 53                       # U = half a tile's width in px
 W, H = 4960, 3800; OX, OY = W // 2, 2000  # picture size, where ground (0,0) sits
-VER = "v2"                              # names of the finished pictures; every part uses its newest file (NAME_v2 if there is one, else NAME_v1)
+VER = "v3"                              # names of the finished pictures; every part uses its newest file (NAME_v3, else _v2, else _v1) unless USE says otherwise
+USE = {"command_center": "v1"}          # Harley, 30 Dec 2026: shared navy roofs, no own colour per building; the v1 picture already has the right angle
 
 # name: (file, label, gx, gy, size in tiles, foundation?)
 LAYOUT = [
@@ -36,7 +37,7 @@ PLOTS = [(-16.0,-9.4,4.6),(-16.0,-.4,4.6),(-16.0,8.6,4.6),(-9.4,-16.0,4.6),(-.4,
 
 def P(gx, gy): return OX + (gx - gy) * U, OY + (gx + gy) * U * K
 def newest(folder, n):
-    for v in ("v2", "v1"):
+    for v in ([USE[n]] if n in USE else ("v3", "v2", "v1")):
         if os.path.exists(f"{folder}/{n}_{v}.png"): return f"{folder}/{n}_{v}.png"
 def load(n): return Image.open(newest(KEYED, n)).convert("RGBA")
 
@@ -241,19 +242,19 @@ def phone(im, items, sc=.80, cx=0, cy=20):
     out.alpha_composite(Image.open(HERE + "/hud_overlay.png").convert("RGBA")); return out.convert("RGB")
 def sheet():
     c = [(n, l) for n, l, *_ in LAYOUT]; c = c[:1] + sorted(c[1:], key=lambda t: t[1]) + [("gatehouse", "Wall: gatehouse"), ("corner_tower", "Wall: corner tower"), ("wall_right", "Wall: straight (right)"), ("wall_left", "Wall: straight (left)"), ("empty_plot", "Empty plot")]
-    cw, ch, n = 760, 820, 4; rows = -(-len(c) // n); im = Image.new("RGB", (cw * n, ch * rows + 110), (126, 156, 74)); ImageDraw.Draw(im).rectangle((0, 0, cw * n, 110), fill=(18, 30, 62)); ImageDraw.Draw(im).text((cw * n / 2, 55), "Town buildings - concept v2", font=font(54), fill=(255, 236, 190), anchor="mm")
+    cw, ch, n = 760, 820, 4; rows = -(-len(c) // n); im = Image.new("RGB", (cw * n, ch * rows + 110), (126, 156, 74)); ImageDraw.Draw(im).rectangle((0, 0, cw * n, 110), fill=(18, 30, 62)); ImageDraw.Draw(im).text((cw * n / 2, 55), "Town buildings - concept v3", font=font(54), fill=(255, 236, 190), anchor="mm")
     for i, (k, l) in enumerate(c):
         p = load(k); p = p.crop(p.getbbox()); s = min(690 / p.width, 690 / p.height); p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS); x, y = i % n * cw, 110 + i // n * ch
         ImageDraw.Draw(im).rectangle((x + 6, y + 6, x + cw - 6, y + ch - 6), fill=(140, 170, 84) if (i // n + i) % 2 else (132, 162, 78)); im.paste(p, (x + (cw - p.width) // 2, y + 20 + (690 - p.height)), p); tag(im, x + cw / 2, y + 738, l, 36)
     return im
-CHANGED = [("academy", "Academy"), ("warehouse", "Warehouse"), ("command_center", "Command Center"), ("infirmary", "Infirmary"), ("sawmill", "Sawmill"), ("gold_mine", "Gold Mine"), ("corner_tower", "Corner tower"), ("wall_left", "Wall: straight (left)")]
+CHANGED = [("academy", "Academy"), ("warehouse", "Warehouse"), ("archery_range", "Archery Range"), ("quarry", "Quarry"), ("command_center", "Command Center")]
 def before_after():
-    cw, ch = 620, 700; im = Image.new("RGB", (cw * 4 + 40, ch * 4 + 110), (132, 162, 78)); d = ImageDraw.Draw(im); d.rectangle((0, 0, im.width, 110), fill=(18, 30, 62)); d.text((im.width / 2, 55), "Before (v1) and after (v2)", font=font(50), fill=(255, 236, 190), anchor="mm")
+    cw, ch = 620, 700; im = Image.new("RGB", (cw * 4 + 40, ch * 3 + 110), (132, 162, 78)); d = ImageDraw.Draw(im); d.rectangle((0, 0, im.width, 110), fill=(18, 30, 62)); d.text((im.width / 2, 55), "Before (v1) and now (v3)", font=font(50), fill=(255, 236, 190), anchor="mm")
     for i, (k, l) in enumerate(CHANGED):
         X, Y = i % 2 * (cw * 2 + 40), 110 + i // 2 * ch; d.rectangle((X + 6, Y + 6, X + cw * 2 - 6, Y + ch - 6), fill=(142, 172, 86))
-        for j, v in enumerate(("v1", "v2")):
-            p = Image.open(f"{KEYED}/{k}_{v}.png").convert("RGBA"); p = p.crop(p.getbbox()); s = min(560 / p.width, 560 / p.height); p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS)
-            im.paste(p, (X + j * cw + (cw - p.width) // 2, Y + 24 + (560 - p.height)), p); tag(im, X + j * cw + cw / 2, Y + 612, l + (" - before" if j == 0 else " - after"), 30)
+        for j, v in enumerate(("v1", "v3")):
+            p = (Image.open(f"{KEYED}/{k}_v1.png") if v == "v1" else load(k)).convert("RGBA"); p = p.crop(p.getbbox()); s = min(560 / p.width, 560 / p.height); p = p.resize((round(p.width * s), round(p.height * s)), Image.LANCZOS)
+            im.paste(p, (X + j * cw + (cw - p.width) // 2, Y + 24 + (560 - p.height)), p); tag(im, X + j * cw + cw / 2, Y + 612, l + (" - v1" if j == 0 else " - v3 (= v1)" if k in USE else " - v3"), 30)
         d.polygon([(X + cw - 16, Y + 290), (X + cw + 18, Y + 312), (X + cw - 16, Y + 334)], fill=(255, 236, 190))
     return im
 def main():
