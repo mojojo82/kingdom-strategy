@@ -27,3 +27,7 @@ for r, (c, hot) in enumerate(COL):
     for i, m in enumerate(cells): sheet[r * C:(r + 1) * C, i * C:(i + 1) * C] = m
 out = os.path.join(os.path.dirname(__file__), "../../art/ui/draw_fx.webp"); Image.fromarray(sheet).save(out, quality=88, alpha_quality=92, method=6); print(os.path.getsize(out))
 b = Image.new("RGBA", (C * 4, C * 5), (20, 32, 62, 255)); b.alpha_composite(Image.fromarray(sheet)); b.convert("RGB").save("/tmp/fx.jpg")
+
+# the soft light behind the key / ticket (a picture: Unity draws a CSS round gradient with a hard edge)
+yy, xx = np.mgrid[0:220, 0:360]; q = np.hypot((xx - 179.5) / 180, (yy - 200) / 200); a = np.clip(1 - q, 0, 1) ** 1.7 * .8
+g = np.dstack([np.full(q.shape, 255), 226 - 30 * np.clip(q, 0, 1), 150 - 60 * np.clip(q, 0, 1), a * 255]).round().astype(np.uint8); Image.fromarray(g).save(out.replace("draw_fx", "draw_glow"), quality=90, alpha_quality=95, method=6)

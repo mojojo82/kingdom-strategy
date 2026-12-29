@@ -9156,3 +9156,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - **Reveal** (#drWin, drawWinOpen / drawWinShow / drawWinFrame): High Seas Hero's, timed from Harley's recording (pop to 1.24x in 0.13 s, settle 0.29 s, light gone 0.48 s; next tile 0.07 s later with 10 tiles, closer together with more). Rewards are page tiles, the light is one canvas on top (art/ui/draw_fx.webp, dev/ui/build_draw_fx.py). A tap shows everything. Any other draw can use it. He may want a chest animation before it later (Lord Rush's: light falls, the chest shakes with fire around it, bursts open).
 - Weapon draws (x10 / x100 / All) use it too: one tile per weapon with its fragments, best rarity first (wdrawGo).
 - Tests: dev/tests/herodraw_server_test.js, herodraw_e2e.js (also W=390, 360, 320). evclaim_server_test still fails on its old assertion (before this version too).
+
+## v2129 (29 Dec 2026) - draw reveal in Unity
+- Checked in Harley's Unity frame by frame (@rec). The light behind the key is a picture now (art/ui/draw_glow.webp: a CSS round gradient has a hard edge there), and a reward's tile is switched on a little earlier under its light (Unity's page is a frame or two behind the canvas).
