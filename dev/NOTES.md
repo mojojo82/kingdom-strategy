@@ -9170,3 +9170,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - "Buying keys has a slow response, not instant": keys, stock and gems are counted on the tap (HDW.kq / kp / b0), quick taps go together, Draw waits for the buy that is still on its way, a failed buy takes the keys back with a message.
 - "Make a new banner that is appropriate for the size": art/ui/hero_draw_strip.webp (Vesper, Roran, Juno, Aurek), the key count moved under the title so it covers nobody.
 - Tests: herodraw_e2e.js (light offset normal / short canvas / resized; buy on the tap; 10 quick buys + draw; failed buy).
+
+## v2132 (29 Dec 2026) - louder draw reveal
+- Harley: "The little sound effect for the pop/reveal is a big quiet". drawFxSound was ~14 dB under the game's other effects; now 2.4-3.6x louder (normal 0.045 -> 0.16, Epic 0.08 -> 0.21, Legendary 0.10 + 0.07 -> 0.24 + 0.16). Rendered offline: no clipping, also with 10 Legendaries in a row. He confirmed by screenshot that the light lines up on his iPhone (v2131).

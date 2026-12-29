@@ -16606,7 +16606,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2131";
+var KS_BUILD = "v2132";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23509,7 +23509,7 @@ function drawWinFrame() { DRW.raf = 0; var w = document.getElementById("drWin");
   x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
   if (t >= DRW.end && !DRW.fin) { DRW.fin = true; T.forEach(function (o) { if (!o.on) { o.on = true; o.el.style.visibility = "visible"; } }); w.querySelector(".no").innerHTML = DRW.note; w.classList.add("done"); DRW.re = 3; /* the note can move the tiles */ if (T.some(function (o) { return o.r >= 4; })) try { sfxReward(); } catch (er) {} }
   if (DRW.fin && t > DRW.end + 500 && !T.some(function (o) { return o.r >= 3; })) { cancelAnimationFrame(DRW.raf); DRW.raf = 0; x.clearRect(0, 0, W, H); } } /* nothing left that moves */
-function drawFxSound(r, i) { try { if (r >= 4) { sfxTone(660, 0.32, "triangle", 0.1, 1320); sfxTone(990, 0.4, "sine", 0.07, 1980); } else if (r === 3) sfxTone(520, 0.2, "triangle", 0.08, 940); else sfxTone(430 + (i % 10) * 34, 0.07, "triangle", 0.045, 620); } catch (e) {} }
+function drawFxSound(r, i) { try { if (r >= 4) { sfxTone(660, 0.34, "triangle", 0.24, 1320); sfxTone(990, 0.42, "sine", 0.16, 1980); } else if (r === 3) sfxTone(520, 0.22, "triangle", 0.21, 940); else sfxTone(430 + (i % 10) * 34, 0.09, "triangle", 0.16, 620); } catch (e) {} } /* v2132 (Harley: "a bit quiet"): ~2.5-3.5x louder, at the level of the other effects */
 
 /* ---- v2128: Hero Draw (Harley 29 Dec 2026: "a draw pool that the player can use to aquire certain heroes"; plan + numbers: claude/hero-draw-design.md). Heroes screen > the banner button. The server rolls
    (functions/index.js heroDraw / heroKeyBuy), Hero Keys are held by the server (wallet.hero_keys); this shows and asks. HD_CFG = functions/core.js HERO_DRAW (dev/tests/herodraw_server_test.js compares). ---- */
