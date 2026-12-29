@@ -9229,3 +9229,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## 30 Dec 2026 - every screen compared, web next to Unity (no web version change, still v2140)
 - Harley said go ahead: ~70 screens photographed in the web game (headless) and in his Unity with the same save, compared side by side. `dev/tests/screen_tour.js` + `screen_tour_list.txt` (web side), Unity's `@tour`.
 - About 25 differences fixed on the Unity side (list in kingdom-unity PORT_PLAN.md "Every screen next to the web"). Real bugs among them: the Shop didn't open; Research / Event Shop / Hero Shop hid their second row of cards; huge text over the Overlord Profile and support cards; popups barely darkened the page behind.
+
+## v2141 (30 Dec 2026)
+- Alliance Siege page (Events): the damage / rank labels beside the milestone, place and alliance rewards ("1.00M", "5.00M" ...) were pale yellow on cream and could hardly be read - now brown (`#evWin.rp .evw-sgtr > span`).
+- dev/tests/screen_tour_extra.txt: Mail, War Report, all alliance member pages (made-up alliance, nothing sent to the server: `_safe` switches saving and server calls off), Rallies, Alliance Tech / Store, chat, Siege, an Arena fight against a fixed bot with a fixed seed, and a Boss Rush test fight - same list for the web (screen_tour.js) and Unity (`@tour`). The Arena fight ended with the same numbers in both.

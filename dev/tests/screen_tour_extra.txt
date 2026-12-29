@@ -1,0 +1,55 @@
+_setup|window.__R = function () { document.body.classList.remove("mail-open"); try{["cardDetailOverlay"].forEach(function(i){var e=document.getElementById(i);if(e){e.style.display="none";e.classList.remove("open","show","on");}});}catch(e){} [["closeForge"],["evWinClose"],["soClose"],["hdClose"],["warClose"],["vipClose"],["atClose"],["tradeClose"],["trainClose"],["closeGovGear"],["closeMonsterSearch"],["repFullClose"],["ahPopClose"],["ksShopClose"],["tileDeselect"]].forEach(function (f) { try { if (typeof window[f[0]] === "function") window[f[0]](); } catch (e) {} }); [].forEach.call(document.querySelectorAll("#ksUpdate,#ksUpdBanner,.ks-update"), function (e) { e.remove(); }); [].forEach.call(document.querySelectorAll("#bagPop,#dealPop,#rtPop,#slPop,#wbPop,#lsPop,#heroPickSheet,#presetSheet,#dailySheet,.hd-overlay,#govProfileOverlay,#monCardOverlay,#utilPopup,#avPick,.ks-panel,#fgDetail"), function (e) { e.style.display = "none"; }); }; window.__T = function (t, root) { var a = [].filter.call(document.querySelectorAll((root || "body") + " button, " + (root || "body") + " [role=tab], " + (root || "body") + " .techtab"), function (e) { return e.textContent.trim().toLowerCase().indexOf(t.toLowerCase()) === 0; }); if (a[0]) a[0].click(); return a.length; }; setScreen("world");
+_safe|if (!window.__SAFE) { window.__SAFE = 1; persist = function () {}; cloudSyncNow = function () { return Promise.resolve(); }; KS_BACKEND.call = function () { return new Promise(function () {}); }; var d0 = cloudDb.doc.bind(cloudDb); cloudDb.doc = function (p) { var r = d0(p); r.set = r.update = r["delete"] = function () { return Promise.resolve(); }; return r; }; cloudDb.batch = function () { var b = { set: function () { return b; }, update: function () { return b; }, "delete": function () { return b; }, commit: function () { return Promise.resolve(); } }; return b; }; cloudDb.runTransaction = function () { return new Promise(function () {}); }; try { localStorage.setItem = function () {}; } catch (e) {} atSync = warSync = sgSync = allyRefreshMyMemberInfo = amSeenLoad = ahSeenLoad = seenBeat = function () {}; }
+_allyfn|window.__ally = function (rank) { var T = Date.now(), M = {}, S = {}, I = {}, H = Object.keys(HERO_DEFS), n = ["Mateo", "Lucky_King3", "Yuki07", "Missy", "Anaxo", "Brutus", "Kestrel", "Ravenna", "Old Tom", "SilentWolf_42", "Wrenfield"], rk = [rank === 5 ? 4 : 5, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1], ago = [3, 30, 200, 1500, 4, 0, 90, 6000, 0, 700, 2]; n.forEach(function (x, i) { var p = "bot_hb_" + i; M[p] = { rank: rk[i], name: x, power: Math.round(260000 * (1.6 - i * 0.09) + i * 1311), th: 4 + i % 4, joinedAt: T - 1e8 }; I[p] = { aid: "zz_tour", tag: "FWLV", rank: rk[i] }; if (ago[i]) S[p] = T - ago[i] * 60000; ownerProfileCache[p] = { name: x, avatar: evFace(H[i % H.length]), frame: i % 4 === 1 ? Object.keys(AVATAR_FRAME_ART)[i % 3] : null, at: T + 1e9 }; }); M[PLAYER_ID] = { rank: rank, name: getPlayerName(), power: 387250, th: 3, joinedAt: T - 2e8 }; I[PLAYER_ID] = { aid: "zz_tour", tag: "FWLV", rank: rank }; ALLY.index = I; ALLY.my = I[PLAYER_ID]; ALLY.subAid = "zz_tour"; ALLY.members = M; ALLY.requests = { bot_rq_0: { name: "Grimble", power: 188000, th: 4, at: T }, bot_rq_1: { name: "Nova_9", power: 241000, th: 6, at: T - 36e5 }, bot_rq_2: { name: "Tess", power: 96000, th: 3, at: T - 72e5 } }; ALLY.alliance = ALLY.list.zz_tour = { name: "Frost Wolves", tag: "FWLV", leader: PLAYER_ID, joinMode: "approval", minPower: 100000, minTH: 3, memberCount: 12, notice: "Siege tonight at 20:00 UTC - be online 5 minutes early and bring your best march. New members: donate to Alliance Tech every day.", noticeAt: T - 72e5, noticeBy: "Mateo", createdAt: T - 9e8 }; ALLY.chat = [0, 1, 2, 3].map(function (i) { return { _id: "c" + i, pid: "bot_hb_" + i, name: n[i], text: ["Who is joining the siege?", "me", "On my way, give me ten minutes to heal my troops first", "gg"][i], ts: T - (4 - i) * 60000 }; }); AH.seen = AMW.seen = S; AH.seenAt = AMW.seenAt = T + 1e9; ALLY.msg = ""; ATW.aid = "zz_tour"; ATW.doc = { lv: { tools1: 2, prod1: 1 }, pr: { tools1: 420 }, run: null, flag: "tools1", cov: 0 }; WAR.aid = "zz_tour"; WAR.rallies = [{ id: "r1", leader: "bot_hb_0", lname: "Mateo", oname: "NightShark44", tile: "398,230", launch: T + 14e4, arrive: T + 3e5, members: { bot_hb_0: "Mateo", bot_hb_1: "Lucky_King3", bot_hb_2: "Yuki07" }, armies: { bot_hb_0: { infantry: 4200, cavalry: 2100 }, bot_hb_1: { archer: 3300 }, bot_hb_2: { infantry: 1800 } }, heroes: { bot_hb_0: ["gareth", "lyra"], bot_hb_1: ["kessa"] }, sent: 11400, cap: 30000, maxP: 15, order: ["bot_hb_1", "bot_hb_2"] }, { id: "r2", leader: "bot_hb_4", lname: "Anaxo", oname: "Crazy_Panda", tile: "402,233", launch: T - 6e5, arrive: T - 5e5, done: true, res: { win: true, hit: { before: 9000, after: 6400 }, nA: 4, nD: 2, aL: 900, dL: 2100 }, members: { bot_hb_4: "Anaxo", bot_hb_5: "Brutus" }, armies: { bot_hb_4: { infantry: 5200 }, bot_hb_5: { archer: 1300 } }, heroes: {}, sent: 6500, cap: 30000, maxP: 15 }]; };
+_mails|KSM.list = [{ id: "tm1", title: "Unclaimed Daily Tasks", from: "Admin", body: "Daily Tasks (2026-12-28 UTC): you didn't collect 1 finished task before the daily reset, so here they are.", sentAt: Date.now() - 864e5, items: { gems: 40, valor: 100, mythril: 10 }, labels: { gems: "💎 Gems", valor: "🎖️ Valor", mythril: "🎟️ Mythril Tickets" } }, { id: "tm2", title: "Welcome", from: "Admin", body: "Hello and good luck, have fun.", sentAt: Date.now() - 9e7 }];
+mail_sys|__R(); setScreen("world"); KSM.tab="system"; KSM.open=null; document.body.classList.add("mail-open"); ksMailRender();
+mail_open|KSM.open=(KSM.list[0]||{}).id||null; ksMailRender();
+mail_wars|KSM.open=null; KSM.tab="wars"; ksMailRender();
+_rep|game.state.battleReports = [{"id":1,"marchId":1,"time":1798548025399,"tileId":"1131,291","tileType":"city","tileLevel":null,"resourceType":null,"ownerId":"u6ud5mpxx","win":false,"atkPower":19814,"defPower":19783,"attackerArmy":{"infantry":3000},"defenderArmy":{"infantry":5000},"attackerLosses":{"infantry":648},"defenderLosses":{"infantry":1525},"woundedSent":{"infantry":200},"deadTroops":{"infantry":448},"loss3":{"k":448,"w":200,"l":2172,"o":82,"od":25},"foe3":{"k":0,"w":1525,"l":2832,"o":0,"od":0},"loot":{},"heroKeys":["gareth","lyra"],"homeTileId":"532,537","defenderHeroKeys":["gareth","lyra"],"atkArmor":0.23076923076923078,"defArmor":0.23076923076923078,"atkHpMax":19814,"defHpMax":19783,"atkHpLeft":0,"defHpLeft":1444,"atkInfo":{"pw":3722560,"pb":{"buildings":62752,"research":0,"fortress":0,"heroes":3659808,"troops":0,"weapons":0,"equipment":0,"sword":0,"gear":0},"heroes":[["gareth",60,0],["lyra",60,0]],"esper":null,"weapons":[],"cards":[],"gear":{},"equip":[],"bonus":{"atk":2,"hp":2,"def":2,"skill":0},"fortType":1,"fortLv":0,"th":1,"wall":0},"defInfo":{"pw":1371069,"pb":{"buildings":4325,"research":0,"fortress":0,"heroes":1351744,"troops":15000,"weapons":0,"equipment":0,"sword":0,"gear":0},"heroes":[["gareth",40,0],["lyra",40,0]],"esper":null,"weapons":[],"cards":[],"gear":{},"equip":[],"bonus":{"atk":2,"hp":2,"def":2,"skill":0},"fortType":1,"fortLv":0,"th":1,"wall":0},"baseHit":0,"baseHpLeft":10000,"baseZeroed":false}].concat(game.state.battleReports || []);
+mail_reps|KSM.open=null; KSM.tab="wars"; ksMailRender();
+warreport|document.body.classList.remove("mail-open"); repFullOpen(game.state.battleReports[0].id);
+warreport2|var e=document.querySelector("#repFull .rf-body"); e.scrollTop = 700;
+hub_home|["amClose","atClose","warClose","ahPopClose","repFullClose"].forEach(function(f){try{window[f]();}catch(e){}}); __R(); __ally(5); AH.tab="home"; setScreen("world"); setScreen("more","alliance"); AH.tab="home"; allyNotify();
+hub_home2|var e=document.querySelector("#alliancePanel .vw-page")||document.getElementById("alliancePanel"); e.scrollTop=500;
+hub_members|__R(); __ally(5); AH.tab="members"; setScreen("world"); setScreen("more","alliance"); AH.tab="members"; allyNotify();
+hub_pop|AH.pop="bot_hb_2"; ahPopRender();
+hub_requests|ahPopClose(); __R(); __ally(5); AH.tab="requests"; setScreen("world"); setScreen("more","alliance"); AH.tab="requests"; allyNotify();
+hub_settings|__R(); __ally(5); AH.tab="settings"; setScreen("world"); setScreen("more","alliance"); AH.tab="settings"; allyNotify();
+am_win|__R(); __ally(3); amOpen("zz_tour");
+at_growth|["amClose","atClose","warClose","ahPopClose","repFullClose"].forEach(function(f){try{window[f]();}catch(e){}}); __ally(5); atOpen("g");
+at_battle|atOpen("b");
+at_store|atOpen("s");
+war_win|["amClose","atClose","warClose","ahPopClose","repFullClose"].forEach(function(f){try{window[f]();}catch(e){}}); __ally(5); warOpen();
+ally_chat|["amClose","atClose","warClose","ahPopClose","repFullClose"].forEach(function(f){try{window[f]();}catch(e){}}); __ally(5); chatTab="alliance"; setScreen("more","chat");
+world_chat|chatTab="world"; setScreen("world"); setScreen("more","chat");
+ev_siege|__R(); __ally(5); evWinOpen("sg");
+ev_siege_dt|document.querySelector("[data-sgwhen]").click();
+_dt2|var b=document.querySelector("#uDtPick [data-dtp='x']"); if (b) b.click();
+@wait 2.5
+_arena0|try{evWinClose();}catch(e){} __R(); arenaRefOn = function () { return false; }; setScreen("more","arena"); arenaOpponent = botArenaOpp({"botName":"Tour Bot","buildings":{"townhall":{"level":8}},"conquestRoster":["vesper","sera","lyra"],"heroes":{"vesper":{"owned":true,"busy":false,"level":20,"stars":5,"skillLevels":{"conquest":[3,2,2],"expedition":[3,3,2]}},"sera":{"owned":true,"busy":false,"level":21,"stars":5,"skillLevels":{"conquest":[2,3,2],"expedition":[2,2,3]}},"lyra":{"owned":true,"busy":false,"level":21,"stars":5,"skillLevels":{"conquest":[3,3,2],"expedition":[2,2,2]}},"juno":{"owned":true,"busy":false,"level":15,"stars":3,"skillLevels":{"conquest":[2,2,2],"expedition":[2,2,2]}}},"heroBonus":{"atk":229.39999999999998,"hp":228.39999999999998,"def":235.5,"skill":0},"weaponLevels":{"scatter_rounds":16,"projection_wall":16,"salvo_loader":16,"droid_call":9,"orbit_shield":9},"equippedEsper":null,"fortressTech":{"_type":3},"arenaPts":1000}, "bot_x"); arenaOpponent.tag = "STWD"; arenaNextSeed = "tour1"; game.arenaLv60 = 1; ["gareth","lyra"].forEach(function (k) { game.state.heroes[k].level = 25; game.state.heroes[k].stars = 5; }); arenaFought = false; arenaView = "battle"; renderArena();
+_a1|1
+arena_pre|1
+@wait 0.7
+arena_vs|document.getElementById("arenaAttackBtn").click();
+arena_vs2|1
+@wait 3
+arena_f1|1
+arena_f2|1
+@wait 8
+arena_f3|1
+_a4|1
+_a5|1
+_a6|1
+arena_end|1
+@wait 1.5
+_k0|try{arenaResultHide();}catch(e){} __R(); kaijuFightOpen(true);
+boss_1|1
+@wait 6
+boss_2|1
+boss_3|1
+@wait 13
+_k1|1
+_k2|1
+_k3|1
+boss_4|1
+boss_end|1
