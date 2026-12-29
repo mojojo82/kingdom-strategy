@@ -2858,7 +2858,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #trainPop .tg-lane { background:#3a2a1a; border:2px solid #8a6a3a; border-radius:12px; padding:6px 5px 7px; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; min-width:0; }
   #trainPop .tg-obj { width:58px; height:62px; position:relative; }
   #trainPop .tg-obj .glow { position:absolute; inset:8px 4px 18px; border-radius:50%; filter:blur(14px); opacity:.45; }
-  #trainPop .tg-obj canvas { position:absolute; inset:-6px -10px 0; width:calc(100% + 20px); height:calc(100% + 6px); }
+  #trainPop .tg-obj canvas { position:absolute; left:-10px; top:-6px; width:78px; height:68px; } /* v2138: px - Unity reads calc(100% + N) against the whole page (giant gems) */
   #trainPop .tg-name { font-weight:800; font-size:12px; color:#f5e2c0; letter-spacing:.04em; }
   #trainPop .tg-lv { font-family:Georgia,'Times New Roman',serif; font-size:15px; color:#f0c95f; }
   #trainPop .tg-tot { font-size:14px; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -16629,7 +16629,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2137";
+var KS_BUILD = "v2138";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -43714,7 +43714,7 @@ function trainOpen() {
         '<div class="tg-tot" style="color:' + U.col + '" id="tgTot_' + k + '"></div><div class="tg-nx">next: +' + TRAIN_PER_LEVEL + '%</div><div class="tg-cost" id="tgCost_' + k + '"></div><button class="tg-up" type="button" data-tup="' + k + '">Upgrade</button><button class="tg-some" type="button" data-tsome="' + k + '">Add some</button></div>'; }).join("");
     pop.innerHTML = '<div class="tg-box"><div class="tg-hero"><img class="tg-shrine" alt="" draggable="false" src="' + SOP_SHRINE + '"><div class="tg-glow"></div><canvas class="tg-sw" aria-label="The Sword of Power"></canvas><canvas class="tg-emb" aria-hidden="true"></canvas>' +
       '<div class="tg-top"><span class="tg-t">Sword of Power</span><button class="tg-x" type="button" aria-label="Close">✕</button></div><div class="tg-hint">drag to turn · tap to stoke</div><div class="tg-err">The sword needs WebGL, which is switched off on this device.</div></div><div class="tg-panel">' +
-      '<div class="tg-own">' + ico("essence") + '<div><div class="n" id="tgOwn">0</div><div class="l">Essence owned</div></div><div class="src">From: Conquest chapters,<br>Gauntlet every 10 floors</div></div>' +
+      '<div class="tg-own">' + ico("essence") + '<div><div class="n" id="tgOwn">0</div><div class="l">Essence owned</div></div><div class="src"><div>From: Conquest chapters,</div><div>Gauntlet every 10 floors</div></div></div>' +
       '<div class="tg-lanes">' + lanes + '</div>' +
       '<div class="tg-ms"><div class="h"><b id="tgMsT"></b><span id="tgMsLow"></span></div><div class="tg-track">' + TRAIN_LANES.map(function (k) { return '<div class="tg-bar"><i id="tgBar_' + k + '" style="background:' + TRAIN_UI[k].col + '"></i></div>'; }).join("") + '</div>' +
       '<div class="tg-gift"><div class="r" id="tgGift"></div><button class="tg-claim" type="button" id="tgClaim">Claim</button></div></div>' +

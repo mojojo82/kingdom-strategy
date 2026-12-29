@@ -9209,3 +9209,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - "Allow a player to use smaller amounts of essence if they choose": game.trainUpgrade(lane, amt) puts amt into the lane's next level (state.training.p_atk / p_hp / p_def, saved); without amt it pays what's left. Each lane: a bar (already in / needed), Upgrade (pays the rest) and Add some (- / slider / + / Max). Strongest Overlord counts every Essence used, as before.
 - Daily Missions: Harley wants a "use some Essence" task (any amount, 10 points) + one more 10-point task (offered: send a trade ship). OPEN: replace Upgrade a building + Start a research, or add on top.
 - Test: dev/tests/sword_e2e.js (430x932 and 360x640).
+
+## v2138 (29 Dec 2026) - Sword of Power in Unity
+- Seen while checking v2137 in Unity: the three gems were drawn page-sized behind the cards (canvas width calc(100% + 20px)) and the "From:" lines sat side by side (<br> in a right-aligned box). Same look on the web.
+- OPEN: the sword itself doesn't exist in Unity - it is a WebGL drawing; Unity shows "The sword needs WebGL". Needs its own Unity version (a native 3D sword, or a pre-rendered turning sword picture).
