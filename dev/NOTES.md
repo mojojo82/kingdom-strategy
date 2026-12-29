@@ -9195,3 +9195,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - rkFaceHtml: the player's own frame (game.state.avatarFrame) or their published one (fetchOwnerProfile().frame); picture 44 px inside a frame of ~70 px, 58 px without a frame; 39 / 52 px on phones under 380 px. Bots have no frames.
 - The event banners' "Ends in" pill no longer breaks onto two lines (seen in Unity, Boss Rush).
 - FRAMES=1 in dev/tests/ranking_lists_shots.js gives the made-up players frames.
+
+## v2136 (29 Dec 2026) - no event asks for enemy camps any more
+- Harley asked what a camp is: enemy camps left the map in v846 (5 Oct), but the later events were still written with them. Impossible until now: New Player Path days 3 (the chest that gives Roran), 8 and 12, Conquest Sprint's "Win 3 fights against camps" (blocks the final chest), "Camps 0/20" in Gems for playing.
+- New Player Path: monsters on the World map 1 / 2 / 4 / 7 / 10 on days 3 / 5 / 8 / 10 / 12 (counted from day 1; day 10 was 5). Conquest Sprint: 5 monsters (task id stays "camp").
+- Camp lines removed from Gems for playing, Featured Hero, the festivals, the reward cards and the admin console; the server drops camp points / camp gems from saved settings. "camp" stays an allowed task kind on the server so an old saved settings doc still loads - if one has camp TASKS, change them in the console.
+- Infirmary, battle report and send-troops texts no longer mention camps. Server / console task names say Engine Generator, like the game.
+- New test dev/tests/event_camps_e2e.js.
+- OPEN (Harley: "3 needs more discussion"): Daily Missions = exactly 100 points and the last chest needs 100, so a building / research that runs for days costs the last chest. Options: count work already running, or spare tasks.

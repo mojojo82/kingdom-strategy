@@ -440,7 +440,7 @@ t("v1628 activity gems: defaults, caps per day, switch, daily task gems raised",
   const L = C.normalizeLiveops({}); assert.deepStrictEqual(L.ga.monster, { g: 20, n: 20 }); assert.strictEqual(L.ga.login.n, 1);
   assert.strictEqual(C.normalizeGA({ arena: { g: -5, n: 3 } }).arena.g, 60, "bad number falls back"); assert.strictEqual(C.normalizeGA({ arena: { g: 7, n: 3 } }).arena.n, 3);
   const now = 20800 * 86400000; let rec = null, tot = 0; for (let i = 0; i < 25; i++) { const r = C.decideGemAct(rec, "monster", L.ga, now); rec = r.ga; tot += r.gems; } assert.strictEqual(tot, 400, "20 x 20 then nothing");
-  assert.strictEqual(C.decideGemAct(rec, "monster", L.ga, now + 86400000).gems, 20, "new day"); assert.strictEqual(C.decideGemAct(rec, "camp", L.ga, now).gems, 10, "own cap per activity");
+  assert.strictEqual(C.decideGemAct(rec, "monster", L.ga, now + 86400000).gems, 20, "new day"); assert.strictEqual(C.decideGemAct(rec, "rally", L.ga, now).gems, 50, "own cap per activity");
   assert.strictEqual(C.decideGemAct(null, "arena", Object.assign({}, L.ga, { on: false }), now).gems, 0); assert.throws(() => C.decideGemAct(null, "nope", L.ga, now), /bad activity/);
   assert.strictEqual(C.DAILY_TASK_GEMS, 40); assert.strictEqual(C.DAILY_CHEST_GEMS, 500);
 });
