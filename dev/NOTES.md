@@ -9173,3 +9173,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2132 (29 Dec 2026) - louder draw reveal
 - Harley: "The little sound effect for the pop/reveal is a big quiet". drawFxSound was ~14 dB under the game's other effects; now 2.4-3.6x louder (normal 0.045 -> 0.16, Epic 0.08 -> 0.21, Legendary 0.10 + 0.07 -> 0.24 + 0.16). Rendered offline: no clipping, also with 10 Legendaries in a row. He confirmed by screenshot that the light lines up on his iPhone (v2131).
+
+## v2133 (29 Dec 2026) - event rewards the server refused
+- Harley (screenshot, Featured Hero, after tapping the 1,000 milestone): "A reward couldn't be confirmed by the server and was taken back (no such reward)".
+- Cause: the TEST server has no saved event settings (config/liveops doesn't exist). The game then uses its own starting settings, but the server's fallback (normalizeLiveops({})) had 0 Featured Hero milestones, 0 Weekly Chest heroes, 0 Event Shop rows and 0 daily tokens - so it refused ALL five milestones and the Weekly Chest, every time. The other events had the same starting numbers on both sides.
+- Fix: functions/core.js LIVE_FHW / SHOP / WK / TOK_DEFAULT (same as the game's). A saved settings doc is used as before.
+- A refused reward was taken back but stayed ticked off (lost). evUnclaim gives the tick back; the message names the event and is dark red (was pale pink on cream).
+- evFix2133: once, only this week, TEST: the ticks of the refused milestones / Weekly Chest are given back.
+- The Arena weekly prize list in the game lacked the 3 Universal Legendary Fragments the server already pays.
+- New tests: dev/tests/event_claims_test.js (every event reward against the server's rules with nothing saved + same numbers on both sides; run it after changing an event), event_refused_e2e.js.

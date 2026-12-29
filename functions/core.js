@@ -741,7 +741,11 @@ function liveGemsPatch(D, P) { /* keep the same in functions/core.js, test/index
   if (D.sg) { add(D.sg.rank, P.sgR); add(D.sg.ms, P.sgM); add(D.sg.alliance, P.sgA); }
   return D;
 }
-liveGemsPatch({ arena: LIVE_ARENA_DEFAULT, ff: LIVE_FF_DEFAULT, br: LIVE_BR_DEFAULT, np: LIVE_NP_DEFAULT, cs: LIVE_CS_DEFAULT, sp: LIVE_SP_DEFAULT, sg: LIVE_SG_DEFAULT }, LIVE_GEMS_PATCH);
+/* v2133: the game's starting Featured Hero Week, Event Shop, Weekly Chest and daily tokens (test/index.html LIVEOPS_DEFAULT; dev/tests/event_claims_test.js compares). Used while nothing is saved in the
+   admin console: before, the server had NO milestones / Weekly Chest heroes then and refused every one of those rewards ("no such reward", Harley 29 Dec 2026). */
+const LIVE_FHW_DEFAULT = {"hero": "caelum", "killsPer": 100, "pts": {"kill": 5, "arena": 20, "camp": 15, "monster": 15, "ticket": 3}, "ms": [{"at": 100, "items": {"event_tokens": 10}}, {"at": 300, "items": {"speedup_general_5m": 3}}, {"at": 600, "items": {"event_tokens": 20}}, {"at": 1000, "items": {"item_stamina_10": 1}}, {"at": 1600, "items": {"featured_shards": 10, "item_ufrag_legendary": 3}}], "check": [{"id": "newlvl", "kind": "newlevel", "name": "Clear 1 new Conquest level", "need": 1, "pts": 150}, {"id": "boss", "kind": "boss", "name": "Beat your next chapter boss", "need": 1, "pts": 300}, {"id": "tix", "kind": "ticket", "name": "Use 20 weapon draw tickets", "need": 20, "pts": 150}, {"id": "bld", "kind": "build", "name": "Upgrade any building", "need": 1, "pts": 100}, {"id": "mon", "kind": "monster", "name": "Defeat 3 monsters on the World map", "need": 3, "pts": 150}]};
+const LIVE_SHOP_DEFAULT = {"items": [{"id": "feat", "item": "featured_shards", "qty": 1, "price": 50, "limit": 5}, {"id": "halo7", "item": "shards_halo7", "qty": 1, "price": 50, "limit": 5}, {"id": "roran", "item": "shards_roran", "qty": 1, "price": 50, "limit": 5}, {"id": "wsel", "item": "item_chest_weapon", "qty": 1, "price": 200, "limit": 2}, {"id": "tix", "item": "weapon_tickets", "qty": 1, "price": 60, "limit": 10}, {"id": "books", "item": "conquest_books", "qty": 10, "price": 40, "limit": 10}, {"id": "su1h", "item": "speedup_general_1h", "qty": 1, "price": 50, "limit": 10}, {"id": "stam", "item": "item_stamina_50", "qty": 1, "price": 80, "limit": 5}, {"id": "eq3", "item": "item_chest_eq_3", "qty": 1, "price": 300, "limit": 1}, {"id": "ulegend", "item": "item_ufrag_legendary", "qty": 1, "price": 60, "limit": 1}]}, LIVE_WK_DEFAULT = {"heroes": ["roran", "kessa", "halo7", "caelum"], "shards": 10, "days": 7, "act": 60}, LIVE_TOK_DEFAULT = [2, 3, 4, 5, 6];
+liveGemsPatch({ fhw: LIVE_FHW_DEFAULT, arena: LIVE_ARENA_DEFAULT, ff: LIVE_FF_DEFAULT, br: LIVE_BR_DEFAULT, np: LIVE_NP_DEFAULT, cs: LIVE_CS_DEFAULT, sp: LIVE_SP_DEFAULT, sg: LIVE_SG_DEFAULT }, LIVE_GEMS_PATCH);
 function sgTiers(a, what) { return (Array.isArray(a) ? a : []).slice(0, 12).map((t, i) => ({ dmg: num(t && t.dmg, 1, 1e15, 0), items: liveItems(t && t.items, "Alliance Siege " + what + " tier " + (i + 1)) })).filter((t) => t.dmg > 0).sort((x, y) => x.dmg - y.dmg); }
 /* v1725: lifetime damage milestones (up to 20; no list sent = the default track) */
 function sgMsRows(a) { if (!Array.isArray(a) || !a.length) return JSON.parse(JSON.stringify(LIVE_SG_DEFAULT.ms));
@@ -817,7 +821,7 @@ function sgTier(tiers, dmg) { let out = null; (tiers || []).forEach((t) => { if 
 /* one member's share of a rally hit */
 function sgShare(SG, power, nMembers, roll) { const bonus = 1 + Math.min(SG.bonusCap, SG.bonusPer * Math.max(0, nMembers - 1)); return Math.max(1, Math.round(Math.max(0, +power || 0) * SG.dpp * (0.9 + 0.2 * roll) * bonus)); }
 function normalizeLiveops(c) {
-  c = c || {}; const f = c.fhw || {}, sh = c.shop || {}, wk = c.wk || {}, pts = {}, P = f.pts || {};
+  c = c || {}; const f = c.fhw || LIVE_FHW_DEFAULT, sh = c.shop || LIVE_SHOP_DEFAULT, wk = c.wk || LIVE_WK_DEFAULT, pts = {}, P = f.pts || {};
   ["kill", "arena", "camp", "monster", "ticket"].forEach((k) => { pts[k] = num(P[k], 0, 100000, 0); });
   const ms = (Array.isArray(f.ms) ? f.ms : []).slice(0, 12).map((m, i) => ({ at: num(m && m.at, 1, 1e9, 0) || (() => { throw new GameError("invalid-argument", "milestone " + (i + 1) + " needs points"); })(), items: liveItems(m && m.items, "milestone " + (i + 1)) })).sort((a, b) => a.at - b.at);
   const seen = {}, check = (Array.isArray(f.check) ? f.check : []).slice(0, 12).map((t, i) => {
@@ -829,7 +833,7 @@ function normalizeLiveops(c) {
     let id = packIdFrom((x && x.id) || item); while (sseen[id]) id += "_2"; sseen[id] = 1;
     return { id, item, qty: num(x && x.qty, 1, 1e6, 1), price: num(x && x.price, 1, 1e7, 100), limit: num(x && x.limit, 1, 9999, 1) }; });
   const heroes = (Array.isArray(wk.heroes) ? wk.heroes : []).slice(0, 6).map(heroKey);
-  const tok = (Array.isArray(c.dailyTok) ? c.dailyTok : []).slice(0, 5).map((v) => num(v, 0, 1e5, 0)); while (tok.length < 5) tok.push(0);
+  const tok = (Array.isArray(c.dailyTok) ? c.dailyTok : LIVE_TOK_DEFAULT).slice(0, 5).map((v) => num(v, 0, 1e5, 0)); while (tok.length < 5) tok.push(0);
   return { hs: normalizeHS(c.hs), cd: normalizeCD(c.cd), fs: normalizeFS(c.fs), hc: normalizeHC(c.hc), cb: normalizeCB(c.cb), ga: normalizeGA(c.ga, !c.arena || c.arena.tries == null), items: normalizeItemModes(c.items), sg: normalizeSG(c.sg), sp: normalizeSP(c.sp), cs: normalizeCS(c.cs), np: normalizeNP(c.np), br: normalizeBR(c.br), ff: normalizeFF(c.ff), arena: normalizeArena(c.arena), fhw: { hero: heroKey(f.hero || "caelum"), killsPer: num(f.killsPer, 1, 1e6, 100), pts, ms, check }, shop: { items }, wk: { heroes, shards: num(wk.shards, 0, 1e5, 10), days: num(wk.days, 1, 7, 7), act: num(wk.act, 1, 100, 60) }, dailyTok: tok };
 }
 /* v1628: activity gems - gems for everyday play, paid by the server with a cap per day for each activity (Harley: an active player ~5,000 gems a
