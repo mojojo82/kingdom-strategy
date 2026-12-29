@@ -9203,3 +9203,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Infirmary, battle report and send-troops texts no longer mention camps. Server / console task names say Engine Generator, like the game.
 - New test dev/tests/event_camps_e2e.js.
 - OPEN (Harley: "3 needs more discussion"): Daily Missions = exactly 100 points and the last chest needs 100, so a building / research that runs for days costs the last chest. Options: count work already running, or spare tasks.
+
+## v2137 (29 Dec 2026) - Sword of Power: the hall fits again, Essence in small amounts
+- Harley (screenshot): "Also look at the image here its mis aligned" - the hall picture covered only 78% of the window, the sword stood beside the altar. Cause: since v2091 popups pop in from scale .78, and sopSwordCreate.size() measured with getBoundingClientRect (the scaled size) and nothing re-measured afterwards. Now clientWidth / clientHeight. RULE: anything measured while a popup opens must use clientWidth / offsetWidth, not getBoundingClientRect. The close cross is centred too.
+- "Allow a player to use smaller amounts of essence if they choose": game.trainUpgrade(lane, amt) puts amt into the lane's next level (state.training.p_atk / p_hp / p_def, saved); without amt it pays what's left. Each lane: a bar (already in / needed), Upgrade (pays the rest) and Add some (- / slider / + / Max). Strongest Overlord counts every Essence used, as before.
+- Daily Missions: Harley wants a "use some Essence" task (any amount, 10 points) + one more 10-point task (offered: send a trade ship). OPEN: replace Upgrade a building + Start a research, or add on top.
+- Test: dev/tests/sword_e2e.js (430x932 and 360x640).

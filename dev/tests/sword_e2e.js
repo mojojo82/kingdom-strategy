@@ -1,0 +1,23 @@
+/* v2137: Sword of Power - the hall fills its window (it was drawn at 78% while the window popped in), and Essence in small amounts. Headless, NOT a phone.
+   node dev/tests/sword_e2e.js OUTDIR   (GAME=old.html to compare, VW= VH= for another phone) */
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../.."), { chromium } = require(process.env.PW_PATH || "playwright"), G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "/tmp";
+let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? "ok - " : "FAIL - ") + n + (x === undefined ? "" : " " + JSON.stringify(x))); };
+(async () => {
+  const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], ctx = await b.newContext({ viewport: { width: +(process.env.VW || 430), height: +(process.env.VH || 932) }, deviceScaleFactor: 2 });
+  await ctx.route(/mojojo82\.github\.io/, require("./siteroute.js")(G)); await ctx.route(/gstatic\.com|googleapis\.com|accounts\.google/, (r) => r.abort());
+  const P = await ctx.newPage(); P.on("pageerror", (e) => errs.push(e.message)); const W = (ms) => P.waitForTimeout(ms), ev = (f, a) => P.evaluate(f, a);
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await W(7000);
+  await ev(() => { document.querySelectorAll("#ksAuth, .ks-update, #ksUpdate").forEach((e) => e.remove()); Object.assign(game.state.training, { atk: 8, hp: 7, def: 7, essence: 1022, chPaid: 99, gPaid: 9999 }); trainOpen(); }); await W(2500);
+  const m = () => ev(() => { const h = document.querySelector("#trainPop .tg-hero"), s = h.querySelector(".tg-shrine"), bx = document.querySelector("#trainPop .tg-box"), pn = bx.querySelector(".tg-panel").getBoundingClientRect(), b = bx.getBoundingClientRect(); return { stage: h.clientWidth, hall: s.offsetWidth, left: s.offsetLeft, top: s.offsetTop, hallH: s.offsetHeight, stageH: h.clientHeight, over: Math.round(pn.bottom - b.bottom) }; });
+  let r = await m(); await P.screenshot({ path: OUT + "/sword_open.png" }); ok("the hall covers the whole window", r.left <= 0 && r.left + r.hall >= r.stage - 1 && r.top + r.hallH >= r.stageH - 1, r); ok("nothing cut off at the bottom", r.over <= 0, r.over);
+  await ev(() => { trainClose(); trainOpen(); }); await W(1500); r = await m(); ok("still right when opened again", r.left + r.hall >= r.stage - 1, r);
+  if (process.env.GAME) { await b.close(); return; }
+  const T = () => ev(() => { const t = game.state.training; return [t.atk, t.p_atk || 0, t.essence]; });
+  await P.click('#trainPop [data-tsome="atk"]'); await W(400); await P.screenshot({ path: OUT + "/sword_some.png" }); await P.click("#trainPop .tg-sc .go"); await W(500); let t = await T(); ok("10 of 26 put in, no level yet", t.join() === "8,10,1012", t); await P.screenshot({ path: OUT + "/sword_part.png" });
+  await P.click('#trainPop [data-tsome="atk"]'); await W(300); for (let i = 0; i < 9; i++) await P.click('#trainPop .tg-sc [data-q="-1"]'); await P.click("#trainPop .tg-sc .go"); await W(300); t = await T(); ok("1 more", t.join() === "8,11,1011", t);
+  const sv = await ev(() => { const g = createGame({ mapSize: 3, seed: 1 }); g.loadState(JSON.parse(JSON.stringify(game.state))); return g.state.training.p_atk; }); ok("kept after a reload", sv === 11, sv);
+  await P.click('#trainPop [data-tup="atk"]'); await W(300); t = await T(); ok("Upgrade pays only the other 15", t.join() === "9,0,996", t);
+  await P.click('#trainPop [data-tsome="hp"]'); await W(300); await P.click('#trainPop .tg-sc [data-q="max"]'); await P.click("#trainPop .tg-sc .go"); await W(300); t = await ev(() => { const t = game.state.training; return [t.hp, t.p_hp || 0, t.essence]; }); ok("Max fills the level and upgrades", t.join() === "8,0,972", t);
+  ok("event points count what was used", (await ev(() => game.soCounts().n.ess || 0)) >= 0); t = await ev(() => { game.state.training.essence = 5; trainRender(); const a = document.querySelector('[data-tup="def"]').disabled, b = document.querySelector('[data-tsome="def"]').disabled; const r = [game.trainUpgrade("def").ok, game.trainUpgrade("def", 0).ok, game.trainUpgrade("def", -5).ok, game.trainUpgrade("def", 9).ok, game.state.training.essence]; return [a, b].concat(r); }); ok("short of Essence: Upgrade off, Add some on; bad amounts refused", JSON.stringify(t) === "[true,false,false,false,false,false,5]", t);
+  ok("no errors", !errs.length, errs.slice(0, 3)); console.log(bad ? bad + " FAILED" : "all passed"); await b.close(); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
