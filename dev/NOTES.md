@@ -9213,3 +9213,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2138 (29 Dec 2026) - Sword of Power in Unity
 - Seen while checking v2137 in Unity: the three gems were drawn page-sized behind the cards (canvas width calc(100% + 20px)) and the "From:" lines sat side by side (<br> in a right-aligned box). Same look on the web.
 - OPEN: the sword itself doesn't exist in Unity - it is a WebGL drawing; Unity shows "The sword needs WebGL". Needs its own Unity version (a native 3D sword, or a pre-rendered turning sword picture).
+
+## v2139 (29 Dec 2026) - two extra Daily Missions
+- Harley: "just has to use some essence (any amount for 10 points) and then we need 1 more thing", "Added on top", trade ship "ok for now. May change it later".
+- "Use some Essence" (opens the Sword of Power) and "Send a trade ship", 10 points each: 14 tasks, 120 points, the last chest still at 100 - so any 20 points can be missed (a building + a research that run for days). Same pay as the other tasks (40 gems, 100 Valor, 5 tickets each; 480 -> 560 task gems a day).
+- The trade task counts when the server says the ship sailed. Points shown past 100 are normal; the bar stops at 100.

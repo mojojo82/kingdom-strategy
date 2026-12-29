@@ -1209,7 +1209,7 @@ function buildPatches(cities) { /* cities: [{id, data}] -> { pid: { cid: entry }
 }
 /* v1231: Daily Tasks. The game pays everything except gems; gems come from here: 20 per task (each task once per UTC day) and 300 for the
    last chest (once per day, only after the server has paid tasks worth 100 activity points). wallet.daily = { d: utc day, t: [task ids], c: true } */
-const DAILY_TASK_PTS = { login: 5, chest: 5, arena: 10, monster: 10, gather: 10, recon: 5, train: 10, build: 10, research: 10, tickets: 5, levelup: 10, speedup: 10 };
+const DAILY_TASK_PTS = { login: 5, chest: 5, arena: 10, monster: 10, gather: 10, recon: 5, train: 10, build: 10, research: 10, tickets: 5, levelup: 10, speedup: 10, essence: 10, trade: 10 }; /* v2139: 120 in all, the last chest still needs 100 */
 /* v1971: server bots. A bot's city holds resources (stash, up to stashCap = what its next Town Hall costs) that refill to full in BOT_STASH_FULL_MS;
    a won attack takes BOT_RAID_SHARE of what is there. (game: BOT_STASH_FULL_H, BOT_RAID_SHARE) */
 const BOT_STASH_FULL_MS = 8 * 3600e3, BOT_RAID_SHARE = 0.10, BOT_RES = ["food", "wood", "stone", "gold"];
@@ -1243,7 +1243,7 @@ function botArenaOpp(save, owner) {
   return { id: String(owner || ""), botId: String(owner || ""), name: s.botName || "Governor", townhallLevel: ((s.buildings || {}).townhall || {}).level || 1, roster, heroes,
     bonus: s.heroBonus || { atk: 0, hp: 0, def: 0, skill: 0 }, weapons: s.weaponLevels || {}, esper: s.equippedEsper || null, fortressTech: s.fortressTech || {}, points: s.arenaPts || 1000 };
 }
-const DAILY_TASK_NEED = { login: 1, chest: 3, arena: 3, monster: 3, gather: 2, recon: 1, train: 1, build: 1, research: 1, tickets: 15, levelup: 1, speedup: 1 }; /* = the game's DAILY_TASKS need */
+const DAILY_TASK_NEED = { login: 1, chest: 3, arena: 3, monster: 3, gather: 2, recon: 1, train: 1, build: 1, research: 1, tickets: 15, levelup: 1, speedup: 1, essence: 1, trade: 1 }; /* = the game's DAILY_TASKS need */
 /* v1970 (Dot's review #5): on TEST a task's gems need the task done in the player's SAVED game today (state.daily: day = UTC day, p = progress) - and
    "Fight Arena battles" also needs 3 Arena fight tickets from the server today (fightArena = how many). */
 function dailyTaskDone(save, id, now, fightArena) {

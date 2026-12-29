@@ -11651,7 +11651,9 @@ function createGame(opts) {
     { id: "research", name: "Start a research", need: 1, pts: 10 },
     { id: "tickets", name: "Use weapon tickets", need: 15, pts: 5 },
     { id: "levelup", name: "Level up a weapon or hero", need: 1, pts: 10 },
-    { id: "speedup", name: "Use a speedup", need: 1, pts: 10 }
+    { id: "speedup", name: "Use a speedup", need: 1, pts: 10 },
+    { id: "essence", name: "Use some Essence", need: 1, pts: 10 }, /* v2139 (Harley): two extra tasks = 120 points, so a building / research that runs for days doesn't cost the last chest (100) */
+    { id: "trade", name: "Send a trade ship", need: 1, pts: 10 }
   ];
   var DAILY_TASK_REWARD = { gems: 40, valor: 100, tickets: 5 }; /* v1628: gems 20 -> 40 (server: DAILY_TASK_GEMS) */
   var DAILY_CHESTS = [{ at: 20 }, { at: 40 }, { at: 60 }, { at: 80 }, { at: 100 }];
@@ -13428,7 +13430,7 @@ function createGame(opts) {
     if (t[k] >= tgCap(state)) return { ok: false, reason: "cap" };
     var c = tgCost(t[k]), had = Math.min(t["p_" + k] || 0, c), left = c - had, pay = left; if (amt != null) { pay = Math.min(left, Math.floor(+amt)); if (!(pay > 0)) return { ok: false, reason: "amount" }; }
     if (t.essence < pay) return { ok: false, reason: "essence", need: pay };
-    t.essence -= pay; if (pay > 0) soAdd("ess", pay); /* v2118 */ if (pay < left) { t["p_" + k] = had + pay; return { ok: true, level: t[k], paid: pay, part: true, have: had + pay, cost: c }; }
+    t.essence -= pay; if (pay > 0) { soAdd("ess", pay); dailyBump("essence"); } /* v2118 */ if (pay < left) { t["p_" + k] = had + pay; return { ok: true, level: t[k], paid: pay, part: true, have: had + pay, cost: c }; }
     t["p_" + k] = 0; t[k]++; return { ok: true, level: t[k], paid: pay };
   }
   function trainClaimMilestone() {
@@ -16629,7 +16631,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2138";
+var KS_BUILD = "v2139";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23673,7 +23675,7 @@ var EV_GO = { kill: function () { setScreen("conquest"); }, newlevel: function (
   th: function () { DAILY_GO.build(); }, cq: function () { setScreen("conquest"); }, heroes: function () { setScreen("heroes"); }, heroup: function () { setScreen("heroes"); }, hlv: function () { setScreen("heroes"); }, eq: function () { setScreen("heroes"); }, ally: function () { setScreen("more", "alliance"); } }; /* v1617: New Player Path kinds */
 var EV_KIND_ART = { kill: "speed_training", newlevel: "fragment", boss: "chest_hero_select", arena: "@icon_arena", camp: "march_speed", monster: "stamina", ticket: "ticket", build: "speed_construction",
   th: "speed_construction", heroup: "speed_training", cq: "fragment", heroes: "chest_hero_select", hlv: "speed_training", eq: "chest_equipment", forge: "chest_equipment", ally: "@icon_np_ally" };
-function evKindArt(k) { var a = EV_KIND_ART[k] || "ticket"; return a[0] === "@" ? '<img alt="" src="' + evArt(a.slice(1)) + '">' : a === "ticket" || a === "fragment" ? ico(a) : itemArt(a); }
+function evKindArt(k) { if (k === "trade") return '<img alt="" src="' + tradeCardSrc("r") + '">'; var a = EV_KIND_ART[k] || (k === "essence" ? k : "ticket"); return a[0] === "@" ? '<img alt="" src="' + evArt(a.slice(1)) + '">' : a === "ticket" || a === "fragment" || a === "essence" ? ico(a) : itemArt(a); }
 var EV_EARN_NAME = { kill: function (F) { return ["Defeat enemies in Conquest", "Every " + F.killsPer + " enemies (farming counts)"]; }, arena: function () { return ["Win Arena fights", "Each win"]; },
   monster: function () { return ["Defeat monsters on the World map", "Each win"]; }, ticket: function () { return ["Use weapon draw tickets", "Each ticket"]; } };
 function evTabs() {
@@ -24067,7 +24069,7 @@ function evDailyHtml() {
   h += '<div class="evw-sec" style="margin-top:14px">Today\'s Tasks <small>each task: ' + (R.gems ? R.gems + " gems, " : "") + R.valor + " Valor, " + R.tickets + ' tickets</small></div><div class="evw-list">';
   var order = list.filter(function (t) { return t.done && !t.claimed; }).concat(list.filter(function (t) { return !t.done; }), list.filter(function (t) { return t.claimed; }));
   order.forEach(function (t) { var have = Math.min(t.have, t.need);
-    h += '<div class="evw-t' + (t.claimed ? " dim" : "") + '"><div class="ti">' + evKindArt({ arena: "arena", monster: "monster", tickets: "ticket", build: "build", research: "build", train: "kill", gather: "camp", recon: "camp", chest: "boss", levelup: "newlevel", speedup: "build", login: "boss" }[t.id] || "ticket") + '</div><div class="tx"><b>' + escapeHtml(t.name) + "</b>" + have + " / " + t.need + ' · <em>+' + t.pts + ' Activity</em><div class="bar"><i style="width:' + Math.round(have / t.need * 100) + '%"></i></div></div>'
+    h += '<div class="evw-t' + (t.claimed ? " dim" : "") + '"><div class="ti">' + evKindArt({ arena: "arena", monster: "monster", tickets: "ticket", build: "build", research: "build", train: "kill", gather: "camp", recon: "camp", chest: "boss", levelup: "newlevel", speedup: "build", login: "boss", essence: "essence", trade: "trade" }[t.id] || "ticket") + '</div><div class="tx"><b>' + escapeHtml(t.name) + "</b>" + have + " / " + t.need + ' · <em>+' + t.pts + ' Activity</em><div class="bar"><i style="width:' + Math.round(have / t.need * 100) + '%"></i></div></div>'
       + (t.claimed ? '<div class="go done">✓ Done</div>' : t.done ? '<button type="button" class="go claim" data-evdt="' + t.id + '">Claim</button>' : DAILY_GO[t.id] ? '<button type="button" class="go" data-evdg="' + t.id + '">Go</button>' : '<div class="go done">…</div>') + "</div>"; });
   return h + '</div><div class="evw-foot">Activity chests give speedups, tickets, shards, Hero Keys, gems' + ((LIVEOPS.dailyTok || []).some(function (v) { return v > 0; }) ? " and Event Tokens" : "") + ".</div>";
 }
@@ -25180,7 +25182,8 @@ function monDoResSearch() {
 var DAILY_GO = { chest: function () { setScreen("world"); try { window.__wb.openBucket(); } catch (e) {} }, arena: function () { setScreen("more", "arena"); }, monster: function () { setScreen("world"); monSearch.tab = "mon"; openMonsterSearch(); },
   gather: function () { setScreen("world"); monSearch.tab = "res"; openMonsterSearch(); }, recon: function () { setScreen("more", "recon"); }, train: function () { setScreen("city", "troops"); },
   build: function () { setScreen("city", "buildings"); }, research: function () { setScreen("city", "research"); }, tickets: function () { setScreen("more", "weapons"); },
-  levelup: function () { setScreen("heroes"); }, speedup: function () { setScreen("city", "buildings"); } };
+  levelup: function () { setScreen("heroes"); }, speedup: function () { setScreen("city", "buildings"); },
+  essence: function () { trainOpen(); }, trade: function () { tradeOpen(); TRD.tab = "mine"; tradeRender(); } };
 var dailyNote = "";
 function dailyFmtLeft(ms) { var t = Math.max(0, Math.floor(ms / 1000)); function p(n) { return (n < 10 ? "0" : "") + n; } return p(Math.floor(t / 3600)) + ":" + p(Math.floor(t / 60) % 60) + ":" + p(t % 60); }
 function dailyRewardHtml(r, pts) {
@@ -28959,6 +28962,7 @@ function tradeSendShip() { /* v1995: the ship sails on the tap (into its slot, s
     TRD.ships[pid] = { id: pid, o: PLAYER_ID, on: (KS_BACKEND.name || "").slice(0, 16), r: roll.r, c: (roll.c || []).slice(), c0: (roll.c || []).slice(), t0: nowS, t1: nowS + 3 * 3600e3, rd: [], rn: 0, pend: true, fm: fmS.i, fn: fmS.name, fh: fmS.hk.slice(), ff: fmS.fort };
     KSW.trade = Object.assign({}, t0s, { roll: t0s.fs || null, fs: null, nx: null, sent: (t0s.sent | 0) + 1, out: t0s.out.concat([{ id: pid, t1: nowS + 3 * 3600e3, fm: fmS.i, fh: fmS.hk.slice() }]) }); TRD.busy = true; TRD.opt = (TRD.opt || 0) + 1; /* v2080: the next ship (rolled ahead) is ready at once */ TRD.pop = null; tradeNote("🚢 Ship sent! It arrives in 3 hours - keep it safe from raiders."); try { sfxReward(); } catch (e) {} tradeChanged();
     KS_BACKEND.call("tradeSend", Object.assign({ from: tradeMyFort(), name: (KS_BACKEND.name || "").slice(0, 16) }, tradeTeamArgs(fmS))).then(function (r) { TRD.opt--; TRD.busy = false; delete TRD.ships[pid];
+      try { game.dailyBump("trade"); persist(); } catch (er) {} /* v2139 */
       if (r) { KSW.trade = r.trade; if (r.ship) { r.ship.id = r.id; TRD.ships[r.id] = r.ship; } } tradeEnsureRoll(); tradeChanged(); },
     function (er) { TRD.opt--; TRD.busy = false; delete TRD.ships[pid]; if (keepT) KSW.trade = keepT; tradeNote("Not sent - " + tradeErr(er)); tradeChanged(); });
 }

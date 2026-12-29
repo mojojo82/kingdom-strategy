@@ -235,11 +235,11 @@ t("security panel (v995): tunable limits, config, ban state, summary", () => {
 });
 t("v1231 daily tasks gems: 20 per task once a day, 300 chest only after 100 server-paid points, new day resets", () => {
   const T = Date.UTC(2026, 9, 17, 5), ids = Object.keys(C.DAILY_TASK_PTS); let rec = null;
-  ids.forEach((id, i) => { const r = C.decideDailyClaim(rec, "task", id, T); assert.strictEqual(r.gems, C.DAILY_TASK_GEMS); rec = r.daily; if (i === 0) assert.strictEqual(C.decideDailyClaim(rec, "task", id, T).dup, true); if (i === ids.length - 2) assert.throws(() => C.decideDailyClaim(rec, "chest", "", T), /not reached/); });
+  ids.forEach((id, i) => { const r = C.decideDailyClaim(rec, "task", id, T); assert.strictEqual(r.gems, C.DAILY_TASK_GEMS); rec = r.daily; if (i === 0) assert.strictEqual(C.decideDailyClaim(rec, "task", id, T).dup, true); if (i === 10) assert.throws(() => C.decideDailyClaim(rec, "chest", "", T), /not reached/); });
   const c = C.decideDailyClaim(rec, "chest", "", T); assert.strictEqual(c.gems, C.DAILY_CHEST_GEMS); assert.strictEqual(C.decideDailyClaim(c.daily, "chest", "", T).dup, true);
   assert.strictEqual(C.decideDailyClaim(c.daily, "task", "login", T + 86400000).gems, C.DAILY_TASK_GEMS, "next UTC day: free again");
   assert.throws(() => C.decideDailyClaim(null, "task", "nope", T), /no such task/); assert.throws(() => C.decideDailyClaim(null, "x", "", T), /bad kind/);
-  assert.strictEqual(ids.reduce((a, k) => a + C.DAILY_TASK_PTS[k], 0), 100);
+  assert.strictEqual(ids.reduce((a, k) => a + C.DAILY_TASK_PTS[k], 0), 120);
 });
 t("v1593 live events config: clamps, sorts, refuses gems / unknown items", () => {
   const lo = C.normalizeLiveops({ fhw: { hero: "caelum", pts: { kill: 5 }, ms: [{ at: 1600, items: { featured_shards: 10 } }, { at: 100, items: { event_tokens: 10 } }], check: [{ kind: "boss", need: 1, pts: 300, name: "Beat boss" }] },
