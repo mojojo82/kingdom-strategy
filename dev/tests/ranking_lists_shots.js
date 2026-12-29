@@ -15,6 +15,7 @@ const names=["Ragna","Olivia","NightShark","Yuki07","lena_94","JustWolf","mateo.
  const shot=async n=>{await ev(()=>document.querySelectorAll(".ks-update,#ksUpdate,#ksUpdBanner").forEach(e=>e.remove()));await P.screenshot({path:OUT+n+".png"});console.log(n)};
  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/",{timeout:180000});await P.waitForSelector("#ksAuth .box",{timeout:120000});
  await P.fill("#ksE","rk"+process.pid+"@test.dev");await P.fill("#ksP","secret123");await P.click("#ksUp");await P.waitForSelector("#ksN",{timeout:120000});await P.fill("#ksN","Mitsu");await P.click("#ksGo");await W(9000);
+ if(process.env.FRAMES)await ev(()=>{const F=Object.keys(AVATAR_FRAME_ART);game.state.avatarFrame=F[0];window.__tf=(id,i)=>{ownerProfileCache[id]={name:null,avatar:AVATAR_DEFAULTS[i%AVATAR_DEFAULTS.length],frame:F[i%F.length],at:Date.now()+9e9}};const o=rkFaceHtml;rkFaceHtml=(id,n)=>{if(id!==PLAYER_ID&&id.startsWith("bot_")){const i=+id.replace(/\D/g,"")||0;if(i%4!==3){const a="x"+id;__tf(a,i);return o(a,n)}}return o(id,n)}});
  const T=async(n,f)=>{try{await f()}catch(e){console.log("ERR",n,e.message.slice(0,300))}};
  const uid=await ev(()=>PLAYER_ID);
  if(!process.env.QUICK)await T("arena",async()=>{await ev(()=>{const st=game.state;["gareth","roran","kessa","lyra","sera"].forEach(k=>{const h=st.heroes[k]=st.heroes[k]||{};h.owned=true;h.level=40;h.stars=3});st.conquestRoster=["gareth","roran","kessa","lyra","sera"];persist();try{cloudSyncNow(true)}catch(e){}setScreen("more","arena");arenaView="leaderboard";renderArena()});

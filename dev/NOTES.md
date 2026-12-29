@@ -9189,3 +9189,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Left alone: Arena Ladder and Events > Arena (both Arena), Alliance > Members (a member list by rank, not a ranking).
 - A player's own picture is drawn in when it arrives (rkFaceRedraw). Small grey notes in the Siege boxes are dark now.
 - dev/tests/ranking_lists_shots.js takes a picture of every list.
+
+## v2135 (29 Dec 2026) - avatar frames in the ranking lists
+- Harley: "1. Yes" (avatar frames round the pictures, like Kingshot), "2. For now no but might change" (gold / blue / bronze rows + medals for the top 3 - ask again later).
+- rkFaceHtml: the player's own frame (game.state.avatarFrame) or their published one (fetchOwnerProfile().frame); picture 44 px inside a frame of ~70 px, 58 px without a frame; 39 / 52 px on phones under 380 px. Bots have no frames.
+- The event banners' "Ends in" pill no longer breaks onto two lines (seen in Unity, Boss Rush).
+- FRAMES=1 in dev/tests/ranking_lists_shots.js gives the made-up players frames.
