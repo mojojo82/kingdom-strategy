@@ -9159,3 +9159,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2129 (29 Dec 2026) - draw reveal in Unity
 - Checked in Harley's Unity frame by frame (@rec). The light behind the key is a picture now (art/ui/draw_glow.webp: a CSS round gradient has a hard edge there), and a reward's tile is switched on a little earlier under its light (Unity's page is a frame or two behind the canvas).
+
+## v2130 (29 Dec 2026) - maxed heroes stay in the Hero Draw
+- Harley: "Allow the player to collect the maxed hero shards still. We are going to give them a way to utilise these later". The draw no longer skips heroes at 5 stars (that was Claude's own rule); their shards add up in state.heroes[k].fragments. The server no longer reads the save for a draw.
+- Unchanged: random shard drops (level bosses, Arena wins, the Daily chest, the Idle Chest) still pick a hero that isn't maxed, and the Hero Selector Chest / Universal Fragments still only offer heroes that aren't maxed.
+- **To do later: a use for shards of maxed heroes** (his idea to come).

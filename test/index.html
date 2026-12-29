@@ -16605,7 +16605,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2129";
+var KS_BUILD = "v2130";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23538,7 +23538,7 @@ function hdRender() { var w = document.getElementById("hdWin"); if (!w) return; 
   var p = w.querySelector(".pop"); if (HDW.rates && !p) { p = document.createElement("div"); p.className = "pop"; p.innerHTML = hdRatesHtml(); w.appendChild(p); } else if (!HDW.rates && p) p.remove(); }
 function hdRatesHtml() { var pc = function (v) { return v.toFixed(3) + "%"; }, grp = function (kind) { return [].concat.apply([], HD_CFG.odds.filter(function (o) { return o.k === kind; }).map(function (o) { var L = HD_CFG.heroes[o.r]; return L.map(function (k) { return '<div class="hdt r' + hdRar(k) + '">' + hdFace(k) + (kind === "shard" ? hdShardPic() : "") + '<div class="n">' + pc(o.pct / L.length) + "</div></div>"; }); })); }, sh = HD_CFG.odds.filter(function (o) { return o.k === "shard"; });
   return '<div class="bx"><div class="hd">Drop rates<i data-hd="x">✕</i></div><div class="bd"><h5>Whole hero <span>hero + ' + HD_CFG.whole + " shards</span></h5>" + hdRows(grp("hero")) + "<h5>Shards <span>Roran " + sh[0].n + " · others " + sh[1].n + "</span></h5>" + hdRows(grp("shard")) + "<h5>Items</h5>"
-    + hdRows(HD_CFG.odds.filter(function (o) { return o.k === "item"; }).map(function (o) { return hdItem(o.id, '<div class="n">' + pc(o.pct) + "</div>"); })) + '<div class="ft">1 shard recruits a hero. A hero with 5 stars is skipped: you get shards of another hero of that rarity, or Universal Fragments.</div></div></div>'; }
+    + hdRows(HD_CFG.odds.filter(function (o) { return o.k === "item"; }).map(function (o) { return hdItem(o.id, '<div class="n">' + pc(o.pct) + "</div>"); })) + '<div class="ft">1 shard recruits a hero. Shards of a hero with 5 stars are kept.</div></div></div>'; }
 function hdClick(e) { var b = e.target.closest ? e.target.closest("[data-hd]") : null; if (!b) { if (e.target.classList && e.target.classList.contains("pop")) { HDW.rates = false; hdRender(); } return; } var a = b.getAttribute("data-hd"); if (b.disabled) return;
   if (a === "rates" || a === "x") { HDW.rates = a === "rates"; hdRender(); return; } if (a === "b1" || a === "b10") { hdBuy(a === "b1" ? 1 : 10); return; } hdDraw(+a); }
 function hdErr(e) { var m = String((e && e.message) || e || ""); return /not_enough_keys/.test(m) ? "Not enough Hero Keys." : /not_enough_gems/.test(m) ? "Not enough gems." : /free_used/.test(m) ? "Today's free draw is already used." : /sold out/.test(m) ? "Sold out until Monday." : /network|unavailable|internal|deadline|not-found/i.test(m + " " + ((e && e.code) || "")) ? "Couldn't reach the server - try again." : m; }

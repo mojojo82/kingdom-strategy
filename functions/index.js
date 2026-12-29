@@ -1595,12 +1595,11 @@ exports.buyHeroShop = wrap(async (req, uid, R, d) => {
     const out = { gems: r.gems, items: r.items, hs: r.hs, left: r.left, rcpt: receipt(tx, R, uid, r.items, "hero_shop") }; /* v1968: receipt */
     tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, hs: r.hs }, rqPut(wd, d.rq, out)), { merge: true }); return out; });
 });
-/* ---- v2128: Hero Draw (rules: C.HERO_DRAW, C.decideHeroDraw). The server rolls; shards and items go back to the game with a receipt. Heroes at 5 stars (from the saved game) are skipped. */
+/* ---- v2128: Hero Draw (rules: C.HERO_DRAW, C.decideHeroDraw). The server rolls; shards and items go back to the game with a receipt. */
 const hdRnd = () => require("crypto").randomInt(0, 281474976710655) / 281474976710655;
 exports.heroDraw = wrap(async (req, uid, R, d) => {
-  const sv = (await db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["heroes"] }))[0], H = (sv.exists && sv.data() && sv.data().heroes) || {}, maxed = (h) => !!H[h] && (H[h].stars | 0) >= 25;
   return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, old = rqSeen(wd, d.rq); if (old) return old;
-    const r = C.decideHeroDraw(wd.hd, wd.hero_keys, d.n, d.free === true, Date.now(), hdRnd, maxed), ref = "x" + r.got.length + (d.free === true ? " free" : "");
+    const r = C.decideHeroDraw(wd.hd, wd.hero_keys, d.n, d.free === true, Date.now(), hdRnd), ref = "x" + r.got.length + (d.free === true ? " free" : "");
     if (d.free !== true) ledger(tx, R, uid, "hero_keys", -r.got.length, r.keys, "hero_draw", ref); Object.keys(r.items).forEach((id) => { if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, r.items[id], null, "hero_draw", ref); });
     const out = { keys: r.keys, hd: r.hd, got: r.got, items: r.items, rcpt: receipt(tx, R, uid, r.items, "hero_draw") };
     tx.set(walletRef(R, uid), Object.assign({ hero_keys: r.keys, hd: r.hd }, rqPut(wd, d.rq, out)), { merge: true }); return out; });

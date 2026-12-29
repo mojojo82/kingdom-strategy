@@ -563,20 +563,20 @@ const WALLET_ITEMS = Object.keys(ITEMS).filter((k) => k[0] !== "_" && ITEMS[k].k
 const HERO_DRAW = { price: 100, week: 20, daily: 2, pity: 10, whole: 10, heroes: { Legendary: ["roran"], Epic: ["gareth", "lyra", "sera", "bram", "juno", "vesper", "aurek", "seraphine"], Rare: ["pip", "torvald"] },
   odds: [{ k: "hero", r: "Legendary", pct: 0.5, n: 10 }, { k: "hero", r: "Epic", pct: 1, n: 10 }, { k: "hero", r: "Rare", pct: 0.5, n: 10 }, { k: "shard", r: "Legendary", pct: 15, n: 1 }, { k: "shard", r: "Epic", pct: 20, n: 2 }, { k: "shard", r: "Rare", pct: 29, n: 2 },
     { k: "item", id: "conquest_books", pct: 14, n: 5 }, { k: "item", id: "valor", pct: 12, n: 1000 }, { k: "item", id: "speedup_general_5m", pct: 8, n: 5 }] };
-/* one draw: rnd() = 0..1. maxed(hero) = already 5 stars: another hero of that rarity, or a Universal Fragment of the rarity when all are maxed. */
-function heroDrawRoll(e, rnd, maxed) {
+/* one draw: rnd() = 0..1. A hero at 5 stars stays in the draw and the shards are kept (Harley 29 Dec 2026, v2130: "We are going to give them a way to utilise these later"). */
+function heroDrawRoll(e, rnd) {
   let x = rnd() * 100, o = HERO_DRAW.odds[HERO_DRAW.odds.length - 1]; for (const c of HERO_DRAW.odds) { if (x < c.pct) { o = c; break; } x -= c.pct; }
   const good = (c) => c.r === "Legendary" || c.r === "Epic"; if (e + 1 >= HERO_DRAW.pity && !good(o)) o = HERO_DRAW.odds.find((c) => c.k === "shard" && c.r === "Epic");
   const e2 = good(o) ? 0 : e + 1; if (o.k === "item") return { e: e2, id: o.id, n: o.n };
-  const all = HERO_DRAW.heroes[o.r], can = all.filter((h) => !maxed(h)); if (!can.length) return { e: e2, id: "item_ufrag_" + o.r.toLowerCase(), n: o.n };
+  const can = HERO_DRAW.heroes[o.r];
   const h = can[Math.min(can.length - 1, Math.floor(rnd() * can.length))]; return { e: e2, id: "shards_" + h, n: o.n, w: o.k === "hero" ? 1 : 0 };
 }
 function heroDrawRec(rec, now) { const w = Math.floor((utcDay(now) + 3) / 7), r = rec || {}; return { fd: r.fd == null ? null : r.fd, e: Math.max(0, Math.min(HERO_DRAW.pity - 1, r.e | 0)), w, b: r.w === w ? r.b | 0 : 0, n: r.n | 0 }; }
-function decideHeroDraw(rec, keys, n, free, now, rnd, maxed) {
+function decideHeroDraw(rec, keys, n, free, now, rnd) {
   n = Math.trunc(+n || 1); if (n !== 1 && n !== 10) throw new GameError("invalid-argument", "bad amount"); const hd = heroDrawRec(rec, now), day = utcDay(now); keys = Math.max(0, Math.floor(+keys || 0));
   if (free) { if (n !== 1) throw new GameError("invalid-argument", "bad amount"); if (hd.fd === day) throw new GameError("failed-precondition", "free_used"); hd.fd = day; }
   else { if (keys < n) throw new GameError("failed-precondition", "not_enough_keys", { keys }); keys -= n; }
-  const got = [], items = {}; for (let i = 0; i < n; i++) { const r = heroDrawRoll(hd.e, rnd, maxed || (() => false)); hd.e = r.e; got.push(r.w ? { id: r.id, n: r.n, w: 1 } : { id: r.id, n: r.n }); items[r.id] = (items[r.id] || 0) + r.n; }
+  const got = [], items = {}; for (let i = 0; i < n; i++) { const r = heroDrawRoll(hd.e, rnd); hd.e = r.e; got.push(r.w ? { id: r.id, n: r.n, w: 1 } : { id: r.id, n: r.n }); items[r.id] = (items[r.id] || 0) + r.n; }
   hd.n += n; return { hd, keys, got, items };
 }
 function decideHeroKeyBuy(rec, keys, n, gems, now) {
