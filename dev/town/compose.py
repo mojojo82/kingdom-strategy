@@ -39,7 +39,12 @@ def P(gx, gy): return OX + (gx - gy) * U, OY + (gx + gy) * U * K
 def newest(folder, n):
     for v in ([USE[n]] if n in USE else ("v3", "v2", "v1")):
         if os.path.exists(f"{folder}/{n}_{v}.png"): return f"{folder}/{n}_{v}.png"
-def load(n): return Image.open(newest(KEYED, n)).convert("RGBA")
+D3 = os.environ.get("TOWN3D") == "1"   # TOWN3D=1: the 3D models' renders (art/originals/town/3d) in place of the painted buildings; straight walls, plots and trees stay painted. Writes town_map_3d.png ...
+if D3: VER = "3d"
+def load(n):
+    f = f"{ROOT}/3d/{n}_44deg.webp"
+    if D3 and os.path.exists(f): return Image.open(f).convert("RGBA")
+    return Image.open(newest(KEYED, n)).convert("RGBA")
 
 def foot(im):
     """left / right corner, front corner and steepness of the foundation, measured from the bottom edge of the cut-out"""
