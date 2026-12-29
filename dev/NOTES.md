@@ -9242,6 +9242,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 4. **Backpack icon** in the top bar = the World map's white one.
 5. **World map side icons no longer slide / jump** when the map opens. Cause: the page slides up 6-8 px as it opens, and while a box is moving, everything "fixed" inside it hangs on that box instead of the screen - the icons were drawn 80-100 px too high for ~0.25 s. The map now only fades. The Events / Trade / Deals column is also there at once (it came up to 0.9 s late). Test: dev/tests/map_icons_settle.js (before: 12 things moved; after: nothing).
 6. **Glow / drop shadow rule**: dev/GLOWS.md (rule + list), CLAUDE.md.
-7. Torvald's card video: see the next entry (he never had one).
+7. Torvald's card animation: he never had a card video (the only hero of 19 without one). Start frame made, Atlas clip waiting for Harley's go-ahead (see v2143).
 8. **Recon missions are real places on the World map** (`RECON_MAP`, `reconPlace`, `reconIn`, `renderReconCard`): the Recon page finds them, "Go to target" moves the map there, and scouts are sent from the target's own card. Each target stands on a free tile 5-20 km from the player's city (rarer = further), kept in the player's own save (`m.tile`), so only they see it. It shows the rarity, then the countdown, then "Collect" (collecting works on the map and on the Recon page). It moves if someone builds there or the player teleports far away. Trip times, rewards and odds are the same. New art: art/recon (10 pictures, dev/recon/PROMPTS.md). Test: dev/tests/recon_map.js.
 9. **Tablets / opened foldables**: the phone page as a 9:16 column in the middle with a dark blurred picture at the sides (phone.html?tablet=1). Only touch screens at least 600 px on the short side and wider than 0.6. Test: dev/tests/tablet_view.js (9 screen shapes).
+
+## v2143 (30 Dec 2026)
+- Infirmary: the healing time sits on the right in Unity too (flex row instead of float).
+- Torvald's card video: start frame and prompts are in art/originals/heroes/torvald/card. The Atlas run ($0.608 clip + $0.38 loop, balance $1.87) was stopped by Claude's own safety check on spending - needs Harley's yes. After it: card_loop_frame.py, build_card_video.py (RARITY=Rare), HERO_CARD_VIDEO entry, loopStart 7.9583.
+- Unity (kingdom-unity): recon targets and the Alliance Siege boss are drawn on Unity's own map (the boss had never been there); tablets get the phone column. Checked in Harley's Unity at iPhone, tablet 3:4, opened foldable and 9:16.
+- Town concept (sub-agent): art/originals/town, dev/town. Concept art only.
