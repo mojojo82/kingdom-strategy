@@ -2176,7 +2176,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .arena-actions #arenaNewOpponentBtn { grid-column:4; clip-path:polygon(9px 0, 100% 0, 100% 100%, 0 100%); padding-left:10px; }
   #arenaPlayerSub { grid-column:1; justify-self:start; } #arenaAiSub { grid-column:5; justify-self:end; }
   .arena-actions.hide button { opacity:0; pointer-events:none; }
-  #arenaCard.avs #arenaTimerSub, #arenaCard.avs .arena-actions button { visibility:hidden; } /* v2125: the VS intro */
   /* v1761 (Harley): Attack sits in the middle of the battle's bottom edge, above the panel's centre tab - a flat cyan button (New stays to its right until it is removed) */
   #arenaCard .arena-actions #arenaAttackBtn { grid-column:3; justify-self:center; width:108px; height:30px; padding:0 8px; clip-path:none; border-radius:8px; border:1px solid #a6e8ff; background:linear-gradient(180deg,#5fd0ff 0%,#2a9de6 55%,#1b7cc9 100%); color:#06223a; font-size:13px; letter-spacing:.5px; text-shadow:none; box-shadow:inset 0 0 6px rgba(255,255,255,.45), 0 0 9px rgba(70,180,255,.6); }
   #arenaCard .arena-actions #arenaAttackBtn:active { transform:translateY(1px); filter:brightness(1.1); }
@@ -16562,7 +16561,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2125";
+var KS_BUILD = "v2126";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -48470,7 +48469,7 @@ function drawArenaFortShadows(ctx, w, h) { /* v1719: both ships' shadows, before
    art: dev/ui/build_arena_vs*.py. Only drawImage / fillRect + alpha + "lighter": Unity's canvas draws it too. AVS.t0 = the tap, AVS.cut = when the beam strikes (0 = not known yet). */
 var AVS = { t0: 0, cut: 0, im: null }, AVS_IN = 115, AVS_MIN = 1000, AVS_OUT = 210, AVS_TAIL = 800; /* cut at the earliest 1 s after the tap; the fight starts 0.21 s after the cut; the last sparks 0.8 s */
 function arenaVsArt() { if (AVS.im) return; AVS.im = {}; ["v", "s", "burst", "smoke", "fire", "top", "bot", "shine", "glow", "beam", "star"].forEach(function (n) { var i = new Image(); i.src = AR_ART + "vs_" + n + ".webp"; AVS.im[n] = i; }); }
-function arenaVsHide(on) { var c = document.getElementById("arenaCard"); if (c) c.classList.toggle("avs", on); } /* the timer and the buttons make room for the letters */
+function arenaVsHide(on) { ["arenaTimerSub", "arenaAttackBtn", "arenaNewOpponentBtn"].forEach(function (i) { var e = document.getElementById(i); if (e) e.style.visibility = on ? "hidden" : ""; }); } /* the timer and the buttons make room for the letters (set on each: a class on the whole card made Unity re-style it all, a 0.1 s hitch) */
 function arenaVsStart() { if (AVS.t0 && !AVS.cut) return; arenaVsArt(); var ok = Object.keys(AVS.im).every(function (n) { return AVS.im[n].naturalWidth; }); AVS.cut = 0; AVS.t0 = ok ? performance.now() : 0; if (ok) arenaVsHide(true); } /* art not here yet: no intro, the fight just starts */
 function arenaVsStop() { AVS.t0 = AVS.cut = 0; arenaVsHide(false); }
 function arenaVsReady() { if (!AVS.t0) return Promise.resolve(); if (!AVS.cut) AVS.cut = Math.max(AVS.t0 + AVS_MIN, performance.now()); return new Promise(function (r) { setTimeout(function () { arenaVsHide(false); r(); }, Math.max(0, AVS.cut + AVS_OUT - performance.now())); }); }
