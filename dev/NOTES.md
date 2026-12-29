@@ -9225,3 +9225,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Finger drags reach the page in Unity (unity_bridge __u_ptr, DomView PtrMove): turning the sword, placing Fortress Defense towers by drag, moving the picture in the avatar crop. Before, pointerdown / move / up never reached the page.
 - Web: gem glows are gradients instead of filter:blur (Unity has no blur; same look), the sword isn't drawn before its window has a size.
 - Bots in the ranking lists: Pathfinder for ~1 in 4, Kingdom Festival for ~1 in 10, no frames that say you won something (rkBotFrame).
+
+## 30 Dec 2026 - every screen compared, web next to Unity (no web version change, still v2140)
+- Harley said go ahead: ~70 screens photographed in the web game (headless) and in his Unity with the same save, compared side by side. `dev/tests/screen_tour.js` + `screen_tour_list.txt` (web side), Unity's `@tour`.
+- About 25 differences fixed on the Unity side (list in kingdom-unity PORT_PLAN.md "Every screen next to the web"). Real bugs among them: the Shop didn't open; Research / Event Shop / Hero Shop hid their second row of cards; huge text over the Overlord Profile and support cards; popups barely darkened the page behind.
