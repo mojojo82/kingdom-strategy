@@ -9128,3 +9128,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Server (fightTicket { list }): lookups together; the fight engine is no longer loaded for the list (my power on the ladder is updated after a fight); always makes the NEXT five ahead (wallet/fight gn) and sends them along (`next`). Using an attack or a gem refresh moves gn into gl.
 - Game: Refresh shows `next` on the tap; the list comes with the ladder (season + list in one call), is fetched again while a fight plays, and the last one is kept on the device (ks_arena_list). Challenge waits for a list that is still on its way. A failed refresh puts the old five back.
 - Tests: arena_season_server, arena_settle_server, arena_season_e2e, arena_settle_e2e, arena_rematch_e2e, arena_tries_e2e, arena_ladder_speed.
+
+## v2124 (29 Dec 2026) - Search finds a different target
+- Harley: "you send a formation to a node or monster then if you search again for the same thing it shows the same target. It should show a different target". `mapTargeted()` = tiles with a march on its way or busy (1 = mine, 2 = another player's); monster + resource Search skip them. Resources: a node another player is on is still used when no free one is left; when only my own are left the panel says so. A march coming home frees its target again.
+- A called-up monster stays on the map while my march is on its way, even when Search calls up the next one (there was only one slot, so it vanished). Test: dev/tests/search_v2124.js (old game: 1 different monster in 4 searches, 1 node in 3; now 4 and 3).
+- The Arena server function is woken once at login (after a quiet spell the first Arena visit waited 10+ s).
+- Arena VS intro prototype 2 in dev/ui/arena_vs_mock.js (not in the game): Lord Rush read frame by frame - rolling dust, light running over the letters, sparkles, beam, white-out, light ring, letters sliding along the cut, embers + sparks into the fight.

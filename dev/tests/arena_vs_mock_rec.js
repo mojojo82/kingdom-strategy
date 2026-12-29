@@ -1,4 +1,4 @@
-/* The VS prototype (dev/ui/arena_vs_mock.js) on a real Arena fight, one picture per 33 ms on a stopped clock -> OUTDIR (/tmp/vsf); ffmpeg -framerate 30. Headless (NOT a phone).
+/* The VS prototype (dev/ui/arena_vs_mock.js) on a real Arena fight, one picture per 16.7 ms on a stopped clock -> OUTDIR (/tmp/vsf); ffmpeg -framerate 60. Headless (NOT a phone).
    node dev/tests/arena_vs_mock_rec.js */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
 const { chromium } = require(process.env.PW_PATH || "playwright"), G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html"), "utf8");
@@ -28,8 +28,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   store[R + "bots/config"] = { on: true, startAt: Date.now(), applied: 0 }; store[R + "bots/index"] = { list }; if (store[R + "arenalb/meta"]) store[R + "arenalb/meta"].bw = null;
   const w = C.arenaKeys(Date.now()).w, sp = R + "arenalb/s" + w + "/p/", mine = () => store[sp + uid] || {}, view = () => P.evaluate(() => arenaView), wait = async (f, n = 80) => { for (let i = 0; i < n; i++) { if (await P.evaluate(f)) return true; await sleep(150); } return false; };
   await P.addScriptTag({ content: fs.readFileSync(path.join(ROOT, "dev/ui/arena_vs_mock.js"), "utf8") }); await opp(); await sleep(2500);
-  const N = +(process.env.N || 105), D = process.env.OUTDIR || "/tmp/vsf"; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+  const N = +(process.env.N || 165), D = process.env.OUTDIR || "/tmp/vsf"; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
   await P.evaluate(() => setInterval(() => document.querySelectorAll("button,div,span,a").forEach((e) => { if (!e.children.length && /^PERF \d/.test(e.textContent)) e.style.display = "none"; }), 30)); await P.clock.install({ time: Date.now() }); await P.evaluate(() => { stopArenaAnimLoop(); startArenaAnimLoop(); }); await P.clock.pauseAt(Date.now() + 1500); await P.clock.runFor(300);
-  for (let i = 0; i < N; i++) { if (i === 18) await P.evaluate(() => document.getElementById("arenaAttackBtn").click()); await sleep(i > 18 && i < 30 ? 250 : 20); await P.clock.runFor(33); await P.screenshot({ path: D + "/f" + String(i).padStart(3, "0") + ".jpg", type: "jpeg", quality: 90 }); }
+  for (let i = 0; i < N; i++) { if (i === 24) await P.evaluate(() => document.getElementById("arenaAttackBtn").click()); await sleep(i > 24 && i < 40 ? 250 : 20); await P.clock.runFor(i % 3 ? 17 : 16); await P.screenshot({ path: D + "/f" + String(i).padStart(3, "0") + ".jpg", type: "jpeg", quality: 90 }); }
   out.errors = errs.slice(0, 5); console.log(JSON.stringify(out, null, 1)); await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
