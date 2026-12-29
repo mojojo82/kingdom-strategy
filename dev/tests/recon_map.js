@@ -1,0 +1,31 @@
+/* 30 Dec 2026 (v2142): recon missions on the real World map - recon screen > "Go to target" > the target's card on the map > Send > countdown > Collect. Headless, NOT a phone.
+   DPR=2 node dev/tests/recon_map.js x STATE.json OUTDIR */
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../.."), { chromium } = require(process.env.PW_PATH || "playwright"), G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), [, , LIST, STATE, OUT] = process.argv; fs.mkdirSync(OUT, { recursive: true });
+const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require("./fnrunner.js")(store), Ref = require("../../functions/referee.js"), R = "envs/test/";
+(async () => {
+  store[R + "config/so"] = { start: { "*": { day: Math.floor(Date.now() / 864e5) - 2, v: 1 } } }; const nm = ["Ragna", "Olivia", "NightShark", "Yuki07", "lena_94", "JustWolf"];
+  const list = Array.from({ length: 50 }, (_, i) => { const n = nm[i % 6] + i, t = ["STWD", "EMBR", "TIDE"][i % 3], o = "bot_t_" + i, sv = Ref.botSave(R, i % 4, { name: n, aid: null, tag: t, now: Date.now() }); store[R + "players/" + o + "/save/main"] = sv.save || sv; return { o, n, t, tier: i % 4, p: 300000 + i * 9000, pw: 300000 + i * 9000 }; }); store[R + "bots/config"] = { on: true, startAt: Date.now() - 864e5, applied: 0 }; store[R + "bots/index"] = { list };
+  const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), ctx = await b.newContext({ viewport: { width: +(process.env.VW || 430), height: +(process.env.VH || 932) }, deviceScaleFactor: +(process.env.DPR || 2) });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); }); await ctx.exposeFunction("__fbcall", call);
+  await ctx.route(/mojojo82\.github\.io/, require("./siteroute.js")(G)); await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" })); await ctx.route(/fonts\.(googleapis|gstatic)\.com|accounts\.google/, (r) => r.abort());
+  const P = await ctx.newPage(); P.on("pageerror", (e) => console.log("PAGEERR", e.message)); await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
+  await P.fill("#ksE", "tour" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp"); await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Mitsu"); await P.click("#ksGo"); await P.waitForTimeout(8000);
+  const st = fs.readFileSync(STATE, "utf8"); await P.evaluate((s) => { const o = JSON.parse(s); game.loadState(o); try { renderAll && renderAll(); } catch (e) {} try { render(); } catch (e) {} ksUpdateShow = function () {}; }, st); await P.waitForTimeout(1500);
+  
+  const shot = (n) => P.screenshot({ path: OUT + "/" + n + ".png" }), ev = (f, a) => P.evaluate(f, a); const chk = (n, ok, x) => console.log((ok ? "PASS " : "FAIL ") + n + (x != null ? "  " + JSON.stringify(x) : ""));
+  await ev(() => { game.state.recon.xp = 99999; game.reconDevNewWindow(); setScreen("more", "recon"); renderRecon(); }); await P.waitForTimeout(600);
+  let L = await ev(() => { const h = mapTileById(game.state.map, game.state.homeTileId); return game.state.recon.missions.map((m) => [m.id, m.kind, m.ri, m.tile, reconKm(m), m.tile ? monTileOk(...tileXY(m.tile)) : null, m.status]); });
+  chk("every mission has a free spot", L.every((q) => q[3] && q[5]), L); chk("all different spots", new Set(L.map((q) => q[3])).size === L.length); await shot("1_recon");
+  const id = L[1][0]; await ev((i) => { reconSel = i; renderReconInfo(); }, id); await P.waitForTimeout(400); await shot("2_info"); await P.click("#rcGo"); await P.waitForTimeout(1600); await shot("3_map_card");
+  chk("card open on the map", await ev(() => appScreen === "world" && !!document.querySelector("#monCardOverlay .rc-pop") && getComputedStyle(document.getElementById("monCardOverlay")).display !== "none"));
+  chk("marker on screen", await ev((i) => { const e = monEls["rc:" + i], r = e && e.getBoundingClientRect(); return r ? r.left > 0 && r.right < innerWidth && r.top > 60 && r.bottom < innerHeight - 90 : false; }, id));
+  await P.click("#rcMapDo"); await P.waitForTimeout(1500); await shot("4_sent"); chk("scouts sent", await ev((i) => game.state.recon.missions.find((m) => m.id === i).status, id) === "running"); chk("countdown on the marker", /\d/.test(await ev((i) => monEls["rc:" + i].querySelector(".mlv").textContent, id)), await ev((i) => monEls["rc:" + i].querySelector(".mlv").textContent, id));
+  await ev((i) => openMonsterCard("rc:" + i), id); await P.waitForTimeout(900); await shot("5_running");
+  const g0 = await ev(() => JSON.stringify([game.state.resources.food, game.state.resources.wood, game.state.weaponTickets, game.state.idle.conquestBooks]));
+  await ev(() => game.reconDevFinishAll()); await P.waitForTimeout(1500); await shot("6_ready"); chk("card turned to Collect", await ev(() => (document.getElementById("rcMapDo") || {}).textContent) === "Collect");
+  await P.click("#rcMapDo"); await P.waitForTimeout(500); await shot("7_collected"); const g1 = await ev(() => JSON.stringify([game.state.resources.food, game.state.resources.wood, game.state.weaponTickets, game.state.idle.conquestBooks])); chk("reward paid", g0 !== g1, [g0, g1]); chk("marker gone", await ev((i) => !monEls["rc:" + i], id));
+  const sv = await ev(() => { const o = JSON.parse(game.serialize ? game.serialize() : JSON.stringify(game.state)); return (o.recon || (o.state || {}).recon).missions.map((m) => m.tile); }).catch((e) => String(e)); console.log("saved tiles", sv);
+  await ev(() => { selectedTile = null; centerMapOnHome(); renderVisibleTiles(); }); await P.waitForTimeout(900); await shot("8_home");
+  console.log("done"); await b.close(); process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

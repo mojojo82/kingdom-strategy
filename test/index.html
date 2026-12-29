@@ -46,6 +46,11 @@ function ksAllocSnap() {
   try { if (/[?&]phoneview=1/.test(location.search)) localStorage.setItem(KEY, "1"); if (/[?&]phoneview=0/.test(location.search)) localStorage.setItem(KEY, "0"); } catch (e) {} /* v1286: PC has no Options button - add ?phoneview=1 to the link */
   try { on = localStorage.getItem(KEY) === "1"; } catch (e) {}
   window.KS_PHONE_FRAME = inner;
+  /* v2142 (Harley's list, 29 Dec 2026): tablets and opened foldables (a touch screen at least 600 px on its short side) get the same phone page as a column in the
+     middle with dark sides (phone.html?tablet=1) - before, they got the phone layout blown up, or the PC layout. Phones and PCs are not affected. */
+  var W = window.innerWidth, Hh = window.innerHeight, tab = false;
+  try { tab = !inner && Math.min(W, Hh) >= 600 && W / Hh > 0.6 && (navigator.maxTouchPoints || 0) > 0 && matchMedia("(pointer:coarse)").matches && localStorage.getItem(KEY) !== "0"; } catch (e) {}
+  if (tab) { window.KS_PHONE_OUTER = true; location.replace("phone.html?tablet=1" + location.hash); return; }
   if (inner || !on || window.innerWidth <= 900) return;
   /* v1287 (Harley: the in-page swap gave a blank screen in Edge): go to the small phone.html page next to this one, which holds the game in a frame */
   window.KS_PHONE_OUTER = true;
@@ -1134,6 +1139,12 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .mon-map.m3d .msh { display:none; } .mon-shd3 { position:absolute; pointer-events:none; border-radius:50%; background:radial-gradient(#0007, transparent 70%); }
   .mon-map .msh { position:absolute; left:50%; bottom:-4%; width:78%; height:22%; transform:translateX(-50%); border-radius:50%; background:radial-gradient(#0007, transparent 70%); z-index:-1; }
   .mon-map .mlv { position:absolute; left:50%; bottom:-11px; transform:translateX(-50%); background:#3a1414; border:1.5px solid #f0c95f; color:#ffe6a0; font:800 10px system-ui, sans-serif; padding:0 6px; border-radius:9px; white-space:nowrap; pointer-events:none; }
+  .rc-map { z-index:7; } .rc-map .mlv { bottom:-15px; background:#143a4a; border-color:#7fd0ff; color:#e8f8ff; font-size:11px; padding:1px 7px; } /* v2142: my recon targets */
+  .rc-map.rc-r1 .mlv { background:#1c3f7c; border-color:#7fb4ff; } .rc-map.rc-r2 .mlv { background:#1d4a2c; border-color:#7be08f; } .rc-map.rc-r3 .mlv { background:#4a2378; border-color:#c79bff; } .rc-map.rc-r4 .mlv { background:#7a4a08; border-color:#ffd36b; color:#fff3cf; }
+  .rc-map.rc-r0 .mlv { background:#3d4654; border-color:#c3ccd8; } .rc-map.rc-ready .mlv { background:#1f8a43; border-color:#c9ffd6; color:#fff; font-size:12px; }
+  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info .rc-rar { color:#fff !important; padding:1px 9px; border-radius:9px; } #monCardOverlay .rc-pop .mp-info { align-items:center; } #monCardOverlay .rc-pop i { font-style:normal; }
+  #monCardOverlay .rc-fm { padding-bottom:10px; } #monCardOverlay .rc-fm button { justify-content:center; }
+  #rcToast { display:none; position:fixed; left:50%; top:24%; transform:translateX(-50%); z-index:9600; max-width:86vw; padding:12px 18px; text-align:center; background:#f4d5a7; border:3px solid #e3a43a; border-radius:14px; box-shadow:0 0 0 2px #7a4a18; color:#4a2a10; font-weight:800; font-size:15px; } #rcToast b { display:block; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:19px; margin-bottom:3px; }
   .mon-map.locked .mlv { border-color:#7d6a4a; color:#c9b994; background:#2a2016; }
   .mon-card .mc-head { display:flex; align-items:center; gap:12px; padding:12px 14px 6px; color:#f2ece0; }
   .mon-card .mc-head img { width:110px; max-height:90px; object-fit:contain; filter:drop-shadow(0 3px 4px #000a); }
@@ -1339,8 +1350,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .formation-fort { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 2px; font-size:12px; color:#f0c95f; font-weight:700; }
   .lb2-fort { margin-top:6px; font-size:12.5px; color:#f0d98c; font-weight:700; display:flex; align-items:center; justify-content:center; gap:6px; }
   .idle-fort { position:absolute; top:78px; left:13px; z-index:2; }
-  #idlePowerSlots .power-slot.cq-card, #idlePowerSlots + .ps-row2 .power-slot.cq-card { display:flex; align-items:center; justify-content:center; font-size:20px; }
-  #idlePowerSlots .power-slot.cq-card img, #idlePowerSlots + .ps-row2 .power-slot.cq-card img { width:100%; height:100%; object-fit:cover; object-position:center; display:block; border-radius:inherit; }
+  :is(#idlePowerSlots, #arenaPowerSlots) .power-slot.cq-card, :is(#idlePowerSlots, #arenaPowerSlots) + .ps-row2 .power-slot.cq-card { display:flex; align-items:center; justify-content:center; font-size:20px; }
+  :is(#idlePowerSlots, #arenaPowerSlots) .power-slot.cq-card img, :is(#idlePowerSlots, #arenaPowerSlots) + .ps-row2 .power-slot.cq-card img { width:100%; height:100%; object-fit:cover; object-position:center; display:block; border-radius:inherit; }
   .sk2 .sk-forms { display:flex; gap:6px; padding:8px 10px 2px; flex-wrap:wrap; }
   .sk2 .sk-form { flex:1 1 0; min-width:0; text-align:center; padding:6px 4px; border-radius:9px; font-size:12.5px; font-weight:800; background:#14100b; color:#c9a96a; border:1.5px solid #6b5634; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sk2 .sk-form.on { background:#57cfdf; color:#0e3440; border-color:#1f6c80; }
@@ -2529,6 +2540,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
     #resbar .res-basic { display:none; }
     #resbar:not(:has(.res:not(.res-basic))) { display:none; }
     #resBtn { display:flex; align-items:center; justify-content:center; width:40px; height:40px; padding:0; font-size:20px; background:var(--panel2); border:1px solid var(--border); border-radius:10px; box-shadow:0 2px 0 rgba(0,0,0,.35); cursor:pointer; }
+    #resBtn img.mapimg { width:78%; height:78%; } /* v2142 */
     #resbar::-webkit-scrollbar { display:none; }
     .res { flex:0 0 auto; padding:3px 10px 3px 4px; font-size:13px; gap:6px; }
     .res .icon { width:22px; height:22px; font-size:12px; }
@@ -2711,6 +2723,10 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
     #coreSaveDebugPanel, #assetSyncDebugPanel { display:none !important; } /* dev-only floaters covered the tab bar on phones */
     @keyframes screenSwap { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
     #layout.swap { animation:screenSwap .18s ease-out; }
+    /* v2142 (Harley: the side icons "can be seen adjusting their position in real time"): while an element is moving (transform), everything position:fixed inside it hangs on IT, not on the
+       screen - the World map's side buttons sat 80-100 px too high until the slide ended, then dropped. The map only fades in. */
+    @keyframes screenFade { from { opacity:0; } to { opacity:1; } }
+    html body[data-screen="world"] #layout.swap, html body[data-screen="world"] #mapModeContent:not(#z) { animation-name:screenFade !important; }
   }
   /* things people genuinely need to select / type into / copy from */
   input, textarea, select, [contenteditable], .selectable,
@@ -5083,6 +5099,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body[data-screen="city"]:is([data-sub="troops"],[data-sub="infirmary"]) #troopsModeContent:not(#z) :is(.tr-title, .troop-row .name) { color:#fff !important; -webkit-text-stroke:.16em #4a2a10; paint-order:stroke fill; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; text-shadow:none !important; letter-spacing:.3px; }
   html body[data-screen="city"]:is([data-sub="troops"],[data-sub="infirmary"]) #troopsModeContent:not(#z) .troop-row .name .count { -webkit-text-stroke:0 transparent; color:#5a3410 !important; }
   html body[data-screen="city"]:is([data-sub="troops"],[data-sub="infirmary"]) #troopsModeContent:not(#z) :is(.tr-stats, .tr-meta, .sub, .sub *, .tr-cost, .tr-cost span) { color:#5a3410 !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; text-shadow:none !important; }
+  html body[data-screen="city"]:is([data-sub="troops"],[data-sub="infirmary"]) #troopsModeContent:not(#z) :is(.dev-tools-hint, .tr-lock) { color:#5a3410 !important; opacity:1 !important; } /* v2142: the "build this first" lines were as pale as the healing line */
+  .healq { margin:4px 0 2px; font-family:'KS Title','Lilita One',sans-serif; font-size:14px; line-height:1.3; color:#5a3410; } .healq b { font-weight:400; font-size:17px; color:#4a2a10; } .healq span { float:right; font-size:15px; color:#1f6c80; } /* v2142 */
+  html body[data-screen="city"][data-sub="infirmary"] #troopsModeContent:not(#z) .progress { height:12px; background:#d6b27f !important; border:1px solid #7a4a18; border-radius:7px; } html body[data-screen="city"][data-sub="infirmary"] #troopsModeContent:not(#z) .progress > div { background:#2bc8e2 !important; }
   html body[data-screen="city"]:is([data-sub="troops"],[data-sub="infirmary"]) #troopsModeContent:not(#z) .tr-meta .cost-short { color:#b8321e !important; }
   html body[data-screen="city"]:is([data-sub="troops"],[data-sub="infirmary"]) #troopsModeContent:not(#z) .icon-badge { background:#c19d6c !important; border:0 !important; border-radius:12px !important; box-shadow:none !important; }
   html body[data-screen="city"]:is([data-sub="troops"],[data-sub="infirmary"]) #troopsModeContent:not(#z) #trN { background:#fff6e4 !important; border:2px solid var(--pp-gold) !important; color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif !important; border-radius:8px !important; }
@@ -9835,14 +9854,17 @@ var ITEM_ORDER = Object.keys(ITEM_DEFS).sort(function (a, b) { var A = ITEM_DEFS
   return (k[A.kind] - k[B.kind]) || (A.kind === "res" ? (ITEM_RES.indexOf(A.res) - ITEM_RES.indexOf(B.res)) || (A.amt - B.amt) : (A.lv || A.amt) - (B.lv || B.amt)); });
 /* v1093 (Harley): Training Grounds - the ATK / HP / DEF bonus screen (plan: dev/plans/training-grounds.md). Three lanes, levelled with Essence.
    Each level adds TRAIN_PER_LEVEL % to the global ATK / HP / DEF Bonus (heroBonusTotal), so Conquest, Arena, the Fortress and bots all follow.
-   Costs are a sawtooth (High Seas Hero style): 9 cheap levels then an expensive 10th, every block of 10 starting a bit higher than the last;
+   Costs are a sawtooth (High Seas Hero's, see tgCost): they climb for 10 levels, then drop back to that block's starting price;
    the 10th level gives the same bonus as any other. Milestones (all three lanes at Lv 20, 40, 70, 110, 160, 220, ... - gaps keep growing)
    give an extra bonus to all three + a chest. Essence comes from Conquest chapter completions and every 10th Gauntlet floor. */
 var TRAIN_LANES = ["atk", "hp", "def"];
 var TRAIN_PER_LEVEL = 10;                       /* % per level */
 var TRAIN_CAP_ON = false;                        /* Harley "maybe": level cap by Town Hall (10 x TH level) - off for now */
 function tgCap(st) { return TRAIN_CAP_ON && st && st.buildings && st.buildings.townhall ? st.buildings.townhall.level * 10 : Infinity; }
-function tgCost(lv) { var b = Math.floor(lv / 10), sx = lv % 10, base = 10 * Math.pow(1.18, b); return Math.round(sx === 9 ? base * 25 : base * (1 + 0.2 * sx)); } /* cost of going lv -> lv+1 */
+/* v2142 (Harley, 29 Dec 2026): High Seas Hero's pattern, worked out from his screenshots. Every 10 levels: a starting price, 5 steps of x1.5, 4 steps of x1.2 (each rounded), then back down.
+   The starting price is 40 at 61-70, 50 at 71-80 (both seen), 90 from 111 on (seen at 130+); 1 each for the first ten and 2 at level 10 (his words); 5 / 10 / 20 / 30 / 60 / 70 / 80 are filled in between. */
+var TG_BLOCK_BASE = [1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90];
+function tgCost(lv) { var b = Math.floor(lv / 10), c = TG_BLOCK_BASE[Math.min(b, TG_BLOCK_BASE.length - 1)]; if (b < 1) return c; for (var i = 1; i <= lv % 10; i++) c = Math.floor(c * (i <= 5 ? 1.5 : 1.2) + 0.5 + 1e-9); return c; } /* cost of going lv -> lv+1 */
 function tgMsGap(i) { return i < 2 ? 20 : 10 * (i + 1); }
 function tgMsLevel(i) { var l = 0; for (var j = 0; j <= i; j++) l += tgMsGap(j); return l; } /* 20, 40, 70, 110, 160, 220, 290 ... */
 function tgMsBonus(i) { return 50 * (i + 1); }                                                  /* +50, +100, +150 ... % to all three */
@@ -16632,7 +16654,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2141";
+var KS_BUILD = "v2142";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -17521,23 +17543,6 @@ function renderBuildings() {
   });
 }
 
-// Shared power-slot markup for both Border Skirmish's static #idlePowerSlots
-// and Arena's per-render slot HTML (see renderArena()). Only slot 0 (the
-// first/leftmost of the three) shows anything right now, since only one
-// Esper can ever be equipped at a time (see setEquippedEsper()) — the other
-// two stay as "reserved for a future power system" placeholders.
-function powerSlotHtml(index) {
-  var equippedKey = game.state.equippedEsper;
-  if (index === 0 && equippedKey && ESPER_DEFS[equippedKey]) {
-    var def = ESPER_DEFS[equippedKey];
-    var graphic = getEsperGraphicOverride(equippedKey);
-    var content = graphic
-      ? '<img src="' + graphic + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">'
-      : def.icon;
-    return '<div class="power-slot equipped" title="' + def.name + ' (equipped Esper)">' + content + '</div>';
-  }
-  return '<div class="power-slot" title="Reserved for a future power system"></div>';
-}
 // ---- Cards tab (dev-side prototype grid) ----
 // Rebuilt fully on every call (same tradeoff as renderBuildings/renderEspers
 // elsewhere in this file) rather than patched in place — 18 slots is cheap
@@ -17974,12 +17979,12 @@ var TD = (function () {
 
 function renderRecon() {
   var el = document.getElementById("reconModeContent"); if (!el) return;
-  game.reconSync();
+  game.reconSync(); try { reconPlace(); } catch (e) {}
   var rc = game.state.recon, out = game.reconRunningCount();
   var h = '<h2 style="margin:0 0 6px;">🛰️ Intel &amp; Recon</h2>';
   var xi = game.reconXpInfo(), xpct = xi.to == null ? 100 : Math.round((xi.xp - xi.from) / (xi.to - xi.from) * 100), nxt = xi.to == null ? 'Max level' : (xi.xp - xi.from) + ' / ' + (xi.to - xi.from) + ' XP to Lv. ' + (xi.level + 1) + ' → ' + (game.reconMissionCount(xi.level + 1) > game.reconMissionCount(xi.level) ? '+1 mission per batch, ' : '') + 'rarer missions';
   h += '<div style="background:#1d2236;border:1px solid #3d5870;border-radius:10px;padding:7px 10px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;"><b>Recon Lv. ' + xi.level + '/' + game.RECON_MAX_LEVEL + '</b><span class="dev-tools-hint">' + game.reconMissionCount(xi.level) + ' missions per batch · ' + game.reconSlots() + ' scouts</span></div><div style="height:7px;background:#0006;border-radius:4px;margin:5px 0 3px;overflow:hidden;"><div style="height:100%;width:' + xpct + '%;background:#6dd6a0;"></div></div><div class="dev-tools-hint">' + nxt + '</div></div>';
-  h += '<div class="dev-tools-hint" style="margin-bottom:8px;">Tap a marker to see the mission. Scouts out: <b id="reconOut">' + out + '/' + game.reconSlots() + '</b> · new batch in <b id="reconNext">' + fmtReconTime(game.reconNextRefreshMs()) + '</b></div>';
+  h += '<div class="dev-tools-hint" style="margin-bottom:8px;">Tap a mission, then go to its target on the World map. Scouts out: <b id="reconOut">' + out + '/' + game.reconSlots() + '</b> · new batch in <b id="reconNext">' + fmtReconTime(game.reconNextRefreshMs()) + '</b></div>';
   h += '<div id="reconMap" style="position:relative;width:100%;height:min(62vh,420px);min-height:300px;border-radius:14px;overflow:hidden;border:1px solid #3d5870;touch-action:none;user-select:none;">' + reconMapSvg();
   var bx = 50, by = 90;
   h += '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">' + rc.missions.map(function (m, i) { var q = RECON_NODE_POS[i % RECON_NODE_POS.length]; return '<line x1="' + bx + '" y1="' + (by - 4) + '" x2="' + q[0] + '" y2="' + q[1] + '" stroke="' + (m.status === "running" ? "#7fd0ff" : "#ffffff55") + '" stroke-width=".5" stroke-dasharray="1.6 1.6" vector-effect="non-scaling-stroke"/>'; }).join("") + '</svg>';
@@ -18005,23 +18010,24 @@ function renderReconInfo() {
   if (!ov) { ov = document.createElement("div"); ov.className = "hd-overlay"; ov.id = "reconInfoOverlay"; ov.onclick = function (e) { if (e.target === ov) { reconSel = null; renderReconInfo(); } }; document.body.appendChild(ov); }
   var m = reconSel != null ? game.state.recon.missions.filter(function (x) { return x.id === reconSel; })[0] : null;
   if (!m || mapMode !== "recon") { ov.style.display = "none"; ov.innerHTML = ""; return; }
-  var rem = game.reconRemainingMs(m), ready = game.reconIsReady(m), out = game.reconRunningCount(), busy = m.status === "available" && out >= game.reconSlots();
+  var rem = game.reconRemainingMs(m), ready = game.reconIsReady(m), out = game.reconRunningCount();
   var h = '<div class="wi-card"><div class="wi-top">' + m.icon + ' ' + m.name + '<button class="wi-close" id="rcClose">✕</button></div><div class="wi-body">';
   h += '<div style="margin:0 0 6px;"><span class="wi-chip" style="background:' + (RECON_RARITY_COLOR[m.rarity] || "#888") + ';color:#fff;">' + (m.rarity || "Standard") + '</span> <span class="wi-chip">' + (m.kind === "bots" ? "Bot fight" : "Scout") + '</span></div><div class="wi-sec"><h4>Mission</h4><div class="wi-desc">' + (m.kind === "bots" ? 'A route held by ' + m.bots + ' ' + (m.elite ? 'armed' : 'weak') + ' bots. Your scouts will fight through them — most patrols win, but a bad run brings back only half the supplies and no books or tickets.' : 'A quiet route. Scouts head out, survey it and come back with supplies.') + '</div></div>';
-  h += '<div class="wi-sec"><h4>Duration</h4><div class="wi-row"><span>⏱ Round trip</span><span>' + fmtReconTime(m.durMs) + '</span></div></div>';
+  h += '<div class="wi-sec"><h4>Duration</h4><div class="wi-row"><span>⏱ Round trip</span><span>' + fmtReconTime(m.durMs) + '</span></div>' + (m.tile && m.status !== "claimed" ? '<div class="wi-row"><span>📍 Target</span><span>X:' + tileXY(m.tile)[0] + ' Y:' + tileXY(m.tile)[1] + ' · ' + reconKm(m) + ' km</span></div>' : '') + '</div>';
   h += '<div class="wi-sec"><h4>' + (m.status === "claimed" ? 'Collected' : 'Reward') + '</h4><div>' + reconRewardChips(m.status === "claimed" && m.result ? m.result.reward : m.reward) + '</div>';
   if (m.status === "claimed" && m.result) h += '<div class="dev-tools-hint" style="margin-top:6px;">' + (m.kind === "bots" ? (m.result.win ? '✅ Defeated all ' + m.bots + ' bots.' : '⚠️ Patrol repelled after ' + m.result.defeated + '/' + m.bots + ' bots — half the supplies recovered.') : '✅ Route scouted.') + (m.result.xp ? ' +' + m.result.xp + ' Recon XP' : '') + (m.result.levelUp ? ' · <b>Recon Lv. ' + m.result.levelUp + '!</b>' : '') + '</div>';
   h += '</div>';
   if (m.status === "running" && !ready) h += '<div class="wi-sec"><div style="height:8px;background:#0006;border-radius:5px;overflow:hidden;"><div id="rcBar" style="height:100%;width:' + Math.min(100, Math.round((1 - rem / m.durMs) * 100)) + '%;background:#4ea1d6;"></div></div><div class="dev-tools-hint" id="rcTime" style="margin-top:4px;">Returns in ' + fmtReconTime(rem) + '</div></div>';
   h += '<div class="wi-btns">';
-  if (m.status === "available") h += '<button id="rcGo"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Scouts busy (' + out + '/' + game.reconSlots() + ')' : 'Send scouts') + '</button><button id="rcNo">Not now</button>';
+  if (m.status === "available") h += '<button id="rcGo">📍 Go to target</button><button id="rcNo">Not now</button>'; /* v2142: scouts are sent from the real target on the World map */
   else if (ready) h += '<button id="rcCollect">Collect</button>';
+  else if (m.status === "running") h += '<button id="rcGo">📍 Show on map</button><button id="rcNo">Close</button>';
   else h += '<button id="rcNo">Close</button>';
   h += '</div></div></div>';
   ov.innerHTML = h; ov.style.display = "flex";
   var c = document.getElementById("rcClose"); if (c) c.onclick = function () { reconSel = null; renderReconInfo(); };
   var no = document.getElementById("rcNo"); if (no) no.onclick = function () { reconSel = null; renderReconInfo(); };
-  var go = document.getElementById("rcGo"); if (go) go.onclick = function () { if (game.reconStart(m.id).ok) { persist(); reconSel = null; renderRecon(); } };
+  var go = document.getElementById("rcGo"); if (go) go.onclick = function () { reconGoTo(m.id); };
   var co = document.getElementById("rcCollect"); if (co) co.onclick = function () { if (game.reconClaim(m.id).ok) { try { sfxReward(); } catch (e) {} persist(); renderRecon(); } };
 }
 function reconSig() { return game.state.recon.window + ":" + game.reconRunningCount() + ":" + game.state.recon.missions.map(function (m) { return m.id + m.status + (game.reconIsReady(m) ? "R" : ""); }).join(","); }
@@ -18510,19 +18516,22 @@ function renderPowerSlots() {
 }
 /* v1042 (Harley): the 6 boxes bottom-left in Conquest (3 in the top row, 3 below) show your equipped cards' art, filling the square, in equip order. */
 var cqCardSig = "";
-function renderConquestCardSlots() {
-  var top = document.getElementById("idlePowerSlots"), row2 = top && top.nextElementSibling;
-  if (!top || !row2) return;
+function renderConquestCardSlots() { cqCardSig = fillCardSlots(document.getElementById("idlePowerSlots"), cqCardSig); renderArenaCardSlots(); }
+function renderArenaCardSlots() { var t = document.getElementById("arenaPowerSlots"); if (t) t._cardSig = fillCardSlots(t, t._cardSig || ""); } /* v2142 (Harley: "equipped cards show in conquest but not arena"): the same 6 boxes in the Arena */
+function fillCardSlots(top, was) {
+  var row2 = top && top.nextElementSibling;
+  if (!top || !row2) return was;
   var boxes = [].slice.call(top.querySelectorAll(":scope > .power-slot")).concat([].slice.call(row2.querySelectorAll(":scope > .power-slot")));
   var eq = Array.isArray(game.state.equippedCards) ? game.state.equippedCards : [];
   var arts = eq.map(function (i) { return getCardArt(i) || ""; });
   var sig = eq.join(",") + "|" + arts.map(function (a) { return a.length + a.slice(-24); }).join(",") + "|" + boxes.length;
-  if (sig === cqCardSig) return; cqCardSig = sig;
+  if (sig === was) return was;
   boxes.forEach(function (b, k) {
     var idx = eq[k], c = idx != null && game.state.cards[idx];
     b.classList.remove("equipped"); b.classList.toggle("cq-card", !!c); b.innerHTML = ""; b.title = c ? (c.name || "Card " + (idx + 1)) : "";
     if (c) { if (arts[k]) { var im = document.createElement("img"); im.src = arts[k]; im.alt = ""; b.appendChild(im); } else b.textContent = "🃏"; }
   });
+  return sig;
 }
 // Espers tab — read-only collection view. Each owned Esper gets an icon,
 // name, its skill/passive descriptions, and any flavor stat lines, with a
@@ -20087,7 +20096,8 @@ function renderInfirmary() {
       '<button data-heal="' + type + '"' + (can > 0 ? '' : ' disabled') + '>Heal</button></div>';
   });
   if (st.healQueue.length) {
-    html += '<div class="queueitem">⚕️ Healing: ' + st.healQueue.map(function (j) { return j.count + "x " + TROOP_DEFS[j.troopType].name; }).join(", ") + '</div>';
+    var hqAll = st.healQueue[st.healQueue.length - 1];
+    html += '<div class="healq"><b>🏥 Healing</b>' + (hqAll.finishAt ? '<span>⏱ ' + fmtTime(Math.max(0, (hqAll.finishAt - vnow()) / 1000)) + '</span>' : '') + '<div>' + st.healQueue.map(function (j) { return fmt(j.count) + " " + TROOP_DEFS[j.troopType].name; }).join(" · ") + '</div></div>'; /* v2142 (Harley): was pale blue on cream, "i can barely see" */
     var job = st.healQueue[0];
     if (job.duration) {
       var remain = (job.finishAt - vnow()) / 1000, pct = Math.max(0, Math.min(100, 100 - (remain / job.duration) * 100));
@@ -24934,6 +24944,69 @@ function monEpoch(t) { return Math.floor((t || Date.now()) / MONSTER_EPOCH_MS); 
 function monAllyId() { return (typeof ALLY !== "undefined" && ALLY.my && ALLY.my.aid) ? ALLY.my.aid : null; }
 function monSeedKey() { var a = monAllyId(); return (a ? "a:" + a : "p:" + (PLAYER_ID || "local")) + "|" + (game.state.serverId || ""); }
 function monKilledAt(id) { return game.state.monsters.kills[id] || (monAllyKills[id] && monAllyKills[id].t) || 0; }
+/* v2142 (Harley, 29 Dec 2026: "the player uses the recon screen to locate them but the real target will be shown on world map for the player to confirm the action"):
+   every recon mission has a real spot on the World map near my city (rarer = further out). Only I see it - the spot is kept in my own save (m.tile), nothing goes to the server.
+   It moves to a new free spot if somebody builds there or I teleport far away. Drawn and tapped through the map monsters' own code (mon-map / monCardOverlay). */
+var RECON_MAP = {}, RECON_DIST = [5, 7, 10, 13, 17];
+[["scout", [1.5, 1.5, 1.6, 1.7, 1.9]], ["bots", [1.6, 1.7, 1.8, 2.0, 2.2]]].forEach(function (k) { k[1].forEach(function (w, i) { var n = "rc_" + k[0] + i; RECON_MAP[n] = { w: w, img: evArt("").replace("events/.webp", "recon/" + n + ".webp") }; }); });
+function monDef(type) { return MONSTER_DEFS[type] || RECON_MAP[type]; }
+var reconTiles = {}; /* tile id -> mission id, of the ones on the map now */
+function reconPlace() {
+  var home = mapTileById(game.state.map, game.state.homeTileId), rc = game.state.recon, ch = false; if (!home || !rc) return false;
+  var on = rc.missions.filter(function (m) { return m.status === "available" || m.status === "running"; }), was = reconTiles; reconTiles = {};
+  function far(x, y) { return Math.max(Math.abs(x - home.x), Math.abs(y - home.y)); }
+  on.forEach(function (m) { if (!m.tile) return; var q = tileXY(m.tile); if (reconTiles[m.tile] || !monTileOk(q[0], q[1]) || far(q[0], q[1]) > 40) { m.tile = ""; ch = true; } else reconTiles[m.tile] = m.id; });
+  on.forEach(function (m) {
+    if (m.tile) return; var rng = monRng("rc" + m.seed + "|" + home.id), R = RECON_DIST[m.ri || 0] || 5;
+    for (var t = 0; t < 400; t++) {
+      var d = R + rng() * 3 + t / 40, a = rng() * Math.PI * 2, x = home.x + Math.round(Math.cos(a) * d), y = home.y + Math.round(Math.sin(a) * d);
+      if (!monTileOk(x, y) || Object.keys(reconTiles).some(function (k) { var q = tileXY(k); return Math.abs(q[0] - x) < 3 && Math.abs(q[1] - y) < 3; }) || monstersIn(x - 1, x + 1, y - 1, y + 1).length) continue;
+      m.tile = x + "," + y; reconTiles[m.tile] = m.id; ch = true; break;
+    }
+  });
+  if (ch) persist();
+  return ch;
+}
+function reconKm(m) { var h = mapTileById(game.state.map, game.state.homeTileId), q = m.tile && tileXY(m.tile); return h && q ? Math.max(Math.abs(h.x - q[0]), Math.abs(h.y - q[1])) : 0; }
+function reconLbl(m) { return game.reconIsReady(m) ? "✔ Collect" : m.status === "running" ? fmtReconTime(game.reconRemainingMs(m)) : m.rarity; }
+function reconMapObj(m) { var q = tileXY(m.tile); return { id: "rc:" + m.id, rc: m.id, type: "rc_" + m.kind + (m.ri || 0), level: 0, x: q[0], y: q[1], tileId: m.tile, tone: game.reconIsReady(m) ? "ready" : m.status === "running" ? "run" : "r" + (m.ri || 0) }; }
+var reconMapT = 0;
+function reconIn(minX, maxX, minY, maxY) {
+  if (!game.state.recon || !game.state.homeTileId) return [];
+  if (Date.now() - reconMapT > 3000) { reconMapT = Date.now(); try { game.reconSync(); reconPlace(); } catch (e) {} }
+  return game.state.recon.missions.filter(function (m) { if (!m.tile || (m.status !== "available" && m.status !== "running")) return false; var q = tileXY(m.tile); return q[0] >= minX && q[0] <= maxX && q[1] >= minY && q[1] <= maxY; }).map(reconMapObj);
+}
+function reconGoTo(id) { /* the recon screen's "Go to target" */
+  reconPlace(); var m = game.state.recon.missions.filter(function (x) { return x.id === id; })[0]; if (!m || !m.tile) return;
+  var o = reconMapObj(m); reconSel = null; renderReconInfo(); selectedTile = null; goToWorldTile(m.tile); selectedTile = null; /* no tile card - its own card opens */
+  var tries = 0; (function open() { var vp = document.getElementById("mapviewport"); selectedTile = null; if (vp && vp.clientHeight > 50 && appScreen === "world") { try { renderTileInfo(); } catch (e) {} openMonsterCard(o.id, o); } else if (++tries < 30) setTimeout(open, 50); })();
+}
+function renderReconCard(ov, m) {
+  var r = game.state.recon.missions.filter(function (x) { return x.id === m.rc; })[0]; if (!r || !r.tile) { closeMonsterCard(); return; }
+  var ready = game.reconIsReady(r), run = r.status === "running", out = game.reconRunningCount(), full = !run && out >= game.reconSlots(), bots = r.kind === "bots", rw = r.reward;
+  function it(ic, n) { return '<div class="mon-it"><span class="em">' + ic + "</span><span>" + n + "</span></div>"; }
+  var h = '<div class="mon-pop rc-pop"><div class="mp-scroll"><div class="mp-head"><img src="' + monDef(m.type).img + '" alt=""><div class="mp-t"><b>' + r.name + '</b><small>X:' + m.x + " Y:" + m.y + " · " + reconKm(r) + ' km · only you see this</small></div><button class="mp-x" id="monClose" aria-label="Close">✕</button></div>';
+  h += '<div class="mp-info"><span class="rc-rar" style="background:' + (RECON_RARITY_COLOR[r.rarity] || "#888") + '">' + (r.rarity || "Standard") + "</span><span>" + (run ? (ready ? "Back home" : '⏱ <i id="rcMapT">' + fmtReconTime(game.reconRemainingMs(r)) + "</i>") : "⏱ " + fmtReconTime(r.durMs)) + "</span></div>";
+  h += '<div class="pd-note" style="padding:6px 10px 0">' + (bots ? "Held by " + r.bots + " " + (r.elite ? "armed" : "weak") + " bots. Your scouts usually win; if they lose you get half the supplies." : "A quiet spot. Your scouts search it and bring back supplies.") + "</div>";
+  h += '<div class="mp-sec">Rewards</div><div class="mon-rw">' + ["food", "wood", "stone", "gold"].filter(function (k) { return rw[k]; }).map(function (k) { return monResHtml(k, rw[k]); }).join("") + (rw.books ? it(ico("books"), rw.books) : "") + (rw.tickets ? it(ico("ticket"), rw.tickets) : "") + "</div>";
+  h += '<div class="mon-fm rc-fm">' + (ready ? '<button id="rcMapDo">Collect</button>' : run ? '<button disabled>Scouts are out</button>' : '<button id="rcMapDo"' + (full ? " disabled" : "") + ">" + (full ? "All scouts are out (" + out + "/" + game.reconSlots() + ")" : "Send scouts") + "</button>") + '</div></div><div class="mp-tail"></div></div>';
+  ov.innerHTML = h; ov._rcReady = ready;
+  document.getElementById("monClose").onclick = closeMonsterCard;
+  var go = document.getElementById("rcMapDo"); if (go) go.onclick = function () {
+    if (ready) { var c = game.reconClaim(r.id); if (!c.ok) return; try { sfxReward(); } catch (e) {} persist(); closeMonsterCard(); reconPlace(); try { renderVisibleTiles(); } catch (e) {} reconToast(r, c.result); return; }
+    if (!game.reconStart(r.id).ok) return; persist(); try { mapTargetLock(r.tile, "scout"); } catch (e) {} closeMonsterCard(); try { renderVisibleTiles(); } catch (e) {}
+  };
+}
+function reconToast(m, res) { var rw = res.reward, L = ["food", "wood", "stone", "gold"].filter(function (k) { return rw[k]; }).map(function (k) { return RES_ICON[k] + " " + fmt(rw[k]); }); if (rw.books) L.push(ico("books") + " " + rw.books); if (rw.tickets) L.push(ico("ticket") + " " + rw.tickets);
+  var t = document.getElementById("rcToast"); if (!t) { t = document.createElement("div"); t.id = "rcToast"; document.body.appendChild(t); } t.innerHTML = "<b>" + (m.kind === "bots" ? (res.win ? "Scouts won" : "Scouts pushed back") : "Scouts are back") + "</b>" + L.join("&nbsp; ") + (res.levelUp ? "<br><b>Recon Lv. " + res.levelUp + "!</b>" : ""); t.style.display = "block"; clearTimeout(reconToast.t); reconToast.t = setTimeout(function () { t.style.display = "none"; }, 3200); }
+setInterval(function () { /* countdowns on the map markers and in the open card */
+  if (appScreen !== "world" || document.hidden || !game.state.recon) return;
+  try {
+    Object.keys(monEls).forEach(function (id) { var v = monVisible[id]; if (!v || !v.rc) return; var m = game.state.recon.missions.filter(function (x) { return x.id === v.rc; })[0]; if (!m) return; var l = monEls[id].querySelector(".mlv"), t = reconLbl(m), o = reconMapObj(m); if (l.textContent !== t) l.textContent = t; if (monEls[id]._tone !== o.tone) reconTone(monEls[id], o.tone); });
+    var ov = document.getElementById("monCardOverlay"), c = monCardId && monById(monCardId); if (c && c.rc && ov) { var r = game.state.recon.missions.filter(function (x) { return x.id === c.rc; })[0]; if (!r) closeMonsterCard(); else if (game.reconIsReady(r) !== ov._rcReady) { renderReconCard(ov, c); placeMonsterCard(); } else { var t2 = document.getElementById("rcMapT"); if (t2) t2.textContent = fmtReconTime(game.reconRemainingMs(r)); } }
+  } catch (e) {}
+}, 1000);
+function reconTone(el, tone) { el._tone = tone; el.className = "mon-map rc-map rc-" + tone; }
 function monTileOk(x, y) {
   var t = mapTileById(game.state.map, x + "," + y);
   if (typeof fortSeaCovers === "function" && fortSeaCovers(x, y)) return false; /* v1889: no monsters on the sea fortress */
@@ -24941,7 +25014,7 @@ function monTileOk(x, y) {
   return !!(t && t.type === "empty" && !isTileOccupied(t.id) && t.id !== game.state.homeTileId && !baseCenterNear(x, y) && !isTileTooCloseToCity(t.id)); /* clear of bases (their art is big) */
 }
 /* the monster in one map cell this 2-hour window (or null). Killed ones come back after MONSTER_RESPAWN_MS as a new monster (new id). */
-function monInCell(cx, cy, ep, seed) {
+function monInCell(cx, cy, ep, seed) { /* v2142: not on one of my recon targets */
   var nowMs = Date.now(), id0 = ep + ":" + cx + ":" + cy, id = id0, gen = 0;
   for (;;) {
     var r = monRng(seed + "|" + id); if (r() > MONSTER_CELL_CHANCE) return null;
@@ -24953,7 +25026,7 @@ function monInCell(cx, cy, ep, seed) {
   var x = cx * MONSTER_CELL + Math.floor(r() * MONSTER_CELL), y = cy * MONSTER_CELL + Math.floor(r() * MONSTER_CELL), type = MONSTER_ORDER[Math.floor(r() * MONSTER_ORDER.length)], lv;
   if (monAllyId()) lv = 1 + Math.floor(r() * MONSTER_MAX_LEVEL); /* alliance: everyone sees the same levels */
   else { var U = Math.min(MONSTER_MAX_LEVEL, (game.state.monsters.maxBeat | 0) + 1); lv = Math.max(1, U - Math.floor(r() * 5)); } /* personal: around the level you've reached */
-  if (!monTileOk(x, y)) return null;
+  if (!monTileOk(x, y) || reconTiles[x + "," + y]) return null;
   return { id: id, type: type, level: lv, x: x, y: y, tileId: x + "," + y, ep: ep };
 }
 /* v1216 (Harley: fps dropped when scrolling): each cell's monster is worked out once and remembered for a few seconds (the tile checks
@@ -24998,7 +25071,7 @@ function monAllySync() { /* listen to this window's alliance kill list */
   } catch (e) {}
 }
 function monPlace(el, m) {
-  var c = tileCenterPx({ x: m.x, y: m.y }), d = MONSTER_DEFS[m.type], T = tilePxZ(), w = T * d.w * (mapIso ? 1 : 0.8);
+  var c = tileCenterPx({ x: m.x, y: m.y }), d = monDef(m.type), T = tilePxZ(), w = T * d.w * (mapIso ? 1 : 0.8);
   var gy = c.y + (mapIso ? 0.5 - isoCfg.y / 100 : 0.5) * T * 0.4;
   el.style.width = w + "px"; el.style.left = (c.x - w / 2) + "px";
   var img = el.firstChild, h = img && img.naturalWidth ? w * img.naturalHeight / img.naturalWidth : w * 0.7;
@@ -25011,18 +25084,19 @@ function monPlace(el, m) {
 function monsterRender(minX, maxX, minY, maxY) {
   var world = document.getElementById("mapworld"); if (!world || !game.state.monsters) return;
   try { monAllySync(); } catch (e) {}
-  var show = mapLod() === 0, list = show ? monstersIn(minX, maxX, minY, maxY) : [], keep = {};
+  var show = mapLod() === 0, list = show ? monstersIn(minX, maxX, minY, maxY).concat(reconIn(minX, maxX, minY, maxY)) : [], keep = {};
   monVisible = {};
   list.forEach(function (m) {
     monVisible[m.id] = m; keep[m.id] = 1;
     var el = monEls[m.id];
     if (!el) {
       el = document.createElement("div"); el.className = "mon-map";
-      var im = document.createElement("img"); im.src = MONSTER_DEFS[m.type].img; im.alt = ""; im.draggable = false; im.onload = function () { monPlace(el, monVisible[m.id] || m); };
+      var im = document.createElement("img"); im.src = monDef(m.type).img; im.alt = ""; im.draggable = false; im.onload = function () { monPlace(el, monVisible[m.id] || m); };
       el.appendChild(im); el.insertAdjacentHTML("beforeend", '<div class="msh"></div><div class="mlv"></div>');
       el.addEventListener("click", function (e) { e.stopPropagation(); openMonsterCard(m.id); });
       world.appendChild(el); monEls[m.id] = el;
     }
+    if (m.rc) { var rs = m.tileId + "|" + mapZoom; if (el._st !== rs) { el._st = rs; monPlace(el, m); } if (el._tone !== m.tone) { reconTone(el, m.tone); el.querySelector(".mlv").textContent = reconLbl(game.state.recon.missions.filter(function (x) { return x.id === m.rc; })[0]); } return; } /* v2142: a recon target */
     var lk = !game.monsterLevelOpen(m.level), st = m.level + (lk ? "L" : "") + "|" + mapZoom; /* v1216: touch the DOM only when something changed */
     if (el._st !== st) { el._st = st; el.querySelector(".mlv").textContent = "Lv " + m.level; el.classList.toggle("locked", lk); monPlace(el, m); }
     if (el.classList.contains("m3d") && !mon3dReady(m.type)) { el.classList.remove("m3d"); monPlace(el, m); } /* v1938: 3D off / failed -> the picture again */
@@ -25068,6 +25142,7 @@ function placeMonsterCard() {
 }
 function renderMonsterCard() {
   var ov = document.getElementById("monCardOverlay"), m = monCardId && monById(monCardId); if (!ov) return; if (!m) { closeMonsterCard(); return; }
+  if (m.rc) { renderReconCard(ov, m); return; }
   var d = MONSTER_DEFS[m.type], gar = monsterGarrison(m.type, m.level), home = mapTileById(game.state.map, game.state.homeTileId), dist = home ? Math.max(Math.abs(home.x - m.x), Math.abs(home.y - m.y)) : 0;
   var defPow = game.previewBattle({}, gar, []).defPower, en = game.monsterEnergy(), open = game.monsterLevelOpen(m.level), rw = monRewardsHtml(m.type, m.level);
   var h = '<div class="mon-pop"><div class="mp-scroll"><div class="mp-head"><img src="' + d.img + '" alt=""><div class="mp-t"><b>Level ' + m.level + ' ' + d.name + '</b><small>X:' + m.x + ' Y:' + m.y + ' · ' + dist + ' km' + (m.summon ? ' · called up by you' : '') + '</small></div><button class="mp-x" id="monClose" aria-label="Close">✕</button></div>';
@@ -43039,7 +43114,7 @@ function setScreen(screen, sub) {
   else if (screen === "more" && ["arena", "espers", "cards", "weapons", "recon", "td", "gauntlet", "reports", "fortress", "bosssim", "pvpsim"].indexOf(sub) !== -1) want = sub;
   else if (["conquest", "arena", "world"].indexOf(mapMode) !== -1) want = "buildings"; // park on a light view so no canvas loops run offscreen
   if (want && want !== mapMode) switchMode(want);
-  renderScreenBar(); renderBottomNav();
+  renderScreenBar(); renderBottomNav(); if (screen === "world") { try { ksEvDockUpdate(); } catch (e) {} } /* v2142: the right-hand shortcuts came up to a second later */
   var lay = document.getElementById("layout");
   lay.scrollTop = 0; lay.classList.remove("swap"); void lay.offsetWidth; lay.classList.add("swap");
   if (screen === "heroes") { try { renderHeroes(); } catch (e) {} try { heroListCascade(); } catch (e) {} try { requestAnimationFrame(function () { heroTitleBarFit(); }); } catch (e) {} }
@@ -43485,7 +43560,7 @@ function lgImg(k) { return '<img class="lg-art" src="' + LG_ICONS[k] + '" alt=""
 (function () {
   [["mapMailBtn", "mail_w"], ["mapReconBtn", "recon"], ["mapTasksBtn", "tasks"], ["mapSearchBtn", "search"], ["mapIdleBtn", "idle"], ["mapShopBtn", "store_w"], ["mapWeaponsBtn", "weapons"], ["mapCardsBtn", "cards"], ["mapAllyBtn", "alliance"]].forEach(function (p) {
     var b = document.getElementById(p[0]), m = b && b.querySelector(".mmi"); if (m) m.outerHTML = mapIcImg(p[1]); });
-  var bg = document.getElementById("mapBagBtn"); if (bg) bg.innerHTML = mapIcImg("bag_w"); /* v1713: white Backpack / Mail / Store (Harley's reference style) */
+  var bg = document.getElementById("mapBagBtn"); if (bg) bg.innerHTML = mapIcImg("bag_w"); var rb = document.getElementById("resBtn"); if (rb) rb.innerHTML = mapIcImg("bag_w"); /* v2142 (Harley): the top bar's backpack = the World map's */ /* v1713: white Backpack / Mail / Store (Harley's reference style) */
   var go = function (id, fn) { var b = document.getElementById(id); if (b) b.onclick = function (e) { e.stopPropagation(); fn(); }; };
   go("mapShopBtn", function () { ksShopOpen(); }); go("mapWeaponsBtn", function () { setScreen("more", "weapons"); }); go("mapCardsBtn", function () { setScreen("more", "cards"); }); go("mapAllyBtn", function () { setScreen("more", "alliance"); });
 })();
@@ -49810,7 +49885,7 @@ function renderArenaBattleScreen() {
       '<div class="idle-skillbar" id="arenaSkillbar"><div class="skillbar-notch"></div></div>' +
       '<div class="arena-fx-band" id="arenaFxBand"></div>' +
       '<div class="idle-power-slots" id="arenaPowerSlots">' +
-        powerSlotHtml(0) + powerSlotHtml(1) + powerSlotHtml(2) +
+        '<div class="power-slot"></div><div class="power-slot"></div><div class="power-slot"></div>' +
       '</div>' +
       '<div class="idle-power-slots ps-row2"><div class="power-slot"></div><div class="power-slot"></div><div class="power-slot"></div></div>' +
     '</div>' +
@@ -49820,7 +49895,7 @@ function renderArenaBattleScreen() {
   (function () { // v703: Conquest's bottom-panel pieces, in Arena: Stats button + 2x5 animated icon grid (band) and the equipped weapons (gear row)
     var band = document.getElementById("arenaFxBand");
     if (band) { attachStatsButton(band, "arenaStatsBtn"); buildIconGrid(band, "arenaIconGrid"); }
-    renderIdleWeaponSlots();
+    renderArenaCardSlots(); renderIdleWeaponSlots();
   })();
   setFrameBorderColor(frameBorderColor); // arena-canvas-wrap is a fresh element every render — re-apply the current color to it
   setFrameBorderWidth(frameBorderWidth); // ...and the current width

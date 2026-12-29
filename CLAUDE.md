@@ -22,3 +22,4 @@ Rules that matter most (details in HANDOVER.md):
   - When Harley gives feedback ("bigger canvas"), fix the actual clip, not just the preview. If it could mean either, ask.
   - Clips that depend on each other (plunge -> rise): one at a time, wait for Harley's "looks ok" before the next.
   - Say the cost and remaining Atlas balance before a run; if a fix might not work, ask before spending.
+- Glows and drop shadows (Harley, 29 Dec 2026): whenever a version adds or changes a glow or drop shadow - above all on the World map, Conquest or the Arena - TELL HIM in the report and add a line to **dev/GLOWS.md** (it lists all the ones there now). Prefer glows painted into the picture.

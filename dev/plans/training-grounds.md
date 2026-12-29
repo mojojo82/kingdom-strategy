@@ -47,3 +47,6 @@ Saved in dev/plans/refs/high_seas_hero_drones/ (Hydraulic Pump = ATK, High-Energ
   Heavy spenders: 120 / 120 / 120 after ~10 months (~227K, ~750 a day).
 - Where Drone Blueprints come from (IMG_5323): Guild Store, Daily Hotlist, Featured Packs, Sorcerer's Wheel, Windy Market, Trade, Amethyst Minefield
   (the list may go on below the screenshot). No campaign / stage-progress source in that list.
+
+## v2142 (30 Dec 2026): High Seas Hero's real pattern is in
+Starting price per ten levels: 1 (flat), 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90 (cap). Inside a ten: x1.5 five times, x1.2 four times, rounded half up each step. Totals for one part from level 0: Lv 10 = 10, 20 = 174, 30 = 549, 40 = 1,280, 50 = 2,686, 60 = 4,794, 70 = 7,591, 80 = 11,105, 90 = 15,308, 100 = 20,209, 110 = 25,790, 120 = 32,092. Screenshots: refs/high_seas_hero_drones/ (mid_level_a / b = the mid-level account).

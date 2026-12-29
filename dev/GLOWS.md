@@ -1,0 +1,57 @@
+# Glows and drop shadows on the World map, Conquest and the Arena
+
+Rule (Harley, 29 Dec 2026): "If you ever add glow effects or drop shadows, especially on something seen on world map, conquest or arena make a note somewhere that you need to inform me."
+
+So, every time a version adds or changes one:
+1. Say so in the report to Harley (which thing, which screen, soft blur or cheap).
+2. Add a line under "Added since the list" below.
+
+Why it matters: a blurred glow is re-blurred by the phone's graphics chip every time the thing moves or the screen redraws. "Baked" (part of the picture) or a plain gradient costs almost nothing. Prefer those.
+Cost words: **live** = blurred again every frame while it shows; **once** = blurred when it is made, then reused; **still** = blurred only when the box redraws.
+
+## List on 30 Dec 2026 (v2142)
+
+### World map
+| What | Where in the code | Cost |
+|---|---|---|
+| Flash of light on a base that lands after a teleport | `.city-drop-glow` | live, ~1 s |
+| Crest above a landing base | `.tpx-crest` | live, ~1 s |
+| Arrows of the target lock when a march is sent (+ ring glow) | `.mtl-a`, `.mtl-r` | live, 0.7 s |
+| Gold "you" pin over my base | `#myPin svg` | live while it bobs |
+| Badge above a march | `.march-badge` | live while it moves |
+| Shadow under map decorations | `.map-decor` | still |
+| Shadow under the Alliance Siege boss | `.sg-map img` | still (live when hit) |
+| Shadow of the round / square map buttons' icons | `img.mapimg` | still |
+| Red "you are under attack" button pulse | `warAlertPulse` | live while an attack is coming |
+| Selected ship / base picture outline | `shadowBlur` in `baseArtPic` | once |
+Monsters, resource nodes and recon targets have none (plain gradient shadow).
+
+### Conquest
+| What | Where | Cost |
+|---|---|---|
+| Lightning (storm weapon) | `drawLightningStroke` | live, short |
+| Fireballs | `drawFireballShot` | live |
+| Pip's flare shell, Lyra's arrow head, Roran's lance | `drawPipSpotShot`, `drawLyraArrow`, throws | live, short |
+| Thrown / spinning hero skill pieces (`F.glow`) | `drawHeroSkyFx`, `drawHeroThrows` | live, short |
+| Coloured outline glow around some heroes (`O.glow`) | `tinted` | live |
+| Hologram hero flicker | `heroHoloBlit` | live, short |
+| Limit bar when it is full | `drawLimitBar` | live while full |
+| Ice / frost burst, big bolt flash | `drawIdleAnim` | live, short |
+| Arrows and cannon shells | `getArrowSprite`, `getCannonBulletSprite` | once |
+| Forge button pulse when there is something to collect | `fgPulse`, `fgGlow` | live |
+| Ready skill portrait ring | `ibrPulse` | live |
+
+### Arena
+Everything in the Conquest list that belongs to heroes or weapons, plus:
+| What | Where | Cost |
+|---|---|---|
+| Weapon shots: small glow, bigger on big shots | `drawFormation` (`p.color`) | live |
+| Arena lightning | `aBolt`, `drawFormation` | live, short |
+| Zarek / Tom / Baelgor skill pieces, Fear's red cracks | `drawHeroThrows`, `fearCarve` | cracks: once; the rest live |
+| Back button on the Arena bar | `#screenBar .bk` | still |
+
+(Pages such as Events, Bag, Research and the Sword of Power window also use small shadows; they are not listed because nothing moves behind them. v2140 added a glow inside the Sword of Power window.)
+
+## Added since the list
+| Version | What | Screen | Cost |
+|---|---|---|---|

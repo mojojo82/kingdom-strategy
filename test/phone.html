@@ -5,6 +5,10 @@
 html,body{margin:0;height:100%;background:#05080f radial-gradient(ellipse at 50% 40%,#13213d 0%,#05080f 70%);overflow:hidden;font-family:sans-serif}
 #pf{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:430px;height:min(932px,100vh);border:0;border-radius:18px;box-shadow:0 0 0 2px #2a4f86,0 0 40px #1f6fd055;background:#000}
 #pcv{position:fixed;right:16px;top:16px;padding:8px 14px;border-radius:8px;border:1.5px solid #1f6c80;background:#57cfdf;color:#0e3440;font-weight:800;cursor:pointer}
+body.tab{background:#05080f}
+body.tab::before{content:"";position:absolute;inset:-60px;background:#05080f url(splash.webp) center/cover;filter:blur(24px) brightness(.34)}
+body.tab #pcv,body.tab #pnote{display:none}
+body.tab #pf{top:0;left:0;border-radius:0;box-shadow:0 0 0 2px #0b0f16;transform-origin:0 0}
 #pnote{position:fixed;left:16px;top:18px;color:#8fa6c4;font-size:13px}
 </style></head>
 <body>
@@ -13,7 +17,11 @@ html,body{margin:0;height:100%;background:#05080f radial-gradient(ellipse at 50%
 <button id="pcv" type="button">Back to PC view</button>
 <iframe id="pf" allow="autoplay; clipboard-write"></iframe>
 <script>
-try { localStorage.setItem("kingdom_phone_view_v1", "1"); } catch (e) {}
+/* v2142: ?tablet=1 = a tablet / opened foldable: the phone page 430 px wide, scaled up to a 9:16 column over the full height, dark blurred picture at the sides */
+var TAB = /[?&]tablet=1/.test(location.search);
+function fit() { var W = window.innerWidth, H = window.innerHeight, w = Math.min(W, W / H > 0.6 ? H * 9 / 16 : W), k = w / 430, f = document.getElementById("pf"); f.style.height = (H / k) + "px"; f.style.transform = "translate(" + (W - w) / 2 + "px,0) scale(" + k + ")"; }
+if (TAB) { document.body.className = "tab"; fit(); window.addEventListener("resize", fit); }
+else try { localStorage.setItem("kingdom_phone_view_v1", "1"); } catch (e) {}
 document.getElementById("pf").src = "./?phoneframe=1&t=" + Date.now().toString(36) + location.hash; /* v1307: a fresh address every time = never a cached old game */
 document.getElementById("pcv").onclick = function () { try { localStorage.setItem("kingdom_phone_view_v1", "0"); } catch (e) {} location.href = "./"; };
 </script>
