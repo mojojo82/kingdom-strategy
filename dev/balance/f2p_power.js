@@ -203,6 +203,10 @@ const C = require(path.join(ROOT, "functions/core.js"));
     if (d < L.np.days) { L.np.tasks.filter((t) => t.day === d + 1).forEach((t) => grant(t.items, "new player")); (L.np.chests || []).filter((c) => c.day === d + 1).forEach((c) => grant(c.items, "new player")); }
     /* festivals: every milestone, paid on the last day */
     (L.fs.list || []).forEach((f) => { if (U === f.end - 1) f.ms.forEach((m) => grant(m.items, "festival")); });
+    /* DRAWS=n (29 Dec 2026, Hero Draw plan, not in the game): n draws a day at the Lord Rush based odds (dev/balance/hero_draw_sim.py run2; items not counted) */
+    for (let i = 0; i < (window.__DRAWS || 0); i++) { const ST = W.hd = W.hd || { x: 12345, e: 0 }, rnd = () => { ST.x = (ST.x * 1103515245 + 12345) % 2147483648; return ST.x / 2147483648; }, EP = ["gareth", "lyra", "sera", "bram", "juno", "vesper", "aurek", "seraphine"], RA = ["pip", "torvald"]; let r = rnd() * 100, t, wh = r < 2; ST.e++;
+      t = r < 0.5 ? "L" : r < 1.5 ? "E" : r < 2 ? "R" : r < 17 ? "L" : r < 37 ? "E" : r < 66 ? "R" : "I"; if (ST.e >= 10 && (t === "R" || t === "I")) { t = "E"; wh = false; } if (t === "L" || t === "E") ST.e = 0; if (t === "I") continue;
+      const L2 = t === "E" ? EP : RA, k = t === "L" ? "roran" : L2[Math.floor(rnd() * L2.length)]; grant({ ["shards_" + k]: wh ? 10 : t === "L" ? 1 : 2 }, "hero draw"); }
     /* Weekly Chest (7 days of daily tasks): 10 shards of one of 4 heroes */
     if (wd === 0 && d >= 6) { const k = L.wk.heroes.filter((x) => window.__fragsNeed(x) > 0).sort((a, b) => (s.heroes[a].stars | 0) - (s.heroes[b].stars | 0))[0]; if (k) grant({ ["shards_" + k]: L.wk.shards }, "weekly chest"); }
     /* Season Pass free track (XP = event tokens earned this season) */
@@ -257,6 +261,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
   const t0 = Date.now(), reached = {};
   for (let day = 0; day < DAYS; day++) {
     const U = U0 + day, wd = (U + 4) % 7, w = Math.floor((U + 3) / 7);
+    if (day === 0 && process.env.DRAWS) await P.evaluate((n) => { window.__DRAWS = n; }, +process.env.DRAWS);
     const SS = evDay(day) === 1 ? [7, 8.5, 10, 11.5, 13, 14.5, 16, 17.5, 19, 20.5, 22, 23.4] : SESSIONS, ON = SS === SESSIONS ? ONLINE_MIN : Math.max(5, Math.round(ONLINE_MIN * SESSIONS.length / SS.length));
     if (DEDI) await P.evaluate((x) => { window.__ED = x; }, evDay(day));
     for (let si = 0; si < SS.length; si++) {
@@ -279,7 +284,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
       const g = window.__f2p, s = g.state, W = window.__W, pb = g.powerBreakdown(), pw = g.governorPower(), r = s.conquestRoster, H = HERO_DEFS, M = (x) => Math.round((x || 0) / 1e4) / 100;
       const hk = Object.keys(s.heroes).filter((k) => s.heroes[k].owned && H[k].class !== "governor");
       const troops = Object.keys(s.troops || {}).reduce((a, k) => a + (s.troops[k] || 0), 0);
-      return { day: day + 1, power: M(pw), b: { bld: M(pb.buildings), res: M(pb.research), fort: M(pb.fortress), hero: M(pb.heroes), troop: M(pb.troops), wpn: M(pb.weapons), eq: M(pb.equipment), sword: M(pb.sword), gear: M(pb.gear) },
+      return { day: day + 1, hs: Object.fromEntries(hk.map((k) => [k, [s.heroes[k].level, s.heroes[k].stars | 0, s.heroes[k].fragments | 0]])), power: M(pw), b: { bld: M(pb.buildings), res: M(pb.research), fort: M(pb.fortress), hero: M(pb.heroes), troop: M(pb.troops), wpn: M(pb.weapons), eq: M(pb.equipment), sword: M(pb.sword), gear: M(pb.gear) },
         level: (s.idle.chapter - 1) * 20 + s.idle.levelNum, th: s.buildings.townhall.level, heroes: hk.length, hLv: Math.round(hk.reduce((a, k) => a + s.heroes[k].level, 0) / hk.length), hStars: Math.round(hk.reduce((a, k) => a + (s.heroes[k].stars | 0), 0) / hk.length * 10) / 10,
         fort: Object.keys(s.fortressTech || {}).filter((k) => k[0] !== "_").reduce((a, k) => a + s.fortressTech[k], 0), sword: s.training ? s.training.atk + s.training.hp + s.training.def : 0, troops,
         gear: s.govGear ? Object.values(s.govGear).join("/") : "", food: M(s.resources.food), wood: M(s.resources.wood), stone: M(s.resources.stone), gold: M(s.resources.gold), res2: Object.keys(s.tech || {}).reduce((a, k) => a + (s.tech[k] || 0), 0), busy: [Object.keys(s.buildings).some((k) => s.buildings[k].upgrading) ? 1 : 0, s.researchQueue ? 1 : 0, ["barracks", "archery", "stable"].filter((k) => s.buildings[k] && s.buildings[k].queue && s.buildings[k].queue.length).length], gath: W.gather ? { f: M(W.gather.food), w: M(W.gather.wood), s: M(W.gather.stone), g: M(W.gather.gold) } : null, blds: Object.keys(s.buildings).map((k) => s.buildings[k].level).join(","), vip: W.vipL, gems: W.gems, arc: W.arc, rp: Math.round(s.researchPoints), valor: Math.round(s.idle.valor), ess: s.training ? s.training.essence : 0, err: W.err };
@@ -287,7 +292,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
     if (process.env.EVT) snap.evt = await P.evaluate(() => { const o = {}; Object.keys(window.__E).forEach((k) => { o[k] = Math.round(window.__E[k]); delete window.__E[k]; }); return o; });
     MILESTONES.forEach((m) => { if (reached[m] == null && snap.power * 1e6 >= m) reached[m] = day + 1; });
     console.log(JSON.stringify(snap) + "  (" + Math.round((Date.now() - t0) / 1000) + "s)");
-    if (MILESTONES.every((m) => reached[m] != null)) break;
+    if (!process.env.FULL && MILESTONES.every((m) => reached[m] != null)) break;
   }
   const W = await P.evaluate(() => window.__W);
   console.log("\nDay each power milestone was reached:");
