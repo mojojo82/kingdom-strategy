@@ -9218,3 +9218,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "just has to use some essence (any amount for 10 points) and then we need 1 more thing", "Added on top", trade ship "ok for now. May change it later".
 - "Use some Essence" (opens the Sword of Power) and "Send a trade ship", 10 points each: 14 tasks, 120 points, the last chest still at 100 - so any 20 points can be missed (a building + a research that run for days). Same pay as the other tasks (40 gems, 100 Valor, 5 tickets each; 480 -> 560 task gems a day).
 - The trade task counts when the server says the ship sailed. Points shown past 100 are normal; the bar stops at 100.
+
+## v2140 (29 Dec 2026) - the Sword of Power and finger drags in Unity, bots' frames
+- Harley: "The unity version was supposed to be a clone of the web version. How could that feature be missing after so many versions" - see kingdom-unity PORT_PLAN.md "Things the browser does that Unity can't" (checked against the whole page 29 Dec).
+- Sword of Power in Unity: the page's own code runs; tools/stub.js gives its canvas a WebGL stand-in and KingdomSword.cs / KingdomSword.shader draw it with the same two shaders. If the web shaders change (sopSwordCreate FS / FFS), copy them.
+- Finger drags reach the page in Unity (unity_bridge __u_ptr, DomView PtrMove): turning the sword, placing Fortress Defense towers by drag, moving the picture in the avatar crop. Before, pointerdown / move / up never reached the page.
+- Web: gem glows are gradients instead of filter:blur (Unity has no blur; same look), the sword isn't drawn before its window has a size.
+- Bots in the ranking lists: Pathfinder for ~1 in 4, Kingdom Festival for ~1 in 10, no frames that say you won something (rkBotFrame).
