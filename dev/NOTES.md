@@ -9134,3 +9134,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - A called-up monster stays on the map while my march is on its way, even when Search calls up the next one (there was only one slot, so it vanished). Test: dev/tests/search_v2124.js (old game: 1 different monster in 4 searches, 1 node in 3; now 4 and 3).
 - The Arena server function is woken once at login (after a quiet spell the first Arena visit waited 10+ s).
 - Arena VS intro prototype 2 in dev/ui/arena_vs_mock.js (not in the game): Lord Rush read frame by frame - rolling dust, light running over the letters, sparkles, beam, white-out, light ring, letters sliding along the cut, embers + sparks into the fight.
+
+## v2125 (29 Dec 2026) - VS intro at the start of an Arena fight
+- Harley: "a little 'Vs' thing like it does at the fight start" (Lord Rush), then "a bit more animated", "smoke ... made by particles", "make that fiery image particles", "Yes this is approved."
+- `arenaVsFrame` (wraps drawArenaFrame), `arenaVsStart / Ready / Stop`, `AVS`. Starts on the Attack tap while the server settles the fight; the letters hold (light, sparkles, glints loop) until the answer is in; cut at the earliest 1.0 s after the tap, the fight starts 0.21 s after the cut. No connection -> it goes away; art not loaded -> skipped. Arena only (not Boss Rush).
+- Art: art/ui/arena_vs_*.webp from dev/ui/build_arena_vs.py (letters, burst, shine), build_arena_vs_smoke.py and build_arena_vs_fire.py (ray-marched 3D puffs, 4 x 6 stages). Loaded while the opponent is on screen.
+- Tests: dev/tests/arena_vs_e2e.js, arena_vs_rec.js (pictures frame by frame). Attack -> fight, headless with a 0.15 s server: 1.4 s; with a 3 s server: 3.4 s.

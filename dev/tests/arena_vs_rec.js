@@ -1,5 +1,5 @@
-/* The VS prototype (dev/ui/arena_vs_mock.js) on a real Arena fight, one picture per 16.7 ms on a stopped clock -> OUTDIR (/tmp/vsf); ffmpeg -framerate 60. Headless (NOT a phone).
-   node dev/tests/arena_vs_mock_rec.js */
+/* The VS intro of the game (v2125) on a real Arena fight; SLOW=1 = the server answers 2.5 s late (the letters hold), one picture per 16.7 ms on a stopped clock -> OUTDIR (/tmp/vsf); ffmpeg -framerate 60. Headless (NOT a phone).
+   node dev/tests/arena_vs_rec.js */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
 const { chromium } = require(process.env.PW_PATH || "playwright"), G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html"), "utf8");
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store), C = require(path.join(ROOT, "functions/core.js")), R = "envs/test/";
@@ -27,7 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const list = Array.from({ length: 60 }, (_, i) => { const n = names[i % 10] + (i > 9 ? Math.floor(i / 10) : ""), t = tags[i % 3], sv = Ref.botSave(R, i % 4, { name: n, aid: null, tag: t, now: Date.now() }), o = "bot_t_" + i; store[R + "players/" + o + "/save/main"] = sv; return { o, n, t, tier: i % 4, p: Ref.botPower(R, sv), a: sv.arenaPts, tile: "1," + i }; });
   store[R + "bots/config"] = { on: true, startAt: Date.now(), applied: 0 }; store[R + "bots/index"] = { list }; if (store[R + "arenalb/meta"]) store[R + "arenalb/meta"].bw = null;
   const w = C.arenaKeys(Date.now()).w, sp = R + "arenalb/s" + w + "/p/", mine = () => store[sp + uid] || {}, view = () => P.evaluate(() => arenaView), wait = async (f, n = 80) => { for (let i = 0; i < n; i++) { if (await P.evaluate(f)) return true; await sleep(150); } return false; };
-  await P.addScriptTag({ content: fs.readFileSync(path.join(ROOT, "dev/ui/arena_vs_mock.js"), "utf8") }); await opp(); await sleep(2500);
+  await opp(); await sleep(2500);
   const N = +(process.env.N || 165), D = process.env.OUTDIR || "/tmp/vsf"; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
   await P.evaluate(() => setInterval(() => document.querySelectorAll("button,div,span,a").forEach((e) => { if (!e.children.length && /^PERF \d/.test(e.textContent)) e.style.display = "none"; }), 30)); await P.clock.install({ time: Date.now() }); await P.evaluate(() => { stopArenaAnimLoop(); startArenaAnimLoop(); }); await P.clock.pauseAt(Date.now() + 1500); await P.clock.runFor(300);
   for (let i = 0; i < N; i++) { if (i === 24) await P.evaluate(() => document.getElementById("arenaAttackBtn").click()); await sleep(i > 24 && i < 40 ? 250 : 20); await P.clock.runFor(i % 3 ? 17 : 16); await P.screenshot({ path: D + "/f" + String(i).padStart(3, "0") + ".jpg", type: "jpeg", quality: 90 }); }

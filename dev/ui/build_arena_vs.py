@@ -7,7 +7,7 @@ k=np.clip((g-np.maximum(r,b)-20)/150,0,1); al=1-k; g2=np.minimum(g,np.maximum(r,
 rgb=np.dstack([r,np.where(k>0.02,g2,g),b]); im=Image.fromarray(np.dstack([rgb,al*255]).clip(0,255).astype('uint8'),'RGBA')
 for n,(x0,x1) in {'v':(0,770),'s':(770,1536)}.items():
     c=im.crop((x0,0,x1,1024)); m=c.getchannel('A').point(lambda v:255 if v>24 else 0).getbbox(); c=c.crop(m); w=440; c=c.resize((w,round(c.height*w/c.width)),Image.LANCZOS); c.save(O+n+'.webp',quality=92); print(n,c.size)
-for n,w in (('slash',820),('burst',600),('dust',520),('wisps',640)):
+for n,w in (('burst',600),):
     a=np.asarray(Image.open(S+'vs_%s_gpt_v1.webp'%n).convert('RGB')).astype(np.float32); al=a.max(2); al=np.where(al<10,0,al); rgb=np.where(al[...,None]>0,a*255/np.maximum(al[...,None],1),0)
     c=Image.fromarray(np.dstack([rgb,np.minimum(255,al*1.1)]).clip(0,255).astype('uint8'),'RGBA'); c=c.resize((w,round(c.height*w/c.width)),Image.LANCZOS); c.save(O+n+'.webp',quality=90); print(n,c.size)
 
