@@ -9182,3 +9182,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - evFix2133: once, only this week, TEST: the ticks of the refused milestones / Weekly Chest are given back.
 - The Arena weekly prize list in the game lacked the 3 Universal Legendary Fragments the server already pays.
 - New tests: dev/tests/event_claims_test.js (every event reward against the server's rules with nothing saved + same numbers on both sides; run it after changing an event), event_refused_e2e.js.
+
+## v2134 (29 Dec 2026) - one look for the ranking lists
+- Harley (Kingshot Honor Ranking screenshot): "increase the size of the strongest overlord avatar size to get closer to kingshot ... after that make all the ranking lists have the same look as strongest overlord, except arena. Arena is doing its own thing".
+- rkLineHtml + .rkl css = one shared row: Strongest Overlord (picture 38 -> 58 px, row 68 px; 52 px on phones under 380 px wide), Boss Rush > Ranking (now with pictures and that place's prizes, was plain text), Alliance Siege > Damage ranking (your own row is added when you're below the top 20).
+- Left alone: Arena Ladder and Events > Arena (both Arena), Alliance > Members (a member list by rank, not a ranking).
+- A player's own picture is drawn in when it arrives (rkFaceRedraw). Small grey notes in the Siege boxes are dark now.
+- dev/tests/ranking_lists_shots.js takes a picture of every list.
