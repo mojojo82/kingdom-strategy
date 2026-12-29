@@ -8,6 +8,8 @@ ZOOM > 1 crops tighter, anchored at the bottom centre (the hero's body is cut at
 v1512 (Harley 12 Nov): LOOP_CLIP=loop.mp4 - the standard from now on. The intro plays once up to LOOP_START, then a separate Atlas clip that starts AND
 ends on the intro's frame at LOOP_START (make it with: python3 dev/heroes/card_loop_frame.py CLIP LOOP_START frame.png, then Image = End Image =
 frame.png, 5 s) loops forever: no fade, no rollback (Iron Lily style). BLEND then only smooths the loop clip's own end into its start (default 4).
+TOP_Y=px (v2144, Torvald): the crop starts at this row of the clip instead of ending at the bottom edge - for a clip that shows the hero down to the thighs, to
+get as close as the other cards (the background gradient is fitted to the crop).
 KEEP_ISLANDS=px (v1514): magenta-ish pockets inside the hero smaller than px stay opaque (pink gems on a magenta screen).
 Without LOOP_CLIP the old cross-fade into the frames before the loop point is used (shows as a fade / rewind when the held pose moves)."""
 import atexit, glob, os, shutil, subprocess, sys, tempfile
@@ -40,10 +42,10 @@ for f in fs:
             for e_ in edge: small[e_] = False
             km = ndi.binary_dilation(small[lab], iterations=2); al[km] = 1.0
     c = np.clip((a - (1 - al) * M) / np.maximum(al, 1e-3), 0, 255)
-    g = np.linspace(0, 1, H)[:, None, None]; bg = (TOP * (1 - g) + BOT * g) * np.ones((H, W, 3))
+    TY = os.environ.get('TOP_Y'); y0 = int(TY) if TY else H - round(H / ZOOM); g = (np.clip((np.arange(H) - y0) / (round(H / ZOOM) - 1), 0, 1) if TY else np.linspace(0, 1, H))[:, None, None]; bg = (TOP * (1 - g) + BOT * g) * np.ones((H, W, 3))
     o = c * al + bg * (1 - al)
     ch = round(H / ZOOM); cw = round(ch * 5 / 4); x0 = (W - cw) // 2 if CX is None else int(min(W - cw, max(0, CX - cw / 2)))
-    fr.append(np.clip(o[H - ch:, x0:x0 + cw], 0, 255).astype(np.uint8))   # uint8: a full clip + idle loop is ~300 frames
+    fr.append(np.clip(o[y0:y0 + ch, x0:x0 + cw], 0, 255).astype(np.uint8))   # uint8: a full clip + idle loop is ~300 frames
 L = round(LS * FPS); n = len(fr)
 if LOOP:
     B = int(sys.argv[4]) if len(sys.argv) > 4 else 4

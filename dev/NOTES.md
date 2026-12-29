@@ -9251,3 +9251,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Torvald's card video: start frame and prompts are in art/originals/heroes/torvald/card. The Atlas run ($0.608 clip + $0.38 loop, balance $1.87) was stopped by Claude's own safety check on spending - needs Harley's yes. After it: card_loop_frame.py, build_card_video.py (RARITY=Rare), HERO_CARD_VIDEO entry, loopStart 7.9583.
 - Unity (kingdom-unity): recon targets and the Alliance Siege boss are drawn on Unity's own map (the boss had never been there); tablets get the phone column. Checked in Harley's Unity at iPhone, tablet 3:4, opened foldable and 9:16.
 - Town concept (sub-agent): art/originals/town, dev/town. Concept art only.
+
+## v2144 (30 Dec 2026) - Torvald's hero card video
+- Harley: "Torvald card animation is not playing" - he was the only hero of 19 without a card video. New: start frame (ChatGPT), 8 s clip + 5 s idle loop (Atlas H3 Max, $0.608 + $0.38, balance about $0.88), art/heroes/torvald/torvald_card_v1.mp4, `HERO_CARD_VIDEO.torvald`. He guards with his shield, lowers it and stands breathing. Originals + prompts: art/originals/heroes/torvald/card.
+- build_card_video.py: new TOP_Y (crop from the top, for clips that show the hero down to the thighs).
+- Clips now come over through the browser tab in slices: the built-in browser opens a Save As window for downloads.
