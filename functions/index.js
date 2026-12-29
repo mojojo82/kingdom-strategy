@@ -429,17 +429,18 @@ exports.claimDaily = wrap(async (req, uid, R, d) => db.runTransaction(async (tx)
     const [sv, fs] = await Promise.all([tx.get(db.doc(R + "players/" + uid + "/save/main")), tx.get(fightRef(R, uid))]), f = fs.data() || {};
     save = sv.data() || {}; fan = f.ad === C.arenaKeys(now).d ? f.an || 0 : 0;
   }
-  let daily = wd.daily, g = wd.gems || 0, added = 0, wrote = false; const results = [];
+  let daily = wd.daily, g = wd.gems || 0, added = 0, wrote = false, hk = 0; const results = [];
   for (const x of list) {
     try {
       if (save && x.kind === "task" && !C.dailyTaskDone(save, x.id, now, fan)) { const cur = daily && daily.t; if (!(cur && daily.d === day && cur.indexOf(x.id) >= 0)) throw new C.GameError("failed-precondition", "not_done"); }
       const r = C.decideDailyClaim(daily, x.kind, x.id, now); daily = r.daily;
       if (r.dup) { results.push({ kind: x.kind, id: x.id, ok: true, dup: true }); continue; }
       g += r.gems; added += r.gems; wrote = true; ledger(tx, R, uid, "gems", r.gems, g, "daily_" + x.kind, x.id || "chest");
+      if (r.keys) { hk += r.keys; ledger(tx, R, uid, "hero_keys", r.keys, Math.max(0, Math.floor(wd.hero_keys || 0)) + hk, "daily_" + x.kind, x.id || "chest"); } /* v2128 */
       results.push({ kind: x.kind, id: x.id, ok: true, added: r.gems });
     } catch (e) { if (one || !(e instanceof C.GameError)) throw e; results.push({ kind: x.kind, id: x.id, ok: false, err: e.message }); }
   }
-  if (wrote) tx.set(walletRef(R, uid), { gems: g, daily }, { merge: true });
+  if (wrote) tx.set(walletRef(R, uid), Object.assign({ gems: g, daily }, hk ? { hero_keys: Math.max(0, Math.floor(wd.hero_keys || 0)) + hk } : {}), { merge: true });
   if (one) return results[0].dup ? { dup: true, gems: g, daily } : { dup: false, gems: g, added, daily };
   return { gems: g, added, daily: daily || null, results };
 }));
@@ -1594,6 +1595,21 @@ exports.buyHeroShop = wrap(async (req, uid, R, d) => {
     const out = { gems: r.gems, items: r.items, hs: r.hs, left: r.left, rcpt: receipt(tx, R, uid, r.items, "hero_shop") }; /* v1968: receipt */
     tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, hs: r.hs }, rqPut(wd, d.rq, out)), { merge: true }); return out; });
 });
+/* ---- v2128: Hero Draw (rules: C.HERO_DRAW, C.decideHeroDraw). The server rolls; shards and items go back to the game with a receipt. Heroes at 5 stars (from the saved game) are skipped. */
+const hdRnd = () => require("crypto").randomInt(0, 281474976710655) / 281474976710655;
+exports.heroDraw = wrap(async (req, uid, R, d) => {
+  const sv = (await db.getAll(db.doc(R + "players/" + uid + "/save/main"), { fieldMask: ["heroes"] }))[0], H = (sv.exists && sv.data() && sv.data().heroes) || {}, maxed = (h) => !!H[h] && (H[h].stars | 0) >= 25;
+  return db.runTransaction(async (tx) => { const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, old = rqSeen(wd, d.rq); if (old) return old;
+    const r = C.decideHeroDraw(wd.hd, wd.hero_keys, d.n, d.free === true, Date.now(), hdRnd, maxed), ref = "x" + r.got.length + (d.free === true ? " free" : "");
+    if (d.free !== true) ledger(tx, R, uid, "hero_keys", -r.got.length, r.keys, "hero_draw", ref); Object.keys(r.items).forEach((id) => { if (C.LEDGER_ITEMS.indexOf(id) >= 0) ledger(tx, R, uid, id, r.items[id], null, "hero_draw", ref); });
+    const out = { keys: r.keys, hd: r.hd, got: r.got, items: r.items, rcpt: receipt(tx, R, uid, r.items, "hero_draw") };
+    tx.set(walletRef(R, uid), Object.assign({ hero_keys: r.keys, hd: r.hd }, rqPut(wd, d.rq, out)), { merge: true }); return out; });
+});
+exports.heroKeyBuy = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+  const ws = await tx.get(walletRef(R, uid)), wd = ws.data() || {}, old = rqSeen(wd, d.rq); if (old) return old; const r = C.decideHeroKeyBuy(wd.hd, wd.hero_keys, d.n, wd.gems || 0, Date.now());
+  ledger(tx, R, uid, "gems", -r.cost, r.gems, "hero_keys", "x" + d.n); ledger(tx, R, uid, "hero_keys", Math.trunc(+d.n), r.keys, "hero_keys", "gems");
+  const out = { gems: r.gems, keys: r.keys, hd: r.hd }; tx.set(walletRef(R, uid), Object.assign({ gems: r.gems, hero_keys: r.keys, hd: r.hd }, rqPut(wd, d.rq, out)), { merge: true }); return out;
+}));
 /* ---- v1991: VIP (rules: C.VIP, C.decideVip*). wallet.vipXp = VIP XP (the level comes from it), wallet.vip = { st: login streak, cd: last claim day },
    wallet.vs = { w: week, b: { row: bought } } (the VIP store this week). pub/vip = { v: level } - public, so fights against you use your real VIP level. */
 const vipPubRef = (R, uid) => db.doc(R + "players/" + uid + "/pub/vip");

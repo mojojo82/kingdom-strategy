@@ -23,7 +23,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "ok - " : "FAIL - ") + m)
   const r2 = await go("claimDaily", u, { list: [{ kind: "chest", id: "" }, { kind: "task", id: "arena" }, { kind: "task", id: "login" }] });
   ok(r2.data && r2.data.added === 540 && W().gems === 1440 + 540 && r2.data.results.filter((x) => x.dup).length === 1, "arena + chest (+540) in one call, login again = repeat, nothing paid twice");
   const led = Object.keys(store).filter((k) => k.indexOf("players/" + u + "/ledger/") >= 0 && /^daily_/.test(store[k].reason)).length;
-  ok(led === 13, "13 ledger lines (12 tasks + the chest): " + led);
+  ok(led === 14, "14 ledger lines (12 tasks + the chest: gems and, since v2128, Hero Keys): " + led);
   /* the old one-claim call */
   const r3 = await go("claimDaily", u, { kind: "task", id: "login" }); ok(r3.data && r3.data.dup === true && r3.data.gems === 1980, "old one-claim call: repeat -> { dup: true, gems }");
   const r4 = await go("claimDaily", "dailyb001", { kind: "task", id: "login" }); ok(r4.error && /not_done/.test(r4.error.message), "old one-claim call: not done -> the error as before");
