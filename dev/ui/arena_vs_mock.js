@@ -3,7 +3,7 @@
    white-out burst, torn light ring, the letters slide apart ALONG the beam, red embers and sparks hang on after the fight has begun.
    Only drawImage / fillRect + alpha + "lighter" (no clip): works on Unity's canvas too. */
 var AVS = { t0: 0, im: {} }, AVS_IN = 115, AVS_CUT = 1000, AVS_END = 1270, AVS_TAIL = 1800;
-["v", "s", "slash", "burst", "smoke", "wisps", "top", "bot", "shine", "glow", "beam", "star"].forEach(function (n) { var i = new Image(); i.src = "../art/ui/arena_vs_" + n + ".webp"; AVS.im[n] = i; });
+["v", "s", "burst", "smoke", "fire", "top", "bot", "shine", "glow", "beam", "star"].forEach(function (n) { var i = new Image(); i.src = "../art/ui/arena_vs_" + n + ".webp"; AVS.im[n] = i; });
 function avsR(j, k) { var x = Math.sin(j * 91.7 + k * 37.3) * 43758.5453; return x - Math.floor(x); }
 /* smoke = many separate 3D puffs (dev/ui/build_arena_vs_smoke.py: 4 puffs x 6 stages, dense -> torn). Each is thrown out in 3D with its own speed, turn, size and life, slows down in the air,
    and comes closer (bigger, over the letters) or goes away (smaller, behind them). q = ms since the hit; kind 0 = the slam, 1 = the cut (thrown along the beam); front = which ones to draw now. */
@@ -14,6 +14,17 @@ function avsSmoke(ctx, q, kind, front) { var im = AVS.im.smoke; if (!im.naturalW
     var st = Math.min(4.999, u * 6), n = Math.floor(st), m = st - n, row = (j % 4) * c, rot = avsR(s, 27) * 6.283 * 0.35 + (avsR(s, 28) - 0.5) * 1.9 * (fly * 0.6 + u);
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (avsR(s, 29) > 0.5) ctx.scale(-1, 1); ctx.globalAlpha = op * (1 - m); ctx.drawImage(im, n * c, row, c, c, -W / 2, -W / 2, W, W); ctx.globalAlpha = op * m; ctx.drawImage(im, (n + 1) * c, row, c, c, -W / 2, -W / 2, W, W);
     { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = op * (0.2 + 0.4 * Math.max(0, 1 - t / 150)); ctx.drawImage(im, n * c, row, c, c, -W / 2, -W / 2, W, W); } /* lit up by the flash at first */
+    ctx.restore(); } }
+/* fire = burning 3D puffs (dev/ui/build_arena_vs_fire.py, 4 flames x 6 stages, flying to the right in the picture). kind 0 = flames bursting off the beam along its whole length, as it passes
+   (upper right first); kind 1 = a ring of flames blown outwards by the flash. Each has its own way, speed, size and life; long ones stretch along the way they fly. */
+function avsFire(ctx, v, kind) { var im = AVS.im.fire; if (!im.naturalWidth || v <= 0) return; var c = im.naturalWidth / 6, N = kind ? 26 : 60, C = 0.5, S = 0.8660254;
+  for (var j = 0; j < N; j++) { var s = 300 + j + kind * 100, x0, y0, vx, vy, t, L, W, st, tau = 110;
+    if (!kind) { var l = ((j + avsR(s, 1)) / N - 0.5) * 720, ed = 1 - Math.pow(Math.abs(l) / 375, 2) * 0.72, sd = j % 2 ? 1 : -1, sp = (4 + 46 * Math.pow(avsR(s, 2), 1.6)) * ed, up = 40 + 150 * avsR(s, 3); /* l = place on the beam, + = upper right */
+      t = v - (0.5 - l / 720) * 42 - avsR(s, 4) * 60; L = 130 + 210 * avsR(s, 5) * ed; x0 = C * l + S * sd * 4; y0 = -S * l + C * sd * 4; vx = S * sd * sp + C * up; vy = C * sd * sp - S * up; W = (22 + 36 * avsR(s, 6)) * (0.4 + 0.6 * ed); st = 1.6 + 1.1 * avsR(s, 7); }
+    else { var a = (j + 0.9 * avsR(s, 1)) / N * 6.283, sp2 = 150 + 130 * avsR(s, 2), sw = (avsR(s, 3) - 0.5) * 90; t = v - 10 - avsR(s, 4) * 30; L = 190 + 230 * avsR(s, 5); x0 = Math.cos(a) * 34; y0 = Math.sin(a) * 30; vx = Math.cos(a) * sp2 * 1.1 - Math.sin(a) * sw; vy = Math.sin(a) * sp2 * 0.92 + Math.cos(a) * sw; W = 22 + 30 * avsR(s, 6); st = 1.6 + 0.8 * avsR(s, 7); tau = 130; }
+    var u = t / L; if (u <= 0 || u >= 1) continue; var fly = 1 - Math.exp(-t / tau), x = x0 + vx * fly, y = y0 + vy * fly - 30 * u * u, g = (0.55 + 0.75 * Math.min(1, t / 90) - 0.25 * u), wl = W * g * (1 + (st - 1) * (1 - u * 0.6)), wh = W * g * (kind ? 0.8 : 0.92), op = Math.min(1, t / 18) * Math.pow(1 - u, 0.75);
+    var sf = Math.min(4.999, u * 6), n = Math.floor(sf), m = sf - n, row = (j % 4) * c, rot = Math.atan2(vy - 40 * u, vx) + (avsR(s, 8) - 0.5) * 0.7 + Math.sin(t / 70 + j) * 0.12;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (avsR(s, 9) > 0.5) ctx.scale(1, -1); [[n, 1 - m], [n + 1, m]].forEach(function (z) { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = op * z[1] * 0.7; ctx.drawImage(im, z[0] * c, row, c, c, -wl / 2, -wh / 2, wl, wh); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = op * z[1] * 0.6; ctx.drawImage(im, z[0] * c, row, c, c, -wl / 2, -wh / 2, wl, wh); });
     ctx.restore(); } }
 function arenaVsShake(t) { var q = t - AVS_IN, v = t - AVS_CUT, a = (q > 0 ? Math.exp(-q / 75) * 5 : 0) + (v > 0 ? Math.exp(-v / 80) * 7 : 0); return a < 0.15 ? null : [Math.sin(t * 0.11) * a, Math.cos(t * 0.137) * a]; }
 function arenaVsDraw(ctx, w, h, t) {
@@ -37,12 +48,11 @@ function arenaVsDraw(ctx, w, h, t) {
   }
   if (q > 20 && v < 60) for (var j = 0; j < 26; j++) { var t1 = q - 20 - avsR(j, 1) * 380, L = 380 + 420 * avsR(j, 2), u1 = t1 / L; if (u1 <= 0 || u1 >= 1) continue; var an = avsR(j, 3) * 6.283, rr = 85 + 60 * avsR(j, 4) + 55 * Math.sqrt(u1), tw = 0.55 + 0.45 * Math.sin(t / 45 + j * 2); img("star", Math.cos(an) * rr * 1.12, Math.sin(an) * rr * 0.92 - 16 * u1, 9 + 12 * avsR(j, 5), Math.sin(u1 * Math.PI) * tw, true); } /* sparkles drifting off */
   if (v > 0) {
-    avsSmoke(ctx, v - 25, 1, false);
+    avsSmoke(ctx, v - 25, 1, false); avsFire(ctx, v, 1);
     if (v >= 34 && v < 330) { var u = cl((v - 34) / 236), mv = 1 - Math.pow(1 - u, 1.8), a = 1 - cl((u - 0.35) / 0.65), sl = 62 * mv, sp = 13 * mv, wh = 0.7 * (1 - cl(v / 130)); /* the halves slide along the cut */
       var tx = C60 * sl - S60 * sp, ty = -S60 * sl - C60 * sp; img("top", tx, ty, 346, a); img("bot", -tx, -ty, 346, a); if (wh > 0) { img("top", tx, ty, 346, wh * a, true); img("bot", -tx, -ty, 346, wh * a, true); } }
-    if (v < 420) { var wz = 1 - Math.exp(-v / 120); img("wisps", 0, 4, 170 + 520 * wz, 1 - cl((v - 90) / 330), true, v / 1900); img("wisps", 0, 0, 90 + 380 * wz, 0.7 * (1 - cl((v - 40) / 230)), true, 2.1 - v / 1500); }
     if (v < 300) { var bw = 1 - cl((v - 30) / 270); img("beam", 0, 0, 1250, bw, true, -Math.PI / 3, 12 + 62 * bw); img("beam", 0, 0, 1250, bw, false, -Math.PI / 3, 6 + 34 * bw); }
-    if (v < 200) { var gr = cl(v / 40), sr = -(60 - 37.7) * Math.PI / 180, sf = 1 - cl((v - 60) / 140); img("slash", 0, 0, 600 * (0.45 + 0.55 * gr), sf, false, sr); img("slash", 0, 0, 600 * (0.45 + 0.55 * gr), sf * 0.7, true, sr); }
+    avsFire(ctx, v, 0);
     if (v < 170) { var fl = v < 20 ? 1 : 1 - (v - 20) / 150; img("burst", 0, 0, 320 + v * 1.2, fl * 0.9, true, 0.7); img("glow", 0, 0, 300 + 130 * fl, fl * fl * 0.95, false); img("glow", 0, 0, 560, Math.pow(fl, 3) * 0.6, true); }
     avsSmoke(ctx, v - 25, 1, true);
     for (var m = 0; m < 7; m++) { var u2 = (v - 40 - m * 18) / (430 + 200 * avsR(m, 9)); if (u2 <= 0 || u2 >= 1) continue; var a2 = avsR(m, 6) * 6.283, r2 = 70 + 110 * avsR(m, 7) + 40 * u2, gx = Math.cos(a2) * r2 * 1.15, gy = Math.sin(a2) * r2 * 0.8 - 24 * u2, gs = 26 + 30 * avsR(m, 8), rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, gs / 2); rg.addColorStop(0, "rgba(255,110,50," + (0.6 * Math.sin(u2 * Math.PI)).toFixed(3) + ")"); rg.addColorStop(1, "rgba(255,60,20,0)"); ctx.fillStyle = rg; ctx.fillRect(gx - gs / 2, gy - gs / 2, gs, gs); } /* red embers */
