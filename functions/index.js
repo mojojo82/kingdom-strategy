@@ -498,13 +498,13 @@ async function arenaClose(K, day, today) {
 async function arenaSeedBots(K, w, now, mark) { mark = mark || "bw"; /* v2107: mark "bn" = next week's list, made a day early */ /* every bot of this kingdom is in this week's ranking (once a week, and again after a reset / rename / level-up) */
   const m = (await arMeta(K).get()).data() || {}; if (m[mark] === w) return; const [cs, is] = await Promise.all([botsRef(K, "config").get(), botsRef(K, "index").get()]), list = (cs.data() || {}).on && Array.isArray((is.data() || {}).list) ? is.data().list : [];
   if (list.length) { const have = {}; (await seaCol(K, w).where("bot", "==", true).get()).docs.forEach((x) => { have[x.id] = 1; });
-    for (let i = 0; i < list.length; i += 400) { const b = db.batch(); list.slice(i, i + 400).forEach((x) => b.set(seaCol(K, w).doc(x.o), Object.assign({ name: String(x.n || "Governor").slice(0, 24), tag: arTag(x.t), pw: x.p || 0, bot: true }, have[x.o] ? {} : { pts: C.ARENA_RULES.start, sk: C.ARENA_RULES.start + Math.random() * 0.9, n: 0, w: 0, at: now }), { merge: true })); await b.commit(); } }
+    for (let i = 0; i < list.length; i += 400) { const b = db.batch(); list.slice(i, i + 400).forEach((x) => b.set(seaCol(K, w).doc(x.o), Object.assign({ name: String(x.n || "Governor").slice(0, 24), tag: arTag(x.t), pw: x.ap || x.p || 0, bot: true }, have[x.o] ? {} : { pts: C.ARENA_RULES.start, sk: C.ARENA_RULES.start + Math.random() * 0.9, n: 0, w: 0, at: now }), { merge: true })); await b.commit(); } }
   await arMeta(K).set({ [mark]: w }, { merge: true });
 }
 async function arenaMine(R, K, w, uid, d, now) { /* my score doc, made (or its name / power brought up to date) from my saved game */
   const ref = seaCol(K, w).doc(uid), s = await ref.get(), me = s.data() || null, up = {}, name = d.name != null ? lbName(d.name) : null, tag = d.name != null ? arTag(d.tag) : null;
   if (name != null && (!me || me.name !== name)) up.name = name; if (tag != null && (!me || (me.tag || "") !== tag)) up.tag = tag;
-  if (!me || !(me.pw > 0)) { /* v2107: it loads the whole game engine, so not when the ladder is looked at; v2123: nor for the list - arenaSettle does it after a fight */ const sv = await db.doc(R + "players/" + uid + "/save/main").get(); if (sv.exists) { up.pw = Ref.botPower(R, sv.data()); up.pwAt = now; } }
+  if (!me || !(me.pw > 0) || me.pv !== 2) { /* v2107: it loads the whole game engine, so not when the ladder is looked at; v2123: nor for the list - arenaSettle does it after a fight */ const sv = await db.doc(R + "players/" + uid + "/save/main").get(); if (sv.exists) { up.pw = Ref.arenaPower(R, sv.data()); up.pwAt = now; up.pv = 2; } /* v2127: battle power (pv 2), was the total */ }
   if (!me) return db.runTransaction(async (tx) => { const s2 = await tx.get(ref); if (s2.exists) return s2.data(); const v = Object.assign({ name: "Governor", tag: "", pw: 0, bot: false, pts: C.ARENA_RULES.start, sk: C.arenaSortKey("w", w, C.ARENA_RULES.start, now), n: 0, w: 0, at: now }, up); tx.set(ref, v); return v; });
   if (Object.keys(up).length) await ref.set(up, { merge: true }); return Object.assign(me, up);
 }
@@ -514,7 +514,7 @@ async function arenaNear(K, w, me, uid) { /* the 40 scores around mine */
 }
 async function arenaGroupNew(R, K, w, me, uid, prev, near) { /* five opponents; Sentinels (made here, no score of their own) only when the kingdom has fewer than five others */
   const g = C.arenaPickFive(near || await arenaNear(K, w, me, uid), me.pw || 0, prev, Math.random).map((r) => ({ o: r.o, g: C.arenaGain(me.pts, r.pts) }));
-  for (let i = 1; g.length < 5 && i <= 5; i++) { const sv = Ref.botSave(R, Math.min(3, i - 1), { owner: "sentinel" + i, power: [0, 4e5, 1e6, 2.5e6, 6e6, 12e6][i], day: [0, 1, 3, 7, 14, 25][i], name: "Sentinel" + i, aid: null, tag: "", now: Date.now() }) /* v2101: the same five for everybody */, opp = Ref.arenaDefOpp(R, sv, null, "sentinel" + i); g.push({ o: "sentinel" + i, s: { n: "Sentinel" + i, p: Ref.botPower(R, sv), opp } }); }
+  for (let i = 1; g.length < 5 && i <= 5; i++) { const sv = Ref.botSave(R, Math.min(3, i - 1), { owner: "sentinel" + i, power: [0, 4e5, 1e6, 2.5e6, 6e6, 12e6][i], day: [0, 1, 3, 7, 14, 25][i], name: "Sentinel" + i, aid: null, tag: "", now: Date.now() }) /* v2101: the same five for everybody */, opp = Ref.arenaDefOpp(R, sv, null, "sentinel" + i); g.push({ o: "sentinel" + i, s: { n: "Sentinel" + i, p: Ref.arenaOppPower(R, opp), opp } }); }
   return g;
 }
 async function arenaGroupRows(K, w, me, gl, cut) { /* what the Challenge List shows: today's points and power -> [the first `cut` opponents, the rest] */
@@ -570,7 +570,7 @@ async function arenaSettle(R, uid, d) {
         const all = Object.assign({}, up, f.id === tid ? { id: "", opp: null } : {}, { ps: (Array.isArray(up.ps) ? up.ps : Array.isArray(f.ps) ? f.ps : []).filter((y) => y && y.id !== tid), lr: [x].concat(Array.isArray(f.lr) ? f.lr : []).slice(0, 5) }); tx.update(fightRef(R, uid), all); nf = Object.assign({}, f, all); }; }, rp.f.opp && rp.f.opp.gain); }
   catch (e) { const o2 = await seen(); if (o2) return Object.assign(give(o2.f, o2.x), { dup: true }); throw e; }
   if (won) await soBump(R, uid, { arena: 1 }); /* v2118 */
-  const md = ms.exists ? ms.data() : {}, pw = !(Date.now() - (md.pwAt || 0) < 10 * 60e3) ? seaCol(K, w).doc(uid).set({ pw: Ref.botPower(R, rp.sv), pwAt: Date.now() }, { merge: true }).catch(() => {}) : null; /* v2123: my power on the ladder, now that the engine is loaded anyway */
+  const md = ms.exists ? ms.data() : {}, pw = !(Date.now() - (md.pwAt || 0) < 10 * 60e3) ? seaCol(K, w).doc(uid).set({ pw: Ref.arenaPower(R, rp.sv), pwAt: Date.now(), pv: 2 }, { merge: true }).catch(() => {}) : null; /* v2123: my power on the ladder, now that the engine is loaded anyway */
   const [rk] = await Promise.all([above(r.sk), pw]); return give(nf, x, rk);
 }
 /* the bots' own attacks (botsTick): each bot has the same number a day as a player, at its own times, five opponents from the same pool, a real fight */
@@ -619,7 +619,8 @@ exports.fightTicket = wrap(async (req, uid, R, d) => {
   if (kind === "arena") {
     const g0 = ((await fightRef(R, uid).get()).data() || {}), g = (Array.isArray(g0.gl) && g0.gw === k.w && g0.gk === K ? g0.gl : []).find((x) => x && x.o === String(d.vs || "")); if (!g) throw new C.GameError("failed-precondition", "pick an opponent from your list");
     if (g.s) opp = Object.assign({}, g.s.opp, { name: g.s.n }); else { const [os, gr, sd, ms] = await Promise.all([db.doc(R + "players/" + g.o + "/save/main").get(), gearPubRef(R, g.o).get(), seaCol(K, k.w).doc(g.o).get(), seaCol(K, k.w).doc(uid).get()]); if (!os.exists) throw new C.GameError("not-found", "that opponent is gone - refresh the list");
-      const v = sd.data() || {}; opp = Object.assign(Ref.arenaDefOpp(R, os.data(), gr.exists ? (gr.data() || {}).g || null : null, g.o), { name: v.name || "Governor", tag: v.tag || "", points: v.pts == null ? C.ARENA_RULES.start : v.pts }); }
+      const v = sd.data() || {}; opp = Object.assign(Ref.arenaDefOpp(R, os.data(), gr.exists ? (gr.data() || {}).g || null : null, g.o), { name: v.name || "Governor", tag: v.tag || "", points: v.pts == null ? C.ARENA_RULES.start : v.pts });
+      const bp = Ref.arenaOppPower(R, opp); if (sd.exists && bp > 0 && bp !== v.pw) seaCol(K, k.w).doc(g.o).set({ pw: bp, pv: 2 }, { merge: true }).catch(() => {}); } /* v2127: the list shows what the battle shows */
     og = g.s ? null : g.o; opp.vs = g.o; opp.gain = g.g || C.arenaGain(0, 0);
   }
   const lo0 = await liveopsConfig(R);
@@ -736,7 +737,7 @@ exports.adminBotsReset = wrap(async (req, uid, R, d) => {
     const city = { owner, claimedAt: now, bn: name, sk: ally ? "seafurnace" : skins[Math.floor(Math.random() * skins.length)] };
     ops.push([cityRef(R, spot.t, d.srv), city], [db.doc(R + "players/" + owner + "/save/main"), save]);
     if (ally) { ops.push([memRef(K, aid, owner), { rank, name, power, th, joinedAt: now, bot: true }], [idxRef(K, owner), { aid, tag: ally.tag, rank }]); }
-    list.push({ o: owner, n: name, t: ally ? ally.tag : "", aid, tile: spot.t, tier, v: 2, gd: 1, th, p: power, a: save.arenaPts || 1000, f: spot.f });
+    list.push({ o: owner, n: name, t: ally ? ally.tag : "", aid, tile: spot.t, tier, v: 2, gd: 1, th, p: power, ap: Ref.arenaPower(R, save), a: save.arenaPts || 1000, f: spot.f });
     return { owner, power, th };
   };
   plan.alliances.forEach((a, ai) => {
@@ -785,12 +786,12 @@ exports.botsTick = wrap(async (req, uid, R, d) => {
   const [is, ss] = await Promise.all([botsRef(K, "index").get(), botsRef(K, "ships").get()]), idx = is.data() || {}, list = Array.isArray(idx.list) ? idx.list.slice() : [];
   const day = Math.floor(now / 86400000), sh = ss.data() || {}, sent = sh.d === day ? Object.assign({}, sh.sent || {}) : {}, out = { ships: 0, cleared: 0, raised: 0 };
   /* 1. v2101: every bot grows once a day (some at every call, so not all at the same moment); its name, base, alliance, level and Arena place stay */
-  const bday = C.botDay(go, now), ops = [], due = list.filter((b) => b.v !== 2 || (b.gd || 0) < bday).sort((a, b) => C.botHash(a.o + bday) - C.botHash(b.o + bday)).slice(0, 25);
+  const bday = C.botDay(go, now), ops = [], due = list.filter((b) => b.v !== 2 || b.ap == null || (b.gd || 0) < bday).sort((a, b) => C.botHash(a.o + bday) - C.botHash(b.o + bday)).slice(0, 25);
   if (due.length) {
     const old = await db.getAll(...due.map((b) => db.doc(R + "players/" + b.o + "/save/main")));
     due.forEach((b, i) => { if (b.v !== 2) { b.tier = C.botTierOf(b.o); b.v = 2; } const o = old[i].data() || {}, save = Ref.botSave(R, b.tier, { owner: b.o, day: bday, name: b.n, aid: b.aid, tag: b.t, now });
       if (o.stash && o.stashCap) { const st = C.botStashAt(o, now); Object.keys(save.stash).forEach((k) => { save.stash[k] = Math.min(save.stashCap[k], st[k] || 0); }); } /* raided resources stay raided */
-      b.gd = bday; b.p = Ref.botPower(R, save); b.th = ((save.buildings || {}).townhall || {}).level || 1; delete b.a;
+      b.gd = bday; b.p = Ref.botPower(R, save); b.ap = Ref.arenaPower(R, save); b.th = ((save.buildings || {}).townhall || {}).level || 1; delete b.a;
       ops.push([db.doc(R + "players/" + b.o + "/save/main"), save, false]); if (b.aid) ops.push([memRef(K, b.aid, b.o), { power: b.p, th: b.th }, true]); out.raised++; });
     ops.push([botsRef(K, "index"), { list }, true], [arMeta(K), { bw: null }, true]); /* v2100: new power in the Arena ranking */
   }

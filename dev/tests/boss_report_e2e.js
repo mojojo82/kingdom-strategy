@@ -1,0 +1,39 @@
+/* v2127 Boss Rush: the fight starts by itself (no Attack button), the report at the end (damage by source), Fight again / Done. Pictures OUTDIR/br_*.png. Headless (NOT a phone).
+   node dev/tests/boss_report_e2e.js */
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../..");
+const { chromium } = require(process.env.PW_PATH || "playwright"), G = fs.readFileSync(process.env.GAME || path.join(ROOT, "test/index.html"), "utf8");
+const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store), C = require(path.join(ROOT, "functions/core.js")), R = "envs/test/";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], out = {}, reps = [];
+  const ctx = await b.newContext({ viewport: { width: 430, height: +(process.env.H || 932) }, deviceScaleFactor: 3 });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); });
+  let net = "ok", calls = []; const cut = JSON.stringify({ error: { code: "unavailable", message: "network" } }); await ctx.exposeFunction("__fbcall", async (fn, d, a) => { await sleep(150); const F = /"fight":/.test(d); if (F) calls.push(net); if (net === "down") return cut; const r = await call(fn, d, a); if (F && net === "lost") return cut; if (fn === "bossScore") reps.push(r && (r.error ? r.error : r.data || r)); return r; });
+  await ctx.route(/mojojo82\.github\.io/, require(path.join(ROOT, "dev/tests/siteroute.js"))(G));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com|accounts\.google/, (r) => r.abort());
+  store[R + "config/liveops"] = C.normalizeLiveops({ br: Object.assign({}, C.LIVE_BR_DEFAULT, { days: [0, 1, 2, 3, 4, 5, 6] }) }); const P = await ctx.newPage(); P.on("pageerror", (e) => errs.push(e.message));
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
+  await P.fill("#ksE", "tries" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp"); await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Tries"); await P.click("#ksGo"); await P.waitForTimeout(7000);
+  out.build = await P.evaluate(() => KS_BUILD); const uid = await P.evaluate(() => PLAYER_ID), fight = () => store[R + "players/" + uid + "/wallet/fight"] || {};
+  const setup = () => P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); var st = game.state; ["gareth", "roran", "kessa", "lyra", "sera"].forEach((k) => { var h = st.heroes[k] = st.heroes[k] || {}; h.owned = true; h.level = 80; h.stars = 5; }); st.conquestRoster = ["gareth", "roran", "kessa", "lyra", "sera"]; persist(); try { cloudSyncNow(true); } catch (e) {} setScreen("more", "arena"); arenaView = "leaderboard"; renderArena(); });
+  const opp = async () => { await P.evaluate(() => { arenaToList(); }); for (let i = 0; i < 60 && !await P.evaluate(() => !!document.querySelector(".mka-gl [data-ag]") && !ASN.listBusy); i++) await sleep(150);
+    await P.evaluate(() => { const L = (ASN.list || []).slice().sort((a, b) => a.pw - b.pw); [...document.querySelectorAll("[data-ag]")].find((b) => b.dataset.ag === L[0].o).click(); }); for (let i = 0; i < 60 && !await P.evaluate(() => arenaView === "battle"); i++) await sleep(150); }; /* v2100: the weakest of my five */
+  const attack = async () => { const w0 = await P.evaluate(() => { var r = game.state.arena.record, n = r.wins + r.losses + r.draws; document.getElementById("arenaAttackBtn").click(); return n; });
+    for (let i = 0; i < 1500; i++) { await sleep(50); const s = await P.evaluate(() => { var r = game.state.arena.record; return { n: r.wins + r.losses + r.draws, run: arenaBattleRunning }; }); if (s.n > w0 && !s.run) return true; if (i > 200 && !s.run && s.n === w0) return false; } return "timeout"; };
+  const Ref = require(path.join(ROOT, "functions/referee.js")); await setup(); await sleep(1500);
+  const names = ["Ragna", "Olivia", "NightShark", "Yuki07", "lena_94", "JustWolf", "mateo.27", "silentwolf42", "Chill_Fox", "anaxo"], tags = ["STWD", "EMBR", "TIDE"];
+  const list = Array.from({ length: 60 }, (_, i) => { const n = names[i % 10] + (i > 9 ? Math.floor(i / 10) : ""), t = tags[i % 3], sv = Ref.botSave(R, i % 4, { name: n, aid: null, tag: t, now: Date.now() }), o = "bot_t_" + i; store[R + "players/" + o + "/save/main"] = sv; return { o, n, t, tier: i % 4, p: Ref.botPower(R, sv), a: sv.arenaPts, tile: "1," + i }; });
+  store[R + "bots/config"] = { on: true, startAt: Date.now(), applied: 0 }; store[R + "bots/index"] = { list }; if (store[R + "arenalb/meta"]) store[R + "arenalb/meta"].bw = null;
+  const w = C.arenaKeys(Date.now()).w, sp = R + "arenalb/s" + w + "/p/", mine = () => store[sp + uid] || {}, view = () => P.evaluate(() => arenaView), wait = async (f, n = 80) => { for (let i = 0; i < n; i++) { if (await P.evaluate(f)) return true; await sleep(150); } return false; };
+  const shot = (n) => P.screenshot({ path: (process.env.OUTDIR || "/tmp") + "/br_" + n + ".png" });
+  await P.evaluate(() => { game.state.vipLv = 0; ["laser_beam", "missile_barrage", "pulse_beam"].forEach((k) => { game.state.weaponLevels[k] = 20; }); game.state.equippedWeapons = ["laser_beam", "missile_barrage", "pulse_beam"]; persist(); arenaResultHide(); evWinOpen("br"); }); await sleep(2500);
+  out.go = await P.evaluate(() => { const b = document.querySelector("[data-ebrgo]"); if (!b) return "no button"; if (b.disabled) return "disabled"; window.__t0 = performance.now(); b.click(); return "clicked"; });
+  out.started = await wait(() => arenaBattleRunning, 60) && await P.evaluate(() => Math.round(performance.now() - __t0)); await sleep(1500); out.btns = await P.evaluate(() => ["arenaAttackBtn", "arenaNewOpponentBtn"].map((i) => { const e = document.getElementById(i); return !!e && e.offsetParent !== null; })); await shot("fight");
+  await wait(() => !arenaBattleRunning, 700); await sleep(2200); await shot("report");
+  out.rep = await P.evaluate(() => { const tr = arenaLastFight.tr, sum = Object.keys(tr.src).reduce((a, k) => a + tr.src[k], 0), dmg = Math.floor(KAIJU_INF - arenaAnim.trueAiHp); return { dmg, traced: Math.round(sum), src: Object.keys(tr.src).map((k) => k + ":" + Math.round(tr.src[k])), text: document.getElementById("arar") && document.getElementById("arar").innerText.replace(/\n+/g, " | "), triesLeft: game.evBRTriesLeft() }; }); out.server = reps.slice(-1);
+  out.again = await P.evaluate(() => { const b = document.querySelector('[data-kr="again"]'); if (!b) return "none"; b.click(); return "clicked"; }); out.againRuns = await wait(() => arenaBattleRunning, 60); await wait(() => !arenaBattleRunning, 700); await sleep(2000);
+  await P.evaluate(() => document.querySelector('[data-kr="done"]').click()); await sleep(1200); await shot("back"); out.back = await P.evaluate(() => [arenaView, getComputedStyle(document.getElementById("evWin") || document.body).display]);
+  out.errors = errs.slice(0, 5); console.log(JSON.stringify(out, null, 1)); await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
