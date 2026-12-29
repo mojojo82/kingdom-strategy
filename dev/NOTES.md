@@ -9256,3 +9256,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "Torvald card animation is not playing" - he was the only hero of 19 without a card video. New: start frame (ChatGPT), 8 s clip + 5 s idle loop (Atlas H3 Max, $0.608 + $0.38, balance about $0.88), art/heroes/torvald/torvald_card_v1.mp4, `HERO_CARD_VIDEO.torvald`. He guards with his shield, lowers it and stands breathing. Originals + prompts: art/originals/heroes/torvald/card.
 - build_card_video.py: new TOP_Y (crop from the top, for clips that show the hero down to the thighs).
 - Clips now come over through the browser tab in slices: the built-in browser opens a Save As window for downloads.
+
+## v2145 (30 Dec 2026) - Recon: the scouts' ship, monsters and hero battles
+- Harley: "When scouting a target no visible march is sent to the target. Select from one our ship models as a placeholder ... Also we need to add monster/battle type targets into recon like kingshot".
+- **Scouts sail**: `reconMarchList` draws a ship for every scout that is out - out, searching beside the target, and home exactly when the mission is ready (2 s per tile, at most a quarter of the trip each way). It's in the Marches box too ("Scouts: X Y"). Only on the player's own phone. Placeholder = the Sky Gunship (`RECON_SHIP`); **the scout ship's own model is still to be made** - add it to MARCH_SKINS and change that one word.
+- **Monster targets** (Kingshot's beast hunt): a map monster, Legendary = the highest level the player can fight, Standard = 4 levels below. A formation marches as usual (10 stamina); a win pays the normal monster loot + the recon reward + Recon XP, a loss leaves it there. A monster my troops are on their way to stays when the batch changes.
+- **Hero battles** (Kingshot's hero investigation): the bot camps were a hidden dice roll by scouts; now the Conquest team fights a bot team in the Arena, starting by itself. `RECON_TIER` 0.5-0.9 x my strength by rarity; the same camp is always the same opponent. Losing costs nothing. No Arena tries, points or tickets. A patrol sent before this version finishes the old way.
+- A batch = scout, monster, scout, battle ... so half scouts as before, and the reward amounts per batch are unchanged. Saved missions of the old kind still load.
+- Win chance (dev/balance/recon_battle.js, Standard to Legendary): day 1 100 / 100 / 100 / 73 / 43%, day 7 100 / 100 / 100 / 85 / 80%, day 30 100 / 100 / 100 / 100 / 98%.
+- Tests: dev/tests/recon_map.js (extended), arena_settle_e2e, boss_report_e2e, server tests.
