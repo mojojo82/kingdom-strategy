@@ -109,3 +109,25 @@ Hero Draw banner, the one used now (scene_gpt_v1.webp, 29 Dec 2026; Harley: "I d
 > - Bram, right side, middle distance: vaulting over a broken stone railing, one huge piston fist pulled back to punch, steam and orange embers bursting from his boiler, laughing.
 >
 > The heroes overlap each other and the room, cast shadows on the floor, and catch the same golden light from the front and violet light from the magic. Dust, sparks, blue petals of torn banner cloth and small stone chips fly through the air. Foreground slightly blurred, background softer and hazy, so there is real depth. All five faces are clearly visible, nobody's head is cut off. Rich, polished, painterly, crisp game splash art. The lower left corner is a little darker and calmer because a title goes there. No text, no letters, no logo, no user interface, no frame.
+
+Heroes screen button strip (Harley, 29 Dec 2026: "For the banner on this screen lets not reuse our current one. Make a new banner that is appropriate for the size"). Used: strip_gpt_v2.webp, cut y 146-556 -> art/ui/hero_draw_strip.webp. Fresh chat, attached: ui/hero_draw/scene_gpt_v1.webp, heroes/juno/juno_design_v1_gpt.png, heroes/vesper/vesper_design_v1.png, heroes/aurek/aurek_design_v1.png, heroes/roran/refs/fig_roran.png.
+v1:
+> Paint a new, very wide and thin banner for my fantasy mobile game. It is a button on a phone screen, only about 400 x 68 points big, so everything must read at a tiny size.
+>
+> Canvas 1536x1024, landscape, but ONLY the horizontal band in the middle of the canvas is used: 1536 wide and 270 high, from y = 377 to y = 647. I cut that band out. Compose the whole picture for that band, as if it were the full canvas: everything that matters is inside it. Above and below the band simply continue the background (dark throne room, light, smoke) with nothing important.
+>
+> Picture 1 is only the guide for the painting STYLE, light and energy (same throne room, golden sunset light, blue banners). Make a completely new picture, do not copy its poses or composition. Pictures 2 to 5 only tell you WHO the heroes are: 2 Juno (red hair, red headscarf, goggles, big grin), 3 Vesper (white hair in a ponytail, blue eyes, navy and gold coat), 4 Aurek (white and gold armour, winged helmet), 5 Roran (long blond hair, dark blue and gold armour, fur collar). Keep their faces, hair, outfits and colours, but draw them new, in new poses, as part of the scene.
+>
+> Inside the band:
+> - The right 62% of the width: big close-ups of the four heroes side by side, slightly overlapping, faces and shoulders only, each face filling most of the band's height, so all four are recognised at once even when the picture is tiny. From left to right: Vesper, Roran, Juno, Aurek. They burst forward towards the left, leaning into the picture, hair and capes blown back by the wind: Roran shouting a battle cry, Juno grinning, Vesper with a cool half smile and cyan magic light on her face, Aurek with burning golden eyes. No forehead, chin or helmet top is cut off by the band (only Aurek's helmet wings may leave it).
+> - The left 38% of the width: calm and darker, deep blue shadow of the throne room with a soft golden light beam and a few drifting sparks. No person and no object there, because the title is written on it. It blends smoothly into the heroes.
+>
+> Strong clear silhouettes, bright rim light, high contrast, simple shapes, rich saturated colours, painterly polished game key art, heroes lit by golden light. No text, no letters, no logo, no user interface, no frame, no border lines around the band.
+
+v2 (same chat):
+> Great heroes and light, keep exactly this style, the same four characters, expressions and clothes. Change only the layout, same size 2172x724:
+> 1. The heroes are smaller and further right: all four stand in the right 63% of the picture. Vesper's face begins at 40% of the width, nothing of her but a few blowing hair tips goes further left than 34%.
+> 2. All four faces are at the same height, eyes on one horizontal line exactly in the middle of the picture (y = 340). Each face, from chin to hairline, is about 230 pixels high, and Aurek's whole helmet without the wings is about 260 pixels high. So every face, chin and forehead lies between y = 190 and y = 540, because only that strip of the picture is used.
+> 3. The left 34% is calm: dark blue throne room in shadow, one soft golden light beam, a few sparks, no banners with crowns, no pillar edges with strong contrast.
+> 4. Above y = 170 and below y = 550 only background, hair, shoulders and armour.
+> No text, no frame.

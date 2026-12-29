@@ -9164,3 +9164,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "Allow the player to collect the maxed hero shards still. We are going to give them a way to utilise these later". The draw no longer skips heroes at 5 stars (that was Claude's own rule); their shards add up in state.heroes[k].fragments. The server no longer reads the save for a draw.
 - Unchanged: random shard drops (level bosses, Arena wins, the Daily chest, the Idle Chest) still pick a hero that isn't maxed, and the Hero Selector Chest / Universal Fragments still only offer heroes that aren't maxed.
 - **To do later: a use for shards of maxed heroes** (his idea to come).
+
+## v2131 (29 Dec 2026) - Hero Draw: light on the tiles, keys at once, new Heroes banner
+- Harley (screenshot, iPhone): "The glowy border seems to be misaligned vertically". The reveal's canvas was `height:100%` in a box with 16 px bottom padding; his iPhone made it 16 px shorter than the box (scale 0.982), so the light sat 7-8 px too high. Not reproduced in desktop WebKit; reproduced by forcing that height. Now the canvas gets its size in px and tiles are placed against the canvas's own rect; also re-placed when the screen changes size. **Rule: don't give a full-screen canvas width / height 100% - set px and measure against the canvas itself.**
+- "Buying keys has a slow response, not instant": keys, stock and gems are counted on the tap (HDW.kq / kp / b0), quick taps go together, Draw waits for the buy that is still on its way, a failed buy takes the keys back with a message.
+- "Make a new banner that is appropriate for the size": art/ui/hero_draw_strip.webp (Vesper, Roran, Juno, Aurek), the key count moved under the title so it covers nobody.
+- Tests: herodraw_e2e.js (light offset normal / short canvas / resized; buy on the tap; 10 quick buys + draw; failed buy).
