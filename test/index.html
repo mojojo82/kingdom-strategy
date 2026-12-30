@@ -8060,7 +8060,9 @@ function fortTypeOk(t) { return t === 1 || t === 2 || t === 3; } /* v1474: Fortr
    BOTH trees; a fight gets a copy with _type set to the type chosen for it. Conquest = map._type (as before); Arena = state.arenaFort;
    World PvP = the formation's .fort (march.fort / def.fort). Unset = falls back to the Conquest type. */
 function fortMapAs(map, t) { var m = Object.assign({}, map || {}); if (t === 3 || t === 2) m._type = t; else delete m._type; return m; }
-function myArenaFortMap() { var st = game.state; return fortMapAs(st.fortressTech, fortTypeOk(st.arenaFort) ? st.arenaFort : fortressTypeOf(st.fortressTech)); }
+/* v2157 (Harley: "In conquest i have type 1 selected but here in the boss test its switched me to type 3"): Boss Rush, Boss Test and recon camps start by themselves with the Conquest team, so they use the Conquest fortress type; only the Arena itself uses its own pick */
+function fortLikeConquest() { return !!(arenaOpponent && (arenaOpponent.kaiju || arenaOpponent.recon)); }
+function myArenaFortMap() { var st = game.state; if (fortLikeConquest()) return fortMapAs(st.fortressTech, fortressTypeOf(st.fortressTech)); return fortMapAs(st.fortressTech, fortTypeOk(st.arenaFort) ? st.arenaFort : fortressTypeOf(st.fortressTech)); }
 /* Picker: [💣 I][⚡ II][🛡️ III] (v1474: + II). data-fp = "conquest" | "arena" | "f<formation index>" */
 function fortPickCur(which) {
   var st = game.state;
@@ -8078,7 +8080,7 @@ document.addEventListener("click", function (e) {
   e.stopPropagation();
   var which = b.closest(".fort-pick").getAttribute("data-fp"), t = fortTypeOk(+b.getAttribute("data-ft")) ? +b.getAttribute("data-ft") : 1, st = game.state;
   if (which === "conquest") { fortressSetType(t); }
-  else if (which === "arena" && typeof arenaBattleRunning !== "undefined" && (arenaBattleRunning || ARS.busy)) { return; } /* v1761: locked once the fight has begun */
+  else if (which === "arena" && typeof arenaBattleRunning !== "undefined" && (arenaBattleRunning || ARS.busy || fortLikeConquest())) { return; } /* v1761: locked once the fight has begun; v2157: and in Boss Rush / recon (the Conquest pick) */
   else if (which === "arena") { st.arenaFort = t; persist(); try { if (mapMode === "arena") renderArena(); } catch (e2) {} }
   else { var f = st.formations[+which.slice(1)]; if (f) { f.fort = t; persist(); } }
   fortPickSync();
@@ -16691,7 +16693,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2156";
+var KS_BUILD = "v2157";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -33034,7 +33036,7 @@ function reconOpp(r) { var p = arenaPlayerRosterAndHeroes(), k = r.id + "|" + r.
 function reconFightOpen(id) { var r = game.state.recon.missions.filter(function (x) { return x.id === id; })[0]; if (!r || r.kind !== "bots" || r.status !== "available" || arenaBattleRunning || ARS.busy) return;
   if (!game.state.conquestRoster.length) { ksTell("Put at least one hero in your Conquest team first."); return; }
   closeMonsterCard(); arenaResultHide(); setScreen("more", "arena"); /* lands on the ladder - then switch to the fight */
-  arenaTicketN++; arenaTicket = null; arenaNextSeed = null; arenaFought = false; game.dailyBump("recon"); arenaOpponent = reconOpp(r); arenaView = "battle"; renderArena(); var o = arenaOpponent;
+  arenaTicketN++; arenaTicket = null; arenaNextSeed = null; arenaFought = false; game.dailyBump("recon"); arenaOpponent = { recon: r.id }; /* v2157: his strength is set from my Conquest fortress too */ arenaOpponent = reconOpp(r); arenaView = "battle"; renderArena(); var o = arenaOpponent;
   setTimeout(function () { var b = document.getElementById("arenaAttackBtn"); if (b && arenaOpponent === o && arenaView === "battle" && appSub === "arena" && !arenaBattleRunning) b.onclick(); }, 700); }
 function reconFightUi() { ["arenaAttackBtn", "arenaNewOpponentBtn"].forEach(function (i) { var b = document.getElementById(i); if (b) b.style.display = "none"; }); var lg = document.getElementById("arenaLog"); if (lg && !lg.textContent) lg.textContent = arenaOpponent.name; }
 function reconFightDone(result, w, h) { var o = arenaOpponent, r = game.state.recon.missions.filter(function (x) { return x.id === o.recon; })[0], win = result.winner === "player", c = win ? game.reconWin(o.recon) : { ok: false }; persist(); try { cloudSaveSoon(); } catch (e) {}

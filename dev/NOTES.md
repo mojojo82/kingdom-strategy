@@ -9316,3 +9316,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2156 (30 Dec 2026) - The Alliance Siege boss never attacks
 - Harley: "Alliance siege boss doesnt need to attack. Its just a giant punching bag". `passive: true` in sgBossCfg: no breath, no stomp on the leader's ship or melee heroes. Fight length, his levels and the damage split are the same. Boss Rush's kaiju still attacks.
 - Rally damage goes up a little, because melee heroes are never knocked out: normal rallies with troops +0.5 to 8% (leader's share), heroes alone +28 to 70% (dev/balance/siege_rally.js). Boss Rush checked: same numbers as v2155.
+
+## v2157 (30 Dec 2026) - Boss Rush and recon camps use the Conquest fortress type
+- Harley: "In conquest i have type 1 selected but here in the boss test its switched me to type 3". Conquest and Arena each keep their own type (v1033); Boss Rush, Boss Test and recon camps read the Arena one, and since they start by themselves (v2127) it couldn't be changed there. They use the Conquest pick now, on the server's re-count too. The Arena keeps its own.
+- dev/tests/fort_type_boss.js (headless): all ok.
