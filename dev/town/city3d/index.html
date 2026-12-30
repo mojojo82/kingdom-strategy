@@ -57,7 +57,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const TIMES = [["day", "Day"], ["evening", "Evening"], ["night", "Night"]], CAMS = [["gentle", "Gentle"], ["free", "Free"], ["still", "Still"]], nm = (l, v) => (l.find((q) => q[0] === v) || l[0])[1], next = (l, v) => l[(l.findIndex((q) => q[0] === v) + 1) % l.length][0];
 const SL = [["tilt", "Camera height", 28, 70, 1, "°"], ["lens", "Depth (perspective)", 8, 50, 1, "°"], ["sway", "Gentle movement", 0, 3, .1, "×"], ["buildings", "Building size", .8, 1.3, .02, "×"], ["bright", "Brightness", .6, 1.5, .02, "×"], ["shadow", "Shadow strength", 0, .75, .01, ""], ["sun", "Sun height", 25, 80, 1, "°"]];
 try {
-  const { createCity, CFG } = await import("./city.js?v=5"); const tags = $("tags"), labels = [];
+  const { createCity, CFG } = await import("./city.js?v=6"); const tags = $("tags"), labels = [];
   const city = await createCity($("c"), { cfg: S.cfg, onProgress: (p) => { bar.style.width = p * 100 + "%"; }, onSelect: card, onMove: (on) => { $("eMove").classList.toggle("on", on); $("eMove").textContent = on ? "Done" : "Move"; hint(); }, onEdit: keep, onFrame });
   const hint = () => { const o = city.selected; $("hint").textContent = !o ? "" : o.fixed ? "Part of the wall, so it stays where it is." : city.moving ? "Drag the building to a new spot." : "Size " + (+o.size).toFixed(1) + " tiles"; };
   function keep() { S.list = city.own.filter((g) => !g.userData.fixed).map(({ userData: o }) => ({ id: o.id, x: o.x, z: o.z, size: Math.round(o.size * 10) / 10, turn: (o.turn || 0) % 4 })); save(); hint(); }

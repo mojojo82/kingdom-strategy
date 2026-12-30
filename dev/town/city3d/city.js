@@ -20,11 +20,12 @@ const TIMES = { // sun colour, sun, sky colour, ground colour, sky light, tint o
   night:   { sun: 0x9db8ff, si: 1.05, sky: 0x5874c4, gnd: 0x243a50, hi: 0.72, tint: 0x5d78ad, glow: 1.7, lamp: 1, bg: 0x1d3140 }
 };
 const SMOKE = { engine_generator: [[-0.13, 1.12, -0.59], [0.53, 1.12, 0.12]], gold_mine: [[0.4, 0.58, 0.34]], sawmill: [[0.46, 0.87, 0.17]], barracks: [[0.05, 0.65, -0.49]] }; // chimney tops, in the model's own units
+const LANTERN = [.217, .6, .217]; // middle of the lamp model's lantern (props_city.mjs prints it)
 const rad = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TURN = Math.PI / 2; // the models' front faces -x +z, the camera stands at +x +z
 
 export async function createCity(canvas, opt = {}) {
   const base = opt.base || "", still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const L = await (await fetch(base + "city.json?v=2")).json(), cfg = Object.assign({}, CFG, opt.cfg);
+  const L = await (await fetch(base + "city.json?v=6")).json(), cfg = Object.assign({}, CFG, opt.cfg);
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false; // nothing that throws a shadow moves: drawn once, again after a change
   const scene = new THREE.Scene(), camP = new THREE.PerspectiveCamera(cfg.lens, 1, 5, 600), camO = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400); let cam = camP, iso = false;
@@ -34,7 +35,7 @@ export async function createCity(canvas, opt = {}) {
   const relight = () => { gl.shadowMap.needsUpdate = true; };
 
   // ---- pictures and models, with real progress ----
-  const names = [...L.buildings.map((b) => b.id), "gatehouse", "corner_tower", "wall", "tree"], sizes = L.bytes || {}, total = names.reduce((s, n) => s + (sizes[n] || 7e5), 0); let got = 0;
+  const names = [...L.buildings.map((b) => b.id), "gatehouse", "corner_tower", "wall", "tree", "fountain", "pine", "smalltree", "lamp", "bush", "flowers", "crates", "rocks", "signpost", "valve"], sizes = L.bytes || {}, total = names.reduce((s, n) => s + (sizes[n] || 7e5), 0); let got = 0;
   const bytes = async (n) => { const r = await fetch(`${base}models/${n}.glb`); if (!r.ok) throw new Error(n + ": " + r.status);
     if (!r.body) { const b = await r.arrayBuffer(); got += b.byteLength; return b; }
     const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; opt.onProgress?.(Math.min(1, got / total)); } return new Blob(parts).arrayBuffer(); };
@@ -42,7 +43,7 @@ export async function createCity(canvas, opt = {}) {
   const bitmap = self.createImageBitmap; try { self.createImageBitmap = undefined; } catch {} // the artifact page only allows blob pictures through <img>
   const gltf = new GLTFLoader(), models = {}, glowMats = [];
   const parse = (n, buf) => gltf.parseAsync(buf, "").then((g) => { let m; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh) m = o; });
-    const s = m.material, geo = m.geometry; geo.computeBoundingBox(); const mat = new THREE.MeshLambertMaterial({ map: s.map, normalMap: s.normalMap, emissiveMap: s.emissiveMap, emissive: s.emissiveMap ? 0xffffff : 0 });
+    const s = m.material, geo = m.geometry; geo.computeBoundingBox(); const mat = new THREE.MeshLambertMaterial({ map: s.map, normalMap: s.normalMap, emissiveMap: s.emissiveMap, emissive: s.emissiveMap ? 0xffffff : 0, side: ["bush", "flowers", "smalltree", "pine"].includes(n) ? THREE.DoubleSide : THREE.FrontSide });
     for (const t of [s.map, s.normalMap, s.emissiveMap]) if (t) t.anisotropy = 4;
     const box = geo.boundingBox.clone().applyMatrix4(m.matrixWorld); glowMats.push(mat); models[n] = { geo, mat, box, mtx: m.matrixWorld.clone(), half: -box.min.x }; });
   const [grass, paving, props, mask] = await Promise.all([tex("grass.webp", { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping }), tex("paving.webp", { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping }),
@@ -97,17 +98,20 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
     g.setAttribute("aP", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(0, 4))), 4)); g.setAttribute("aC", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(4, 8))), 4)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; if (depth) { m.castShadow = true; m.customDepthMaterial = depth; } scene.add(m); return m; };
   const VS = `attribute vec4 aP, aC; varying vec2 vU; varying float vF; void main() { vec4 p = modelViewMatrix * vec4(aP.x, 0.02, aP.y, 1.); float fl = aC.w; p.xy += vec2(position.x * aP.w * fl, position.y * aP.z); p.z += position.y * aP.z * .35; gl_Position = projectionMatrix * p;
     vU = vec2((aC.x + .5 + (uv.x - .5) * aC.z) / 4., (aC.y + 1. - uv.y * .9922 - .0078 + .0039) / 3.); vF = 1.; }`;
-  { // the big leafy tree is a real 3D model (30 Dec 2026): every one turned its own way; in blocks, so what is off the screen isn't drawn; 3D near the town only - the woods further out are pictures again (400,000 triangles less when zoomed out)
-    const B = {}; for (const [k, x, z, h] of items) if (k === "tree" && near(x, z)) { const q = ["tree", Math.round(x / 22), Math.round(z / 22)].join(); (B[q] = B[q] || []).push(at(x, z, (Math.abs(x * 13.7 + z * 7.3) % 6.283), h * .84).premultiply(new THREE.Matrix4().makeTranslation(0, -.04, 0))); }
+  // the props as real 3D models (30 Dec 2026: Meshy = fountain, big tree, pine, small tree; Codex = the rest), as big on the screen as the pictures were. Plants and rocks each turned their own way, the rest
+  // along the streets, lamp arms over the street. In blocks, so what is off the screen isn't drawn. Near the town only: the woods further out stay pictures (hundreds of trees)
+  const K3 = { tree: ["tree", .84], pine: ["pine", 0, 1], tree2: ["smalltree", 0, 1], bush: ["bush", 0, 1], flowers: ["flowers", 0, 1], rocks: ["rocks", 0, 1], crates: ["crates", 0], sign: ["signpost", 0], valve: ["valve", 0], lamp: ["lamp", 0], fountain: ["fountain", 0] }, is3d = (p) => K3[p[0]] && near(p[1], p[2]), lit = [];
+  { const c44 = Math.cos(44 * rad), s44 = Math.sin(44 * rad), v = new THREE.Vector3(), B = {}; for (const k in K3) if (!K3[k][1]) { const m = models[K3[k][0]], P = m.geo.attributes.position; let lo = 9, hi = -9; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.mtx); const y = v.y * c44 - (v.x + v.z) * Math.SQRT1_2 * s44; lo = Math.min(lo, y); hi = Math.max(hi, y); } K3[k][1] = 1 / (hi - lo); }
+    for (const p of items) if (is3d(p)) { const [k, x, z, h] = p, [n, f, free] = K3[k], own = free || k === "tree", turn = own ? Math.abs(x * 13.7 + z * 7.3) % 6.283 : k === "lamp" && x > z ? -TURN : TURN, sz = h * f, M = at(x, z, turn, sz).premultiply(new THREE.Matrix4().makeTranslation(0, own ? -.03 : 0, 0)), q = [n, Math.round(x / 22), Math.round(z / 22)].join(); (B[q] = B[q] || []).push(M); if (k === "lamp") lit.push(new THREE.Vector3(...LANTERN).applyMatrix4(M)); }
     for (const q in B) many(q.split(",")[0], B[q]); }
-  const cell = L.atlas, list = items.filter((p) => p[0] !== "tree" || !near(p[1], p[2])).map(([k, x, z, h]) => { const [cx, cy, asp, hh] = cell[k], q = h / hh; return [x, z, q, q * asp * hh, cx, cy, asp * hh, (k === "tree" || k === "tree2" || k === "bush") && (x * 7 | 0) % 2 ? -1 : 1]; });
+  const cell = L.atlas, list = items.filter((p) => !is3d(p)).map(([k, x, z, h]) => { const [cx, cy, asp, hh] = cell[k], q = h / hh; return [x, z, q, q * asp * hh, cx, cy, asp * hh, (k === "tree" || k === "tree2" || k === "bush") && (x * 7 | 0) % 2 ? -1 : 1]; });
   bill(new THREE.ShaderMaterial({ uniforms: { map: { value: props }, tint }, vertexShader: VS, side: THREE.DoubleSide, fragmentShader: `uniform sampler2D map; uniform vec3 tint; varying vec2 vU; void main() { vec4 c = texture2D(map, vU); if (c.a < .42) discard; gl_FragColor = vec4(c.rgb * tint, 1.);\n#include <colorspace_fragment>\n }` }), list,
     new THREE.ShaderMaterial({ uniforms: { map: { value: props } }, vertexShader: VS, side: THREE.DoubleSide, fragmentShader: `\n#include <packing>\nuniform sampler2D map; varying vec2 vU; void main() { if (texture2D(map, vU).a < .5) discard; gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }` }));
 
   // ---- lamp light and chimney smoke ----
   const lampOn = { value: 0 }, lamps = items.filter((p) => p[0] === "lamp");
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
-  bill(new THREE.ShaderMaterial({ ...add, uniforms: { on: lampOn }, vertexShader: `attribute vec4 aP, aC; varying vec2 vU; void main() { vU = uv - .5; vec4 p = modelViewMatrix * vec4(aP.x, 0., aP.y, 1.); p.y += aP.z * .8; p.xy += (uv - .5) * 3.; p.z += 1.; gl_Position = projectionMatrix * p; }`, fragmentShader: `uniform float on; varying vec2 vU; void main() { float a = max(0., 1. - length(vU) * 2.); gl_FragColor = vec4(vec3(.45, .85, 1.) * (a * a * .55 + pow(a, 8.)) * on, 1.); }` }), lamps.map((p) => [p[1], p[2], p[3], 0, 0, 0, 0, 0]));
+  bill(new THREE.ShaderMaterial({ ...add, uniforms: { on: lampOn }, vertexShader: `attribute vec4 aP, aC; varying vec2 vU; void main() { vU = uv - .5; vec4 p = modelViewMatrix * vec4(aP.xyz, 1.); p.xy += (uv - .5) * 3.; p.z += 1.; gl_Position = projectionMatrix * p; }`, fragmentShader: `uniform float on; varying vec2 vU; void main() { float a = max(0., 1. - length(vU) * 2.); gl_FragColor = vec4(vec3(.45, .85, 1.) * (a * a * .55 + pow(a, 8.)) * on, 1.); }` }), lit.map((p) => [p.x, p.y, p.z, 0, 0, 0, 0, 0]));
   { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...add, uniforms: { on: lampOn }, vertexShader: `varying vec2 vU; void main() { vU = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`, fragmentShader: `uniform float on; varying vec2 vU; void main() { float a = max(0., 1. - length(vU) * 2.); gl_FragColor = vec4(vec3(.30, .55, .68) * a * a * on * .55, 1.); }` }), lamps.length); lamps.forEach((p, i) => im.setMatrixAt(i, at(p[1], p[2], 0, 6.5).premultiply(new THREE.Matrix4().makeTranslation(0, .05, 0)))); scene.add(im); }
   const time = { value: 0 }, puffs = []; const smoke = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: time, tint }, vertexShader: `attribute vec4 aP, aC; uniform float t; varying vec2 vU; varying float vA; void main() { float a = fract(t * .14 + aC.w); vU = uv - .5; vA = smoothstep(0., .12, a) * (1. - a); vec3 w = aP.xyz + vec3(-.5 * a * a - .1 * sin(aC.w * 40. + t * .5) * a, a * 2.6, -.9 * a * a); vec4 p = modelViewMatrix * vec4(w, 1.); p.xy += (uv - .5) * aP.w * (.6 + a * 2.4); gl_Position = projectionMatrix * p; }`,
     fragmentShader: `uniform vec3 tint; varying vec2 vU; varying float vA; void main() { float a = max(0., 1. - length(vU) * 2.); gl_FragColor = vec4(vec3(.80, .80, .82) * tint, smoothstep(0., .8, a) * vA * .8);\n#include <colorspace_fragment>\n }` });
