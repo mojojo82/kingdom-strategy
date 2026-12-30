@@ -63,3 +63,7 @@ Walls (extra sentence instead of the base one): For the corner tower: a square s
 - Sheet: town_sheet_3d.webp (concept next to 3D). Town with the 3D renders: `TOWN3D=1 python3 dev/town/compose.py` (straight walls, plots and trees there are still the painted pictures).
 - Codex rounds: v2 (base + colours), touch-up (single bases, rule L), final (one golden yellow 37-38.1 deg, light x1.45, sizes on the slab). Prompts: dev/town/codex/.
 - Leftovers: Barracks and Farm sit smaller on their slab than in the concept; the Barracks' door end stands at a slight angle; Warehouse and Sawmill roofs lean a little (Meshy made them so); darker concrete / corner blocks on the resource buildings than on the rest. Meshy: 526 credits for these 14, 430 left.
+
+## Tree test: Codex vs Meshy (30 Dec 2026)
+- Same 2D reference (art/originals/town/tree/tree-2d-ref.png), both 3,000 triangles. Small copies: town_tree_codex_1k.glb (170 KB, no credits), town_tree_meshy_1k.glb (406 KB, 30 credits). The full 36 MB Meshy file stays on the PC (Codex outputs folder, town_tree_meshy_3k.glb).
+- Meshy: much closer to the picture from the front and back, but flat (depth about 60% of its width) and with a ground patch + stone attached. Codex: round from every side, own look (big yellow leaf clumps). Harley picks.
