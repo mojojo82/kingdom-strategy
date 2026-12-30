@@ -9286,3 +9286,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - drawFxSound (Weapon Draw and Hero Draw share it) x1.35: normal 0.16 -> 0.22, Epic 0.21 -> 0.29, Legendary 0.24 + 0.16 -> 0.32 + 0.21. Loudest point with 10 Legendaries 0.56 of 1 - no distortion.
 - The Hero Draw sound was not gone (Draw 1 and Draw 10 both played it in v2148). It was silent only for tiles jumped over: a tap to skip, or a phone stuck for more than 0.2 s. Those now get one sound, the best tile's. Test: dev/tests/draw_sound.js.
 - Noted for later: prototype of the still-world map zoom (dev/perf/GPU_MAP_PLAN.md, HANDOVER).
+
+## v2150 (30 Dec 2026) - Arena: VS and defeat sounds
+- Harley: "i noticed now in arena there is no sound when the VS appears and when the defeat screen appears". The VS never had one; the defeat had a 220 -> 55 Hz tone at the end of the fight, which a phone speaker hardly plays.
+- Own sounds (dev/sound/synth.py): "vs" = the slam, started with the tap (the letters meet at 0.115 s); "vs_cut" = the beam, at AVS.cut; "defeat" = three sinking brass notes when the defeat screen opens (Arena, scouts' camps). `uiSfx(name, vol, true)` = allowed on a battle screen: only these three. The old tone still plays in Conquest, and in an Arena fight that gets no result screen. Nothing else new in battle. Test: dev/tests/arena_sounds.js (a real win and a real defeat).
+- Harley got the old High Seas Hero reward sound as a file (git 64ba986c^:sfx/reward_popup.mp3); it isn't played by the game.

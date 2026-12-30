@@ -90,6 +90,15 @@ gl = [(coin(rng.integers(94, 104), rng.uniform(.2, .45)), .16 + .038 * i + rng.u
 add("reward", "Reward: the new Rewards popup sound", RW, room(mix(1.7, (low, .0, .62, 0), *[(pluck(m, .5, 7), .05 + .055 * i, .3, 0) for i, m in enumerate((74, 78, 81, 86))], *[(bell(m, 1.0), .05 + .055 * i, .34 + .05 * i, (-1) ** i * .25) for i, m in enumerate((86, 90, 93, 98))], *gl, *[(bell(rng.choice([98, 102, 105, 110]), .5), .34 + .07 * i, .1 * (1 - i / 14), rng.uniform(-.8, .8)) for i in range(12)], (filt(noise(.5), "band", [2500, 9000]) * np.sin(np.pi * np.linspace(0, 1, int(.5 * SR))) ** 2, .02, .09, 0)), 1.0, .26), "Rewards popup")
 add("up", "Level up, small", RW, room(mix(.5, (pluck(76, .22, 6), 0, .5, 0), (pluck(83, .35, 6), .075, .55, 0), (bell(95, .4), .08, .28, 0)), .45, .16), "hero level, skill, weapon level (tapped a lot)")
 
+# v2150 (Harley, 30 Dec: "in arena there is no sound when the VS appears and when the defeat screen appears"): the slam of the V and the S (they meet 0.115 s after the tap), the burning beam that cuts them
+# apart, and the defeat screen - three sinking low notes, made to be heard on a phone speaker (nothing important under 150 Hz)
+z = noise(.16); zt = np.linspace(0, 1, len(z)); inn = filt(z, "band", [500, 5000]) * zt ** 2.2
+clang = sum(a * np.sin(TAU * f * T(.9)) * env(int(.9 * SR), .0006, d, 5.5) for f, a, d in ((311, 1, .7), (467, .7, .55), (741, .6, .4), (1187, .5, .3), (1973, .35, .18), (3120, .25, .1)))
+cr = noise(.5); crash = np.tanh(2 * var_lp(cr, 500 + 6500 * np.exp(-T(.5) * 11))) * env(len(cr), .001, .42, 5)
+add("vs", "Arena: VS slam", SF, room(mix(1.3, (inn, 0, .5, -.8), (inn[::1], 0, .5, .8), (thump(230, 70, .4), .115, 1.0, 0), (crash, .115, .75, 0), (clang, .115, .34, 0), (brass(48, .55), .115, .3, -.3), (brass(55, .55), .115, .26, .3)), .9, .24), "the V and the S hit")
+sl = noise(.34); st = np.linspace(0, 1, len(sl)); slash = filt(var_lp(sl, 9000 * np.exp(-st * 2.6) + 500), "high", 700) * np.minimum(1, st / .05) * np.exp(-st * 4.5)
+add("vs_cut", "Arena: the beam cuts the VS", SF, room(mix(.8, (slash, 0, 1, 0), (osc(sweep(2600, 260, .3, 5), "saw") * env(int(.3 * SR), .001, .24), 0, .32, 0), (thump(190, 70, .22), .015, .55, 0), (filt(noise(.4), "band", [2500, 8000]) * env(int(.4 * SR), .02, .32), .03, .18, 0)), .6, .2), "just before the fight starts")
+add("defeat", "Defeat screen", RW, room(mix(2.3, (thump(170, 62, .5), 0, .4, 0), *[(filt(brass(m + 12, d), "high", 300), at, v, p) for at, d, v, m, p in ((0, .42, .3, 62, -.2), (.4, .42, .3, 60, .2), (.8, 1.15, .36, 57, -.2), (.8, 1.15, .26, 53, .3))], *[(brass(m, d), at, v, p) for at, d, v, ms in ((0, .42, .42, (62, 57, 53)), (.4, .42, .42, (60, 55, 51)), (.8, 1.15, .5, (57, 53, 50, 45))) for m, p in zip(ms, (0, -.4, .4, 0))], (thump(150, 55, .7), .8, .45, 0), (bell(69, 1.2), .8, .1, 0)), 1.4, .28, 3500), "Arena, scouts: you lost")
 for id, (name, group, x, note) in S.items():
     x = x - x.mean(0); lo = id in ("hum", "rain")
     if not lo: # trim the silent tail, short fade
