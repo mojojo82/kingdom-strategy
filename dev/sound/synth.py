@@ -124,6 +124,19 @@ su = np.linspace(0, 1, int(1.1 * SR)); surge = np.tanh(1.5 * var_lp(filt(noise(1
 fall = filt(noise(1.3), "band", [1300, 7500]) * np.sin(np.pi * np.linspace(0, 1, int(1.3 * SR)) ** .55) ** 2
 hit = np.tanh(2.4 * var_lp(noise(.8), 220 + 3400 * np.exp(-T(.8) * 13))) * env(int(.8 * SR), .001, .5, 5)
 add("kaiju_stomp", "Kaiju: water stomp", FX, room(mix(L2, (lift, .03, .2, .4), *drops(9, .15, .8, .1), (thump(190, 40, 1.0), .88, 1.15, .3), (thump(330, 105, .32), .88, .5, .3), (hit, .88, .8, .3), (splash(1.0, 6500, .8), .9, .62, .3), (surge, .88, .52, 0), *drops(16, 1.0, 1.9, .13), (thump(230, 75, .5), 1.86, .7, -.4), (splash(1.3, 8000, 1.15), 1.87, .82, -.4), (fall, 1.95, .17, -.3), *drops(34, 2.0, 3.1, .16)), 1.1, .2, 4000), "Boss Rush: the stomp and its wave")
+
+# Breath B (Harley, 30 Dec: "Give me an alternate breath sfx to choose from"): not a buzzing charge and a roar but a deep inhale, a beat of silence, then a clean heavy plasma beam with crackle and a falling power-down. Same timing.
+L3 = 2.8; t = T(L3)
+inh = var_lp(filt(noise(.93), "high", 130), np.linspace(350, 3800, int(.93 * SR)) ** 1.0) * np.linspace(0, 1, int(.93 * SR)) ** 2.4
+grow = var_lp(osc(np.interp(T(.93), [0, .93], [58, 92]), "saw"), np.linspace(250, 1300, int(.93 * SR))) * (.45 + .55 * osc(np.interp(T(.93), [0, .93], [19, 34]))) * np.sin(np.pi * np.linspace(0, 1, int(.93 * SR)) ** 1.6)   # a throat growl under it
+whine = osc(420 * (1900 / 420) ** (np.linspace(0, 1, int(.93 * SR)) ** 1.5)) * np.linspace(0, 1, int(.93 * SR)) ** 3
+b2 = ramp(L3, [(0, 0), (1.0, 0), (1.015, 1), (1.92, .95), (2.05, .4), (2.6, 0), (L3, 0)]); fall3 = ramp(L3, [(0, 2.2), (1.01, 2.2), (1.12, 1), (1.92, 1), (2.6, .35), (L3, .35)]); lf = 1 + .02 * np.sin(TAU * 7.5 * t)
+def fm(f, r, d): return np.sin(TAU * np.cumsum(f * fall3 * lf) / SR + d * np.sin(TAU * np.cumsum(f * r * fall3 * lf) / SR))
+plas = fm(110, 1.0, 2.2) + .8 * fm(165, 1.0, 1.8) + .6 * fm(220.7, 2.0, 1.5) + .45 * fm(441, 1.003, 1.2) + .3 * fm(661, .5, 1.0)
+plas *= 1 + .3 * np.sin(TAU * 23 * t); air = filt(noise(L3), "band", [1800, 7000]) * (1 + .5 * np.sin(TAU * 23 * t))
+cz = np.zeros(int(L3 * SR)); q0 = 1.05
+while q0 < 2.1: i = int(q0 * SR); k = int(rng.uniform(.002, .009) * SR); cz[i:i + k] += filt(rng.standard_normal(k + 200), "high", 1500)[200:] * np.linspace(1, 0, k) * rng.uniform(.3, 1); q0 += rng.uniform(.012, .06)
+add("kaiju_breath_b", "Kaiju: atomic breath B", FX, room(mix(3.0, (inh, 0, .42, .2), (grow, 0, .5, .2), (whine, 0, .1, .1), (thump(260, 42, .9), 1.01, 1.25, 0), (osc(sweep(3400, 180, .35, 7), "saw") * env(int(.35 * SR), .001, .25), 1.0, .4, 0), (np.tanh(.75 * plas) * b2, 0, .72, -.1), (air * b2, 0, .13, -.1), (cz, 0, .3, -.3)), 1.5, .26, 3800), "Boss Rush: the beam, second choice")
 for id, (name, group, x, note) in S.items():
     x = x - x.mean(0); lo = id in ("hum", "rain")
     if not lo: # trim the silent tail, short fade
