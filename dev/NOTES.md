@@ -9371,3 +9371,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - The chest text now names Healing speedups (it only knew General before).
 - Tests: core.test.js, daily_heal_ui.js (new), daily_mail_e2e.js, so_e2e.js. Headless only. No look changes, no glows.
 - Seen, not fixed: City > Formations can open blank for up to a second (it is only drawn on the 1 s refresh; setScreen doesn't draw it). simple_style.js fails now and then because of it.
+
+## v2167 - pages no longer open empty; the card album's pictures come early (30 Dec 2026)
+- Harley: "Do you know why it delays loading?" -> "Yes but look into cards the card album page." City pages (Buildings, Troops, Formations, Infirmary, Research) and Espers were only drawn by the 1 s refresh. setScreen now draws them as they open (modeDrawNow, 2-15 ms).
+- Cards had another cause: it drew at once, but its 34 pictures (2 MB) only started downloading when it opened, so names stood on nothing. Now fetched ahead, two at a time: 12 s after the map is up, or as soon as the More menu opens (cardPicsAhead). Not when the phone asks to save data. If they still aren't there, a card is a plain dark shape and then appears whole (cardWaitPics). Both are skipped in Unity (its pictures are in the app).
+- Weapons, Recon, Gauntlet, Fortress, Skins, Options, Alliance, Arena: already drew at once.
+- Tests: first_open.js (new; OLD=v2166 fails it), simple_style.js (Conquest + Arena identical to v2166; its now-and-then failure on Formations was this bug). Headless only. No new glows or shadows.
