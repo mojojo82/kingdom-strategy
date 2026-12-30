@@ -9280,3 +9280,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2148 (30 Dec 2026) - Unity: which windows count as open (sounds)
 - In Unity a window that was never opened could count as open (its stand-in page has no CSS display), which could let a sound through in Conquest. `uiPopsOpen()` there: inline display, a show / open class, or mail-open. Nothing changes on the web. Checked in Harley's Unity: bottom bar + tabs wood, buttons click, windows popup, Conquest silent, all 15 sounds loaded. (A hero card clicks: it opens 0.17 s after the tap, web and Unity.)
+
+## v2149 (30 Dec 2026) - draw reveal sound louder, never silent
+- Harley: "can you make the card reveal sound slightly louder. Also i think the sound for hero draw reveal may have dissapeared but i cant confirm because i have no keys left".
+- drawFxSound (Weapon Draw and Hero Draw share it) x1.35: normal 0.16 -> 0.22, Epic 0.21 -> 0.29, Legendary 0.24 + 0.16 -> 0.32 + 0.21. Loudest point with 10 Legendaries 0.56 of 1 - no distortion.
+- The Hero Draw sound was not gone (Draw 1 and Draw 10 both played it in v2148). It was silent only for tiles jumped over: a tap to skip, or a phone stuck for more than 0.2 s. Those now get one sound, the best tile's. Test: dev/tests/draw_sound.js.
+- Noted for later: prototype of the still-world map zoom (dev/perf/GPU_MAP_PLAN.md, HANDOVER).

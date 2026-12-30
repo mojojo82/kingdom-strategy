@@ -4,6 +4,13 @@
 ("The remaining of the graphics chip work ... log it in a file as ill spend some days testing this first stage").
 **Do not start stage 2, and do not make the switch the default, until Harley says.** TEST first, LIVE only when he says.
 
+## TO DO - PROTOTYPE: "still world, moving camera" zoom (Harley, 30 Dec 2026) - NOT STARTED
+- Harley: "When a player zooms in its stretching the world right? Wouldnt it be better if the world is static and a zoom just changes the camera height?" -> "The camera change thing we will test this method. Note it down somewhere so i dont forget that we will prototype it." And: "The web version is what players get first. Unity comes much later." So the web map is worth it.
+- What it is: the world never changes size; a zoom only changes how much the (flat, 44 deg) camera sees, everything drawn fresh each frame = stages 2-6 below, with the own camera (stage 6) as the core instead of "optional".
+- Suggested first step: a SEPARATE test page (like the 3D city), not the game: the real kingdom's land, bases, nodes and trees drawn in one screen-sized picture with its own camera - pan, pinch, fling. Harley compares the feel with the current map on his iPhone; only then the game, behind the Dev Tools switch.
+- Reuse: the land shader (stage 1), Unity's WorldMap.cs (already works this way), and the 3D city's panning (dev/town/city3d/city.js `gesture`: moved once per drawn frame from where the fingers were 16 ms ago - without it panning looked jerky).
+- Start when Harley says.
+
 ## Why (Harley's Lord Rush recordings, 6 Dec)
 Lord Rush zooms and pans with no redraw because it is a native game: the graphics chip redraws the whole screen every frame from pictures
 already in its memory (one camera, no rebuild step); the whole kingdom's far map is a small picture always on the chip; detail levels

@@ -16690,7 +16690,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2148";
+var KS_BUILD = "v2149";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23570,7 +23570,7 @@ function drawWinFrame() { DRW.raf = 0; var w = document.getElementById("drWin");
   var t = now - DRW.t0, x = cv.getContext("2d"), cl = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, T = DRW.tiles, C = im.naturalWidth / 4;
   var pic = function (col, row, cx, cy, size, al, add) { if (al <= 0.01 || !C) return; x.globalAlpha = Math.min(1, al); x.globalCompositeOperation = add ? "lighter" : "source-over"; x.drawImage(im, col * C, row * C, C, C, cx - size / 2, cy - size / 2, size, size); };
   x.setTransform(DRW.dp, 0, 0, DRW.dp, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, W, H);
-  T.forEach(function (o, i) { var u = t - i * DRW.st; if (u < 0) return; if (!o.snd) { o.snd = 1; if (u < 200) drawFxSound(o.r, i); } if (u > 62 && !o.on) { o.on = true; o.el.style.visibility = "visible"; }
+  var late = 0; T.forEach(function (o, i) { var u = t - i * DRW.st; if (u < 0) return; if (!o.snd) { o.snd = 1; if (u < 200) drawFxSound(o.r, i); else late = Math.max(late, o.r || 1); } if (u > 62 && !o.on) { o.on = true; o.el.style.visibility = "visible"; }
     if (u < 520) { var e = 1 - Math.pow(1 - cl(u / 240), 2.2), big = o.r === 4 ? 1.75 : o.r === 3 ? 1.35 : 1; pic(2, o.r, o.x, o.y, o.s * (1.5 + 1.5 * e) * big, cl(u / 60) * (1 - cl((u - 130) / 390)), true); if (o.r === 4) pic(2, 0, o.x, o.y, o.s * (1.2 + 1.7 * e), 0.6 * cl(u / 50) * (1 - cl((u - 60) / 260)), true); } });
   T.forEach(function (o, i) { var u = t - i * DRW.st; if (u < 0) return; var k = 192 / 108 * o.s;
     if (u < 500) { var q = cl(u / 130), s = u < 180 ? 1.24 * (1 - Math.pow(1 - q, 2.4)) : 1 + 0.24 * Math.pow(1 - cl((u - 180) / 110), 2), burn = 1 - cl((u - 200) / 280); s = Math.max(0.02, s);
@@ -23578,10 +23578,11 @@ function drawWinFrame() { DRW.raf = 0; var w = document.getElementById("drWin");
     if (o.r >= 3 && u > 330) pic(3, o.r, o.x, o.y, k, cl((u - 330) / 260) * (0.68 + 0.32 * Math.sin(now / 430 - i * 0.55)), true);
     if (o.r >= 3 && u > 60 && u < 760) { x.globalCompositeOperation = "lighter"; for (var j = 0, N = o.r === 4 ? 16 : 9; j < N; j++) { var lf = 330 + 330 * avsR(j + i * 31, 1), v = (u - 60) / lf; if (v >= 1) continue; var an = avsR(j + i * 31, 2) * 6.283, d = o.s * (0.5 + (0.55 + 0.7 * avsR(j + i * 31, 3)) * (1 - Math.pow(1 - v, 2.2))), px = 1.5 + 2.2 * avsR(j + i * 31, 4) * (1 - v);
         x.globalAlpha = 1 - v; x.fillStyle = o.r === 4 ? "#ffe89a" : "#e3b8ff"; x.fillRect(o.x + Math.cos(an) * d - px / 2, o.y + Math.sin(an) * d + 26 * v * v - px / 2, px, px); } } });
+  if (late) drawFxSound(late, 0); /* v2149: a slow phone or a tap to skip jumped over some tiles - one sound for them (the best one's) instead of silence */
   x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
   if (t >= DRW.end && !DRW.fin) { DRW.fin = true; T.forEach(function (o) { if (!o.on) { o.on = true; o.el.style.visibility = "visible"; } }); w.querySelector(".no").innerHTML = DRW.note; w.classList.add("done"); DRW.re = 3; /* the note can move the tiles */ if (T.some(function (o) { return o.r >= 4; })) try { sfxReward(); } catch (er) {} }
   if (DRW.fin && t > DRW.end + 500 && !T.some(function (o) { return o.r >= 3; })) { cancelAnimationFrame(DRW.raf); DRW.raf = 0; x.clearRect(0, 0, W, H); } } /* nothing left that moves */
-function drawFxSound(r, i) { try { if (r >= 4) { sfxTone(660, 0.34, "triangle", 0.24, 1320); sfxTone(990, 0.42, "sine", 0.16, 1980); } else if (r === 3) sfxTone(520, 0.22, "triangle", 0.21, 940); else sfxTone(430 + (i % 10) * 34, 0.09, "triangle", 0.16, 620); } catch (e) {} } /* v2132 (Harley: "a bit quiet"): ~2.5-3.5x louder, at the level of the other effects */
+function drawFxSound(r, i) { try { if (r >= 4) { sfxTone(660, 0.34, "triangle", 0.32, 1320); sfxTone(990, 0.42, "sine", 0.21, 1980); } else if (r === 3) sfxTone(520, 0.22, "triangle", 0.29, 940); else sfxTone(430 + (i % 10) * 34, 0.09, "triangle", 0.22, 620); } catch (e) {} } /* v2149 (Harley: "slightly louder"): x1.35 */ /* v2132 (Harley: "a bit quiet"): ~2.5-3.5x louder, at the level of the other effects */
 
 /* ---- v2128: Hero Draw (Harley 29 Dec 2026: "a draw pool that the player can use to aquire certain heroes"; plan + numbers: claude/hero-draw-design.md). Heroes screen > the banner button. The server rolls
    (functions/index.js heroDraw / heroKeyBuy), Hero Keys are held by the server (wallet.hero_keys); this shows and asks. HD_CFG = functions/core.js HERO_DRAW (dev/tests/herodraw_server_test.js compares). ---- */
