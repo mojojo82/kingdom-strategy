@@ -9354,3 +9354,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Payments are still NOT connected: a price button says nothing was charged.
 - Pictures: dev/shop/gem_piles.py builds them from our own gem icon + open chests (art/originals/shop, art/shop). Placeholder quality is fine to ship; painted ones can replace the same file names.
 - Tests: core.test.js (packs, prices, 2X), gem_packs_server.js (real delivery), shop_ui.js (4 phone sizes, tabs, used 2X), simple_style.js (Conquest + Arena identical). Headless only. No glows or soft shadows.
+
+## v2164 - painted art on the Shop's Gems page (30 Dec 2026)
+- Harley: "for shop pages and events you are free to make illustrative images with gpt. Kingshot uses them everywhere". Header (treasure vault) and the six packs painted by ChatGPT; prompts in dev/shop/PROMPTS.md, originals in art/originals/shop/gems/, cut by dev/shop/cut_gems.py. The v2163 code-built pictures are kept as code_v1_*.
+- The glow around the gems is painted into the picture. shop_ui.js passes. Headless only.
