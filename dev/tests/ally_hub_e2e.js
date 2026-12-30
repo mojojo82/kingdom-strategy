@@ -63,9 +63,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log("announcement:", JSON.stringify(await P.evaluate(() => ({ doc: (ALLY.alliance || {}).notice, shown: (document.querySelector("#alliancePanel .ah-ann-tx") || {}).textContent, msg: ALLY.msg }))));
   /* members tab */
   await P.evaluate(() => document.querySelector("#alliancePanel [data-ah='tab'][data-t='members']").click()); await P.waitForTimeout(1500);
-  console.log("members tab:", JSON.stringify(await P.evaluate(() => ({ cards: document.querySelectorAll("#alliancePanel .am-m").length, seen: [...document.querySelectorAll("#alliancePanel .am-seen")].map((e) => e.textContent).join(",") }))));
+  console.log("members tab:", JSON.stringify(await P.evaluate(() => ({ cards: document.querySelectorAll("#alliancePanel .mb").length, seen: [...document.querySelectorAll("#alliancePanel .mb-seen")].map((e) => e.textContent).join(",") }))));
   await full("3_hub_members");
-  await P.evaluate(() => { const c = [...document.querySelectorAll("#alliancePanel .am-m")].find((e) => /Anaxo/.test(e.textContent)); c.click(); }); await P.waitForTimeout(600);
+  await P.evaluate(() => { const c = [...document.querySelectorAll("#alliancePanel .mb")].find((e) => /Anaxo/.test(e.textContent)); c.click(); }); await P.waitForTimeout(600);
   console.log("member actions:", JSON.stringify(await P.evaluate(() => [...document.querySelectorAll("#ahPop button")].map((b) => b.textContent + (b.disabled ? " (off)" : "")))));
   await shot("4_member_actions");
   await P.evaluate(() => document.querySelector("#ahPop [data-ah='m-up']").click()); await P.waitForTimeout(1500); await notify();
