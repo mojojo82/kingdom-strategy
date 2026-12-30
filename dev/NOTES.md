@@ -9401,3 +9401,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "Skins go ahead". Tabs on the brown page (Fortress / Marches / Avatar / City, no emoji), one card per skin with a bigger picture, blue Equip, pale green card + "In use" for the one you have on, locked frames greyed with how to get them. The lines that only said "Fortress" / "City / base" / "March ship" are gone; the count moved to the bottom and is per tab.
 - Same lists, same equipping. The old gold-frame CSS (.sk2, .sk-thumb, .sk-av, .sk-act) is gone; new classes .skn-*.
 - Tests: skins_ui.js (new: 4 tabs x 4 phone sizes, equip, locked), titles_ui, simple_style.js (Conquest + Arena identical to v2170). Headless only.
+
+## v2172 - Weapons + Weapon Info in the simple style (31 Dec 2026)
+- Harley, from mockups (dev/mockups/weapons_page.js, design C): keep today's icon size and spacing in both lists, dark bars (#4a3220) for "fragments still needed", one colour for the three draw buttons (green), "Push it in".
+- Draw card: tickets, draw level, Draw x10 / x100 / all, the odds in one quiet strip, "Legendary within N draws". Equipped: the weapon-level bonus sits beside the three. Tick on equipped weapons = green.
+- Weapon Info: cocoa window with the red X; fragments, Unequip / Equip and Level up are always at the bottom, the rest scrolls. It is the same window that opens from a weapon in Conquest / the Arena gear row (those screens themselves are unchanged). Own classes .wx-*; .wi-* stays for Recon and others.
+- Tests: weapons_ui.js (new: icon size + 8 px spacing at 4 phone sizes, all 17 weapons' windows, level up, equip, locked, draw), herodraw_e2e, simple_style.js (Conquest + Arena identical to v2171). Headless only.

@@ -62,3 +62,4 @@ Everything in the Conquest list that belongs to heroes or weapons, plus:
 | v2169 | Rally troop picker, member pop-up, Alliance Store buy pop-up, Hero Draw rates and Forge item pop-ups: a soft drop shadow under each (black 35-40%); flat lips under cards and buttons. The gold glow round the R5 card on the Members list is gone | Windows over any screen; the troop picker opens over the World map | Static, only while open |
 | v2170 | Member list: flat lips in the rank colour under each card, a solid white + rank-colour ring round the online dot. No blur or glow | Members window and Alliance page > Members | Static |
 | v2171 | Skins page: flat lips under cards, tabs and buttons (no blur, no glow) | More > Skins | Static |
+| v2172 | Weapons page and Weapon Info: flat lips under cards and buttons (no blur, no glow) | More > Weapons; Weapon Info can open over Conquest / Arena | Static, the window only while open |
