@@ -961,7 +961,9 @@ exports.siegeHit = wrap(async (req, uid, R, d) => {
     const svs = r.armies ? [] : await Promise.all(ids.map((m) => tx.get(db.doc(R + "players/" + m + "/save/main")))); /* v1704 (Harley): each member's power right now - read from their cloud save (the game writes its power with every save), not the alliance roster number written when they joined. Bots / no save: the roster number */
     if (!r.armies) ids.forEach((m, i) => { const svPw = svs[i].exists ? +svs[i].data().power : NaN; const pw = svPw > 0 ? svPw : (mem[i].exists ? (mem[i].data().power || 0) : 0); const sh = C.sgShare(SG, pw, ids.length, Math.random()); shares[m] = sh; hit += sh; });
     const wss = await Promise.all(ids.map((m) => tx.get(walletRef(R, m)))); /* v1725: lifetime siege damage (never resets) for the milestone list */
+    const topD = C.sgTopDmg(SG), as = topD > 0 && (h.total || 0) < topD && (h.total || 0) + hit >= topD ? await tx.get(allyRef(K, me.aid)) : null; /* v2173: this hit reaches the top tier -> the War Tails flag */
     const dmg = Object.assign({}, h.dmg || {}), names = Object.assign({}, h.names || {}), busy = Object.assign({}, h.busy || {});
+    if (as && as.exists) { const c = C.allyFlagCheck((as.data() || {}).flags, { siege: (h.total || 0) + hit, top: topD }, now); allyFlagsWrite(tx, K, me.aid, c.flags, c.fresh, now); }
     ids.forEach((m) => { dmg[m] = (dmg[m] || 0) + shares[m]; names[m] = r.members[m]; if (busy[m] === rid) delete busy[m]; });
     ids.forEach((m, i) => { if (shares[m] > 0) tx.set(walletRef(R, m), { sgLife: ((wss[i].data() || {}).sgLife || 0) + shares[m] }, { merge: true }); });
     const last = (h.last || []).concat([{ t: now, hit, n: ids.length, by: r.lname }]).slice(-8);
@@ -1444,7 +1446,7 @@ exports.allyCreate = wrap(async (req, uid, R, d) => {
     const [me, tl] = await Promise.all([tx.get(idxRef(K, uid)), tx.get(tagRef(K, tag))]);
     C.allyCheckCreate(idxOf(me), name, tag); if (tl.exists) throw new C.GameError("already-exists", "tag_taken");
     const aid = tag.toLowerCase() + "_" + Date.now().toString(36), a = { name, tag, leader: uid, joinMode: "approval", minPower: 0, minTH: 1, memberCount: 1, createdAt: Date.now() };
-    if (d.banner && typeof d.banner === "object") a.banner = C.allyBanner(d.banner); /* v2021: the banner picked when making it */
+    if (d.banner && typeof d.banner === "object") { a.banner = C.allyBanner(d.banner); if (C.ALLY_FLAG_EARN[a.banner.s]) a.banner.s = "point"; } /* v2021: the banner picked when making it (v2173: earned flags come later) */
     tx.set(allyRef(K, aid), a); tx.set(memRef(K, aid, uid), allyMember(5, { name: d.pname }, st)); /* d.name = the alliance's name, d.pname = mine */ tx.set(idxRef(K, uid), { aid, tag, rank: 5 }); tx.set(tagRef(K, tag), { aid });
     return { aid, alliance: a };
   });
@@ -1511,9 +1513,23 @@ exports.allyNotice = wrap(async (req, uid, R, d) => { /* v2020: the alliance ann
   const K = kingdomRoot(R, d.srv), set = C.allyNotice(d, d.name, Date.now());
   return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.update(allyRef(K, me.aid), set); return set; });
 });
-exports.allyBanner = wrap(async (req, uid, R, d) => { /* v2021: the alliance banner - shape, colour, icon (R4 / R5) */
-  const K = kingdomRoot(R, d.srv), banner = C.allyBanner(d.banner);
-  return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); tx.update(allyRef(K, me.aid), { banner }); return { banner }; });
+/* v2173: the flags the alliance has earned (C.allyFlagCheck). Works them out from the member count, the tech levels and the hunts of the last 14 days, writes
+   down new ones; siegeHit and soCloseWeek add theirs the moment they happen. */
+async function allyFlagsNow(tx, R, K, aid, SG, now) {
+  const [as, ts, ss] = await Promise.all([tx.get(allyRef(K, aid)), tx.get(db.doc(K + "allytech/" + aid)), tx.get(db.doc(K + "siege/" + aid))]), a = as.exists ? as.data() || {} : {};
+  let best = 0; if (!(a.flags || {}).tails) { const hs = ((ss.exists && ss.data().hunts) || []).filter((h) => h.start <= now).slice(-12), q = await Promise.all(hs.map((h) => tx.get(db.doc(K + "siege/" + aid + "/h/" + h.id)))); q.forEach((x) => { if (x.exists) best = Math.max(best, x.data().total || 0); }); }
+  const x = { members: a.memberCount || 0, tech: C.allyTechLevels(ts.exists ? ts.data() : null, now), siege: best, top: C.sgTopDmg(SG) }; return { r: C.allyFlagCheck(a.flags, x, now), x };
+}
+function allyFlagsWrite(tx, K, aid, flags, fresh, now) { if (!fresh.length) return; tx.set(allyRef(K, aid), { flags }, { merge: true }); fresh.forEach((id) => rlChat(tx, K, aid, "🏳️ Our alliance earned a new flag: " + C.ALLY_FLAG_NAMES[id] + "! R4 / R5 can use it in Settings.", now)); }
+exports.allyFlags = wrap(async (req, uid, R, d) => { /* the banner maker asks this when it opens (R4 / R5) */
+  const K = kingdomRoot(R, d.srv), now = Date.now(), lo = (await liveopsConfig(R)) || {}, SG = lo.sg || C.LIVE_SG_DEFAULT;
+  return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me); const { r, x } = await allyFlagsNow(tx, R, K, me.aid, SG, now); allyFlagsWrite(tx, K, me.aid, r.flags, r.fresh, now); return { flags: r.flags, at: x }; });
+});
+exports.allyBanner = wrap(async (req, uid, R, d) => { /* v2021: the alliance banner - flag, colour, badge (R4 / R5) */
+  const K = kingdomRoot(R, d.srv), banner = C.allyBanner(d.banner), now = Date.now(), earn = !!C.ALLY_FLAG_EARN[banner.s], lo = earn ? (await liveopsConfig(R)) || {} : {}, SG = lo.sg || C.LIVE_SG_DEFAULT;
+  return db.runTransaction(async (tx) => { const me = idxOf(await tx.get(idxRef(K, uid))); C.allyCheckOfficer(me);
+    if (earn) { const { r } = await allyFlagsNow(tx, R, K, me.aid, SG, now); if (!r.flags[banner.s]) throw new C.GameError("failed-precondition", "flag_locked"); allyFlagsWrite(tx, K, me.aid, r.flags, r.fresh, now); }
+    tx.update(allyRef(K, me.aid), { banner }); return { banner }; });
 });
 exports.allyLeave = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), me0 = idxOf(await idxRef(K, uid).get()); if (!me0) throw new C.GameError("failed-precondition", "not_in_alliance");
@@ -1772,6 +1788,7 @@ async function soCloseWeek(R, K, cfg, ev, now) {
   const srv = soSrvOf(R, K), rows = (await soAll(K, ev.key).get()).docs.map((x) => Object.assign({ id: x.id }, x.data())).filter((r) => r.pts > 0).sort((a, b) => (b.sk || b.pts) - (a.sk || a.pts));
   await soEach(rows.map((r, i) => ({ r, rank: i + 1 })), ({ r, rank }) => db.runTransaction(async (tx) => {
     const ar = soAll(K, ev.key).doc(r.id), cr = db.doc(R + "players/" + r.id + "/evclaims/so_" + ev.key), as = await tx.get(ar), cs = await tx.get(cr); if ((as.data() || {}).fin) return;
+    if (rank === 1) { const ix = idxOf(await tx.get(idxRef(K, r.id))), al = ix ? await tx.get(allyRef(K, ix.aid)) : null, f = al && al.exists ? (al.data() || {}).flags || {} : null; if (f && !f.rays) allyFlagsWrite(tx, K, ix.aid, Object.assign({}, f, { rays: now }), ["rays"], now); } /* v2173: the winner's alliance earns the Sunburst flag */
     const c = cs.data() || {}, refs = Array.isArray(c.r) ? c.r.slice() : [], md = SO.medalCount(cfg, soMine(refs, srv)), prize = SO.weekPrize(cfg, rank, r.pts, md), mailed = []; let left = {}, arc = 0;
     cfg.medals.forEach((m, j) => { const ref = srv + ":m:" + j; if (md >= m.at && refs.indexOf(ref) < 0) { refs.push(ref); mailed.push(ref); left = soSum(left, SO.realItems(cfg, m.items)); if (ev.v === 2 && m.arc2) arc += m.arc2; } });
     if (arc) left.arcsteel = (left.arcsteel || 0) + arc;

@@ -1,6 +1,7 @@
 """Alliance flags (Harley, 31 Dec 2026): cut the 12 ChatGPT flags (art/originals/ui/banner/flags_gpt_v2.webp, all royal blue) off the magenta and
 recolour the cloth + pale border into every banner colour (gold borders stay gold).   python3 dev/ui/alliance/build_flags.py OUTDIR [cell px]
-Writes one sheet per colour: 4 x 3 flags, same cell for all, so they line up."""
+Writes one sheet per colour: 4 x 3 flags, same cell for all, so they line up.
+The game's files (v2173): build_flags.py art/ui/flags 288 _l   and   build_flags.py art/ui/flags 144 _s"""
 import sys, os, numpy as np
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."); SRC = os.path.join(ROOT, "art/originals/ui/banner/flags_gpt_v2.webp")
@@ -16,11 +17,11 @@ def recol(fg, name):
     k = np.clip((S - .42) / .33, 0, 1); L = fg @ np.array([.3, .59, .11]); base = t * (1 - k)[..., None] + c * k[..., None]
     ref = 198 * (1 - k) + 88 * k; f = L / ref; out = np.where((f <= 1)[..., None], base * np.power(np.clip(f, 0, 1), .85)[..., None], base + (255 - base) * np.clip((f - 1) * .8, 0, 1)[..., None])
     return np.where(blue[..., None], np.clip(out, 0, 255), fg)
-def main(out, cell=160):
+def main(out, cell=160, suf=""):
     os.makedirs(out, exist_ok=True); im = Image.open(SRC).convert("RGB"); fg, al = key(im); W, H = im.size
     boxes = [(int(W * (.13 + .2444 * c)) - 147, [62, 440, 826][r]) for r in range(3) for c in range(4)]
     for n in COL:
         rgb = recol(fg, n); full = Image.fromarray(np.dstack([rgb, al * 255]).astype("uint8"), "RGBA"); ch = round(cell * 352 / 294); sh = Image.new("RGBA", (cell * 4, ch * 3))
         for i, (x, y) in enumerate(boxes): sh.paste(full.crop((x, y, x + 294, y + 352)).resize((cell, ch), Image.LANCZOS), ((i % 4) * cell, (i // 4) * ch))
-        sh.save(os.path.join(out, "flags_%s.webp" % n), quality=88, method=6)
-if __name__ == "__main__": main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 160)
+        sh.save(os.path.join(out, "flags_%s%s.webp" % (n, suf)), quality=88, method=6)
+if __name__ == "__main__": main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 160, sys.argv[3] if len(sys.argv) > 3 else "")

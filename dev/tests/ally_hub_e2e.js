@@ -82,10 +82,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log("settings saved:", JSON.stringify(await P.evaluate(() => ({ mode: ALLY.alliance.joinMode, minPower: ALLY.alliance.minPower, minTH: ALLY.alliance.minTH, msg: ALLY.msg }))));
   /* v2021 banner maker: pick a shape / colour / icon, type in a box first (it must survive the taps), save */
   await P.evaluate(() => { const t = document.getElementById("alMinP"); t.value = "777"; t.dispatchEvent(new Event("input", { bubbles: true })); });
-  for (const [k, v] of [["s", "round"], ["c", "crimson"], ["i", "wolf"]]) await P.evaluate(([k, v]) => document.querySelector('#alliancePanel [data-ah="bn"][data-k="' + k + '"][data-v="' + v + '"]').click(), [k, v]);
+  await P.evaluate(() => document.querySelector("#alliancePanel [data-ah='bn-open']").click()); await P.waitForTimeout(900);
+  for (const [k, v] of [["s", "round"], ["c", "crimson"], ["i", "wolf"]]) await P.evaluate(([k, v]) => document.querySelector('#bnWin [data-bn="' + k + '"][data-v="' + v + '"]').click(), [k, v]);
+  await shot("6b_banner_maker"); await P.evaluate(() => document.querySelector("#bnWin [data-bn='ok']").click()); await P.waitForTimeout(1500); await notify();
   console.log("typed box kept:", await P.evaluate(() => document.getElementById("alMinP").value));
-  await full("6b_banner_maker");
-  await P.evaluate(() => document.querySelector("#alliancePanel [data-ah='bn-save']").click()); await P.waitForTimeout(1500); await notify();
   console.log("banner saved:", JSON.stringify(await P.evaluate(() => ({ doc: ALLY.alliance.banner, msg: ALLY.msg }))));
   const C = require(path.join(ROOT, "functions/core.js"));
   const ids = await P.evaluate(() => ({ s: ALLY_BANNER.s.map((x) => x.id), c: ALLY_BANNER.c.map((x) => x.id), i: ALLY_BANNER.i.map((x) => x.id) }));
