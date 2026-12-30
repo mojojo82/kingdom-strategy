@@ -99,6 +99,31 @@ add("vs", "Arena: VS slam", SF, room(mix(1.3, (inn, 0, .5, -.8), (inn[::1], 0, .
 sl = noise(.34); st = np.linspace(0, 1, len(sl)); slash = filt(var_lp(sl, 9000 * np.exp(-st * 2.6) + 500), "high", 700) * np.minimum(1, st / .05) * np.exp(-st * 4.5)
 add("vs_cut", "Arena: the beam cuts the VS", SF, room(mix(.8, (slash, 0, 1, 0), (osc(sweep(2600, 260, .3, 5), "saw") * env(int(.3 * SR), .001, .24), 0, .32, 0), (thump(190, 70, .22), .015, .55, 0), (filt(noise(.4), "band", [2500, 8000]) * env(int(.4 * SR), .02, .32), .03, .18, 0)), .6, .2), "just before the fight starts")
 add("defeat", "Defeat screen", RW, room(mix(2.3, (thump(170, 62, .5), 0, .4, 0), *[(filt(brass(m + 12, d), "high", 300), at, v, p) for at, d, v, m, p in ((0, .42, .3, 62, -.2), (.4, .42, .3, 60, .2), (.8, 1.15, .36, 57, -.2), (.8, 1.15, .26, 53, .3))], *[(brass(m, d), at, v, p) for at, d, v, ms in ((0, .42, .42, (62, 57, 53)), (.4, .42, .42, (60, 55, 51)), (.8, 1.15, .5, (57, 53, 50, 45))) for m, p in zip(ms, (0, -.4, .4, 0))], (thump(150, 55, .7), .8, .45, 0), (bell(69, 1.2), .8, .1, 0)), 1.4, .28, 3500), "Arena, scouts: you lost")
+
+# v2154 (Harley, 30 Dec: "generate sfx for the kaiju atomic breath and the water stomp"). Timed to the picture (kaijuAct starts both): breath = spines light up 0 - 0.95 s, beam 1.02 - 2.0, closes by 2.6;
+# stomp = foot up 0 - 0.8, slam 0.88, the surge runs until 1.88, the geyser goes up there, spray falls until 3.1. Most of the weight sits at 150 - 3000 Hz so a phone speaker plays it.
+def ramp(s, ks): t = T(s); return np.interp(t, [k[0] for k in ks], [k[1] for k in ks])
+L1 = 2.7; t = T(L1)
+ch = ramp(L1, [(0, 0), (.15, .12), (.95, 1), (1.02, 0), (L1, 0)]); cf = ramp(L1, [(0, 70), (.95, 330), (L1, 330)])
+charge = var_lp(osc(cf, "saw") + .7 * osc(cf * 1.507, "saw") + .5 * filt(noise(L1), "band", [400, 3000]), ramp(L1, [(0, 300), (.95, 4200), (L1, 4200)])) * ch ** 1.6 * (1 + .35 * np.sin(TAU * np.cumsum(ramp(L1, [(0, 7), (.95, 26), (L1, 26)])) / SR))
+ticks = [(filt(noise(.09), "band", [500 + 260 * i, 1800 + 620 * i]) * env(int(.09 * SR), .001, .05) + .7 * osc(sweep(300 + 95 * i, 170 + 60 * i, .09, 6)) * env(int(.09 * SR), .001, .07), .06 + .1 * i, .16 + .035 * i, .5 - .12 * i) for i in range(9)]   # spine after spine, tail to head
+be = ramp(L1, [(0, 0), (1.0, 0), (1.03, 1), (1.9, .92), (2.08, .22), (2.6, 0), (L1, 0)]); wob = 1 + .012 * np.sin(TAU * 31 * t) + .006 * np.sin(TAU * 11.3 * t)
+drop = ramp(L1, [(0, 1.5), (1.0, 1.5), (1.16, 1), (1.95, .94), (2.5, .45), (L1, .45)]); core = sum(osc(f * drop * wob, "saw") for f in (98, 98.9, 147.4, 196.6, 293)) / 3
+roar = np.tanh(2.2 * var_lp(filt(noise(L1), "high", 160), ramp(L1, [(0, 900), (1.0, 900), (1.05, 6200), (1.9, 3600), (2.6, 350), (L1, 350)])) * (1 + .3 * np.sin(TAU * 47 * t)))
+beam = np.tanh(1.5 * var_lp(core, ramp(L1, [(0, 400), (1.0, 400), (1.04, 5200), (1.9, 3000), (2.5, 260), (L1, 260)])) + .75 * roar) * be
+sing = (osc(ramp(L1, [(0, 1900), (1.02, 1900), (1.2, 1240), (2.0, 1130), (L1, 700)]) * wob) + .5 * osc(ramp(L1, [(0, 2850), (1.02, 2850), (1.2, 1866), (2.0, 1700), (L1, 1000)]))) * be
+add("kaiju_breath", "Kaiju: atomic breath", FX, room(mix(2.9, (charge, 0, .5, .25), *ticks, (thump(210, 48, .7), 1.01, .95, 0), (np.tanh(2 * filt(noise(.3), "band", [300, 6000])) * env(int(.3 * SR), .001, .2), 1.01, .5, 0), (beam, 0, .82, -.1), (sing, 0, .11, -.2)), 1.2, .2, 4200), "Boss Rush: the beam")
+L2 = 3.3; t = T(L2)
+def splash(s, top, d): x = noise(s); k = np.arange(len(x)) / SR; return np.tanh(1.8 * var_lp(filt(x, "high", 260), 700 + top * np.exp(-k * 4.5 / s))) * env(len(x), .012, d, 4.5)
+def drops(n, a, b, v, lo=700, hi=2600):   # single drops: a short rising blip each
+    o = []
+    for _ in range(n): f = rng.uniform(lo, hi); q = T(.05); u = rng.random() ** 1.5; o.append((np.sin(TAU * f * q * (1 + q * 9)) * np.exp(-q * 85), a + (b - a) * u, v * rng.uniform(.3, 1) * (1 - .6 * u), rng.uniform(-.8, .8)))
+    return o
+lift = var_lp(filt(noise(.85), "high", 220), np.linspace(400, 2100, int(.85 * SR))) * np.sin(np.pi * np.linspace(0, 1, int(.85 * SR)) ** 1.5) ** 1.5
+su = np.linspace(0, 1, int(1.1 * SR)); surge = np.tanh(1.5 * var_lp(filt(noise(1.1), "high", 180), 650 + 2600 * su ** 1.4)) * np.minimum(1, su / .08) * (.45 + .55 * su ** 1.3) * np.minimum(1, (1 - su) / .06) * (1 + .25 * np.sin(TAU * 9 * T(1.1)))
+fall = filt(noise(1.3), "band", [1300, 7500]) * np.sin(np.pi * np.linspace(0, 1, int(1.3 * SR)) ** .55) ** 2
+hit = np.tanh(2.4 * var_lp(noise(.8), 220 + 3400 * np.exp(-T(.8) * 13))) * env(int(.8 * SR), .001, .5, 5)
+add("kaiju_stomp", "Kaiju: water stomp", FX, room(mix(L2, (lift, .03, .2, .4), *drops(9, .15, .8, .1), (thump(190, 40, 1.0), .88, 1.15, .3), (thump(330, 105, .32), .88, .5, .3), (hit, .88, .8, .3), (splash(1.0, 6500, .8), .9, .62, .3), (surge, .88, .52, 0), *drops(16, 1.0, 1.9, .13), (thump(230, 75, .5), 1.86, .7, -.4), (splash(1.3, 8000, 1.15), 1.87, .82, -.4), (fall, 1.95, .17, -.3), *drops(34, 2.0, 3.1, .16)), 1.1, .2, 4000), "Boss Rush: the stomp and its wave")
 for id, (name, group, x, note) in S.items():
     x = x - x.mean(0); lo = id in ("hum", "rain")
     if not lo: # trim the silent tail, short fade
