@@ -25,7 +25,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   /* Skins > Marches */
   await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); setScreen("more", "skins"); skinsTab = "march"; renderSkinsScreen(); });
   await P.waitForTimeout(1500); await P.screenshot({ path: path.join(OUT, "skins_marches.png") });
-  const list = await P.evaluate(() => [...document.querySelectorAll("#skinsPanel .lb2-row")].map((r) => r.innerText.split("\n").slice(0, 2).join(" | ")));
+  const list = await P.evaluate(() => [...document.querySelectorAll("#skinsPanel .skn")].map((r) => r.innerText.split("\n").slice(0, 2).join(" | ")));
   const auras = await P.evaluate(() => MARCH_SKINS.map((k) => k.id + "=" + marchShipAura(k) + (k.hidden ? " (hidden)" : "")));
   /* ships on the map: the page clock driven by the test so the effects move at true speed */
   await P.evaluate(() => { setScreen("world"); setMapZoom(1.6); centerMapOnHome(); renderVisibleTiles();

@@ -9396,3 +9396,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Rank headers show how many are online; tapping one still folds it. The alliance's numbers moved into its top card. Long names shrink to fit (`amFit`). Phones narrower than 410 px leave out the small online dot (the green "Online" is still there) so 12-letter names fit.
 - The old card, ribbon and grid rules are gone.
 - Tests: members_ui.js (new: 15 members, 4 phone sizes, both screens), ally_members_e2e, ally_hub_e2e, windows_ui, titles_ui, simple_style.js. Headless only.
+
+## v2171 - Skins in the simple style (31 Dec 2026)
+- Harley: "Skins go ahead". Tabs on the brown page (Fortress / Marches / Avatar / City, no emoji), one card per skin with a bigger picture, blue Equip, pale green card + "In use" for the one you have on, locked frames greyed with how to get them. The lines that only said "Fortress" / "City / base" / "March ship" are gone; the count moved to the bottom and is per tab.
+- Same lists, same equipping. The old gold-frame CSS (.sk2, .sk-thumb, .sk-av, .sk-act) is gone; new classes .skn-*.
+- Tests: skins_ui.js (new: 4 tabs x 4 phone sizes, equip, locked), titles_ui, simple_style.js (Conquest + Arena identical to v2170). Headless only.

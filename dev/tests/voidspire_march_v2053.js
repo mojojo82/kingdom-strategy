@@ -26,7 +26,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   /* Skins > Marches */
   await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); setScreen("more", "skins"); skinsTab = "march"; renderSkinsScreen(); });
   await P.waitForTimeout(1500); await P.screenshot({ path: path.join(OUT, "skins_marches.png") });
-  const list = await P.evaluate(() => [...document.querySelectorAll("#skinsPanel .lb2-row")].map((r) => r.innerText.split("\n").slice(0, 2).join(" | ")));
+  const list = await P.evaluate(() => [...document.querySelectorAll("#skinsPanel .skn")].map((r) => r.innerText.split("\n").slice(0, 2).join(" | ")));
   /* the page clock driven by the test so ships move at true speed */
   await P.evaluate(() => { setScreen("world"); setMapZoom(1.6); centerMapOnHome(); renderVisibleTiles();
     const pn = performance.now.bind(performance), vn = window.vnow, p0 = pn(), v0 = vn(); window.__ft = 0; performance.now = function () { return p0 + window.__ft; }; window.vnow = function () { return v0 + window.__ft; }; });

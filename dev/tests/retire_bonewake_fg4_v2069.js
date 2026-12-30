@@ -29,7 +29,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.evaluate(() => { skinsTab = "fortress"; document.getElementById("skinsPanel") || 0; }); 
   const shots = [];
   for (const tab of ["fortress", "city"]) { await P.evaluate((t) => { skinsTab = t; var el = document.getElementById("skinsPanel"); if (el) { el.style.display = "block"; } renderSkinsScreen(); var p = document.getElementById("skinsPanel"); if (p && p.closest) { let o = p; while (o && o !== document.body) { if (o.style.display === "none") { o.style.display = "block"; (window.__forced = window.__forced || []).push(o); } o = o.parentElement; } } }, tab); await P.waitForTimeout(1500);
-    const names = await P.evaluate(() => [...document.querySelectorAll("#skinsPanel .lb2-name")].map((e) => e.textContent)); shots.push({ tab, names }); }
+    const names = await P.evaluate(() => [...document.querySelectorAll("#skinsPanel .skn-tx b")].map((e) => e.textContent)); shots.push({ tab, names }); }
   /* Bonewake 2 in Conquest (shares the moving-parts sheet) */
   await P.evaluate(() => { (window.__forced || []).forEach((o) => { o.style.display = "none"; }); var sp = document.getElementById("skinsPanel"); if (sp) sp.style.display = "none"; game.state.fortressSkin = "serpent2"; setScreen("conquest"); }); await P.waitForTimeout(5000);
   const bw2 = await P.evaluate(() => { const sk = fortressSkin(), a = sk.anim; return { id: sk.id, cq: sk.cq.naturalWidth, sheet: a.sheet.naturalWidth, back: a.back.naturalWidth }; });
