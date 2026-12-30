@@ -9323,3 +9323,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2158 (30 Dec 2026) - Kaiju breath 1,500 -> 2,000
 - Harley: "We need to scale up the breath strength a bit". Ship HP lost in 60 s (dev/balance/kaiju_hits.js): day 14 58 - 84% (was 44 - 64), day 30 72 - 76% (55 - 58), day 60 87% (67), maxed 39% (30). Day 3 - 7 players now sink in the last seconds (44 - 57 s; 5 - 12% less damage). Growth per level unchanged (8%); steeper growth (9 - 10%) was tried and sinks day 60 players before new ones.
+
+## v2159 (30 Dec 2026) - Backpack v3 in the Research look
+- Harley: "We are going to restyle the backpack container so it matches the research area. More mobile friendly and cute", then "Round these tab corners. Also move them to bottom. Dont add sub headers inside the bag either", "remove that octagon on the right", and colour "Go with 3" (hexagon tan). Mockups: dev/mockups/backpack_research_style.js.
+- A window over the game (656 px tall, 86% at most): the Research title bar (tb2 kit, short caps), tan surround, cream page in a gold frame, one plain grid of rounder tiles, rounded tabs at the bottom, the picked item in a card near the thumb with the standard blue buttons (tan = Use all / Details). The old slab art, its preload and ~50 KB of old styles are gone from TEST; the X button too (Back or a tap outside closes).
+- Hero shards show their rarity colour; the grid keeps its place when something changes; on hero / weapon chests the Use button sits above the long list.
+- dev/tests/backpack_ui.js: every item card on four phone shapes (430x932, 430x764, 375x667, 360x800), using speedups and chests, closing. All ok (headless).
