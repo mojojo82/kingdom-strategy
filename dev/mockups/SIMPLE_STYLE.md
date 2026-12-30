@@ -1,0 +1,20 @@
+# Simple UI style - the three options (Harley, 30 Dec 2026)
+"most mobile games just use simple shapes and rounded rectangles for the entire ui". Flat colours, rounded blocks, a darker lip (3 - 6 px) under anything you can tap, no banner, no gold frames, no double outlines.
+**In use: COCOA** (Harley ticked it, 30 Dec 2026: "Record all 3 down as options ... For now tho lets transition into the ones i attached"). Blue and sand stay as options.
+Pictures: art/originals/ui/simple_style/option_blue.webp, option_cocoa.webp, option_sand.webp.
+
+| Part | Blue | **Cocoa** (Kingshot's Backpack) | Sand (Kingshot's ranking window) |
+|---|---|---|---|
+| Surround | #3d86e8 | **#725a45** | #d3b78d |
+| Closed tab | #2a63bd | **#966e50** | #b6966b |
+| Lip / dark accent | #2a63bd | **#503d2d** | #8a6a43 |
+| Page | #e9f1fb | **#dccab7** | #f6eae0 |
+| Card | #ffffff | **#f8f0ea** | #ffffff |
+| Card lip, empty track | #c3d3ea | **#bfa891** | #e0cbb5 |
+| Quiet button, slot | #d3e2f6 | **#e9dccf** | #f0e3d7 |
+| Text | #2b3a57 | **#4b3728** | #523c2a |
+| Small text | #6b7c9c | **#8b7460** | #98806a |
+
+The same in all three: open tab white; green #2fc25b (lip #1f8c40) = do it; blue #46a8f5 (lip #2a75bd) = select / small controls; orange #ffa632 (lip #cf7412) = second action; yellow #ffcf3f = "Ready"; red #f2584d (lip #b93430) = close.
+Rules: don't alter the inventory icons (item tiles stay as they are); don't change the bottom nav bar (the grey one). If sand is ever used, make the text on its tabs and title dark brown.
+Draw the mockups: `node dev/mockups/backpack_simple.js OUT`, `COL=blue,ksd,ksl node dev/mockups/simple_screens.js OUT`.
