@@ -9291,3 +9291,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "i noticed now in arena there is no sound when the VS appears and when the defeat screen appears". The VS never had one; the defeat had a 220 -> 55 Hz tone at the end of the fight, which a phone speaker hardly plays.
 - Own sounds (dev/sound/synth.py): "vs" = the slam, started with the tap (the letters meet at 0.115 s); "vs_cut" = the beam, at AVS.cut; "defeat" = three sinking brass notes when the defeat screen opens (Arena, scouts' camps). `uiSfx(name, vol, true)` = allowed on a battle screen: only these three. The old tone still plays in Conquest, and in an Arena fight that gets no result screen. Nothing else new in battle. Test: dev/tests/arena_sounds.js (a real win and a real defeat).
 - Harley got the old High Seas Hero reward sound as a file (git 64ba986c^:sfx/reward_popup.mp3); it isn't played by the game.
+
+## v2151 (30 Dec 2026) - Treasure Chime
+- Harley marked Mail and event rewards, Daily login gift, VIP rewards and Using a backpack item: "Use this new sfx to replace them. Also convert file type if its big for no reason". His Treasure-Chime.wav (141 KB) -> sfx/treasure_chime.mp3 (19 KB, mono 96 kb/s, the 0.1 s of silence at the end cut); original in sfx/originals/.
+- `sfxTreasure()` in those 9 places (evDone covers every claim in the Events window). `sfxReward()` (our own) stays for Trade Route, scouts, a Legendary in a draw and city repairs.
