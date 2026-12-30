@@ -9265,3 +9265,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - A batch = scout, monster, scout, battle ... so half scouts as before, and the reward amounts per batch are unchanged. Saved missions of the old kind still load.
 - Win chance (dev/balance/recon_battle.js, Standard to Legendary): day 1 100 / 100 / 100 / 73 / 43%, day 7 100 / 100 / 100 / 85 / 80%, day 30 100 / 100 / 100 / 100 / 98%.
 - Tests: dev/tests/recon_map.js (extended), arena_settle_e2e, boss_report_e2e, server tests.
+
+## v2146 (30 Dec 2026) - Recon camps fair for new players
+- Seen while checking v2145 in Harley's Unity: a new account (Gareth + Lyra level 1, no weapons) met a camp with Legendary heroes and three weapons (33,024 against 18,000) and could not win: 0% at level 1, 8-23% at level 5.
+- `reconOpp`: a camp never has Legendary heroes, more weapons than I carry or higher skills than mine; under an average hero level of 12 it has one hero fewer and no bonuses. Two heroes without any weapon now win: level 1 15-38%, level 3-5 43-53%, level 8 68-90%, level 18 78-100% (retries are free). Day 1-60 saves with weapons are unchanged.

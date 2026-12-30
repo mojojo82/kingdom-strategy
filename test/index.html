@@ -16664,7 +16664,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2145";
+var KS_BUILD = "v2146";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -32989,8 +32989,16 @@ function kaijuLeave() { var tst = !!(arenaOpponent && arenaOpponent.kaijuTest); 
 /* v2145 (Harley 30 Dec 2026: "add monster/battle type targets into recon like kingshot"; Kingshot = the hero investigation battle): a recon camp is a real fight - my Conquest team in the Arena against a
    bot team, starting by itself like Boss Rush. The same camp is always the same opponent (made from its seed), as strong as RECON_TIER x me; losing costs nothing. Nothing of the Arena ladder is touched. */
 var RECON_TIER = [0.5, 0.6, 0.7, 0.8, 0.9], reconOppC = {};
-function reconOpp(r) { var p = arenaPlayerRosterAndHeroes(), k = r.id + "|" + r.seed + "|" + arenaKitKey(); if (reconOppC.k === k) return JSON.parse(JSON.stringify(reconOppC.o)); var keep = Math.random, o; Math.random = sentinelRand("recon|" + r.seed);
-  try { o = arenaOppReady(arenaOppAtTier(RECON_TIER[r.ri || 0], Math.max(1, Math.min(5, p.roster.length)))); } finally { Math.random = keep; }
+function reconOpp(r) { var p = arenaPlayerRosterAndHeroes(), k = r.id + "|" + r.seed + "|" + arenaKitKey(); if (reconOppC.k === k) return JSON.parse(JSON.stringify(reconOppC.o)); var keep = Math.random, o; var low = p.roster.reduce(function (a, h) { return a + ((p.heroes[h] || {}).level || 1); }, 0) / Math.max(1, p.roster.length) < 12 ? 1 : 0; Math.random = sentinelRand("recon|" + r.seed);
+  try { o = arenaOppReady(arenaOppAtTier(RECON_TIER[r.ri || 0], Math.max(1, Math.min(5, p.roster.length - low))));
+    if (low) o.bonus = null; /* the first hours: levels can't go below 1, so a weaker camp = one hero fewer and no bonuses */
+    /* a camp is never better equipped than I am (a new player without weapons met three weapons and Legendary heroes and always lost): no Legendary heroes, no more weapons and no higher skills than mine */
+    var top = 1; p.roster.forEach(function (k) { var sl = (p.heroes[k] || {}).skillLevels || {}; ["conquest", "expedition"].forEach(function (q) { (sl[q] || []).forEach(function (v) { top = Math.max(top, v || 1); }); }); });
+    var pool = Object.keys(HERO_DEFS).filter(function (k) { return !HERO_DEFS[k].hidden && HERO_DEFS[k].rarity !== "Legendary" && o.roster.indexOf(k) < 0; });
+    o.roster = o.roster.map(function (k) { if (HERO_DEFS[k].rarity !== "Legendary" || !pool.length) return k; var n = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; o.heroes[n] = o.heroes[k]; delete o.heroes[k]; return n; });
+    o.roster.forEach(function (k) { var sl = o.heroes[k].skillLevels || {}; ["conquest", "expedition"].forEach(function (q) { if (sl[q]) sl[q] = sl[q].map(function (v) { return Math.min(v, top); }); }); });
+    var nw = (game.state.equippedWeapons || []).filter(function (w) { return (game.state.weaponLevels[w] || 0) > 0; }).length, W = {}; Object.keys(o.weapons || {}).slice(0, nw).forEach(function (w) { W[w] = o.weapons[w]; }); o.weapons = W;
+  } finally { Math.random = keep; }
   o.name = r.name; o.recon = r.id; reconOppC = { k: k, o: JSON.parse(JSON.stringify(o)) }; return o; }
 function reconFightOpen(id) { var r = game.state.recon.missions.filter(function (x) { return x.id === id; })[0]; if (!r || r.kind !== "bots" || r.status !== "available" || arenaBattleRunning || ARS.busy) return;
   if (!game.state.conquestRoster.length) { ksTell("Put at least one hero in your Conquest team first."); return; }
