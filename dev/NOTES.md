@@ -9346,3 +9346,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: record the Forge's buttons as the "classic button style" (he may switch everything back), then change them over. Saved: dev/mockups/CLASSIC_BUTTONS.md (recipe, colours, how to switch back), classic_buttons.css (paste-ready for the cocoa pages), pictures in art/originals/ui/classic_buttons/.
 - Forge: FORGE / Collect / Equip / Auto on = green, picked choice + Equip best = blue, Dismantle <= Rare = orange, Dismantle = red, the rest quiet. The five Auto-dismantle choices now fit on one line. Only the buttons changed; the Forge page keeps its frame and title bar.
 - Tests: forge_ui.js (4 phone sizes, all buttons), simple_style.js (Conquest + Arena identical to v2161). Headless only. No new glows or soft shadows.
+
+## v2163 - the Shop is the real-money page; first tab = Gems (30 Dec 2026)
+- Harley (Kingshot Top-up Center clip): "There should be a page container that holds more pages / tabs where places specifically spend real money. Our first page can be gems." And yes to Kingshot's 2X first purchase.
+- The old Shop overlay is now a full page in the simple style: gem balance, picture tabs that slide sideways, red X, currency picker. Tabs: Gems (built in), then the admin panel's tabs (empty ones hidden), then Top-up rewards. A new page = one entry in ksShopTabs() with its own `draw`.
+- Gem packs: gems_500 ... gems_50000 in functions/packs.json (`first2x`), Kingshot prices. The server doubles the first purchase of each size, once ever (wallet.gemFirst), top-up points count only what was paid for. NZ$ tiers 4 / 6 / 7 corrected to 8.99 / 34.99 / 89.99 (an older saved shop is corrected when read).
+- Payments are still NOT connected: a price button says nothing was charged.
+- Pictures: dev/shop/gem_piles.py builds them from our own gem icon + open chests (art/originals/shop, art/shop). Placeholder quality is fine to ship; painted ones can replace the same file names.
+- Tests: core.test.js (packs, prices, 2X), gem_packs_server.js (real delivery), shop_ui.js (4 phone sizes, tabs, used 2X), simple_style.js (Conquest + Arena identical). Headless only. No glows or soft shadows.

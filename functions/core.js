@@ -117,9 +117,11 @@ function decidePurchase(existing, pack, packId, wallet, uid, now) {
   const gems0 = (wallet && wallet.gems) || 0, add = Math.max(0, Math.trunc(pack.items.gems || 0));
   const others = {}; Object.keys(pack.items).forEach((k) => { if (k !== "gems" && +pack.items[k] > 0) others[k] = Math.trunc(+pack.items[k]); }); /* v943: non-gem items go to the player by mail */
   if (!(add > 0) && !Object.keys(others).length) throw new GameError("failed-precondition", "pack has no deliverable items");
-  const items = Object.assign(add > 0 ? { gems: add } : {}, others);
-  return { dup: false, gems: gems0 + add, add, others,
-    record: { uid, pack: packId, packName: pack.name || packId, tier: pack.tier == null ? null : pack.tier, price: pack.price == null ? null : pack.price, currency: pack.currency || null, items, status: "delivered", at: now, deliveredAt: now } };
+  /* v2163 (Harley: Kingshot's "2X Gem Bonus" - yes): a gem pack gives double the FIRST time a player buys that size, once per size for ever. wallet.gemFirst = { packId: when } */
+  const first = !!(pack.first2x && add > 0 && !((wallet && wallet.gemFirst) || {})[packId]), got = first ? add * 2 : add;
+  const items = Object.assign(got > 0 ? { gems: got } : {}, others);
+  return { dup: false, gems: gems0 + got, add: got, others, first,
+    record: { bonus: first ? add : 0, uid, pack: packId, packName: pack.name || packId, tier: pack.tier == null ? null : pack.tier, price: pack.price == null ? null : pack.price, currency: pack.currency || null, items, status: "delivered", at: now, deliveredAt: now } };
 }
 // v943: packs made in the admin panel (one library: shop packs placed in shop tabs, and/or quick-pick mail gifts).
 const SHOP_CURRENCIES = ["USD", "NZD", "MXN", "EUR", "TRY"];
@@ -129,12 +131,14 @@ const DEFAULT_TIERS = {
   1: { USD: 0.99, NZD: 1.69, MXN: 19, EUR: 0.99, TRY: 44.99, points: 500 },
   2: { USD: 1.99, NZD: 3.49, MXN: 39, EUR: 1.99, TRY: 89.99, points: 1000 },
   3: { USD: 2.99, NZD: 4.99, MXN: 59, EUR: 2.99, TRY: 134.99, points: 1500 },
-  4: { USD: 4.99, NZD: 8.49, MXN: 99, EUR: 4.99, TRY: 224.99, points: 2500 },
+  4: { USD: 4.99, NZD: 8.99, MXN: 99, EUR: 4.99, TRY: 224.99, points: 2500 },
   5: { USD: 9.99, NZD: 16.99, MXN: 199, EUR: 9.99, TRY: 449.99, points: 5000 },
-  6: { USD: 19.99, NZD: 33.99, MXN: 379, EUR: 19.99, TRY: 899.99, points: 10000 },
-  7: { USD: 49.99, NZD: 84.99, MXN: 949, EUR: 49.99, TRY: 2249.99, points: 25000 },
+  6: { USD: 19.99, NZD: 34.99, MXN: 379, EUR: 19.99, TRY: 899.99, points: 10000 },
+  7: { USD: 49.99, NZD: 89.99, MXN: 949, EUR: 49.99, TRY: 2249.99, points: 25000 },
   8: { USD: 99.99, NZD: 169.99, MXN: 1899, EUR: 99.99, TRY: 4499.99, points: 50000 }
 };
+/* v2163: Harley's Kingshot screenshot corrected three of the old NZ$ suggestions; a saved shop that still holds the old number gets the right one */
+const OLD_NZD = { 4: [8.49, 8.99], 6: [33.99, 34.99], 7: [84.99, 89.99] };
 function normalizePack(p) {
   if (!p || typeof p !== "object") throw new GameError("invalid-argument", "no pack");
   const name = String(p.name || "").trim().slice(0, 60); if (!name) throw new GameError("invalid-argument", "pack needs a name");
@@ -173,7 +177,7 @@ function normalizeShop(shop, packIds) {
   const tiers = shop.tiers && typeof shop.tiers === "object" ? shop.tiers : DEFAULT_TIERS;
   Object.keys(tiers).forEach((t) => {
     const n = Math.trunc(+t); if (!(n >= 0 && n <= 50) || String(n) !== String(t)) throw new GameError("invalid-argument", "bad tier " + t);
-    const row = {}; SHOP_CURRENCIES.forEach((c) => { const v = +((tiers[t] || {})[c]); if (!(v >= 0 && v <= 1e6)) throw new GameError("invalid-argument", "bad price for tier " + t + " " + c); row[c] = Math.round(v * 100) / 100; });
+    const row = {}; SHOP_CURRENCIES.forEach((c) => { const v = +((tiers[t] || {})[c]); if (!(v >= 0 && v <= 1e6)) throw new GameError("invalid-argument", "bad price for tier " + t + " " + c); row[c] = Math.round(v * 100) / 100; }); if (OLD_NZD[n] && row.NZD === OLD_NZD[n][0]) row.NZD = OLD_NZD[n][1];
     const pts = Math.trunc(+((tiers[t] || {}).points) || 0); if (!(pts >= 0 && pts <= 1e7)) throw new GameError("invalid-argument", "bad top-up points for tier " + t); row.points = pts;
     out.tiers[n] = row;
   });

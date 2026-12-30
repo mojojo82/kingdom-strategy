@@ -68,6 +68,7 @@ t("paths", () => {
   assert.throws(() => C.envRoot("../x"), /bad env/);
   assert.strictEqual(C.cityDocId("12,34"), "12_34"); assert.throws(() => C.cityDocId("1/2"), /bad tile/);
 });
+const fs2163 = require("fs");
 t("ledger + purchases", () => {
   const e = C.ledgerEntry("gems", -100, 50, "extinguish", "12,34", null, 5); assert.deepStrictEqual(e, { item: "gems", delta: -100, balance: 50, reason: "extinguish", at: 5, ref: "12,34" });
   assert.throws(() => C.ledgerEntry("dragons", 1, 1, "x", null, null, 1), /unknown item/);
@@ -77,6 +78,16 @@ t("ledger + purchases", () => {
   const r = C.decidePurchase(null, pack, "pouch", { gems: 10 }, "u1", 9); assert.strictEqual(r.gems, 2510); assert.strictEqual(r.record.status, "delivered");
   assert.ok(C.decidePurchase(r.record, pack, "pouch", { gems: 2510 }, "u1", 10).dup, "same receipt twice is not delivered twice");
   assert.throws(() => C.decidePurchase(null, null, "nope", {}, "u1", 1), /unknown pack/);
+});
+t("v2163 gem packs: 2X the first time, once per size", () => {
+  const PK = require("../packs.json"), html = fs2163.readFileSync(path.join(__dirname, "../../test/index.html"), "utf8"), list = JSON.parse(/var KSS_GEMS = (\[\[.*?\]\]);/.exec(html)[1]);
+  assert.deepStrictEqual(Object.keys(PK).filter((k) => /^gems_/.test(k)).map((k) => [k, PK[k].items.gems, PK[k].tier]), list, "game and server sell the same packs");
+  const usd = [0.99, 4.99, 9.99, 19.99, 49.99, 99.99], nzd = [1.69, 8.99, 16.99, 34.99, 89.99, 169.99], T = C.normalizeShop({}, null).tiers; list.forEach((g, i) => { assert.strictEqual(T[g[2]].USD, usd[i]); assert.strictEqual(T[g[2]].NZD, nzd[i]); });
+  const T0 = new Function("return " + /var KSS_TIER0 = (\{.*?\} \});/.exec(html)[1])(); list.forEach((g) => assert.strictEqual(T0[g[2]].NZD, T[g[2]].NZD));
+  assert.strictEqual(C.normalizeShop({ tiers: { 4: { USD: 4.99, NZD: 8.49, MXN: 99, EUR: 4.99, TRY: 224.99 } } }, null).tiers[4].NZD, 8.99, "an old saved price is corrected");
+  let w = { gems: 100 }, r = C.decidePurchase(null, PK.gems_2500, "gems_2500", w, "u1", 1); assert.strictEqual(r.gems, 5100); assert.ok(r.first); assert.strictEqual(r.record.bonus, 2500); assert.strictEqual(r.record.items.gems, 5000);
+  w = { gems: 5100, gemFirst: { gems_2500: 1 } }; r = C.decidePurchase(null, PK.gems_2500, "gems_2500", w, "u1", 2); assert.strictEqual(r.gems, 7600); assert.ok(!r.first); assert.strictEqual(r.record.bonus, 0);
+  r = C.decidePurchase(null, PK.gems_500, "gems_500", w, "u1", 3); assert.strictEqual(r.gems, 6100, "another size still doubles");
 });
 t("item catalogue + mail", () => {
   const html = fs.readFileSync(path.join(__dirname, "../../test/index.html"), "utf8");

@@ -388,6 +388,7 @@ async function deliverPurchase(R, uid, packId, provider, receiptId, by) {
       tx.set(mref, C.makeMail("🛒 " + (pack.name || packId), "Thanks for your purchase! Here are your items.", r.others, "shop", Date.now(), "system"));
     }
     rec.points = points; const wd = ws.data() || {}, wpatch = {};
+    if (r.first) wpatch.gemFirst = Object.assign({}, wd.gemFirst, { [packId]: Date.now() }); /* v2163: this size's 2X is used up */
     if (r.add > 0) { wpatch.gems = r.gems; ledger(tx, R, uid, "gems", r.add, r.gems, "purchase", id, by); }
     if (points > 0) { wpatch.topup = C.addTopup(wd.topup, shop.topups, points, Date.now()); } /* the purchase record keeps .points */
     if (pack.grant) { Object.assign(wpatch, C.applyGrant(wd, pack.grant, lo, Date.now())); rec.grant = pack.grant; } /* v1635: Weekly / Monthly Card days, Season Pass premium */
