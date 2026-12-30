@@ -9377,3 +9377,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Cards had another cause: it drew at once, but its 34 pictures (2 MB) only started downloading when it opened, so names stood on nothing. Now fetched ahead, two at a time: 12 s after the map is up, or as soon as the More menu opens (cardPicsAhead). Not when the phone asks to save data. If they still aren't there, a card is a plain dark shape and then appears whole (cardWaitPics). Both are skipped in Unity (its pictures are in the app).
 - Weapons, Recon, Gauntlet, Fortress, Skins, Options, Alliance, Arena: already drew at once.
 - Tests: first_open.js (new; OLD=v2166 fails it), simple_style.js (Conquest + Arena identical to v2166; its now-and-then failure on Formations was this bug). Headless only. No new glows or shadows.
+
+## v2168 - VIP and Choose a Hero in the simple style; the VIP Store's item squares match the Backpack (30 Dec 2026)
+- Harley (3 screenshots): "Some screens where the ui needs updating. Also in vip store the icon backing squares are the wrong type". VIP Levels, VIP Store, its buy pop-up and the hero picker of Formations are cocoa now: red X, white / brown tabs, cards without gold frames, green = claim / buy / pick, blue = VIP XP and arrows.
+- Item squares in VIP: the Backpack's (same corners, frame, lip, number size). Events, Strongest Overlord, Trade Route, Alliance Tech + Store and reports still have the squarer ones - offered to Harley.
+- Long hero names in the picker shrink to fit (they were cut on 360 / 375 px phones).
+- Tests: vip_ui.js (new: 4 phone sizes, claim, buy XP, buy items, squares compared with the Backpack, picker), vip_e2e.js, simple_style.js (Conquest + Arena identical to v2167). Headless only.

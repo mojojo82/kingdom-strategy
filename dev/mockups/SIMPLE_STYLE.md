@@ -26,3 +26,5 @@ Conquest and the Arena keep their blue UI (Harley, 30 Dec: "Dont change the blue
 v2161: Mail (`#mailPanel.sk-d`) and its full-screen reports (`#repFull`) too. Test: `node dev/tests/mail_ui.js OUT`.
 
 v2162: the Forge's buttons too (page frame unchanged). The button before this style is saved as the **classic button style**: CLASSIC_BUTTONS.md - Harley may switch back.
+
+v2163 Shop, v2165 Events + Strongest Overlord, v2168 VIP (`#vipWin`, `#vipBuy`) + Choose a Hero (`#hpg`). Test: `node dev/tests/vip_ui.js OUT`. **Item squares:** use the Backpack's rounder ones (corner 19%, 4 px frame, thin brown line, 3 px lip: the "Backpack's item squares" rules in the v2168 block). Still with the older squarer ones: Events, Strongest Overlord, Trade Route, Alliance Tech + Store, reports, deal pop-up.
