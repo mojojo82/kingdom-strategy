@@ -1,0 +1,97 @@
+"""Sounds made with code only (no recordings, no samples), so they are ours. python3 synth.py -> out/*.mp3 + index.html (listening page). 30 Dec 2026, Harley: "Make some examples for me"."""
+import numpy as np, subprocess, os, base64, json
+from scipy.signal import butter, sosfilt, fftconvolve
+SR = 44100; HERE = os.path.dirname(os.path.abspath(__file__)); rng = np.random.default_rng(5); TAU = 2 * np.pi
+T = lambda s: np.arange(int(s * SR)) / SR
+def N(m): return 440 * 2 ** ((m - 69) / 12)
+def filt(x, kind, f, o=2): return sosfilt(butter(o, f, kind, fs=SR, output="sos"), x, axis=0)
+def noise(s): return rng.standard_normal(int(s * SR))
+def env(n, a, d, curve=5): t = np.arange(n) / SR; return np.minimum(1, t / max(a, 1e-4)) * np.exp(-np.maximum(0, t - a) * curve / d)
+def osc(f, kind="sin"):
+    p = np.cumsum(np.broadcast_to(f, np.shape(f))) / SR
+    if kind == "sin": return np.sin(TAU * p)
+    if kind == "tri": return 2 * np.abs(2 * (p % 1) - 1) - 1
+    return sum(np.sin(TAU * p * k) / k for k in range(1, 26) if np.max(f) * k < SR / 2.2) * .6   # saw without harsh aliasing
+def sweep(a, b, s, k=4): t = T(s); return b + (a - b) * np.exp(-t * k / s)
+def var_lp(x, fc):
+    """low pass whose cutoff moves (fc = array)"""
+    y = np.zeros_like(x); s1 = s2 = 0.; g = np.tan(np.pi * np.clip(fc, 30, 16000) / SR); k = 1.1
+    for i in range(len(x)):
+        gi = g[i]; a1 = 1 / (1 + gi * (gi + k)); v3 = x[i] - s2; v1 = a1 * s1 + gi * a1 * v3; v2 = s2 + gi * v1; s1 = 2 * v1 - s1; s2 = 2 * v2 - s2; y[i] = v2
+    return y
+def mix(total, *parts):
+    """parts = (sound, start, volume, pan -1..1)"""
+    o = np.zeros((int(total * SR), 2))
+    for x, at, v, pan in parts:
+        i = int(at * SR); n = min(len(x), len(o) - i)
+        if n > 0: o[i:i + n] += (x[:n, None] if x.ndim == 1 else x[:n]) * v * np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]) * 1.41
+    return o
+def room(x, s=.9, wet=.22, bright=5500):
+    n = int(s * SR); ir = rng.standard_normal((n, 2)) * np.exp(-np.arange(n) / SR * 6.5 / s)[:, None]; ir = filt(filt(ir, "low", bright), "high", 250); ir[:int(.012 * SR)] = 0; ir /= np.sqrt((ir ** 2).sum(0)); x = np.vstack([x, np.zeros((n // 2, 2))])
+    return x + wet * np.stack([fftconvolve(x[:, c], ir[:, c])[:len(x)] for c in (0, 1)], 1)
+def bell(m, s=1.2, br=1.0):
+    """glockenspiel / celesta"""
+    f = N(m); n = int(s * SR); t = np.arange(n) / SR; o = np.zeros(n)
+    for r, a, d in ((1, 1, s), (2.001, .35 * br, s * .55), (3.0, .16 * br, s * .35), (5.4, .13 * br, s * .13), (8.9, .06 * br, s * .06)): o += a * np.sin(TAU * f * r * t + rng.random() * .3) * env(n, .0015, d, 5.5) if f * r < 17000 else 0
+    return o
+def pluck(m, s=.5, c=9): f = N(m); x = osc(np.full(int(s * SR), f), "saw") + .5 * osc(np.full(int(s * SR), f * 1.004), "saw"); n = len(x); return filt(x, "low", min(9000, f * c)) * env(n, .003, s)
+def brass(m, s=.6):
+    n = int(s * SR); t = np.arange(n) / SR; f = N(m) * (1 + .004 * np.sin(TAU * 5.2 * t) * np.minimum(1, t / .3)); x = sum(osc(f * d, "saw") for d in (.997, 1, 1.004)) / 3; e = np.minimum(1, t / .035) * np.minimum(1, (s - t) / .12)
+    return var_lp(x, 300 + (N(m) * 6) * np.minimum(1, t / .07) * (.6 + .4 * np.exp(-t * 3))) * e
+def thump(f0=120, f1=45, s=.35): x = osc(sweep(f0, f1, s, 9)); return np.tanh(1.6 * x * env(len(x), .001, s))
+def coin(m=95, s=.5):   # inharmonic metal ring, two quick contacts
+    f = N(m); n = int(s * SR); t = np.arange(n) / SR; o = np.zeros(n)
+    for r, a, d in ((1, 1, 1), (1.503, .7, .8), (2.31, .5, .5), (2.94, .4, .35), (4.17, .3, .2)): o += a * np.sin(TAU * f * r * (1 + rng.uniform(-.004, .004)) * t) * env(n, .0006, s * d, 6)
+    return o + .5 * filt(noise(s), "high", 6000) * env(n, .0003, .02)
+S = {}
+def add(id, name, group, x, note=""): S[id] = (name, group, x, note)
+UI, RW, SF, FX = "Buttons and coins", "Rewards and level-ups", "Sci-fi", "World"
+# ---- buttons and coins ----
+n = int(.12 * SR); add("click_soft", "Soft click", UI, mix(.14, (osc(sweep(1500, 700, .12, 8)) * env(n, .0008, .035), 0, .8, 0), (filt(noise(.12), "band", [2500, 7000]) * env(n, .0003, .008), 0, .5, 0)), "every button")
+add("click_wood", "Wooden tap", UI, room(mix(.2, (osc(np.full(int(.15 * SR), 520.)) * env(int(.15 * SR), .0008, .05), 0, .8, 0), (osc(np.full(int(.15 * SR), 1370.)) * env(int(.15 * SR), .0005, .025), 0, .4, 0), (filt(noise(.05), "band", [800, 4000]) * env(int(.05 * SR), .0002, .008), 0, .6, 0)), .25, .12), "parchment pages")
+add("popup", "Window opens", UI, room(mix(.35, (osc(sweep(260, 720, .16, 3)) * np.sin(np.pi * np.clip(T(.16) / .16, 0, 1)) ** .7, 0, .5, 0), (filt(noise(.2), "band", [900, 5000]) * np.sin(np.pi * T(.2) / .2) ** 2, 0, .16, 0), (bell(88, .3), .11, .22, 0)), .4, .15), "popups")
+add("coin", "One coin", UI, room(mix(.6, (coin(93, .14), 0, .5, 0), (coin(98, .5), .07, .7, 0)), .5, .12), "collecting gold")
+ps = [(coin(rng.integers(90, 101), rng.uniform(.15, .45)), .035 * i + rng.uniform(0, .03), .35 * (1 - i / 34), rng.uniform(-.7, .7)) for i in range(24)]; add("coin_pile", "Pile of coins", UI, room(mix(1.4, *ps), .5, .14), "big resource reward")
+# ---- rewards ----
+add("reward_a", "Reward A: bright chime", RW, room(mix(1.5, *[(bell(m, 1.1), .075 * i, .5 + .05 * i, (-1) ** i * .3) for i, m in enumerate((79, 84, 88, 91, 96))], (bell(103, .8), .42, .16, .4)), 1.1, .3), "Rewards popup")
+sp = [(bell(rng.choice([96, 98, 100, 103, 105, 108]), .35), .12 + .045 * i + rng.uniform(0, .02), .13, rng.uniform(-.8, .8)) for i in range(14)]
+add("reward_b", "Reward B: sparkle and warm chord", RW, room(mix(1.7, *[(pluck(m, 1.1, 5), .0, .26, p) for m, p in ((60, -.3), (67, .3), (72, 0), (76, .2))], *[(bell(m, 1.2), .02, .3, 0) for m in (84, 91)], *sp), 1.2, .3), "Rewards popup")
+add("reward_c", "Reward C: treasure chest", RW, room(mix(1.9, (thump(170, 60, .22), 0, .7, 0), (filt(noise(.18), "band", [300, 1800]) * env(int(.18 * SR), .001, .06), 0, .5, 0), *[(coin(rng.integers(91, 100), .35), .16 + .04 * i, .16, rng.uniform(-.6, .6)) for i in range(9)], *[(bell(m, 1.2), .2 + .06 * i, .42, 0) for i, m in enumerate((76, 81, 85, 88))]), 1.0, .28), "Rewards popup, chests")
+add("reward_d", "Reward D: short and small", RW, room(mix(.8, (bell(88, .5), 0, .6, -.1), (bell(95, .7), .08, .7, .1)), .6, .2), "daily task claimed")
+b = lambda ms, at, s, v=.24: [(brass(m, s), at, v, (i - 1) * .25) for i, m in enumerate(ms)]
+add("level_a", "Level up A: fanfare", RW, room(mix(2.3, *b((60, 64, 67), 0, .16), *b((60, 64, 67), .18, .12), *b((62, 67, 71), .33, .2), *b((60, 67, 72, 76), .56, 1.2, .24), (thump(110, 50, .4), .56, .7, 0), (filt(noise(1.2), "high", 5000) * env(int(1.2 * SR), .002, .9), .56, .1, 0), *[(bell(m, 1), .6 + .05 * i, .2, 0) for i, m in enumerate((84, 88, 91, 96))]), 1.3, .28), "building or Overlord level")
+rise = filt(noise(.6), "band", [1500, 9000]) * np.linspace(0, 1, int(.6 * SR)) ** 2.5
+add("level_b", "Level up B: energy rise", RW, room(mix(2.2, (rise, 0, .22, 0), (var_lp(osc(np.linspace(130, 523, int(.6 * SR)), "saw"), np.linspace(400, 5000, int(.6 * SR))) * np.linspace(.1, 1, int(.6 * SR)), 0, .28, 0), (thump(150, 45, .5), .6, .9, 0), *[(pluck(m, 1.3, 6), .6, .3, p) for m, p in ((60, 0), (67, -.4), (72, .4), (79, 0))], *[(bell(m, 1.2), .6 + .06 * i, .28, 0) for i, m in enumerate((84, 91, 96))]), 1.4, .3), "hero ascends")
+add("stamp", "Upgrade stamp", RW, room(mix(.9, (thump(190, 55, .28), 0, 1, 0), (filt(noise(.12), "band", [600, 5000]) * env(int(.12 * SR), .0005, .03), 0, .7, 0), (bell(74, .6, 1.8), .01, .3, 0), (bell(81, .7, 1.8), .02, .22, 0)), .6, .2), "research, gear upgrade")
+# ---- sci-fi ----
+def laser(a, b, s): x = osc(sweep(a, b, s, 6), "saw") + .6 * osc(sweep(a * 1.5, b * 1.5, s, 6)); return np.tanh(1.5 * x) * env(len(x), .001, s, 4)
+add("laser", "Laser shot", SF, room(mix(.45, (laser(2600, 220, .28), 0, .5, 0), (filt(noise(.05), "high", 3000) * env(int(.05 * SR), .0003, .02), 0, .4, 0)), .4, .16), "Laser Beam")
+add("laser_heavy", "Railgun", SF, room(mix(1.5, (osc(np.linspace(180, 1500, int(.38 * SR)) ** 1.0) * np.linspace(0, 1, int(.38 * SR)) ** 2, 0, .22, 0), (laser(3800, 60, .5), .4, .55, 0), (thump(130, 32, .7), .4, 1.1, 0), (filt(noise(.9), "low", 2600) * env(int(.9 * SR), .001, .5), .4, .55, 0)), .9, .24), "Railgun")
+g = np.zeros(int(.6 * SR)); t0 = 0
+while t0 < .5: i = int(t0 * SR); k = int(rng.uniform(.004, .03) * SR); g[i:i + k] = rng.uniform(.4, 1); t0 += rng.uniform(.008, .05)
+z = np.tanh(3 * (osc(110 + 60 * np.repeat(rng.random(60), len(g) // 60 + 1)[:len(g)], "saw") + .8 * filt(noise(.6), "high", 1800))) * g * np.exp(-T(.6) * 3.5); add("zap", "Electric zap", SF, room(mix(.8, (filt(z, "high", 300), 0, .5, 0), (thump(200, 70, .15), 0, .5, 0)), .4, .18), "lightning skills")
+w = noise(.55); tt = np.linspace(0, 1, len(w)); wh = var_lp(filt(w, "high", 200), 300 + 5200 * np.sin(np.pi * tt ** .8) ** 2) * np.sin(np.pi * tt ** .8) ** 1.6; pan = np.stack([np.cos(tt * np.pi / 2), np.sin(tt * np.pi / 2)], 1) * 1.41; add("whoosh", "Whoosh", SF, room(wh[:, None] * pan, .3, .1), "screen change, thrown weapon")
+L = 3.0; t = T(L); hum = sum(a * np.sin(TAU * round(f * L) / L * t + p) for f, a, p in ((55, 1, 0), (110.4, .7, 1), (111.3, .6, 2), (165.3, .35, 0), (220.7, .8, 1), (330, .55, 2), (441.3, .3, 0), (660.3, .2, 0)   # the upper ones are what a phone speaker can play
+    )) * (1 + .18 * np.sin(TAU * 2 / L * t) + .06 * np.sin(TAU * 8 / L * t)); add("hum", "Energy hum (loops)", SF, np.stack([hum, np.roll(hum, 90)], 1), "shield, generator")
+al = [(np.tanh(1.4 * osc(np.where(T(.5) < .25, 740., 554.), "saw")) * np.minimum(1, np.minimum(T(.5), .5 - T(.5)) / .012), .5 * i, .4, 0) for i in range(4)]; add("alarm", "Alarm", SF, room(filt(mix(2.0, *al), "low", 3800), .7, .2), "your base is attacked")
+sh = mix(1.5, (var_lp(osc(sweep(90, 420, .7, 3), "saw"), 200 + 3500 * np.sin(np.pi * np.linspace(0, 1, int(.7 * SR))) ** 2), 0, .4, 0), *[(bell(m, 1.1, .5), .22 + .02 * i, .24, (-1) ** i * .5) for i, m in enumerate((79, 86, 91))], (filt(noise(.9), "band", [3000, 9000]) * np.sin(np.pi * np.linspace(0, 1, int(.9 * SR))) ** 2, 0, .1, 0)); add("shield", "Shield goes up", SF, room(sh, 1, .3), "Hex Shield, Peace Shield")
+# ---- world ----
+bm = noise(1.9); add("boom", "Explosion", FX, room(mix(2.0, (thump(110, 28, 1.0), 0, 1.3, 0), (np.tanh(2.2 * var_lp(bm, 180 + 5200 * np.exp(-T(1.9) * 7))) * env(len(bm), .001, 1.3, 4.5), 0, .9, 0), (filt(noise(.05), "high", 1500) * env(int(.05 * SR), .0002, .015), 0, .8, 0)), 1.1, .22, 3500), "missiles, building falls")
+rn = 5.0; r1 = filt(noise(rn + .5), "band", [900, 9000]) * .16; dr = np.zeros(len(r1))
+for _ in range(620): i = rng.integers(0, len(dr) - 900); f = rng.uniform(1200, 4200); q = np.arange(700) / SR; dr[i:i + 700] += rng.uniform(.04, .3) * np.sin(TAU * f * q * (1 + q * 8)) * np.exp(-q * 420)
+def loop(x, s): n = int(s * SR); k = len(x) - n; f = np.linspace(0, 1, k) ; y = x[:n].copy(); y[:k] = y[:k] * np.sqrt(f) + x[n:] * np.sqrt(1 - f); return y
+r2 = loop(r1 + dr + filt(noise(rn + .5), "low", 300) * .12, rn); add("rain", "Rain (loops)", FX, np.stack([r2, np.roll(r2, 11025)], 1), "rainy battle scenes")
+os.makedirs(HERE + "/out", exist_ok=True); rows = []
+TARGET = {"hum": .10, "rain": .07}
+for id, (name, group, x, note) in S.items():
+    x = x - x.mean(0); lo = id in ("hum", "rain")
+    if not lo: # trim the silent tail, short fade
+        e = np.abs(x).max(1); last = np.nonzero(e > e.max() * .004)[0].max() + 1; x = x[:last]; k = min(len(x), int(.02 * SR)); x[-k:] *= np.linspace(1, 0, k)[:, None]
+    pk = np.abs(x).max(); x = x / pk * .85
+    if id == "alarm": x *= .5
+    if lo: x *= TARGET[id] / np.sqrt((x ** 2).mean())
+    wav = f"/tmp/{id}.f32"; x.astype(np.float32).tofile(wav); mp = f"{HERE}/out/{id}.mp3"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", wav, "-b:a", "128k", mp], check=True)
+    f = np.abs(np.fft.rfft(x.mean(1))); fr = np.fft.rfftfreq(len(x), 1 / SR); rows.append(dict(id=id, name=name, group=group, note=note, loop=lo, s=round(len(x) / SR, 2), src="data:audio/mpeg;base64," + base64.b64encode(open(mp, "rb").read()).decode()))
+    print(f"{id:12s} {len(x)/SR:5.2f}s peak {np.abs(x).max():.2f} rms {np.sqrt((x**2).mean()):.3f} centre {int((f*fr).sum()/f.sum())} Hz  {os.path.getsize(mp)//1024} KB")
+html = open(HERE + "/page.html", encoding="utf8").read().replace("/*DATA*/[]", json.dumps(rows, separators=(",", ":"))); open(HERE + "/index.html", "w", encoding="utf8").write(html)
