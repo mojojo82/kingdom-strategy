@@ -9383,3 +9383,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Item squares in VIP: the Backpack's (same corners, frame, lip, number size). Events, Strongest Overlord, Trade Route, Alliance Tech + Store and reports still have the squarer ones - offered to Harley.
 - Long hero names in the picker shrink to fit (they were cut on 360 / 375 px phones).
 - Tests: vip_ui.js (new: 4 phone sizes, claim, buy XP, buy items, squares compared with the Backpack, picker), vip_e2e.js, simple_style.js (Conquest + Arena identical to v2167). Headless only.
+
+## v2169 - the painted title banner is gone; pop-up windows and the Alliance page in the simple style (30 Dec 2026)
+- Harley picked it from mockups (dev/mockups/title_bar.js, title_bar_windows.js): "Go ahead, but also the ui needs updating on some of those pages too".
+- Windows (plain title + red X, full cocoa restyle): Trade Route and its sheets, Hero Draw + drop rates, Rallies + the troop picker, Alliance Tech + Store, Forge page, Members + member pop-up, Avatar, trade reports. "FORGE" / "RALLIES" -> "Forge" / "Rallies". Hero Keys count moved to the left. The Hero Draw reveal is untouched.
+- More pages: plain title + Back arrow on brown; hints straight on the brown page are lighter (contrast 3.5+). Alliance page fully restyled. Heroes: no title (the bottom bar says it), so the list starts higher. The Arena keeps its banner and blue UI.
+- Tests: windows_ui.js, titles_ui.js (new), rally_e2e, herodraw_e2e, allytech_e2e, ally_hub_e2e, ally_members_e2e, avatar_pick_e2e, trade_screen_e2e, forge_ui, vip_ui, mail_ui, simple_style.js (Conquest + Arena identical to v2168). Headless only.
