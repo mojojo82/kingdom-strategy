@@ -725,7 +725,7 @@ t("v2088 unclaimed daily tasks / chests are mailed at the day change", () => {
   const all = ["arena", "monster", "gather", "train", "build", "research", "levelup", "speedup", "login", "chest", "recon", "tickets"];
   r = C.decideDailyMissed({ day, p: {}, c: all, ch: [], res: { food: 12345, wood: 9e9 }, sh: "kessa", tok: [5, 5, 5, 5, 500] }, {}, now, ok, hero);
   assert.deepStrictEqual(r.chests, [0, 1, 2, 3, 4]);
-  assert.strictEqual(r.items.speedup_general_5m, 4); assert.strictEqual(r.items.weapon_tickets, 2, "chest 1: 20 tickets = 2 old");
+  assert.strictEqual(r.items.speedup_general_5m, 4); assert.strictEqual(r.items.speedup_healing_5m, 10, "v2166: 1 + 1 + 2 + 2 + 4 Healing"); assert.strictEqual(r.items.weapon_tickets, 2, "chest 1: 20 tickets = 2 old");
   assert.strictEqual(r.items.conquest_books, 1); assert.strictEqual(r.items.shards_kessa, 3);
   assert.strictEqual(r.items.food, 12345); assert.strictEqual(r.items.wood, 2e6, "resource amount capped");
   assert.strictEqual(r.items.gems, 500); assert.strictEqual(r.items.item_ufrag_epic, 1); assert.strictEqual(r.items.event_tokens, 120, "tokens capped per chest");

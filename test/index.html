@@ -11816,11 +11816,12 @@ function createGame(opts) {
   var DAILY_TASK_REWARD = { gems: 40, valor: 100, tickets: 5 }; /* v1628: gems 20 -> 40 (server: DAILY_TASK_GEMS) */
   var DAILY_CHESTS = [{ at: 20 }, { at: 40 }, { at: 60 }, { at: 80 }, { at: 100 }];
   function dailyChestReward(i) { /* resources scale with the player's own production (2 h of farms / sawmills) */
-    if (i === 0) return { speedups: { general_5m: 2 } };
-    if (i === 1) return { tickets: 20 };
-    if (i === 2) return { shards: 3, books: 1 };
-    if (i === 3) return { speedups: { general_5m: 2 }, res: { food: Math.max(5000, Math.round(bucketResHr("food") * 2 / 100) * 100), wood: Math.max(5000, Math.round(bucketResHr("wood") * 2 / 100) * 100) } };
-    return { gems: 500, keys: typeof HD_CFG === "undefined" ? 2 : HD_CFG.daily, ufrag: { ufrag_epic: 1 } }; /* v2128: keys = Hero Keys, paid by the server with the gems */ /* v1628: 300 -> 500 (server: DAILY_CHEST_GEMS); v1653: + 1 Universal Epic Fragment */
+    /* v2166 (Harley 30 Dec: "Every daily task in lord rush gives a little healing"): 5 min Healing speedups in every chest, 1 / 1 / 2 / 2 / 4 = 10 a day (server: DAILY_CHEST_HEAL) */
+    if (i === 0) return { speedups: { general_5m: 2, healing_5m: 1 } };
+    if (i === 1) return { tickets: 20, speedups: { healing_5m: 1 } };
+    if (i === 2) return { shards: 3, books: 1, speedups: { healing_5m: 2 } };
+    if (i === 3) return { speedups: { general_5m: 2, healing_5m: 2 }, res: { food: Math.max(5000, Math.round(bucketResHr("food") * 2 / 100) * 100), wood: Math.max(5000, Math.round(bucketResHr("wood") * 2 / 100) * 100) } };
+    return { gems: 500, keys: typeof HD_CFG === "undefined" ? 2 : HD_CFG.daily, ufrag: { ufrag_epic: 1 }, speedups: { healing_5m: 4 } }; /* v2128: keys = Hero Keys, paid by the server with the gems */ /* v1628: 300 -> 500 (server: DAILY_CHEST_GEMS); v1653: + 1 Universal Epic Fragment */
   }
   function dailyDayNow() { return Math.floor(Date.now() / 86400000); }
   /* v2088 (Harley 19 Dec: unclaimed daily rewards go to the mail): at the day change, keep the old day's record (state.dailyPrev) when it has a
@@ -16824,7 +16825,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2165";
+var KS_BUILD = "v2166";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25528,7 +25529,7 @@ function dailyRewardHtml(r, pts) {
   if (r.res) Object.keys(r.res).forEach(function (k) { cell(ico(k), fmt(r.res[k])); });
   return h;
 }
-function dailyRewardText(r) { var a = []; if (r.gems) a.push("+" + r.gems + " gems"); if (r.keys && ksFb()) a.push("+" + r.keys + " Hero Keys"); if (r.ufrag) Object.keys(r.ufrag).forEach(function (k) { a.push("+" + r.ufrag[k] + " " + ((GI_DEFS[k] || {}).name || k) + (r.ufrag[k] > 1 ? "s" : "")); }); if (r.valor) a.push("+" + r.valor + " Valor"); if (r.tickets) a.push("+" + r.tickets + " tickets"); if (r.speedups) a.push("+" + r.speedups.general_5m + " × 5-min speedups"); if (r.shards) a.push("+" + r.shards + " hero fragments"); if (r.books) a.push("+" + r.books + " book"); if (r.res) Object.keys(r.res).forEach(function (k) { a.push("+" + fmt(r.res[k]) + " " + k); }); return a.join(" · "); }
+function dailyRewardText(r) { var a = []; if (r.gems) a.push("+" + r.gems + " gems"); if (r.keys && ksFb()) a.push("+" + r.keys + " Hero Keys"); if (r.ufrag) Object.keys(r.ufrag).forEach(function (k) { a.push("+" + r.ufrag[k] + " " + ((GI_DEFS[k] || {}).name || k) + (r.ufrag[k] > 1 ? "s" : "")); }); if (r.valor) a.push("+" + r.valor + " Valor"); if (r.tickets) a.push("+" + r.tickets + " tickets"); if (r.speedups) Object.keys(r.speedups).forEach(function (k) { a.push("+" + r.speedups[k] + " × 5-min " + (k.indexOf("healing") === 0 ? "Healing " : "") + "speedup" + (r.speedups[k] > 1 ? "s" : "")); }); if (r.shards) a.push("+" + r.shards + " hero fragments"); if (r.books) a.push("+" + r.books + " book"); if (r.res) Object.keys(r.res).forEach(function (k) { a.push("+" + fmt(r.res[k]) + " " + k); }); return a.join(" · "); }
 /* v1995 (Harley: "the daily gem claim ... sometimes it seems bugged in the way it behaves"): Daily Tasks gems.
    Before: one request per task, one after another, and a claim made while a request was on its way was DROPPED (its gems only came the next time the
    Events window opened); a "not done yet" answer (the cloud save was behind) was silent; the gems only showed when the server answered.

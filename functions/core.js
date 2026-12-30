@@ -1263,7 +1263,7 @@ const DAILY_TASK_GEMS = 40, DAILY_CHEST_GEMS = 500, DAILY_CHEST_PTS = 100; /* v1
    arenaOk(day) = the Arena task's server fight tickets for that day (undefined = can't tell any more, trust the save like the rest).
    Returns null (nothing to mail / already mailed / not a past day) or { items, tasks, chests }. Rewards = the game's DAILY_TASK_REWARD (40 gems,
    100 Valor, 5 tickets per task) and dailyChestReward(i); tickets are old 10x units on the server, so the total is rounded UP. */
-const DAILY_CHEST_AT = [20, 40, 60, 80, 100];
+const DAILY_CHEST_AT = [20, 40, 60, 80, 100], DAILY_CHEST_HEAL = [1, 1, 2, 2, 4]; /* v2166: 5 min Healing speedups per chest (test/index.html dailyChestReward) */
 function decideDailyMissed(prev, wd, now, arenaOk, heroOk) {
   const today = utcDay(now); wd = wd || {};
   if (!prev || typeof prev !== "object" || !(prev.day >= 0) || prev.day >= today) return null;
@@ -1284,6 +1284,7 @@ function decideDailyMissed(prev, wd, now, arenaOk, heroOk) {
     if (i === 2) { add("conquest_books", 1); const h = String(prev.sh || ""); if (h && heroOk(h)) add("shards_" + h, 3); }
     if (i === 3) { add("speedup_general_5m", 2); const r = prev.res || {}; add("food", clamp(r.food, 5000, 2e6)); add("wood", clamp(r.wood, 5000, 2e6)); }
     if (i === 4) { if (!paid.c) { add("gems", DAILY_CHEST_GEMS); add("hero_keys", HERO_DRAW.daily); /* v2128 */ } add("item_ufrag_epic", 1); }
+    add("speedup_healing_5m", DAILY_CHEST_HEAL[i]);
     add("event_tokens", clamp(tok[i], 0, 100));
   });
   if (newTickets > 0) add("weapon_tickets", Math.ceil(newTickets / 10));

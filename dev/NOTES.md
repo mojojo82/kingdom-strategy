@@ -9363,3 +9363,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley saw the mockups: "Go ahead and update". All 16 event tabs (also the ones not running today: Alliance Siege, Conquest Sprint, Forge Frenzy, Welcome Back) and Strongest Overlord's three pages: plain title + red X, picture tabs, cards without gold frames, plain headings, blue Go / green Claim and buy. Banner paintings and item tiles untouched. The CSS block "v2165 Events" sits last in the main style; the older event rules are still underneath.
 - Old bug fixed: the amounts on the small reward tiles inside list rows were dark blobs; now white like every other tile.
 - Tests: events_ui.js (every tab + sub-tab, 4 phone sizes, forced-on tabs, claim, X), so_e2e.js, ev_tabs_dot_v2094.js, simple_style.js (Conquest + Arena identical to v2164). Headless only. No new glows or soft shadows.
+
+## v2166 - Healing speedups for free (30 Dec 2026)
+- Healing was the one speedup type no event or task gave (only the Alliance Store). Harley's Lord Rush clip: every daily chest there gives 5 min Healing (2 / ? / 2 / 3 / ? / 5 / ?). "Just do the daily chests and strongest overlord."
+- Daily Missions chests 20 / 40 / 60 / 80 / 100: + 1 / 1 / 2 / 2 / 4 x 5 min Healing (10 a day), on top of the old rewards. Also in the mail for missed chests (functions/core.js DAILY_CHEST_HEAL = test/index.html dailyChestReward).
+- Strongest Overlord 30,000 chest: + 10 x 5 min Healing (functions/so.js). Alliance Siege and the event tasks were left as they are, his choice.
+- The chest text now names Healing speedups (it only knew General before).
+- Tests: core.test.js, daily_heal_ui.js (new), daily_mail_e2e.js, so_e2e.js. Headless only. No look changes, no glows.
+- Seen, not fixed: City > Formations can open blank for up to a second (it is only drawn on the 1 s refresh; setScreen doesn't draw it). simple_style.js fails now and then because of it.

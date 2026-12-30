@@ -31,7 +31,7 @@ const DEFAULT = {
     { id: "power", name: "Power Day", mul: 3, tasks: ALL }],
   chests: [
     { at: 10000, items: { food: 100000, wood: 100000, event_tokens: 10 } },
-    { at: 30000, medal: 1, items: { speedup_construction_5m: 10, speedup_research_5m: 10, speedup_training_5m: 10 } },
+    { at: 30000, medal: 1, items: { speedup_construction_5m: 10, speedup_research_5m: 10, speedup_training_5m: 10, speedup_healing_5m: 10 } }, /* v2166: + Healing */
     { at: 75000, items: { gems: 500, conquest_books: 10 } },
     { at: 150000, medal: 1, items: { gems: 1000, weapon_tickets: 2, item_ufrag_epic: 1 } },
     { at: 250000, items: { speedup_general_1h: 3, essence: 50, item_ufrag_legendary: 1 } }],

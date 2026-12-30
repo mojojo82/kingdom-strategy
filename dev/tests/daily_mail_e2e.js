@@ -40,7 +40,7 @@ const store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store
   console.log("mail:", m.body, JSON.stringify(m.items));
   assert.strictEqual(m.items.gems, 80, "2 tasks x 40 gems (80 points = chests 0-3 only, no 500-gem chest)");
   assert.strictEqual(m.items.valor, 200); assert.strictEqual(m.items.weapon_tickets, 3, "2x5 + chest 20 = 30 tickets = 3 old");
-  assert.strictEqual(m.items.speedup_general_5m, 4, "chests 0 + 3"); assert.strictEqual(m.items.conquest_books, 1);
+  assert.strictEqual(m.items.speedup_general_5m, 4, "chests 0 + 3"); assert.strictEqual(m.items.speedup_healing_5m, 6, "v2166: chests 0-3 = 1 + 1 + 2 + 2"); assert.strictEqual(m.items.conquest_books, 1);
   assert.ok(m.items.food >= 5000 && m.items.wood >= 5000); assert.ok(!m.items.item_ufrag_epic, "100-point chest not reached");
   if (before.prev.sh) assert.strictEqual(m.items["shards_" + before.prev.sh], 3, "shard chest -> the kept hero");
   assert.strictEqual(m.category, "system");
