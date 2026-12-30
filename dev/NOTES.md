@@ -9329,3 +9329,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - A window over the game (656 px tall, 86% at most): the Research title bar (tb2 kit, short caps), tan surround, cream page in a gold frame, one plain grid of rounder tiles, rounded tabs at the bottom, the picked item in a card near the thumb with the standard blue buttons (tan = Use all / Details). The old slab art, its preload and ~50 KB of old styles are gone from TEST; the X button too (Back or a tap outside closes).
 - Hero shards show their rarity colour; the grid keeps its place when something changes; on hero / weapon chests the Use button sits above the long list.
 - dev/tests/backpack_ui.js: every item card on four phone shapes (430x932, 430x764, 375x667, 360x800), using speedups and chests, closing. All ok (headless).
+
+## v2160 - the simple style (cocoa) in the game (30 Dec 2026)
+- Harley ticked the cocoa mockup: "For now tho lets transition into the ones i attached". Backpack, Troops, Formations, Research (+ trees and popup) and the City tabs are now flat rounded blocks; Infirmary too, because it shares the Troops frame. The Buildings tower itself is unchanged.
+- "Dont change the blue ui on conquest or arena": every rule is limited to the City pages, #frm and #bagPop, classes start with kc-. dev/tests/simple_style.js compares every visible part of Conquest, the Arena ladder and the Arena fight page with v2159: no difference (cooldown dials and the arena picture's 8 px run-to-run wobble left out; v2159 against itself does the same).
+- Formations is rebuilt (renderFormationsSimple), same functions. The painted version (renderFormationsGpt) is still in the file but not used.
+- Tests: simple_style.js (all buttons), backpack_ui.js (4 phone sizes, 62 item cards each). Headless only. No new glows; flat lips under cards, soft shadow under the Backpack and the research popup.
