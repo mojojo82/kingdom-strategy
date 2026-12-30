@@ -9341,3 +9341,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Gathering reports no longer show "Battle HP 1/1, Armor -" (the old cut-out never matched). "Tap the star" -> "Tap the bookmark".
 - Old looks a / b / c: CSS and pictures still in the file, not used.
 - Tests: mail_ui.js (4 phone sizes, tabs, open, save, claim, 3 kinds of report), simple_style.js (Conquest + Arena identical to v2160). Headless only.
+
+## v2162 - Forge buttons in the simple style; the classic button style saved (30 Dec 2026)
+- Harley: record the Forge's buttons as the "classic button style" (he may switch everything back), then change them over. Saved: dev/mockups/CLASSIC_BUTTONS.md (recipe, colours, how to switch back), classic_buttons.css (paste-ready for the cocoa pages), pictures in art/originals/ui/classic_buttons/.
+- Forge: FORGE / Collect / Equip / Auto on = green, picked choice + Equip best = blue, Dismantle <= Rare = orange, Dismantle = red, the rest quiet. The five Auto-dismantle choices now fit on one line. Only the buttons changed; the Forge page keeps its frame and title bar.
+- Tests: forge_ui.js (4 phone sizes, all buttons), simple_style.js (Conquest + Arena identical to v2161). Headless only. No new glows or soft shadows.

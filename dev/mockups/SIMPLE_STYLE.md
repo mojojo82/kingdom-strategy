@@ -24,3 +24,5 @@ Cocoa is on Backpack, Troops, Formations, Research (cards, trees, research popup
 Conquest and the Arena keep their blue UI (Harley, 30 Dec: "Dont change the blue ui on conquest or arena"). Test: `OLD=older/index.html node dev/tests/simple_style.js OUT`.
 
 v2161: Mail (`#mailPanel.sk-d`) and its full-screen reports (`#repFull`) too. Test: `node dev/tests/mail_ui.js OUT`.
+
+v2162: the Forge's buttons too (page frame unchanged). The button before this style is saved as the **classic button style**: CLASSIC_BUTTONS.md - Harley may switch back.
