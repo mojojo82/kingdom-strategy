@@ -1,5 +1,6 @@
 /* Mockup only (Harley, 30 Dec 2026: "If i told you to redesign the whole backpack so that it looks 100% like a mobile game without that header what would you make? I notice most mobile games just use simple shapes and rounded rectangles for the entire ui.")
-   The real v2159 Backpack with other CSS: no banner, no double outlines - rounded blocks with one darker lip.   node dev/mockups/backpack_simple.js OUTDIR */
+   Harley: "dont alter the inventory icons" - the item tiles are the game's own, untouched.
+   The real v2159 Backpack with other CSS (item tiles untouched - Harley: "dont alter the inventory icons"): no banner, no double outlines - rounded blocks with one darker lip.   node dev/mockups/backpack_simple.js OUTDIR */
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../.."), { chromium } = require(process.env.PW_PATH || "playwright"), G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "/tmp"; fs.mkdirSync(OUT, { recursive: true });
 const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store), B = "html body:not(#q1) #bagPop.sm";
 const CSS = `
@@ -10,10 +11,6 @@ ${B} .sm-h { flex:none; height:58px; display:flex; align-items:center; justify-c
 ${B} .sm-x { position:absolute; right:10px; top:9px; width:42px; height:38px; border-radius:14px; background:#f2584d; box-shadow:0 4px 0 #b93430; } ${B} .sm-x::before, ${B} .sm-x::after { content:""; position:absolute; left:10px; right:10px; top:16px; height:6px; border-radius:3px; background:#fff; transform:rotate(45deg); } ${B} .sm-x::after { transform:rotate(-45deg); }
 ${B} .bk-pg { margin:0 8px; border:0; border-radius:22px; box-shadow:none; background:var(--pg); }
 ${B} .bg-grid { gap:12px 11px; padding:15px 13px; }
-${B} .bg-it.ks2 { border:0 !important; border-radius:18px; box-shadow:0 4px 0 rgba(0,0,0,.24) !important; } ${B} .bg-it.ks2.tp::before { display:none; }
-${B} .bg-it.ks2.r0 { background:#a9b4c4 !important; } ${B} .bg-it.ks2.r1 { background:#4cc474 !important; } ${B} .bg-it.ks2.r2 { background:#46a8f5 !important; } ${B} .bg-it.ks2.r3 { background:#a67bf2 !important; } ${B} .bg-it.ks2.r4 { background:#ffa632 !important; }
-${B} .bg-it.ks2 .bg-ic { top:22%; left:12%; right:12%; bottom:5%; } ${B} .bg-it.ks2 i { top:4px; font-size:15px; } ${B} .bg-it.ks2 b { font-size:20px; right:7px; }
-${B} .bg-it.ks2.sel { box-shadow:0 0 0 4px #fff, 0 0 0 8px var(--c1), 0 5px 0 7px rgba(0,0,0,.16) !important; }
 ${B} .bg-use { margin:0 8px 8px; border:0; border-radius:20px; background:var(--cd); box-shadow:0 4px 0 var(--lip); padding:12px; color:var(--ink); }
 ${B} .bk-nm { color:var(--ink); font-size:20px; } ${B} .bk-ds { color:var(--sub); } ${B} .bk-ow { border:0; background:var(--pg); color:var(--ink); padding:3px 11px; }
 ${B} .bg-tg { border:0; border-radius:16px; background:var(--pg); color:var(--ink); padding:9px 9px 11px 14px; } ${B} .bg-tg small { color:var(--sub); }
