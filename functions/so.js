@@ -14,16 +14,18 @@ const TASKS = {
   tick: { per: 1, pts: 80, max: 1e5 }, ess: { per: 1, pts: 150, max: 1e6 }, forge: { per: 1, pts: 4, max: 1e6 },
   troop: { per: 1, pts: 1, max: 1e9 },      /* already points: count x tier value */
   su_t: { per: 1, pts: 30, max: 2e5 },
+  su_hc: { per: 1, pts: 10, max: 2e5 }, su_hr: { per: 1, pts: 10, max: 2e5 }, su_ht: { per: 1, pts: 10, max: 2e5 }, /* v2153 Hero Day only, a third of City / Troop Day: minutes of construction, research, training speedups, a row each */
   arc: { per: 1, pts: 10, src: "s", v2: 1 }, top: { per: 1, pts: 10, src: "s" }
 };
 const TIERS = [9, 12, 15, 24, 36, 54, 75, 105, 135, 180];
 const ALL = ["su_b", "sp_fw", "sp_st", "sp_go", "g_fw", "g_st", "g_go", "mon", "ship", "raid", "sh_r", "sh_e", "sh_l", "book", "valor", "tick", "ess", "forge", "troop", "su_t", "arena", "arc", "top"];
+const HERO0 = ["sh_r", "sh_e", "sh_l", "book", "valor", "top"], HERO = ["sh_r", "sh_e", "sh_l", "book", "valor", "su_hc", "su_hr", "su_ht", "top"];
 const DEFAULT = {
   on: true, auto: false, hero: "zarek", every1: 14, until: 70, every2: 28, frame: "coronation", frameDays: 30, tiers: TIERS, pts: {},
   days: [
     { id: "city", name: "City Day", mul: 1, tasks: ["su_b", "sp_fw", "sp_st", "sp_go", "top"] },
     { id: "gather", name: "Gathering Day", mul: 1, tasks: ["g_fw", "g_st", "g_go", "mon", "ship", "raid", "top"] },
-    { id: "hero", name: "Hero Day", mul: 1, tasks: ["sh_r", "sh_e", "sh_l", "book", "valor", "top"] },
+    { id: "hero", name: "Hero Day", mul: 1, tasks: HERO },
     { id: "arsenal", name: "Arsenal Day", mul: 1, tasks: ["tick", "ess", "forge", "top"] },
     { id: "troop", name: "Troop Day", mul: 1, tasks: ["troop", "su_t", "top"] },
     { id: "power", name: "Power Day", mul: 3, tasks: ALL }],
@@ -46,7 +48,7 @@ function normalize(c, okItem, bad) {
   const hero = String(c.hero || D.hero).toLowerCase(); if (!/^[a-z0-9_]{1,24}$/.test(hero) || (okItem && !okItem("shards_" + hero))) E("no shards item for hero " + hero);
   const out = { on: c.on !== false, auto: c.auto === true, hero, every1: num(c.every1, 7, 365, D.every1), until: num(c.until, 0, 1000, D.until), every2: num(c.every2, 7, 365, D.every2), frame: D.frame, frameDays: num(c.frameDays, 0, 365, D.frameDays), tiers: TIERS.map((v, i) => num((c.tiers || [])[i], 0, 1e5, v)), pts: {} };
   Object.keys(TASKS).forEach((k) => { const v = num((c.pts || {})[k], 0, 1e6, -1); if (v >= 0 && v !== TASKS[k].pts) out.pts[k] = v; });
-  out.days = D.days.map((d, i) => { const x = (c.days || [])[i] || {}, t = (Array.isArray(x.tasks) ? x.tasks : d.tasks).filter((k, j, a) => TASKS[k] && a.indexOf(k) === j); return { id: d.id, name: String(x.name || d.name).slice(0, 24), mul: num(x.mul, 1, 100, d.mul), tasks: t.length ? t : d.tasks }; });
+  out.days = D.days.map((d, i) => { const x = (c.days || [])[i] || {}, t = (Array.isArray(x.tasks) && !(d.id === "hero" && String(x.tasks) === String(HERO0)) /* saved before v2153, never changed: the new list */ ? x.tasks : d.tasks).filter((k, j, a) => TASKS[k] && a.indexOf(k) === j); return { id: d.id, name: String(x.name || d.name).slice(0, 24), mul: num(x.mul, 1, 100, d.mul), tasks: t.length ? t : d.tasks }; });
   const list = (a, d, what, f) => (Array.isArray(a) && a.length ? a.slice(0, 12).map((x, i) => Object.assign(f(x || {}, i), { items: items((x || {}).items, what + " " + (i + 1)) })) : d);
   out.chests = list(c.chests, D.chests, "chest", (x, i) => { const at = num(x.at, 1, 1e9, 0); if (!at) E("chest " + (i + 1) + " needs points"); return x.medal ? { at, medal: 1 } : { at }; }).slice(0, 5).sort((a, b) => a.at - b.at);
   out.medals = list(c.medals, D.medals, "medal reward", (x) => { const m = { at: num(x.at, 1, 100, 1) }, a = num(x.arc2, 1, 1e6, 0); if (a) m.arc2 = a; return m; }).sort((a, b) => a.at - b.at);

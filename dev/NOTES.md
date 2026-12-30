@@ -9298,3 +9298,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2152 (30 Dec 2026) - Event rallies: whoosh
 - Starting an event rally or sending troops to one (Events window) plays the march whoosh instead of the claim chime (Harley: "Go ahead"). `evDone(msg, sound)`.
+
+## v2153 (30 Dec 2026) - Hero Day: speedups give points too
+- Harley: "To ease it up maybe ill add a couple of extra tasks here ... Lets go in light. Try 10. Also give each 1 its own line so players notice easier". Hero Day has three new rows: 1 minute of construction / research / training speedup = 10 points each (City and Troop Day stay at 30). New counters su_hc / su_hr / su_ht (functions/so.js TASKS); Power Day doesn't have them, so nothing counts twice. Shard points unchanged: the free-player simulation gives 400K - 1.3M Hero Day points from two weeks of saving (chest 5 = 250K).
+- A settings doc saved with the old Hero Day list gets the new list. Only speedups used after the update count.
