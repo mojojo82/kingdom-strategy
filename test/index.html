@@ -16691,7 +16691,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2155";
+var KS_BUILD = "v2156";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23835,10 +23835,10 @@ function sgCall(name, data, ok, keep) { /* keep = leave the "on its way" note up
     function (e) { SG.busy = false; EVW.note = '<span class="bad">' + (keep ? "Not sent - " : "") + escapeHtml((e && e.message) || "Couldn't reach the server") + "</span>"; try { evWinRender(true); } catch (e2) {} });
 }
 /* v1705 (Harley): a rally = ONE World PvP-style battle ("Arena + troops, one giant hit"). Every member's troops join as one army, led by the
-   LEADER's heroes, fortress, weapons, Esper, cards and troop bonuses, against the siege boss - the Boss Rush kaiju rules (he can't die, hits back,
-   hits harder as his health bars go). Troops never die here. Split: the troops' damage goes to each member by how many of each troop type they sent;
+   LEADER's heroes, fortress, weapons, Esper, cards and troop bonuses, against the siege boss - the Boss Rush kaiju's levels, but he never attacks (v2156, Harley:
+   "Its just a giant punching bag") and can't die. Troops never die here. Split: the troops' damage goes to each member by how many of each troop type they sent;
    everything else (heroes, fortress, weapons) goes to the leader. L = the leader's sim (game itself, or a throwaway sim loaded from the leader's save). */
-function sgBossCfg() { var C = sgCfg(), b = C.boss || {}, B = kaijuBossCfg(); B.beam = 300; B.flat = false; /* v2155: the siege boss hits as before */ Object.keys(b).forEach(function (k) { B[k] = b[k]; }); B.sec = b.sec || 60; return B; }
+function sgBossCfg() { var C = sgCfg(), b = C.boss || {}, B = kaijuBossCfg(); Object.keys(b).forEach(function (k) { B[k] = b[k]; }); B.sec = b.sec || 60; B.passive = true; return B; }
 function sgRallyArmy(r, uid) { var a = {}; Object.keys((r && r.armies) || {}).forEach(function (u) { if (uid && u !== uid) return; var x = r.armies[u] || {}; for (var t in x) if (TROOP_DEFS[t] && x[t] > 0) a[t] = (a[t] || 0) + Math.floor(x[t]); }); return a; }
 function sgRallyBattle(r, L) {
   L = L || game; var S = L.state, me = L === game;

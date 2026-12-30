@@ -9312,3 +9312,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Ship HP lost in a 60 s fight (dev/balance/kaiju_hits.js, free-player saves): day 5 = 76 - 90%, day 14 = 45 - 65%, day 30 = 56 - 60%, day 60 = 69%, everything maxed 30%. Day 1 players sink after ~38 s (about a third less damage). Everybody else survives, so scores stay the same.
 - The Alliance Siege boss is unchanged on purpose (sgBossCfg: beam 300, flat false) - it has the same DEF problem.
 - His hits grow 8% per step of the OLD curve (hp1 / hpGrow), not per level shown: at ~850K damage he hits about 20x harder than at the start.
+
+## v2156 (30 Dec 2026) - The Alliance Siege boss never attacks
+- Harley: "Alliance siege boss doesnt need to attack. Its just a giant punching bag". `passive: true` in sgBossCfg: no breath, no stomp on the leader's ship or melee heroes. Fight length, his levels and the damage split are the same. Boss Rush's kaiju still attacks.
+- Rally damage goes up a little, because melee heroes are never knocked out: normal rallies with troops +0.5 to 8% (leader's share), heroes alone +28 to 70% (dev/balance/siege_rally.js). Boss Rush checked: same numbers as v2155.
