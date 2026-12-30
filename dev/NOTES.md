@@ -9358,3 +9358,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2164 - painted art on the Shop's Gems page (30 Dec 2026)
 - Harley: "for shop pages and events you are free to make illustrative images with gpt. Kingshot uses them everywhere". Header (treasure vault) and the six packs painted by ChatGPT; prompts in dev/shop/PROMPTS.md, originals in art/originals/shop/gems/, cut by dev/shop/cut_gems.py. The v2163 code-built pictures are kept as code_v1_*.
 - The glow around the gems is painted into the picture. shop_ui.js passes. Headless only.
+
+## v2165 - Events and Strongest Overlord in the simple style (30 Dec 2026)
+- Harley saw the mockups: "Go ahead and update". All 16 event tabs (also the ones not running today: Alliance Siege, Conquest Sprint, Forge Frenzy, Welcome Back) and Strongest Overlord's three pages: plain title + red X, picture tabs, cards without gold frames, plain headings, blue Go / green Claim and buy. Banner paintings and item tiles untouched. The CSS block "v2165 Events" sits last in the main style; the older event rules are still underneath.
+- Old bug fixed: the amounts on the small reward tiles inside list rows were dark blobs; now white like every other tile.
+- Tests: events_ui.js (every tab + sub-tab, 4 phone sizes, forced-on tabs, claim, X), so_e2e.js, ev_tabs_dot_v2094.js, simple_style.js (Conquest + Arena identical to v2164). Headless only. No new glows or soft shadows.
