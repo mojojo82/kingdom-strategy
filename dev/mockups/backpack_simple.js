@@ -1,0 +1,38 @@
+/* Mockup only (Harley, 30 Dec 2026: "If i told you to redesign the whole backpack so that it looks 100% like a mobile game without that header what would you make? I notice most mobile games just use simple shapes and rounded rectangles for the entire ui.")
+   The real v2159 Backpack with other CSS: no banner, no double outlines - rounded blocks with one darker lip.   node dev/mockups/backpack_simple.js OUTDIR */
+const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "../.."), { chromium } = require(process.env.PW_PATH || "playwright"), G = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8"), OUT = process.argv[2] || "/tmp"; fs.mkdirSync(OUT, { recursive: true });
+const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store), B = "html body:not(#q1) #bagPop.sm";
+const CSS = `
+${B} { --c1:#3d86e8; --c2:#2a63bd; --pg:#e9f1fb; --lip:#c3d3ea; --ink:#2b3a57; --sub:#6b7c9c; --cd:#ffffff; } ${B}.warm { --c1:#f2a541; --c2:#cc7a22; --pg:#fff3dc; --lip:#ecd3a4; --ink:#5a3515; --sub:#9b7146; --cd:#fffdf7; }
+${B} .ksbar { display:none !important; }
+${B} .bk-w { border:0; border-radius:30px; background:var(--c1); box-shadow:0 6px 0 var(--c2), 0 14px 30px rgba(0,0,0,.4); padding:0; width:94.5%; margin-bottom:22px; }
+${B} .sm-h { flex:none; height:58px; display:flex; align-items:center; justify-content:center; font-family:'KS Title','Lilita One',sans-serif; font-size:27px; color:#fff; text-shadow:0 3px 0 var(--c2); }
+${B} .sm-x { position:absolute; right:10px; top:9px; width:42px; height:38px; border-radius:14px; background:#f2584d; box-shadow:0 4px 0 #b93430; } ${B} .sm-x::before, ${B} .sm-x::after { content:""; position:absolute; left:10px; right:10px; top:16px; height:6px; border-radius:3px; background:#fff; transform:rotate(45deg); } ${B} .sm-x::after { transform:rotate(-45deg); }
+${B} .bk-pg { margin:0 8px; border:0; border-radius:22px; box-shadow:none; background:var(--pg); }
+${B} .bg-grid { gap:12px 11px; padding:15px 13px; }
+${B} .bg-it.ks2 { border:0 !important; border-radius:18px; box-shadow:0 4px 0 rgba(0,0,0,.24) !important; } ${B} .bg-it.ks2.tp::before { display:none; }
+${B} .bg-it.ks2.r0 { background:#a9b4c4 !important; } ${B} .bg-it.ks2.r1 { background:#4cc474 !important; } ${B} .bg-it.ks2.r2 { background:#46a8f5 !important; } ${B} .bg-it.ks2.r3 { background:#a67bf2 !important; } ${B} .bg-it.ks2.r4 { background:#ffa632 !important; }
+${B} .bg-it.ks2 .bg-ic { top:22%; left:12%; right:12%; bottom:5%; } ${B} .bg-it.ks2 i { top:4px; font-size:15px; } ${B} .bg-it.ks2 b { font-size:20px; right:7px; }
+${B} .bg-it.ks2.sel { box-shadow:0 0 0 4px #fff, 0 0 0 8px var(--c1), 0 5px 0 7px rgba(0,0,0,.16) !important; }
+${B} .bg-use { margin:0 8px 8px; border:0; border-radius:20px; background:var(--cd); box-shadow:0 4px 0 var(--lip); padding:12px; color:var(--ink); }
+${B} .bk-nm { color:var(--ink); font-size:20px; } ${B} .bk-ds { color:var(--sub); } ${B} .bk-ow { border:0; background:var(--pg); color:var(--ink); padding:3px 11px; }
+${B} .bg-tg { border:0; border-radius:16px; background:var(--pg); color:var(--ink); padding:9px 9px 11px 14px; } ${B} .bg-tg small { color:var(--sub); }
+${B} .ks-btn { --ksb-bg:#2fc25b; border:0 !important; border-radius:15px !important; box-shadow:0 4px 0 #1f8c40 !important; -webkit-text-stroke:0 !important; text-shadow:0 2px 0 #1f8c40 !important; }
+${B} .bg-qty .ks-btn { --ksb-bg:#46a8f5; box-shadow:0 4px 0 #2a75bd !important; text-shadow:0 2px 0 #2a75bd !important; height:40px; }
+${B} .bg-qty input[type=range] { height:14px; background:linear-gradient(90deg,#46a8f5 var(--p,0%),var(--lip) var(--p,0%)); box-shadow:none; } ${B} .bg-qty input[type=range]::-webkit-slider-thumb { border:0; background:#fff; box-shadow:0 3px 0 rgba(0,0,0,.25), 0 0 0 3px #46a8f5; width:24px; height:24px; }
+${B} .bg-qty .bg-n { border:0; background:var(--pg); color:var(--ink); }
+${B} .bg-pick span { border:0; border-radius:14px; background:var(--pg); color:var(--ink); height:44px; } ${B} .bg-pick span.on { background:#d5f6df; box-shadow:inset 0 0 0 3px #2fc25b; }
+${B} .bg-tabs { height:60px; margin:0; padding:8px 8px 10px; gap:7px; align-items:stretch; } ${B} .bg-tab, ${B} .bg-tab.on { height:auto; border:0; border-radius:16px; box-shadow:none; background:var(--c2); color:#fff; opacity:1; font-size:16px; -webkit-text-stroke:0 !important; text-shadow:none !important; } ${B} .bg-tab.on { background:#fff; color:var(--c2); box-shadow:0 4px 0 rgba(0,0,0,.18); }
+`;
+(async () => { const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] }), errs = [], ctx = await b.newContext({ viewport: { width: 430, height: 872 }, deviceScaleFactor: 2.5 });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); }); await ctx.exposeFunction("__fbcall", call);
+  await ctx.route(/mojojo82\.github\.io/, require(path.join(ROOT, "dev/tests/siteroute.js"))(G)); await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" })); await ctx.route(/fonts\.(googleapis|gstatic)\.com|accounts\.google/, (r) => r.abort());
+  const P = await ctx.newPage(), W = (ms) => P.waitForTimeout(ms); P.on("pageerror", (e) => errs.push(e.message));
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 }); await P.fill("#ksE", "bs" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp"); await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Harley"); await P.click("#ksGo"); await W(6000);
+  await P.addStyleTag({ content: CSS });
+  await P.evaluate(() => { document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); const S = game.state; S.speedups = { construction_1h: 28, construction_5m: 19, construction_1m: 83, research_5m: 30, training_5m: 28, general_8h: 2, general_1h: 29, general_15m: 5, general_5m: 60, general_1m: 105 };
+    S.buildings.townhall.level = 24; S.buildings.townhall.upgrading = { toLevel: 25, startedAt: Date.now(), finishAt: Date.now() + 7.13 * 864e5 }; ["custom_1", "custom_2", "custom_3"].forEach((k, i) => game.addItem(k, [24, 11, 3][i])); ["supply_1000", "supply_10000", "supply_100000"].forEach((k, i) => game.addItem(k, [18, 9, 2][i])); ITEM_RES.forEach((r, i) => { game.addItem("res_" + r + "_1000", 40 + i * 7); game.addItem("res_" + r + "_10000", 6 + i); }); setScreen("world"); bagOpen();
+    const w = document.querySelector("#bagPop .bk-w"), h = document.createElement("div"); h.className = "sm-h"; h.innerHTML = 'Backpack<div class="sm-x"></div>'; w.insertBefore(h, w.firstChild); });
+  for (const [n, c, cat] of [["1_blue_speed", "sm", "speed"], ["2_blue_res", "sm", "res"], ["3_warm_speed", "sm warm", "speed"]]) { await P.evaluate(([c, cat]) => { document.getElementById("bagPop").className = c; bagState.cat = cat; bagState.sel = null; bagState.qty = 1; bagRender(); if (cat === "res") { bagState.qty = 10; bagState.pick = "food"; bagRender(); } }, [c, cat]); await W(800); await P.screenshot({ path: path.join(OUT, n + ".png") }); }
+  console.log("errors", errs.slice(0, 3)); await b.close(); })().catch((e) => { console.error(e); process.exit(1); });
