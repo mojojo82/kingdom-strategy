@@ -9295,3 +9295,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2151 (30 Dec 2026) - Treasure Chime
 - Harley marked Mail and event rewards, Daily login gift, VIP rewards and Using a backpack item: "Use this new sfx to replace them. Also convert file type if its big for no reason". His Treasure-Chime.wav (141 KB) -> sfx/treasure_chime.mp3 (19 KB, mono 96 kb/s, the 0.1 s of silence at the end cut); original in sfx/originals/.
 - `sfxTreasure()` in those 9 places (evDone covers every claim in the Events window). `sfxReward()` (our own) stays for Trade Route, scouts, a Legendary in a draw and city repairs.
+
+## v2152 (30 Dec 2026) - Event rallies: whoosh
+- Starting an event rally or sending troops to one (Events window) plays the march whoosh instead of the claim chime (Harley: "Go ahead"). `evDone(msg, sound)`.

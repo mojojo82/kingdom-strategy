@@ -16691,7 +16691,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2151";
+var KS_BUILD = "v2152";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -23919,7 +23919,7 @@ function sgPickSend() {
     Object.keys(sent).forEach(function (k) { S.troops[k] = Math.max(0, (S.troops[k] || 0) - sent[k]); if (f && f.held) f.held[k] = Math.max(0, (f.held[k] || 0) - sent[k]); });
     S.sgOut.push({ rid: res.rid || P.rid, hid: SG.hid, aid: SG.aid, army: sent, fi: fi, at: Date.now() });
     SG.pick = null; try { game.formSync(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {}
-    evDone(P.mode === "start" ? "Rally started - your alliance has " + sgCfg().wait + "s to join" : "Troops sent to the rally");
+    evDone(P.mode === "start" ? "Rally started - your alliance has " + sgCfg().wait + "s to join" : "Troops sent to the rally", "whoosh");
   }, true); });
 }
 /* troops come home when their rally has hit (or, failing that, once the hunt is long over - they're never lost) */
@@ -24245,7 +24245,7 @@ function evBRTestHtml() { /* v1602: Harley's test fight - only in the TEST game 
     + '<div class="evw-foot">This tab doesn\'t exist in the LIVE game.</div>';
 }
 function evGotText(o) { return Object.keys(o || {}).map(function (k) { return o[k].toLocaleString("en-US") + " " + evItemInfo(k).name; }).join(", "); }
-function evDone(msg) { EVW.note = "🎉 " + msg; try { sfxTreasure(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} evPaySync(); }
+function evDone(msg, snd) { /* snd = another sound than the claim chime */ EVW.note = "🎉 " + msg; try { if (snd) uiSfx(snd, null, true); else sfxTreasure(); } catch (e) {} persist(); try { if (cloudSyncReady) cloudSyncNow(true); } catch (e) {} try { render(); } catch (e) {} evPaySync(); }
 /* v1625: send queued event claims to the server one by one (claimEv). Paid / already paid -> off the queue. Refused -> take the items back and say so.
    No connection / server busy -> stays queued, tried again later (Events window, next claim, every minute). */
 var EV_SRC_NAME = { fhw: "Featured Hero", wk: "Weekly Chest", arena: "Arena", ff: "Forge Frenzy", br: "Boss Rush", np: "New Player", cs: "Conquest Sprint", sp: "Season Pass", cb: "Welcome Back", hc: "Hero Collection", fs: "festival", cdd: "card", cdp: "card", so: "Strongest Overlord" };
