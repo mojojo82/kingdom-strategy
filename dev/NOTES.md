@@ -9277,3 +9277,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - One tap = one sound (a tap with its own sound gets no click). `uiInFight()` keeps the Conquest scene, Tower Defence, Gauntlet and any running Arena-screen fight silent for these; battle sounds unchanged. Dev Tools sound list has all of them ("ui_...") for overrides. +218 KB to the page.
 - Unity's stand-in page has no CSS display / cursor: UI_POPS and boxes with their own tap are read differently there (`window.__u_click`).
 - Test: dev/tests/ui_sounds.js (all PASS). 1.4 ms per tap headless.
+
+## v2148 (30 Dec 2026) - Unity: which windows count as open (sounds)
+- In Unity a window that was never opened could count as open (its stand-in page has no CSS display), which could let a sound through in Conquest. `uiPopsOpen()` there: inline display, a show / open class, or mail-open. Nothing changes on the web. Checked in Harley's Unity: bottom bar + tabs wood, buttons click, windows popup, Conquest silent, all 15 sounds loaded. (A hero card clicks: it opens 0.17 s after the tap, web and Unity.)
