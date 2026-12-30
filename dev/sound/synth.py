@@ -83,6 +83,13 @@ def loop(x, s): n = int(s * SR); k = len(x) - n; f = np.linspace(0, 1, k) ; y = 
 r2 = loop(r1 + dr + filt(noise(rn + .5), "low", 300) * .12, rn); add("rain", "Rain (loops)", FX, np.stack([r2, np.roll(r2, 11025)], 1), "rainy battle scenes")
 os.makedirs(HERE + "/out", exist_ok=True); rows = []
 TARGET = {"hum": .10, "rain": .07}
+# v2147: the game's Rewards popup (Harley: "Can you just make something similar" to the High Seas Hero cut it had): the same FEEL - a soft deep swell that peaks at 0.25 s, a quick bright run on top, glitter
+# that rings out over 1.5 s - with our own notes and our own sounds; nothing of the recording is in it.
+sw = np.sin(np.pi * np.clip(T(.95) / .5, 0, 1) ** .62) ** 1.3; low = np.tanh(1.5 * (osc(sweep(62, 98, .95, 5)) + .35 * osc(sweep(124, 196, .95, 5)))) * np.where(T(.95) < .5, sw, 0)
+gl = [(coin(rng.integers(94, 104), rng.uniform(.2, .45)), .16 + .038 * i + rng.uniform(0, .02), .2 * (1 - i / 26), rng.uniform(-.7, .7)) for i in range(20)]
+add("reward", "Reward: the new Rewards popup sound", RW, room(mix(1.7, (low, .0, .62, 0), *[(pluck(m, .5, 7), .05 + .055 * i, .3, 0) for i, m in enumerate((74, 78, 81, 86))], *[(bell(m, 1.0), .05 + .055 * i, .34 + .05 * i, (-1) ** i * .25) for i, m in enumerate((86, 90, 93, 98))], *gl, *[(bell(rng.choice([98, 102, 105, 110]), .5), .34 + .07 * i, .1 * (1 - i / 14), rng.uniform(-.8, .8)) for i in range(12)], (filt(noise(.5), "band", [2500, 9000]) * np.sin(np.pi * np.linspace(0, 1, int(.5 * SR))) ** 2, .02, .09, 0)), 1.0, .26), "Rewards popup")
+add("up", "Level up, small", RW, room(mix(.5, (pluck(76, .22, 6), 0, .5, 0), (pluck(83, .35, 6), .075, .55, 0), (bell(95, .4), .08, .28, 0)), .45, .16), "hero level, skill, weapon level (tapped a lot)")
+
 for id, (name, group, x, note) in S.items():
     x = x - x.mean(0); lo = id in ("hum", "rain")
     if not lo: # trim the silent tail, short fade

@@ -9269,3 +9269,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2146 (30 Dec 2026) - Recon camps fair for new players
 - Seen while checking v2145 in Harley's Unity: a new account (Gareth + Lyra level 1, no weapons) met a camp with Legendary heroes and three weapons (33,024 against 18,000) and could not win: 0% at level 1, 8-23% at level 5.
 - `reconOpp`: a camp never has Legendary heroes, more weapons than I carry or higher skills than mine; under an average hero level of 12 it has one hero fewer and no bonuses. Two heroes without any weapon now win: level 1 15-38%, level 3-5 43-53%, level 8 68-90%, level 18 78-100% (retries are free). Day 1-60 saves with weapons are unchanged.
+
+## v2147 (30 Dec 2026) - Sounds around the game (not in battle), our own reward sound
+- Harley: "1. Can you just make something similar 2. Place sounds around the game. You can do a pass. Ill test and tell you anything i dont like. 3. Dont add anything to battle yet."
+- New reward sound (dev/sound/synth.py "reward") replaces the High Seas Hero cut everywhere `sfxReward()` plays. `sfx/reward_popup.mp3` is the new one.
+- `uiSfx(name)`: click = buttons; wood = bottom bar, tabs, Back, screen change, equip; popup = a window opens; coins = shop buys and resource packs; coin = alliance tech donation, dismantle; chest = Idle Chest; done = daily task, healing, building / research finished; up = hero / skill / weapon level (tapped a lot, short); stamp = building / research / training / sword / gear upgrade started; levelA = Town Hall level; levelB = hero star / recruited; whoosh = march or scouts sent; shield = Peace Shield on; alarm = a rally is coming for my city (once per rally).
+- One tap = one sound (a tap with its own sound gets no click). `uiInFight()` keeps the Conquest scene, Tower Defence, Gauntlet and any running Arena-screen fight silent for these; battle sounds unchanged. Dev Tools sound list has all of them ("ui_...") for overrides. +218 KB to the page.
+- Unity's stand-in page has no CSS display / cursor: UI_POPS and boxes with their own tap are read differently there (`window.__u_click`).
+- Test: dev/tests/ui_sounds.js (all PASS). 1.4 ms per tap headless.
