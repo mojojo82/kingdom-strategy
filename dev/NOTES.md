@@ -9320,3 +9320,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2157 (30 Dec 2026) - Boss Rush and recon camps use the Conquest fortress type
 - Harley: "In conquest i have type 1 selected but here in the boss test its switched me to type 3". Conquest and Arena each keep their own type (v1033); Boss Rush, Boss Test and recon camps read the Arena one, and since they start by themselves (v2127) it couldn't be changed there. They use the Conquest pick now, on the server's re-count too. The Arena keeps its own.
 - dev/tests/fort_type_boss.js (headless): all ok.
+
+## v2158 (30 Dec 2026) - Kaiju breath 1,500 -> 2,000
+- Harley: "We need to scale up the breath strength a bit". Ship HP lost in 60 s (dev/balance/kaiju_hits.js): day 14 58 - 84% (was 44 - 64), day 30 72 - 76% (55 - 58), day 60 87% (67), maxed 39% (30). Day 3 - 7 players now sink in the last seconds (44 - 57 s; 5 - 12% less damage). Growth per level unchanged (8%); steeper growth (9 - 10%) was tried and sinks day 60 players before new ones.

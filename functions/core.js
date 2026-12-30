@@ -367,7 +367,7 @@ function normalizeFF(f) {
    stompHero numbers x (1 + dmgGrow%)^(L-1); at maxLv his bar never empties. Milestones (at) = highest level reached this run.
    v1987 (Harley, 3 Dec 2026, option B): hp1 1000, hpGrow 12.6 -> reaching level 100 takes ~1.004 billion total damage (was 8% = ~25M).
    v2112 (Harley, 28 Dec 2026): his level = hpEnd x ((L-1)/(maxLv-1))^hpPow damage in total (1 billion for level 100, spread more evenly); hp1 / hpGrow now only drive how his hits grow. */
-const LIVE_BR_DEFAULT = { on: true, days: [2, 3, 4], tries: 3, sec: 60, hp1: 1000, hpGrow: 12.6, hpEnd: 1e9, hpPow: 4, dmgGrow: 8, maxLv: 100, beam: 1500 /* v2155, was 300 */, stomp: 250, stompHero: 300, blastEvery: 6, stompEvery: 10, blastFirst: 4, stompFirst: 9,
+const LIVE_BR_DEFAULT = { on: true, days: [2, 3, 4], tries: 3, sec: 60, hp1: 1000, hpGrow: 12.6, hpEnd: 1e9, hpPow: 4, dmgGrow: 8, maxLv: 100, beam: 2000 /* v2158; 1500 v2155, 300 before */, stomp: 250, stompHero: 300, blastEvery: 6, stompEvery: 10, blastFirst: 4, stompFirst: 9,
   ms: [{ at: 5, items: { conquest_books: 20 } }, { at: 7, items: { event_tokens: 15 } }, { at: 10, items: { research: 300 } }, { at: 15, items: { event_tokens: 25 } }, { at: 23, items: { featured_shards: 10 } }],
   rank: [{ to: 1, items: { featured_shards: 10 } }, { to: 3, items: { featured_shards: 5 } }, { to: 10, items: { event_tokens: 60 } }, { to: 50, items: { event_tokens: 40 } }, { to: 100, items: { event_tokens: 25 } }, { to: 0, items: { event_tokens: 10 } }] };
 function normalizeBR(b) {
