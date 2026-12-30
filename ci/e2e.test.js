@@ -129,7 +129,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(2000);
     const badge = await A.evaluate(() => document.getElementById("mailBadge").textContent); check(+badge >= 1, "mail badge " + badge);
     const g0 = await A.evaluate(() => ({ food: game.state.resources.food, gems: game.state.gems }));
-    await A.evaluate(() => setScreen("world")); await sleep(500); await A.click("#mapMailBtn"); await sleep(500);
+    await A.evaluate(() => { setScreen("world"); try { closeMonsterCard(); } catch (e) {} }); await sleep(500); await A.click("#mapMailBtn"); await sleep(500);
     const mtab = await A.evaluate(() => { const m = KSM.list.filter((x) => !x.claimedAt && ksMailItems(x).length)[0]; return m ? ksMailCat(m) : null; }); if (mtab) await A.click('#mailPanel [data-tab="' + mtab + '"]'); /* v2110: Mail opens on Wars - Alice has a report of Carl's attack */
     await A.waitForSelector("#mailList [data-claim]"); await A.click("#mailList .mi.new [data-claim]"); await sleep(3500);
     const g1 = await A.evaluate(() => ({ food: game.state.resources.food, gems: game.state.gems }));
