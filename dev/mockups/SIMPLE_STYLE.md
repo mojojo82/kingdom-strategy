@@ -22,3 +22,5 @@ Draw the mockups: `node dev/mockups/backpack_simple.js OUT`, `COL=blue,ksd,ksl n
 ## In the game (TEST, v2160)
 Cocoa is on Backpack, Troops, Formations, Research (cards, trees, research popup), Infirmary (shares the Troops frame) and the City tabs. The CSS block starts with "v2160: THE SIMPLE STYLE"; the colours are the one `:root` line of `--kc-*` there (change that line to try blue or sand). Shared pieces: `.kc-card`, `.kc-btn` (green; `b` blue, `q` quiet, `o` orange), `.kc-sl` slider (+ `slFill`), `.kc-n` number box, `simpleHead(title, onClose)` = window header with the red X.
 Conquest and the Arena keep their blue UI (Harley, 30 Dec: "Dont change the blue ui on conquest or arena"). Test: `OLD=older/index.html node dev/tests/simple_style.js OUT`.
+
+v2161: Mail (`#mailPanel.sk-d`) and its full-screen reports (`#repFull`) too. Test: `node dev/tests/mail_ui.js OUT`.

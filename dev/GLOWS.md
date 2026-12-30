@@ -57,3 +57,4 @@ Everything in the Conquest list that belongs to heroes or weapons, plus:
 |---|---|---|---|
 | v2159 | Backpack window: a soft drop shadow under the window (0 8px 26px, black 50%), small solid shadows under tiles and tabs | Opened over the World map | Static, only while it is open; replaces the old Backpack's shadows |
 | v2160 | Simple style: flat solid lips (no blur) under cards and buttons; a soft drop shadow under the Backpack (0 14px 30px, black 40%) and the research popup (same) | City pages, Backpack over any screen; nothing on the World map, Conquest or Arena | Static; replaces the older frames and shadows there |
+| v2161 | Mail window: a soft drop shadow under it (0 14px 30px, black 40%), flat lips under cards; replaces the old Mail shadows | Opened over the World map | Static, only while it is open |

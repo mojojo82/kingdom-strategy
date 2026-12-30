@@ -9335,3 +9335,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - "Dont change the blue ui on conquest or arena": every rule is limited to the City pages, #frm and #bagPop, classes start with kc-. dev/tests/simple_style.js compares every visible part of Conquest, the Arena ladder and the Arena fight page with v2159: no difference (cooldown dials and the arena picture's 8 px run-to-run wobble left out; v2159 against itself does the same).
 - Formations is rebuilt (renderFormationsSimple), same functions. The painted version (renderFormationsGpt) is still in the file but not used.
 - Tests: simple_style.js (all buttons), backpack_ui.js (4 phone sizes, 62 item cards each). Headless only. No new glows; flat lips under cards, soft shadow under the Backpack and the research popup.
+
+## v2161 - Mail in the simple style (30 Dec 2026)
+- Harley (Mail screenshot): "Mailbox needs the same treatment". New look "d" (`#mailPanel.sk-d`, KSM.skin = "d"): plain title + red X, page with cards, tabs at the bottom like the Backpack, titles and rewards wrap instead of being cut off, new mail is lighter with a red dot. The full-screen War / Battle / Gathering reports (`#repFull`, only opened from Mail) match.
+- Gathering reports no longer show "Battle HP 1/1, Armor -" (the old cut-out never matched). "Tap the star" -> "Tap the bookmark".
+- Old looks a / b / c: CSS and pictures still in the file, not used.
+- Tests: mail_ui.js (4 phone sizes, tabs, open, save, claim, 3 kinds of report), simple_style.js (Conquest + Arena identical to v2160). Headless only.
