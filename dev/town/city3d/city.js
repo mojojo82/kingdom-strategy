@@ -24,17 +24,17 @@ const rad = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TUR
 
 export async function createCity(canvas, opt = {}) {
   const base = opt.base || "", still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const L = await (await fetch(base + "city.json")).json(), cfg = Object.assign({}, CFG, opt.cfg);
+  const L = await (await fetch(base + "city.json?v=2")).json(), cfg = Object.assign({}, CFG, opt.cfg);
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false; // nothing that throws a shadow moves: drawn once, again after a change
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(cfg.lens, 1, 5, 600);
+  const scene = new THREE.Scene(), camP = new THREE.PerspectiveCamera(cfg.lens, 1, 5, 600), camO = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400); let cam = camP, iso = false;
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); scene.add(hemi, sun, sun.target); sun.castShadow = true;
   const SM = Math.min(4096, gl.capabilities.maxTextureSize); sun.shadow.mapSize.set(SM, SM); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.5;
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 10, far: 180 });
   const relight = () => { gl.shadowMap.needsUpdate = true; };
 
   // ---- pictures and models, with real progress ----
-  const names = [...L.buildings.map((b) => b.id), "gatehouse", "corner_tower", "wall"], sizes = L.bytes || {}, total = names.reduce((s, n) => s + (sizes[n] || 7e5), 0); let got = 0;
+  const names = [...L.buildings.map((b) => b.id), "gatehouse", "corner_tower", "wall", "tree"], sizes = L.bytes || {}, total = names.reduce((s, n) => s + (sizes[n] || 7e5), 0); let got = 0;
   const bytes = async (n) => { const r = await fetch(`${base}models/${n}.glb`); if (!r.ok) throw new Error(n + ": " + r.status);
     if (!r.body) { const b = await r.arrayBuffer(); got += b.byteLength; return b; }
     const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; opt.onProgress?.(Math.min(1, got / total)); } return new Blob(parts).arrayBuffer(); };
@@ -97,7 +97,10 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
     g.setAttribute("aP", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(0, 4))), 4)); g.setAttribute("aC", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(4, 8))), 4)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; if (depth) { m.castShadow = true; m.customDepthMaterial = depth; } scene.add(m); return m; };
   const VS = `attribute vec4 aP, aC; varying vec2 vU; varying float vF; void main() { vec4 p = modelViewMatrix * vec4(aP.x, 0.02, aP.y, 1.); float fl = aC.w; p.xy += vec2(position.x * aP.w * fl, position.y * aP.z); p.z += position.y * aP.z * .35; gl_Position = projectionMatrix * p;
     vU = vec2((aC.x + .5 + (uv.x - .5) * aC.z) / 4., (aC.y + 1. - uv.y * .9922 - .0078 + .0039) / 3.); vF = 1.; }`;
-  const cell = L.atlas, list = items.map(([k, x, z, h]) => { const [cx, cy, asp, hh] = cell[k], q = h / hh; return [x, z, q, q * asp * hh, cx, cy, asp * hh, (k === "tree" || k === "tree2" || k === "bush") && (x * 7 | 0) % 2 ? -1 : 1]; });
+  { // the big leafy tree is a real 3D model (30 Dec 2026): every one turned its own way; in blocks, so what is off the screen isn't drawn
+    const B = {}; for (const [k, x, z, h] of items) if (k === "tree") { const q = ["tree", Math.round(x / 22), Math.round(z / 22)].join(); (B[q] = B[q] || []).push(at(x, z, (Math.abs(x * 13.7 + z * 7.3) % 6.283), h * .84).premultiply(new THREE.Matrix4().makeTranslation(0, -.04, 0))); }
+    for (const q in B) many(q.split(",")[0], B[q]); }
+  const cell = L.atlas, list = items.filter((p) => p[0] !== "tree").map(([k, x, z, h]) => { const [cx, cy, asp, hh] = cell[k], q = h / hh; return [x, z, q, q * asp * hh, cx, cy, asp * hh, (k === "tree" || k === "tree2" || k === "bush") && (x * 7 | 0) % 2 ? -1 : 1]; });
   bill(new THREE.ShaderMaterial({ uniforms: { map: { value: props }, tint }, vertexShader: VS, side: THREE.DoubleSide, fragmentShader: `uniform sampler2D map; uniform vec3 tint; varying vec2 vU; void main() { vec4 c = texture2D(map, vU); if (c.a < .42) discard; gl_FragColor = vec4(c.rgb * tint, 1.);\n#include <colorspace_fragment>\n }` }), list,
     new THREE.ShaderMaterial({ uniforms: { map: { value: props } }, vertexShader: VS, side: THREE.DoubleSide, fragmentShader: `\n#include <packing>\nuniform sampler2D map; varying vec2 vU; void main() { if (texture2D(map, vU).a < .5) discard; gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }` }));
 
@@ -119,7 +122,9 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
   // ---- camera ----
   const V = { x: 1.2, z: 1.2, zoom: 1, yaw: 0, tilt: 0, tx: 1.2, tz: 1.2, tzoom: 1, tyaw: 0, vx: 0, vz: 0 }, LIM = L.half + 1; let mode = "gentle", W = 1, HH = 1, t0 = performance.now(), sel = null, moving = false, pop = 0, fly = false;
   const fit = () => { const tw = clamp(17 * Math.max(1, W / HH * 1.25), 17, 34); return tw / 2 / Math.tan(cfg.lens * rad / 2) / Math.min(1.6, Math.max(.46, W / HH)); };
-  const aim = () => { const pan = mode === "gentle" ? cfg.sway : 0, s = time.value, ya = (45 + V.yaw + pan * ((V.x - V.z) * -.32 + (still ? 0 : Math.sin(s * .23) * 1.6))) * rad, close = clamp((1 / V.zoom - 1) / 1.4, 0, 1), ti = (cfg.tilt + V.tilt + pan * (-close * 7 + (still ? 0 : Math.sin(s * .17 + 1) * .7))) * rad, d = fit() * V.zoom;
+  const ISO = () => { const hh = fit() * V.zoom * Math.tan(cfg.lens * rad / 2), D = 120, c = Math.cos(44 * rad) * Math.SQRT1_2; Object.assign(camO, { left: -hh * W / HH, right: hh * W / HH, top: hh, bottom: -hh, near: 1, far: 300 }); // no perspective, exactly 45 round and 44 up, like the painted town and the world map
+    camO.position.set(V.x + c * D, Math.sin(44 * rad) * D + .5, V.z + c * D); camO.lookAt(V.x, .5, V.z); camO.updateProjectionMatrix(); camO.updateMatrixWorld(true); };
+  const aim = () => { if (iso) return ISO(); const pan = mode === "gentle" ? cfg.sway : 0, s = time.value, ya = (45 + V.yaw + pan * ((V.x - V.z) * -.32 + (still ? 0 : Math.sin(s * .23) * 1.6))) * rad, close = clamp((1 / V.zoom - 1) / 1.4, 0, 1), ti = (cfg.tilt + V.tilt + pan * (-close * 7 + (still ? 0 : Math.sin(s * .17 + 1) * .7))) * rad, d = fit() * V.zoom;
     cam.fov = cfg.lens; cam.position.set(V.x + Math.sin(ya) * Math.cos(ti) * d, Math.sin(ti) * d + .5, V.z + Math.cos(ya) * Math.cos(ti) * d); cam.lookAt(V.x, .5, V.z); cam.near = Math.max(1, d - 90); cam.far = d + 160; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); };
   const ray = new THREE.Raycaster(), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), nd = new THREE.Vector2(), hit = new THREE.Vector3();
   const under = (px, py) => { nd.set(px / W * 2 - 1, 1 - py / HH * 2); ray.setFromCamera(nd, cam); return ray.ray.intersectPlane(flat, hit) ? hit.clone() : null; };
@@ -133,8 +138,8 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
     if (tap && Math.hypot(n.c[0] - tap.p[0], n.c[1] - tap.p[1]) > 8) tap = null;
     if (drag) { const h = under(...pos(e)); if (h) { const o = sel.userData, q = L.half - 1 - o.size / 2; o.x = Math.round(clamp(h.x + drag.x, -q, q) * 5) / 5; o.z = Math.round(clamp(h.z + drag.z, -q, q) * 5) / 5; place(sel); relight(); rePuff(); opt.onEdit?.(); } return; }
     if (tap) return;
-    const turn = mode === "free" && (e.buttons === 2 || (e.pointerType === "mouse" && e.shiftKey)); if (turn) { V.yaw -= (n.c[0] - was.c[0]) * .3; V.tilt = clamp(V.tilt + (n.c[1] - was.c[1]) * .2, 25 - cfg.tilt, 80 - cfg.tilt); return; }
-    if (n.d && was.d) { V.zoom = V.tzoom = clamp(V.zoom * was.d / n.d, .3, 1.8); if (mode === "free") { let da = n.a - was.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; V.yaw += da / rad; } aim(); }
+    const turn = !iso && mode === "free" && (e.buttons === 2 || (e.pointerType === "mouse" && e.shiftKey)); if (turn) { V.yaw -= (n.c[0] - was.c[0]) * .3; V.tilt = clamp(V.tilt + (n.c[1] - was.c[1]) * .2, 25 - cfg.tilt, 80 - cfg.tilt); return; }
+    if (n.d && was.d) { V.zoom = V.tzoom = clamp(V.zoom * was.d / n.d, .3, 1.8); if (mode === "free" && !iso) { let da = n.a - was.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; V.yaw += da / rad; } aim(); }
     const a = under(...was.c), ax = a?.x, az = a?.z, b = under(...n.c); if (a && b) { const dx = ax - b.x, dz = az - b.z; V.x = V.tx = clamp(V.x + dx, -LIM, LIM); V.z = V.tz = clamp(V.z + dz, -LIM, LIM); const k = .5; V.vx = V.vx * k + dx * (1 - k); V.vz = V.vz * k + dz * (1 - k); aim(); } V.last = performance.now(); });
   const up = (e) => { if (!fingers.delete(e.pointerId)) return; if (drag) { drag = null; return; } if (tap && e.type === "pointerup" && performance.now() - tap.t < 500) { const g = pick(...tap.p); moving && g !== sel && setMove(false); select(g); } tap = null; if (performance.now() - (V.last || 0) > 60 || fingers.size) V.vx = V.vz = 0; };
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -143,7 +148,7 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
   const select = (g) => { if (g && g === sel) return; if (sel) place(sel); sel = g; pop = g ? 1 : 0; if (g) { const o = g.userData, q = o.fixed ? -1.6 : 0; V.tx = clamp(o.x + q + .8, -LIM, LIM); V.tz = clamp(o.z + q + .8, -LIM, LIM); V.tzoom = Math.min(V.zoom, .62); fly = true; } setMove(false); opt.onSelect?.(g ? g.userData : null); };
 
   // ---- the loop ----
-  const resize = () => { W = canvas.clientWidth || 1; HH = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio || 1, api.sharp)); gl.setSize(W, HH, false); cam.aspect = W / HH; };
+  const resize = () => { W = canvas.clientWidth || 1; HH = canvas.clientHeight || 1; gl.setPixelRatio(Math.min(devicePixelRatio || 1, api.sharp)); gl.setSize(W, HH, false); camP.aspect = W / HH; };
   const v3 = new THREE.Vector3(), stat = { fps: 0, n: 0, t: performance.now() };
   const frame = (now) => { requestAnimationFrame(frame); if (document.hidden) { t0 = now; return; } const dt = Math.min(.05, (now - t0) / 1000); t0 = now; time.value += still ? 0 : dt; const e = 1 - Math.exp(-dt * 7);
     if (!fingers.size) { if (fly) { V.x += (V.tx - V.x) * e; V.z += (V.tz - V.z) * e; if (Math.abs(V.tx - V.x) + Math.abs(V.tz - V.z) < .01) fly = false; } else if (Math.abs(V.vx) + Math.abs(V.vz) > .001) { V.x = clamp(V.x + V.vx, -LIM, LIM); V.z = clamp(V.z + V.vz, -LIM, LIM); const f = Math.exp(-dt * 5); V.vx *= f; V.vz *= f; } V.zoom += (V.tzoom - V.zoom) * e; if (mode !== "free") { V.yaw += (0 - V.yaw) * e; V.tilt += (0 - V.tilt) * e; } }
@@ -153,7 +158,7 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
     opt.onFrame?.(); };
   gl.info.autoReset = false;
   const api = { cfg, L, own, V, sharp: 2, select, stat, info: () => ({ fps: stat.fps, tris: gl.info.render.triangles, calls: gl.info.render.calls, px: Math.round(gl.getPixelRatio() * 10) / 10 }),
-    setSharp(v) { api.sharp = v; resize(); }, setTime(n, now) { if (now || !mood) { mood = read(n); moodTo = null; light(); } else moodTo = read(n); }, setMode(m) { mode = m; if (m !== "free") V.yaw = ((V.yaw + 180) % 360 + 360) % 360 - 180; },
+    setSharp(v) { api.sharp = v; resize(); }, setIso(on) { iso = !!on; cam = iso ? camO : camP; aim(); }, get iso() { return iso; }, get cam() { return cam; }, setTime(n, now) { if (now || !mood) { mood = read(n); moodTo = null; light(); } else moodTo = read(n); }, setMode(m) { mode = m; if (m !== "free") V.yaw = ((V.yaw + 180) % 360 + 360) % 360 - 180; },
     setCfg(k, v) { cfg[k] = v; if (k === "sun") sunPos(); if (k === "buildings") { own.forEach(place); rePuff(); relight(); } if (mood) light(); }, setMove, get moving() { return moving; }, get selected() { return sel?.userData; },
     edit(o) { if (!sel) return; Object.assign(sel.userData, o); place(sel); rePuff(); relight(); opt.onEdit?.(); }, load(list) { for (const o of list || []) { const g = own.find((q) => q.userData.id === o.id); if (g && !g.userData.fixed) Object.assign(g.userData, { x: +o.x, z: +o.z, size: +o.size, turn: o.turn | 0 }); } own.forEach(place); rePuff(); relight(); }, reset() { api.load(L.buildings.map((b) => ({ ...b, turn: 0 }))); },
     home() { V.tx = V.tz = 1.2; V.tzoom = 1; V.vx = V.vz = 0; fly = true; }, screen(o, y = 0) { v3.set(o.x, y, o.z).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * HH]; } };

@@ -6,3 +6,4 @@
 - check.js: headless pictures (not a phone).
 - "Copy for Claude" in Settings gives his slider values and moved buildings as text: put them into CFG (city.js) / LAYOUT.
 - Glows to list in dev/GLOWS.md at the merge: lamp light and light pools (evening, night), window glow; real shadows from the sun, drawn once.
+- 30 Dec, second round (Harley: "Put it into the 3d city so i can check. Also add a button to change the camera to iso 44 elevation so i can see exactly how it would look if we just go the 2d route"): the big leafy tree is the round Meshy model (models/tree.glb, made by ../tree_city.mjs), each one turned its own way; pines, the small tree, bushes, rocks, flowers, lamps are still pictures. **View button: 3D <-> Iso 44°** (`city.setIso`): no perspective, 45 round, 44 up, no drift - the painted town's and the world map's camera (checked: ground lines have slope sin 44).
