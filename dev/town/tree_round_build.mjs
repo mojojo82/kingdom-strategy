@@ -1,0 +1,6 @@
+import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { prune, dedup, weld, quantize, textureCompress } from "@gltf-transform/functions"; import sharp from "sharp"; import fs from "fs";
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), d = await io.read("/mnt/user-data/uploads/outputs/town_tree_meshy_round_3k.glb");
+for (const m of d.getRoot().listMaterials()) { m.setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(1); m.getBaseColorTexture().setImage(fs.readFileSync("/tmp/gt/round_col.png")).setMimeType("image/png"); }
+for (const me of d.getRoot().listMeshes()) for (const p of me.listPrimitives()) { p.setAttribute("TANGENT", null); const a = p.getAttribute("POSITION"), v = []; for (let i = 0; i < a.getCount(); i++) { a.getElement(i, v); const k = 1 + .16 * Math.min(1, Math.max(0, (v[1] + .55) / .35)); /* crown wider, roots as they are */ a.setElement(i, [v[0] * k, v[1], v[2] * k]); } }
+await d.transform(prune(), dedup(), weld(), textureCompress({ encoder: sharp, targetFormat: "webp", quality: 88, slots: /baseColor/ }), textureCompress({ encoder: sharp, targetFormat: "webp", resize: [512, 512], quality: 82, slots: /normal/ }), quantize());
+await io.write("/tmp/gt/round.glb", d); console.log(fs.statSync("/tmp/gt/round.glb").size >> 10, "KB");
