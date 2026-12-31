@@ -1762,7 +1762,9 @@ const SO_BOOT = { "*": { day: 20815, v: 1 } }; /* TEST only, until the admin con
 const soDay = (K, key, i) => db.collection(K + "solb/" + key + "_" + i + "/p"), soAll = (K, key) => db.collection(K + "solb/" + key + "/p"), soMeta = (K) => db.doc(K + "solb/meta"), soSrvRef = (R, uid) => db.doc(R + "players/" + uid + "/wallet/so");
 const soItemOk = (id) => id === "gems" || (!!C.ITEMS[id] && id[0] !== "_" && C.ITEMS[id].kind === "save"), soBad = (m) => new C.GameError("invalid-argument", m);
 async function soConfig(R) { const s = await db.doc(R + "config/so").get(), v = s.exists ? s.data() || {} : {}; let cfg; try { cfg = SO.normalize(v.cfg, soItemOk, soBad); } catch (e) { cfg = SO.normalize(null); } return { cfg, start: v.start || (R === "envs/test/" ? SO_BOOT : {}) }; }
-async function soEvent(R, srv, now, conf) { conf = conf || await soConfig(R); srv = String(srv || "server0"); let made = 0; if (conf.cfg.auto) { const m = await db.doc(R + "servers/" + srv).get(); made = m.exists ? +(m.data() || {}).createdAt || 0 : 0; } return SO.eventAt(conf.cfg, conf.start[srv] || conf.start["*"], made, now); }
+async function soEvent(R, srv, now, conf) { conf = conf || await soConfig(R); srv = String(srv || "server0"); return SO.eventAt(conf.cfg, conf.start[srv] || conf.start["*"], await soMade(R, srv, conf), now); }
+const soMadeC = {}; async function soMade(R, srv, conf) { if (!conf.cfg.auto) return 0; const k = R + srv; if (!(soMadeC[k] > 0)) { const m = await db.doc(R + "servers/" + srv).get(); soMadeC[k] = m.exists ? +(m.data() || {}).createdAt || 0 : 0; } return soMadeC[k]; } /* when the kingdom opened: never changes */
+const soNext = async (R, srv, now, conf) => SO.nextAt(conf.cfg, conf.start[srv] || conf.start["*"], await soMade(R, srv, conf), now); /* v2187 calendar */
 async function soBump(R, uid, add) { /* counts what the server saw happen; never breaks the thing that happened */
   try { const d = SO.day(Date.now()); await db.runTransaction(async (tx) => { const r = soSrvRef(R, uid), s = await tx.get(r), o = s.data() || {}, c = o.d === d ? Object.assign({}, o.s || {}) : {}; Object.keys(add).forEach((k) => { c[k] = (c[k] || 0) + add[k]; }); tx.set(r, { d, s: c }); }); } catch (e) { console.warn("soBump", uid, add, e && e.message); }
 }
@@ -1817,8 +1819,8 @@ function soSrvOf(R, K) { return K === R ? "server0" : K.slice(R.length).split("/
 const soMine = (refs, srv) => (refs || []).filter((x) => x.startsWith(srv + ":")).map((x) => x.slice(srv.length + 1));
 /* d: { srv, key, i, n: counts today, f: still to be gathered today by marches on a node, name, tag, board: 1 = the rankings too, cfg: 1 = the settings too } */
 exports.soSync = wrap(async (req, uid, R, d) => {
-  const K = kingdomRoot(R, d.srv), srv = soSrvOf(R, K), now = Date.now(), conf = await soConfig(R), cfg = conf.cfg, ev = await soTick(R, K, srv, now, conf); if (!ev) return { ev: null, now };
-  const same = +d.key === ev.key && +d.i === ev.i, name = d.name != null ? lbName(d.name) : null, tag = arTag(d.tag), out = { ev, now }; if (d.cfg) out.cfg = Object.assign({ T: SO.TASKS }, cfg);
+  const K = kingdomRoot(R, d.srv), srv = soSrvOf(R, K), now = Date.now(), conf = await soConfig(R), cfg = conf.cfg, ev = await soTick(R, K, srv, now, conf); const nx = await soNext(R, srv, now, conf); if (!ev) return { ev: null, now, next: nx };
+  const same = +d.key === ev.key && +d.i === ev.i, name = d.name != null ? lbName(d.name) : null, tag = arTag(d.tag), out = { ev, now, next: nx }; if (d.cfg) out.cfg = Object.assign({ T: SO.TASKS }, cfg);
   const acs = await db.doc(R + "acplayers/" + uid).get(), out0 = acs.exists && acs.data().restricted;
   if (ev.i < 6) { const r = await db.runTransaction(async (tx) => {
     const dr = soDay(K, ev.key, ev.i).doc(uid), ar = soAll(K, ev.key).doc(uid), [ds, as, ss] = [await tx.get(dr), await tx.get(ar), await tx.get(soSrvRef(R, uid))], o = ds.data() || {}, a = as.data() || {}, sv = ss.data() || {}, s = sv.d === ev.key + ev.i ? sv.s || {} : {};

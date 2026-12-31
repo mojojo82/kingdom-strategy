@@ -9511,3 +9511,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "Is there a reason why baelgor himself is paused when fear activates". Two parts: he is meant to hold his spot and not attack while his skill sheet plays (4.3 s, castHold, every infantry hero with a skill sheet), and a bug: arenaHeroLeapStart took 0.45 s (aoeTicks' default) as Fear's landing time, so the sheet started 1.52 s in - the lift and plunge were skipped, he was already kneeling when Fear landed at 1.8 s and stood still about 1.5 s at the end.
 - Now a wave skill uses its own impact time. Measured (normal clock): sheet start -1.47 s -> +0.06 s, sword planted ~1.8 s as Fear lands, up and running at ~4.6 s (unchanged). Looks only; no other hero's start changes (Aurek, Seraphine, Halo-7, Vesper round to the same tick).
 - Tests: live-clock log + battle_showcase_rec.js FEAR=5, core.test, referee. Headless only.
+
+## v2187 - Events > Calendar (1 Jan 2027)
+- Harley: "Under the events lets setup a calendar page". New first tab in Events (Events still opens on Featured Hero as before). A week at a time, this week + 3 ahead: a bar per event over its days, Strongest Overlord with its six day pictures, today marked. Under it "On now" (time left, Open) and "Coming up" (first next run of each, dates). Tap a bar = its card.
+- calDays / evCalHtml / calClick (before evWinOpen). Dates come from the events' own settings: Boss Rush br.days, Forge Frenzy + Conquest Sprint parity, Featured Hero, Season Pass, festivals, New Player Path, Welcome Back, siege hunts (SG.hunts), admin events (KSE.list), Strongest Overlord (SOC.ev). New events need a line in calDays.
+- Server: soSync also answers `next` (so.js nextAt: the next Strongest Overlord within 21 days, by hand or automatic) -> SOC.nx. Automatic dates are still off, so nothing shows after this week's until one is started / they are switched on.
+- Days are UTC (8:00 am Manila); the foot of the page gives the start time in the player's own time. Siege times are local.
+- Art (ChatGPT): banner_cal, icon_cal; prompts dev/events/PROMPTS.md. No blurred glow or shadow.
+- Tests: calendar_ui.js (new: bars against the game's own rules day by day for 4 weeks, taps, four phone sizes), events_ui.js, so_server_test, core.test, referee. Headless only.

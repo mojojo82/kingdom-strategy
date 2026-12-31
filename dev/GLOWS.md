@@ -65,3 +65,4 @@ Everything in the Conquest list that belongs to heroes or weapons, plus:
 | v2171 | Skins page: flat lips under cards, tabs and buttons (no blur, no glow) | More > Skins | Static |
 | v2172 | Weapons page and Weapon Info: flat lips under cards and buttons (no blur, no glow) | More > Weapons; Weapon Info can open over Conquest / Arena | Static, the window only while open |
 | v2173 | Alliance banner maker: flat lips (no blur, no glow). The old flags' drop shadow under the badge is gone; the new flags' shading is painted in | Alliance page, Members window, alliance list, banner maker | Static |
+| v2187 | Events > Calendar: flat lips under cards and buttons (no blur, no glow; the ring in the banner is painted) | Events | Static |

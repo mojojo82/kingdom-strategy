@@ -75,6 +75,11 @@ function eventAt(cfg, start, made, now) {
   const c = day(made); let k = c + 1; while ((k + 4) % 7 !== 1) k++; let v = 1; /* the first Monday after the opening day */
   for (let g = 0; g < 2000 && k <= d; g++) { const e = at(k, v); if (e) return e; const nx = k + cfg.every1; if (v === 1 && nx - c <= cfg.until) k = nx; else { v = 2; k += cfg.every2; } } return null;
 }
+/* v2187 Events > Calendar: the next event that hasn't started yet (within `ahead` days) -> { key, v } or null */
+function nextAt(cfg, start, made, now, ahead) {
+  if (!cfg || !cfg.on || (start && start.off)) return null; const d = day(now); if (start && start.day > d && start.day <= d + (ahead || 21)) return { key: start.day, v: start.v === 2 ? 2 : 1 };
+  for (let i = 1; i <= (ahead || 21); i++) { const e = eventAt(cfg, start, made, (d + i) * DAY); if (e && e.key > d) return { key: e.key, v: e.v }; } return null;
+}
 /* equal scores: whoever got there first ranks higher */
 function sortKey(pts, from, len, now) { const x = Math.min(1, Math.max(0, (now / DAY - from) / len)); return pts + Math.round((1 - x) * 9e5) / 1e6; }
 /* bots: modest scores worked out from their name, never enough for the second chest, growing through the day. Not stored anywhere. */
@@ -87,4 +92,4 @@ function botWeekPts(cfg, hash, o, tier, key, now) { let p = 0; for (let i = 0; i
 /* prize for a place among the players (bots never take one). Below the first chest = no prize; the last row ("everyone else") needs the second chest / six medals. */
 function dayPrize(cfg, i, rank, pts) { if (pts < chestAt(cfg, i, 0)) return null; const r = cfg.rankD.find((x) => x.to && rank <= x.to); if (r) return r.items; const e = cfg.rankD.find((x) => !x.to); return e && pts >= chestAt(cfg, i, Math.min(1, cfg.chests.length - 1)) ? e.items : null; }
 function weekPrize(cfg, rank, pts, medals) { if (pts < chestAt(cfg, 0, Math.min(1, cfg.chests.length - 1))) return null; const r = cfg.rankW.find((x) => x.to && rank <= x.to); if (r) return r.items; const e = cfg.rankW.find((x) => !x.to); return e && medals >= 6 ? e.items : null; }
-module.exports = { TASKS, TIERS, DEFAULT, normalize, dayTasks, taskPts, points, cleanCounts, chestAt, medalCount, realItems, eventAt, sortKey, botDayPts, botWeekPts, dayPrize, weekPrize, day };
+module.exports = { TASKS, TIERS, DEFAULT, normalize, dayTasks, taskPts, points, cleanCounts, chestAt, medalCount, realItems, eventAt, nextAt, sortKey, botDayPts, botWeekPts, dayPrize, weekPrize, day };
