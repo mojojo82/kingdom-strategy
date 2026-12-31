@@ -30,3 +30,8 @@ v2162: the Forge's buttons too (page frame unchanged). The button before this st
 v2163 Shop, v2165 Events + Strongest Overlord, v2168 VIP (`#vipWin`, `#vipBuy`) + Choose a Hero (`#hpg`). Test: `node dev/tests/vip_ui.js OUT`. **Item squares:** use the Backpack's rounder ones (corner 19%, 4 px frame, thin brown line, 3 px lip: the "Backpack's item squares" rules in the v2168 block). Still with the older squarer ones: Events, Strongest Overlord, Trade Route, Alliance Tech + Store, reports, deal pop-up.
 
 v2169: every pop-up window that had the painted title banner (Trade Route, Hero Draw, Rallies + troop picker, Alliance Tech + Store, Forge page, Members, Avatar, trade reports) and the Alliance page. The painted banner is only left in the Arena. More pages = plain title + Back arrow on brown; Heroes = no title. Tests: windows_ui.js, titles_ui.js. The rounder item squares are now also in Trade Route, Alliance Store and the reports; the squarer ones are left in Events, Strongest Overlord and the deal pop-up. Pages whose content is still old: Weapons, Espers, Recon, Stats, Fortress, Fortress Defense, Gauntlet, Skins, Options, Presets, Daily Tasks.
+
+## Added 31 Dec 2026 (v2170 - v2175)
+- Members list: rank colours (`.mb-*`), Skins (`.skn-*`), Weapons + Weapon Info (`.wpc`, `.wdr`, `.wx-*`), alliance banner maker (`.bnw-*`).
+- Avatars: a picture WITHOUT a frame has a white border (3.5 - 5 px, plus a 1 px brown hairline so it shows on cream) everywhere; a framed one has none. New screens that show a picture must do the same.
+- Avatar frames: thin line, flat matte - dev/frames/PROMPTS.md "START HERE".
