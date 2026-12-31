@@ -739,6 +739,14 @@ t("v2088 unclaimed daily tasks / chests are mailed at the day change", () => {
   r = C.decideDailyMissed({ day, p: { login: 1 }, c: all.filter((x) => x !== "login"), ch: [], res: {}, sh: "kessa", tok: [1, 1, 1, 1, 1] }, {}, now, ok, hero);
   assert.ok(C.makeMail("x", "y", r.items, "server", now, "system"));
 });
+t("v2176 resource packs: opening a pile is no jump, inventing one is, extras follow the level", () => {
+  const base = () => ({ resources: { food: 1000, wood: 1000, stone: 1000, gold: 1000 }, items: {} }), bad = (b, a, dt) => C.checkSave(b, a, dt || 60).reasons.filter((x) => /^(food|wood|stone|gold) \+/.test(x));
+  let b = base(), a = base(); b.items = { res_gold_1000000: 900, res_food_1000000: 900 }; a.items = {}; a.resources.gold += 9e8; a.resources.food += 9e8; assert.deepStrictEqual(bad(b, a), [], "opened 900M of each");
+  a = base(); a.items = { res_gold_1000000: 900 }; assert.ok(bad(base(), a).length, "900M gold in packs out of nowhere");
+  b = base(); b.items = { supply_100000: 5000 }; a = base(); a.items = {}; a.resources.wood += 5e8; assert.deepStrictEqual(bad(b, a), [], "5,000 supply chests opened");
+  const mail = (lv) => C.decideDailyMissed({ day: C.utcDay(Date.now() - 864e5), p: {}, c: ["arena", "monster", "gather", "train", "build", "research", "levelup", "speedup", "login", "chest", "recon", "tickets"], ch: [], xl: 30 }, {}, Date.now(), () => true, () => true, lv);
+  const lo = mail(5), hi = mail(20); if (lo && hi) { assert.ok(hi.items.stone > lo.items.stone && lo.items.stone > 0, "missed chests mail the packs of that level"); C.makeMail("x", "y", hi.items, "server", Date.now(), "system"); }
+});
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });

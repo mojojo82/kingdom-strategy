@@ -812,6 +812,7 @@ exports.botsTick = wrap(async (req, uid, R, d) => {
 }, { memory: "512MiB", timeoutSeconds: 120 });
 
 // ---- v1600: Boss Rush damage leaderboard (per kingdom, per run week). The game sends each fight's damage; only the player's best fight is kept. ----
+const egLevel = async (R, uid) => { const s = await db.doc(R + "players/" + uid + "/save/main").get(); return Math.max(1, Math.trunc(+((((s.data() || {}).buildings || {}).townhall || {}).level) || 1)); }; /* v2176 */
 const bossCol = (K, w) => db.collection(K + "bosslb/w" + w + "/p");
 exports.bossScore = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), now = Date.now(), k = C.arenaKeys(now), name = lbName(d.name), tag = String(d.tag || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
@@ -837,7 +838,7 @@ exports.claimBossRank = wrap(async (req, uid, R, d) => {
   const ref = bossCol(K, w).doc(uid), s = await ref.get(), me = s.exists ? s.data() : null;
   if (!me || !(me.dmg > 0)) throw new C.GameError("not-found", "no score");
   if (me.claimed) return { dup: true, rank: me.rank };
-  const above = await bossCol(K, w).where("dmg", ">", me.dmg).count().get(), rank = above.data().count + 1, items0 = C.arenaRankReward(BR.rank, rank), items = items0 ? C.resolveFeatured(items0, me.fh ? { fhw: { hero: me.fh } } : lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw }) : null;
+  const above = await bossCol(K, w).where("dmg", ">", me.dmg).count().get(), rank = above.data().count + 1, items0 = C.arenaRankReward(BR.rank, rank), items = items0 ? C.resRankExtra(C.resolveFeatured(items0, me.fh ? { fhw: { hero: me.fh } } : lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw }), C.RES_X.brRank, BR.rank.findIndex((x) => x.items === items0), await egLevel(R, uid)) : null; /* v2176: + supply chests */
   return db.runTransaction(async (tx) => {
     const s2 = await tx.get(ref); if (s2.data().claimed) return { dup: true, rank: s2.data().rank };
     tx.update(ref, { claimed: true, rank });
@@ -973,7 +974,7 @@ exports.siegeHit = wrap(async (req, uid, R, d) => {
   });
 });
 exports.siegeClaim = wrap(async (req, uid, R, d) => {
-  const K = kingdomRoot(R, d.srv), now = Date.now(), hid = sgId(d.hid), lo = (await liveopsConfig(R)) || {}, SG = lo.sg || C.LIVE_SG_DEFAULT;
+  const K = kingdomRoot(R, d.srv), now = Date.now(), hid = sgId(d.hid), lo = (await liveopsConfig(R)) || {}, SG = lo.sg || C.LIVE_SG_DEFAULT, eg = await egLevel(R, uid);
   return db.runTransaction(async (tx) => {
     const me = await sgMember(tx, K, uid), href = db.doc(sgRoot(K, me.aid) + "/h/" + hid), hs = await tx.get(href); if (!hs.exists) throw new C.GameError("not-found", "no such hunt");
     const h = hs.data(), cs = C.sgClaimState(h, now); if (cs === "early") throw new C.GameError("failed-precondition", "the hunt isn't over yet");
@@ -983,7 +984,7 @@ exports.siegeClaim = wrap(async (req, uid, R, d) => {
     const place = C.sgRankOf(h.dmg, uid), pT = C.sgRankRow(SG.rank, place), aT = C.sgTier(SG.alliance, h.total || 0), items = {}; /* v1725 (Harley): your final place in the alliance's damage ranking + the alliance tier */
     [pT, aT].forEach((t) => { if (t) Object.keys(t.items).forEach((k) => { items[k] = (items[k] || 0) + t.items[k]; }); });
     const claimed = Object.assign({}, h.claimed || {}); claimed[uid] = true; tx.update(href, { claimed });
-    const out = C.resolveFeatured(items, lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw });
+    const out = C.resRankExtra(C.resRankExtra(C.resolveFeatured(items, lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw }), C.RES_X.sgRank, pT ? SG.rank.indexOf(pT) : -1, eg), C.RES_X.sgAll, aT ? SG.alliance.indexOf(aT) : -1, eg); /* v2176: + supply chests */
     if (Object.keys(out).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🦏 Alliance Siege rewards", "Your damage: " + mine.toLocaleString("en-US") + " (#" + place + " in your alliance) · alliance total: " + (h.total || 0).toLocaleString("en-US") + ".", out, "siege", now, "alliance"));
     return { dup: false, items: out, mine, total: h.total || 0, place };
   });
@@ -1240,7 +1241,7 @@ exports.mailDailyMissed = wrap(async (req, uid, R, d) => db.runTransaction(async
   const save = sv.data() || {}, wd = ws.data() || {}, f = fs.data() || {}, prev = save.dailyPrev;
   const arenaOk = (day) => (f.ad === day ? (f.an || 0) >= 3 : (f.ad == null || f.ad < day ? false : undefined)); /* later fights wrote over that day: trust the save */
   const heroOk = (h) => /^[a-z0-9]+$/.test(h) && !!SHARD_ITEMS["shards_" + h] && !!(save.heroes && save.heroes[h] && save.heroes[h].owned);
-  const r = C.decideDailyMissed(prev, wd, now, arenaOk, heroOk);
+  const r = C.decideDailyMissed(prev, wd, now, arenaOk, heroOk, ((save.buildings || {}).townhall || {}).level);
   if (!r) {
     if (prev && prev.day >= 0 && prev.day < today && !(wd.dmail >= prev.day)) tx.set(walletRef(R, uid), { dmail: prev.day }, { merge: true });
     return { mailed: false, day: prev && prev.day >= 0 ? prev.day : null };
@@ -1775,8 +1776,9 @@ async function soCloseDay(R, K, cfg, ev, now) {
   const name = cfg.days[ev.i].name;
   await soEach(rows.map((r, i) => Object.assign(r, { rank: i + 1 })), (r) => db.runTransaction(async (tx) => {
     const dr = soDay(K, ev.key, ev.i).doc(r.id), ar = soAll(K, ev.key).doc(r.id), cr = db.doc(R + "players/" + r.id + "/evclaims/so_" + ev.key), [ds, as, cs] = [await tx.get(dr), await tx.get(ar), await tx.get(cr)]; if ((ds.data() || {}).fin) return;
-    const a = as.data() || {}, c = cs.data() || {}, refs = Array.isArray(c.r) ? c.r.slice() : [], mailed = []; let left = {}, nLeft = 0;
-    cfg.chests.forEach((ch, j) => { const ref = srv + ":c:" + ev.i + ":" + j; if (r.pts >= SO.chestAt(cfg, ev.i, j) && refs.indexOf(ref) < 0) { refs.push(ref); mailed.push(ref); left = soSum(left, SO.realItems(cfg, ch.items)); nLeft++; } });
+    const a = as.data() || {}, c = cs.data() || {}, refs = Array.isArray(c.r) ? c.r.slice() : [], mailed = [], xj = []; let left = {}, nLeft = 0;
+    cfg.chests.forEach((ch, j) => { const ref = srv + ":c:" + ev.i + ":" + j; if (r.pts >= SO.chestAt(cfg, ev.i, j) && refs.indexOf(ref) < 0) { refs.push(ref); mailed.push(ref); left = soSum(left, SO.realItems(cfg, ch.items)); nLeft++; if (j < 2) xj.push(j); } });
+    if (xj.length) { const xs = await tx.get(db.doc(R + "players/" + r.id + "/save/main")), xl = (((xs.data() || {}).buildings || {}).townhall || {}).level || 1; xj.forEach((j) => { left = soSum(left, C.resSoExtra(j, xl)); }); } /* v2176: the resource packs the game shows in the first two chests */
     const dd = Object.assign({}, a.d || {}, { [ev.i]: r.pts }), tot = Object.keys(dd).reduce((x, k) => x + dd[k], 0), prize = SO.dayPrize(cfg, ev.i, r.rank, r.pts);
     tx.set(dr, { fin: true, rank: r.rank, pts: r.pts, sk: r.sk }, { merge: true }); tx.set(ar, Object.assign({ name: r.o.name || "Governor", tag: r.o.tag || "" }, { d: dd, pts: tot, sk: tot + ((a.sk || 0) % 1) }), { merge: true });
     if (mailed.length) tx.set(cr, { src: "so", k: ev.key, at: now, r: refs, m: (c.m || []).concat(mailed) }, { merge: true });
