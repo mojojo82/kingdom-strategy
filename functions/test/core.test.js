@@ -747,6 +747,14 @@ t("v2176 resource packs: opening a pile is no jump, inventing one is, extras fol
   const mail = (lv) => C.decideDailyMissed({ day: C.utcDay(Date.now() - 864e5), p: {}, c: ["arena", "monster", "gather", "train", "build", "research", "levelup", "speedup", "login", "chest", "recon", "tickets"], ch: [], xl: 30 }, {}, Date.now(), () => true, () => true, lv);
   const lo = mail(5), hi = mail(20); if (lo && hi) { assert.ok(hi.items.stone > lo.items.stone && lo.items.stone > 0, "missed chests mail the packs of that level"); C.makeMail("x", "y", hi.items, "server", Date.now(), "system"); }
 });
+t("v2177 all-time top-up ladders count purchases from before the ladder; lifetime totals", () => {
+  const T = Date.UTC(2026, 9, 8, 10), life = { id: "lf", period: "lifetime", tiers: [{ points: 1000, items: { gems: 5 } }, { points: 9000, items: { gems: 9 } }] }, day = { id: "dd", period: "daily", tiers: [{ points: 100, items: { gems: 1 } }] };
+  let t0 = C.addTopup(null, [], 5000, T); assert.strictEqual(t0.life, 5000);
+  let r = C.decideTopupClaim(t0, life, 0, T); assert.deepStrictEqual(r.items, { gems: 5 }); assert.ok(C.decideTopupClaim(r.topup, life, 0, T).dup, "once"); assert.throws(() => C.decideTopupClaim(r.topup, life, 1, T), /not enough/);
+  t0 = C.addTopup(r.topup, [life, day], 4000, T); assert.strictEqual(t0.l.lf.n, 9000); assert.deepStrictEqual(t0.l.lf.c, [0]); assert.strictEqual(t0.l.dd.n, 4000, "daily only counts today"); assert.ok(!C.decideTopupClaim(t0, life, 1, T).dup);
+  assert.throws(() => C.decideTopupClaim({ life: 5000, l: {} }, day, 0, T), /not enough/, "other ladders start at zero");
+  const L = C.lifetimeTotals([{ item: "gems", delta: -300, reason: "x" }, { item: "gems", delta: -50, reason: "admin_set" }, { item: "arcsteel", delta: -5, reason: "gear_a" }, { item: "arcsteel", delta: 5, reason: "gear_reset_a" }], []); assert.deepStrictEqual(L.used, { gems: 300 });
+});
 console.log(n + " tests passed");
 /* v1966: build the server's fight engine from test/index.html (the emulator tests and the deploy need functions/engine/test.js) and test the referee */
 require("child_process").execFileSync(process.execPath, [path.join(__dirname, "../../tools/build-server-engine.js")], { stdio: "inherit" });

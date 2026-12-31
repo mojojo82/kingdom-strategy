@@ -269,6 +269,8 @@ const P = (s) => R + s;
     const mailRows = info.ledger.filter((l) => l.reason === "mail" && l.ref === mid).map((l) => l.item + "+" + l.delta).sort();
     assert.deepStrictEqual(mailRows, ["food+1000", "gems+25", "shards_gareth+3"]);
     assert.ok(info.mail[0].claimedAt > 0);
+    const lt = await ADM.call("adminLifetime", { uid: A.uid }); assert.ok(lt.uid === A.uid && typeof lt.server === "object" && typeof lt.game === "object" && lt.buys >= 0 && lt.points >= 0, JSON.stringify(lt)); /* v2177 */
+    await fnErr(A.call("adminLifetime", { uid: B.uid }), /admin only|permission/);
   });
   await t("admin lookups: search by id/name, info, catalog; mail to all; non-admins refused", async () => {
     await setDoc(doc(A.db, P("players/" + A.uid + "/assetitems/kingdom_prototype_playername_v1")), { data: "Alicia", ts: 1 });

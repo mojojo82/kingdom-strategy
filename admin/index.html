@@ -127,7 +127,7 @@
     </div>
 
     <div class="card" style="margin-top:14px;background:var(--panel2)">
-      <div class="tabs" id="tabs"><button data-t="ledger" class="on">History</button><button data-t="mail">Mail</button><button data-t="purchases">Purchases</button><button data-t="flags">Anti-cheat</button></div>
+      <div class="tabs" id="tabs"><button data-t="ledger" class="on">History</button><button data-t="mail">Mail</button><button data-t="purchases">Purchases</button><button data-t="life">Lifetime</button><button data-t="flags">Anti-cheat</button></div>
       <div id="tabBody"></div>
     </div>
   </section>
@@ -160,7 +160,7 @@
       <div class="row" style="margin-top:10px"><button class="b ghost" id="tabAdd">+ Add tab</button><button class="b" id="tabSave">Save tabs</button></div>
     </div>
     <div id="shTops" class="hide">
-      <div class="muted">Every purchase gives top-up points (set per price tier). Each ladder adds them up over its period - daily, weekly, monthly (reset 00:00 UTC; weeks start Monday), lifetime, or an event between two dates - and players claim a reward at each milestone. Gems go straight to the player; other items arrive by mail.</div>
+      <div class="muted">Every purchase gives top-up points (set per price tier). Each ladder adds them up over its period - daily, weekly, monthly (reset 00:00 UTC; weeks start Monday), lifetime (counts everything the player ever bought, also from before you made the ladder), or an event between two dates - and players claim a reward at each milestone. Gems go straight to the player; other items arrive by mail.</div>
       <div id="topEd" style="margin-top:10px"></div>
       <div class="row" style="margin-top:10px"><button class="b ghost" id="topAdd">+ Add ladder</button><button class="b" id="topSave">Save top-up rewards</button></div>
     </div>
@@ -437,6 +437,14 @@
     } else if (S.tab === "mail") {
       el.innerHTML = i.mail.length ? '<table><tr><th>Sent</th><th>Title</th><th>Items</th><th>Claimed</th></tr>' + i.mail.map(function (m) {
         return "<tr><td>" + when(m.sentAt) + "</td><td>" + esc(m.title) + "</td><td>" + Object.keys(m.items || {}).map(function (k) { return '<span class="pill">' + esc(itemLabel(k)) + " × " + (+m.items[k]).toLocaleString() + "</span>"; }).join("") + "</td><td>" + (m.claimedAt ? '<span class="ok">' + when(m.claimedAt) + "</span>" : '<span class="muted">not yet</span>') + "</td></tr>"; }).join("") + "</table>" : '<div class="muted">No mail sent to this player.</div>';
+    } else if (S.tab === "life") { /* v2177 */
+      var L = i.life, LAB = { weapon_tickets: "🎟️ Weapon draw tickets (single)", weapon_frags: "🧩 Weapon fragments", speedup_min: "⏩ Speedup time used (minutes)", gems: "💎 Gems spent" };
+      if (!L) { el.innerHTML = '<div class="muted">Loading…</div>'; call("adminLifetime", { uid: S.player }).then(function (r) { i.life = r; if (S.info === i && S.tab === "life") renderTab(); }, function (e) { if (S.info === i && S.tab === "life") el.innerHTML = '<div class="muted">' + esc(errText(e)) + "</div>"; }); return; }
+      var packLab = function (x) { var m = /^item_res_(food|wood|stone|gold)_(\d+)$/.exec(x); return m ? "🎒 " + (+m[2] >= 1e6 ? +m[2] / 1e6 + "M" : +m[2] >= 1e3 ? +m[2] / 1e3 + "K" : m[2]) + " " + m[1].charAt(0).toUpperCase() + m[1].slice(1) + " pack" : ""; };
+      var rows = function (o) { var k = Object.keys(o || {}).sort(function (a, b) { return o[b] - o[a]; }); return k.length ? "<table><tr><th>Item</th><th>Used</th></tr>" + k.map(function (x) { return "<tr><td>" + esc(LAB[x] || packLab(x) || itemLabel(x)) + "</td><td>" + (+o[x]).toLocaleString() + "</td></tr>"; }).join("") + "</table>" : '<div class="muted">Nothing yet.</div>'; };
+      el.innerHTML = '<div style="margin:6px 0"><span class="stat">Top-up points <b>' + (+L.points).toLocaleString() + '</b></span><span class="stat">Purchases <b>' + L.buys + '</b></span>' + Object.keys(L.spent).map(function (c) { return '<span class="stat">Spent <b>' + L.spent[c].toLocaleString() + " " + esc(c) + "</b></span>"; }).join("") + (L.back ? '<span class="stat">Refunded <b>' + L.back + "</b></span>" : "") + (L.first ? '<span class="stat muted">First ' + when(L.first) + '</span><span class="stat muted">Latest ' + when(L.last) + "</span>" : "") + "</div>"
+        + '<h2 style="margin-top:12px">Items used</h2><div class="muted">Counted by the game since ' + (L.gameFrom ? when(L.gameFrom) : "this player's next login (nothing recorded yet)") + '. A cheater could fake these.</div>' + rows(L.game)
+        + '<h2 style="margin-top:14px">Held by the server</h2><div class="muted">From the full history, since the account was made. Can\'t be faked by the player.</div>' + rows(L.server);
     } else if (S.tab === "flags") {
       var F = i.flags;
       el.innerHTML = secPlayerPanel(i) + (!F ? '<div class="muted">No anti-cheat flags for this player.</div>'

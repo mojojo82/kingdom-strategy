@@ -1920,6 +1920,14 @@ exports.adminFindPlayers = wrap(async (req, uid, R, d) => {
   return { players: top, total: hits.length };
 });
 
+/* v2177: the console's Lifetime tab - what the player has used (counted by the game in their save), server-held things (from the whole ledger), top-up points, purchases */
+exports.adminLifetime = wrap(async (req, uid, R, d) => {
+  adminOnly(uid, req);
+  const t = validUid(d.uid), base = R + "players/" + t + "/";
+  const [w, sv, led, pur] = await Promise.all([db.doc(base + "wallet/main").get(), db.doc(base + "save/main").get(), db.collection(base + "ledger").get(), db.collection(R + "purchases").where("uid", "==", t).get()]);
+  const S = (sv.exists && sv.data()) || {}, top = ((w.exists && w.data()) || {}).topup || {}, L = C.lifetimeTotals(led.docs.map((x) => x.data()), pur.docs.map((x) => x.data()));
+  return { uid: t, game: S.used || {}, gameFrom: S.usedFrom || null, server: L.used, points: top.life || 0, buys: L.buys, back: L.back, spent: L.spent, first: L.first, last: L.last };
+});
 exports.adminPlayerInfo = wrap(async (req, uid, R, d) => {
   adminOnly(uid, req);
   const t = validUid(d.uid), base = R + "players/" + t + "/";

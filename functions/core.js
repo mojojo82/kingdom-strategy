@@ -229,18 +229,30 @@ function topupKey(l, now) {
   if (l.period === "lifetime") return "life";
   return l.period[0] + limitPeriodStart(l.period, now);
 }
+/* v2177: a player's lifetime totals for the admin console. Server-held things come from the ledger (complete since day one; admin corrections aren't use; Arcsteel given back by a Gear Reset is taken off). */
+function lifetimeTotals(led, purchases) {
+  const used = {}; led.forEach((e) => { if (!e || /^admin_/.test(String(e.reason || ""))) return; const d = +e.delta || 0;
+    if (d < 0) used[e.item] = (used[e.item] || 0) - d; else if (/^gear_reset_/.test(String(e.reason || "")) && e.item === "arcsteel") used.arcsteel = (used.arcsteel || 0) - d; });
+  Object.keys(used).forEach((k) => { if (!(used[k] > 0)) delete used[k]; });
+  const out = { used, buys: 0, back: 0, points: 0, spent: {}, first: null, last: null };
+  purchases.forEach((p) => { if (p.status === "refunded" || p.status === "chargeback") { out.back++; return; } out.buys++; out.points += +p.points || 0; const c = p.currency || "?"; if (+p.price > 0) out.spent[c] = Math.round(((out.spent[c] || 0) + +p.price) * 100) / 100;
+    if (p.at) { out.first = Math.min(out.first || p.at, p.at); out.last = Math.max(out.last || 0, p.at); } });
+  return out;
+}
 function topupEnd(l, now) { return l.period === "event" ? l.end : l.period === "lifetime" ? null : limitPeriodEnd(l.period, now); }
 /* add a purchase's points to the player's counters (wallet.topup = { life, l: { ladderId: { k, n, c: [claimed milestone indexes] } } }) */
 function addTopup(topup, ladders, points, now) {
   const t = JSON.parse(JSON.stringify(topup || {})); t.life = (t.life || 0) + points; t.l = t.l || {};
-  (ladders || []).forEach((l) => { const k = topupKey(l, now); if (!k) return; const c = t.l[l.id]; t.l[l.id] = c && c.k === k ? { k, n: c.n + points, c: c.c || [] } : { k, n: points, c: [] }; });
+  (ladders || []).forEach((l) => { const k = topupKey(l, now); if (!k) return; const c = t.l[l.id];
+    if (k === "life") { t.l[l.id] = { k, n: Math.max(t.life, c && c.k === k ? c.n + points : 0), c: (c && c.k === k && c.c) || [] }; return; } /* v2177: an all-time ladder counts every purchase ever made, also ones from before the ladder existed */
+    t.l[l.id] = c && c.k === k ? { k, n: c.n + points, c: c.c || [] } : { k, n: points, c: [] }; });
   return t;
 }
 function decideTopupClaim(topup, ladder, idx, now) {
   if (!ladder) throw new GameError("not-found", "no such top-up ladder");
   const k = topupKey(ladder, now); if (!k) throw new GameError("failed-precondition", "this top-up event isn't running");
   const m = ladder.tiers[idx]; if (!m) throw new GameError("not-found", "no such milestone");
-  const c = (topup && topup.l && topup.l[ladder.id]) || null, n = c && c.k === k ? c.n : 0, claimed = c && c.k === k ? (c.c || []) : [];
+  const c = (topup && topup.l && topup.l[ladder.id]) || null, n = Math.max(c && c.k === k ? c.n : 0, k === "life" ? (topup && topup.life) || 0 : 0), claimed = c && c.k === k ? (c.c || []) : [];
   if (claimed.indexOf(idx) >= 0) return { dup: true };
   if (n < m.points) throw new GameError("failed-precondition", "not enough top-up points yet", { have: n, need: m.points });
   const t = JSON.parse(JSON.stringify(topup || {})); t.l = t.l || {}; t.l[ladder.id] = { k, n, c: claimed.concat([idx]) };
@@ -1001,7 +1013,7 @@ function mergeCardCatalog(existing, incoming) {
   if (!out.some((c) => c.name.trim().toLowerCase() === "drop signal")) { for (let i = CARD_SLOTS - 1; i >= 0; i--) if (cardBlank(out[i])) { out[i] = cardText(CARD_DROP_SIGNAL); drop = true; break; } }
   return { cards: out, filled, drop };
 }
-const IMPORT_KEEP = ["serverId", "homeTileId", "worldVersion", "marches", "nextMarchId"];
+const IMPORT_KEEP = ["used", "usedFrom", "serverId", "homeTileId", "worldVersion", "marches", "nextMarchId"];
 function prepareImportSave(oldSave, current, gems) {
   if (!oldSave || typeof oldSave !== "object" || Array.isArray(oldSave)) throw new GameError("invalid-argument", "no save in the file");
   if (!oldSave.buildings || !oldSave.heroes || !oldSave.idle) throw new GameError("invalid-argument", "that file doesn't look like a game save");
@@ -1609,4 +1621,4 @@ function sgClaimState(h, now) { if (!h || now < h.end) return "early"; return sg
 function sgHitTooLate(h, now) { return !!h && now > (h.end || 0) + SG_SETTLE_MS; }
 
 module.exports = { RES_X, resRound, resMin, resSupply, resSum, resRankExtra, resSoExtra, ALLY_FLAG_EARN, ALLY_FLAG_NAMES, ALLY_FLAG_OLD, allyTechLevels, allyFlagCheck, sgTopDmg, HERO_DRAW, heroDrawRoll, decideHeroDraw, decideHeroKeyBuy, tradeTeam, HIT_COOLDOWN_MS, ARENA_RULES, arenaGain, arenaPickFive, arenaBotTarget, arenaBotDue, arenaApply, decideArenaRefresh, decideArenaBuy, arenaTries, arenaSpend, arenaSortKey, ATECH_C, ALLY_TECH, ALLY_STORE, atTech, atBar, atTimerMs, atFood, atState, atBlock, atChances, decideAllyDonate, decideAllyTechStart, decideAllyTechFlag, atRallyBonus, atLevels, atStoreItem, decideAllyStoreBuy, VIP, VIP_CHEST, VIP_STORE, WALLET_ITEMS, vipLevel, vipStock, vipWeek, decideVipClaim, decideVipBuy, decideVipXpBuy, RALLY, rallyTile, rallyTravelSec, rallyWait, rallyHeroes, rallyOrder, garOrder, garTotal, botArenaOpp, baseName, BOT_SHIP_CHANCE, botHash, botShipPlan, BOT_MIX, botTierOf, botTierList, botDay, BOT_GROW_END, BOT_STASH_FULL_MS, BOT_RAID_SHARE, botStashAt, decideBotLoot, DAILY_TASK_NEED, dailyTaskDone, SG_SETTLE_MS, sgPending, sgClaimState, sgHitTooLate, ALLY_MAX, ALLY_MODES, allyName, allyTag, allyPlayerName, allyCheckCreate, allyCheckJoin, allyCheckOfficer, allyCheckAccept, allyCheckKick, allyCheckRank, allyCheckTransfer, allyCheckLeave, allySettings, ALLY_NOTICE_MAX, allyNotice, ALLY_BANNER_IDS, allyBanner, TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, MAIL_CAP, mailCatOf, mailHasReward, trimMail, DAILY_CHEST_AT, decideDailyMissed, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
-  decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };
+  decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, lifetimeTotals, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };

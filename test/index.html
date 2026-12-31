@@ -10685,7 +10685,7 @@ function createGame(opts) {
   var state = {
     resources: { food: 500, wood: 500, stone: 300, gold: 100 },
     researchPoints: 0, tech: {}, fortressTech: {}, heroBonus: { atk: 0, hp: 0, def: 0, skill: 0 }, buildings: {},
-    buildQueue2: false, researchQueue: null, techV10: true, speedups: { construction_1h: 0, general_1h: 0 }, skins: {}, energon: 0, gems: 0, forge: { level: 1, progress: 0, forged: 0, flat1: true, autoDis: 0 }, equipment: { inv: [], slots: [null, null, null, null, null, null, null, null, null, null], nextId: 1 },
+    buildQueue2: false, researchQueue: null, techV10: true, speedups: { construction_1h: 0, general_1h: 0 }, used: {}, usedFrom: Date.now(), skins: {}, energon: 0, gems: 0, forge: { level: 1, progress: 0, forged: 0, flat1: true, autoDis: 0 }, equipment: { inv: [], slots: [null, null, null, null, null, null, null, null, null, null], nextId: 1 },
     bucket: { at: null, en: 0, val: 0, enHr: 1200, valHr: 1200, liveSec: 0, liveEn: 0, liveVal: 0, fillSec: 0, dropSec: 0, rolls: 0, res: {}, items: {} }, // v727: Energon / Forge / Equipment / idle rewards bucket
     troops: { infantry: 0, archer: 0, cavalry: 0 },
     heroes: {}, governorHero: null, conquestRoster: [], heroCooldowns: {},
@@ -10910,7 +10910,7 @@ function createGame(opts) {
     if (cur >= HERO_SKILL_MAX_LEVEL) return { ok: false, reason: "max_level" };
     var cost = heroSkillCost(cur);
     if (state.idle.conquestBooks < cost) return { ok: false, reason: "not_enough_books" };
-    state.idle.conquestBooks -= cost; soAdd("book", cost); /* v2118 */
+    state.idle.conquestBooks -= cost; useAdd("conquest_books", cost); soAdd("book", cost); /* v2118 */
     levels[idx] = cur + 1;
     return { ok: true };
   }
@@ -11008,7 +11008,7 @@ function createGame(opts) {
     if (d.kind === "choice" && !d.choice[choice]) return { ok: false, reason: "pick_resource" };
     var got = {};
     for (var i = 0; i < n; i++) { var r = d.kind === "res" ? d.res : d.kind === "choice" ? choice : itemRoll(), a = d.kind === "choice" ? d.choice[r] : d.amt; got[r] = (got[r] || 0) + a; }
-    state.items[id] -= n; if (state.items[id] <= 0) delete state.items[id];
+    state.items[id] -= n; if (state.items[id] <= 0) delete state.items[id]; useAdd("item_" + id, n);
     addResources(got); log("🎒 Used " + n + "x " + d.name + ": " + Object.keys(got).map(function (r) { return "+" + got[r].toLocaleString() + " " + ITEM_RES_NAME[r]; }).join(", "));
     return { ok: true, got: got };
   }
@@ -11029,7 +11029,7 @@ function createGame(opts) {
     return o;
   }
   function resUse(use) { var got = {}; Object.keys(use || {}).forEach(function (k) { var a = k.split("|"), d = ITEM_DEFS[a[0]], n = Math.min(use[k], (state.items || {})[a[0]] || 0); if (!d || !(n > 0)) return;
-      got[a[1]] = (got[a[1]] || 0) + n * (d.kind === "choice" ? d.choice[a[1]] : d.amt); state.items[a[0]] -= n; if (state.items[a[0]] <= 0) delete state.items[a[0]]; }); addResources(got); return got; }
+      got[a[1]] = (got[a[1]] || 0) + n * (d.kind === "choice" ? d.choice[a[1]] : d.amt); useAdd("item_" + a[0], n); state.items[a[0]] -= n; if (state.items[a[0]] <= 0) delete state.items[a[0]]; }); addResources(got); return got; }
   function addItem(id, n) { if (!ITEM_DEFS[id] && !GI_DEFS[id]) return false; if (!state.items) state.items = {}; state.items[id] = (state.items[id] || 0) + Math.max(0, Math.floor(n || 1)); return true; }
   function useSpeedup(kind, what, key) {
     if (!SPEEDUP_SEC[kind] || !speedupTargets(kind, what)) return { ok: false, reason: "wrong_kind" };
@@ -11045,13 +11045,13 @@ function createGame(opts) {
     for (var zi = SU_SIZES.length - 1; zi >= 0; zi--) { var z = SU_SIZES[zi]; if (z[1] >= SPEEDUP_SEC[kind]) continue; var nz = Math.floor(spare / z[1]); if (nz) { refund[fam + "_" + z[0]] = nz; spare -= nz * z[1]; } } /* v1592: unused time back in the biggest smaller sizes */
     Object.keys(refund).forEach(function (k) { state.speedups[k] = (state.speedups[k] || 0) + refund[k]; });
     log("⏩ Used a " + speedupLabel(kind) + " speedup (" + fam + ")." + (Object.keys(refund).length ? " Unused time back: " + Object.keys(refund).map(function (k) { return refund[k] + "× " + speedupLabel(k); }).join(" + ") + "." : ""));
-    var soMin = (SPEEDUP_SEC[kind] - Object.keys(refund).reduce(function (a, k) { return a + refund[k] * SPEEDUP_SEC[k]; }, 0)) / 60; if (what !== "heal") { soAdd(what === "train" ? "su_t" : "su_b", soMin); soAdd(what === "train" ? "su_ht" : what === "research" ? "su_hr" : "su_hc", soMin); /* v2153: Hero Day has a row each */ } /* v2118: the minutes really used (the unused part comes back) */
+    var soMin = (SPEEDUP_SEC[kind] - Object.keys(refund).reduce(function (a, k) { return a + refund[k] * SPEEDUP_SEC[k]; }, 0)) / 60; useAdd("speedup_" + kind, 1); useAdd("speedup_min", soMin); if (what !== "heal") { soAdd(what === "train" ? "su_t" : "su_b", soMin); soAdd(what === "train" ? "su_ht" : what === "research" ? "su_hr" : "su_hc", soMin); /* v2153: Hero Day has a row each */ } /* v2118: the minutes really used (the unused part comes back) */
     dailyBump("speedup"); tick(); return { ok: true, refund: refund };
   }
   function speedupLabel(kind) { var t = SPEEDUP_SEC[kind] || 0; return t >= 3600 ? (t / 3600) + "h" : (t / 60) + " min"; }
   /* v1592: the new backpack items (GI_DEFS). Teleports are used from the World map screen code (they need the shared map); everything else is here. */
   function giCount(id) { if ((id === "arcsteel" || id === "gearReset" || id === "hero_keys") && typeof KSW !== "undefined" && KSW.loaded) return Math.max(0, Math.floor(KSW[id] || 0)); /* v1842: held by the server */ return (state.items && state.items[id]) || 0; }
-  function giTake(id, n) { n = n || 1; if (giCount(id) < n) return false; state.items[id] -= n; if (state.items[id] <= 0) delete state.items[id]; return true; }
+  function giTake(id, n) { n = n || 1; if (giCount(id) < n) return false; useAdd("item_" + id, n); state.items[id] -= n; if (state.items[id] <= 0) delete state.items[id]; return true; }
   function shieldLeftSec() { return Math.max(0, Math.round(((state.shieldUntil || 0) - Date.now()) / 1000)); }
   function giSelectHeroes() { return Object.keys(state.heroes).filter(function (k) { var d = HERO_DEFS[k], h = state.heroes[k]; return d && h && !d.vipOnly && d.class !== "governor" && heroStarArms(h) < STAR_MAX_ARMS; }); }
   /* v1653: universal fragments - heroes of that tier that can still use fragments, never noUniversal / VIP / governor / coming soon.
@@ -11710,7 +11710,7 @@ function createGame(opts) {
     if (arms >= STAR_MAX_ARMS) return { ok: false, reason: "max_stars" };
     var cost = heroStarCost(arms + 1);
     if ((h.fragments | 0) < cost) return { ok: false, reason: "cannot_afford" };
-    h.fragments -= cost; soAdd(def.rarity === "Legendary" ? "sh_l" : def.rarity === "Epic" ? "sh_e" : "sh_r", cost); /* v2118 */
+    h.fragments -= cost; useAdd("shards_" + key, cost); soAdd(def.rarity === "Legendary" ? "sh_l" : def.rarity === "Epic" ? "sh_e" : "sh_r", cost); /* v2118 */
     h.stars = arms + 1;
     log(def.name + " gained a star arm (" + (Math.floor(h.stars / STAR_ARMS)) + " stars, " + (h.stars % STAR_ARMS) + " arms).");
     return { ok: true };
@@ -11751,7 +11751,7 @@ function createGame(opts) {
     if (h.level >= def.maxLevel) return { ok: false, reason: "max_level" };
     var cost = heroLevelCost(key, h.level + 1);
     if (state.idle.valor < cost.valor) return { ok: false, reason: "cannot_afford" };
-    state.idle.valor -= cost.valor; soAdd("valor", cost.valor); /* v2118 */
+    state.idle.valor -= cost.valor; useAdd("valor", cost.valor); soAdd("valor", cost.valor); /* v2118 */
     h.level += 1;
     log(def.name + " reached level " + h.level + ".");
     dailyBump("levelup"); evAct("heroup"); /* v1618 */ return { ok: true };
@@ -11825,7 +11825,7 @@ function createGame(opts) {
     var cost = fortressNodeCost(key, cur + 1);
     if (state.researchPoints < cost) return { ok: false, reason: "not_enough_research" };
     if (state.researchQueue) return { ok: false, reason: "queue_busy" }; /* v1069: fortress upgrades share the one research lane with normal research */
-    state.researchPoints -= cost;
+    state.researchPoints -= cost; useAdd("research", cost);
     var fdur = fortressTimeFor(key, cur + 1);
     state.researchQueue = { key: key, fort: 1, toLevel: cur + 1, startedAt: now(), duration: fdur, finishAt: now() + fdur * 1000 };
     log("🏰 Fortress research started: " + def.name + " Lv" + (cur + 1) + " (" + fdur + "s)");
@@ -11841,8 +11841,8 @@ function createGame(opts) {
     if (state.researchPoints < cost) return { ok: false, reason: "not_enough_research" };
     if (!techExtraAffordable(extra)) return { ok: false, reason: "not_enough_materials" };
     if (state.researchQueue) return { ok: false, reason: "queue_busy" };
-    state.researchPoints -= cost;
-    for (var xr in extra) { if (xr === "energon") state.energon -= extra[xr]; else state.resources[xr] -= extra[xr]; }
+    state.researchPoints -= cost; useAdd("research", cost);
+    for (var xr in extra) { if (xr === "energon") { state.energon -= extra[xr]; useAdd("energon", extra[xr]); } else state.resources[xr] -= extra[xr]; }
     var rdur = techTimeFor(key, curLevel + 1);
     state.researchQueue = { key: key, toLevel: curLevel + 1, startedAt: now(), duration: rdur, finishAt: now() + rdur * 1000 };
     log("Research started: " + def.name + " Lv" + (curLevel + 1) + " (" + rdur + "s)");
@@ -12347,7 +12347,7 @@ function createGame(opts) {
     var F = state.forge, E = state.equipment, cost = forgeCost(F.level);
     if (E.inv.length >= eqInvMax(F.level)) return { ok: false, reason: "inventory_full" };
     if (state.energon < cost) return { ok: false, reason: "no_energon" };
-    state.energon -= cost;
+    state.energon -= cost; useAdd("energon", cost);
     var pc = eqRollPiece(F.level), auto = F.autoDis != null && F.autoDis >= 0 && pc.r <= F.autoDis;
     if (!auto) E.inv.push(pc); else F.autoDone = (F.autoDone || 0) + 1;
     F.forged = (F.forged || 0) + 1; F.progress = (F.progress || 0) + 1; evAct("forge"); soAdd("forge", 1); /* v1597 Forge Frenzy, v2118 */
@@ -12577,6 +12577,10 @@ function createGame(opts) {
   /* v2118 (Harley 28 Dec 2026): Strongest Overlord - what counts today. ev.so = { d: utc day, n: { task: amount }, g: { march: [resource, gathered today] } }.
      Counted every day, event or not (an event started by hand counts the whole day). The server adds ships, raids, Arena wins, Arcsteel, top-ups. */
   function soDay() { var E = evSync(), d = dailyDayNow(); if (!E.so || E.so.d !== d || !E.so.n) E.so = { d: d, n: {}, g: {} }; if (!E.so.g) E.so.g = {}; return E.so; }
+  /* v2177 (Harley: "rewards for using a certain amount of items ... award past players"): lifetime totals of what this player has used, one number per item (server catalogue ids; state.used),
+     counted since state.usedFrom. Never resets. speedup_min = minutes really saved (unused time that came back isn't counted). Gems, Arcsteel, Hero Keys... = the server's ledger. */
+  function useAdd(id, n) { if (!(n > 0)) return; if (!state.used) state.used = {}; state.used[id] = (state.used[id] || 0) + Math.round(n); }
+  function useUndo(id, n) { if (state.used && state.used[id] > 0) { state.used[id] -= n; if (!(state.used[id] > 0)) delete state.used[id]; } }
   function soAdd(kind, n) { if (!(n > 0)) return; var S = soDay(); S.n[kind] = Math.round(((S.n[kind] || 0) + n) * 100) / 100; try { if (typeof soTouch === "function") soTouch(); } catch (e) {} }
   function soGather(m, t) { /* what this march gathered since midnight (UTC); its place in the list stays after it has left */
     if (m.foreign) return; var g = m.result.gather, S = soDay(), a = gatherGot(g, Math.min(t, g.end)) - gatherGot(g, S.d * 86400000); if (a > 0) S.g[m.id + ":" + Math.round(g.t0)] = [g.type, a]; }
@@ -12679,7 +12683,7 @@ function createGame(opts) {
     var E = evSync(), x = (LIVEOPS.shop.items || []).filter(function (r) { return r.id === id; })[0]; n = Math.max(1, Math.floor(n || 1)); if (!x) return { ok: false, reason: "bad" };
     if ((E.buys[id] || 0) + n > x.limit) return { ok: false, reason: "limit" }; if (E.tok < x.price * n) return { ok: false, reason: "tokens" };
     var g = {}; g[x.item] = x.qty * n; if (!grantCat(x.item, x.qty * n)) return { ok: false, reason: "bad_item" };
-    E.tok -= x.price * n; E.buys[id] = (E.buys[id] || 0) + n; log("💰 Event Shop: bought " + n + "x " + x.item + "."); return { ok: true, got: g };
+    E.tok -= x.price * n; useAdd("event_tokens", x.price * n); E.buys[id] = (E.buys[id] || 0) + n; log("💰 Event Shop: bought " + n + "x " + x.item + "."); return { ok: true, got: g };
   }
   function evDayCount() { var E = evSync(), d = dailyDayNow(); if (E.days.indexOf(d) < 0 && dailyPoints() >= LIVEOPS.wk.act) E.days.push(d); return E.days.length; }
   function evClaimWeek(hero) {
@@ -12712,7 +12716,7 @@ function createGame(opts) {
     var E = evSync(), x = (((LIVEOPS.arena || {}).shop || {}).items || []).filter(function (r) { return r.id === id; })[0]; if (!x) return { ok: false, reason: "bad" };
     if ((E.abuys[id] || 0) >= x.limit) return { ok: false, reason: "limit" }; if (E.am < x.price) return { ok: false, reason: "medals" };
     var g = {}; g[x.item] = x.qty; if (!grantCat(x.item, x.qty)) return { ok: false, reason: "bad_item" };
-    E.am -= x.price; E.abuys[id] = (E.abuys[id] || 0) + 1; log("🏅 Arena Shop: bought " + x.item + "."); return { ok: true, got: g };
+    E.am -= x.price; useAdd("arena_medals", x.price); E.abuys[id] = (E.abuys[id] || 0) + 1; log("🏅 Arena Shop: bought " + x.item + "."); return { ok: true, got: g };
   }
   /* v1617: New Player Path - state.ev.np = { c: counters since the path started, t: task ids claimed, d: day chests claimed }. Account day 1 = the day the
      account was made (server createdAt when known, else state.startedAt). */
@@ -14268,7 +14272,7 @@ function createGame(opts) {
     if (t[k] >= tgCap(state)) return { ok: false, reason: "cap" };
     var c = tgCost(t[k]), had = Math.min(t["p_" + k] || 0, c), left = c - had, pay = left; if (amt != null) { pay = Math.min(left, Math.floor(+amt)); if (!(pay > 0)) return { ok: false, reason: "amount" }; }
     if (t.essence < pay) return { ok: false, reason: "essence", need: pay };
-    t.essence -= pay; if (pay > 0) { soAdd("ess", pay); dailyBump("essence"); } /* v2118 */ if (pay < left) { t["p_" + k] = had + pay; return { ok: true, level: t[k], paid: pay, part: true, have: had + pay, cost: c }; }
+    t.essence -= pay; if (pay > 0) { useAdd("essence", pay); soAdd("ess", pay); dailyBump("essence"); } /* v2118 */ if (pay < left) { t["p_" + k] = had + pay; return { ok: true, level: t[k], paid: pay, part: true, have: had + pay, cost: c }; }
     t["p_" + k] = 0; t[k]++; return { ok: true, level: t[k], paid: pay };
   }
   function trainClaimMilestone() {
@@ -14326,13 +14330,13 @@ function createGame(opts) {
   function levelUpWeapon(wid) {
     if (!weaponCanLevelUp(wid)) return { ok: false };
     var lv = weaponLevel(wid), c = weaponLevelUpCost(lv);
-    state.weaponFrags[wid] -= c; state.weaponLevels[wid] = lv + 1;
+    state.weaponFrags[wid] -= c; useAdd("weapon_frags", c); state.weaponLevels[wid] = lv + 1;
     dailyBump("levelup"); return { ok: true, level: lv + 1, cost: c };
   }
   function weaponDraw(tickets) {
     var nd = Math.floor(tickets) || 0; tickets = nd; /* v1228: 1 ticket = 1 pull */
     if (nd < 1 || (state.weaponTickets || 0) < tickets) return { ok: false };
-    state.weaponTickets -= tickets;
+    state.weaponTickets -= tickets; useAdd("weapon_tickets", tickets); /* single tickets (the catalogue's 1 = 10 of these) */
     var lvBefore = weaponDrawLevel(), got = {}, order = [];
     for (var t = 0; t < nd; t++) {
       var lv = weaponDrawLevel(); // the pool levels up between tickets of a multi-draw
@@ -14717,6 +14721,8 @@ function createGame(opts) {
     if (saved.gauntlet && typeof saved.gauntlet === "object") state.gauntlet = { floor: Math.max(1, Math.min(101, saved.gauntlet.floor | 0 || 1)) };
     if (saved.td && typeof saved.td === "object") state.td = { day: String(saved.td.day || ""), runs: Math.max(0, saved.td.runs | 0), best: Math.max(0, saved.td.best | 0) };
     if (saved.weaponFrags && typeof saved.weaponFrags === "object") Object.keys(saved.weaponFrags).forEach(function (wid) { var n = saved.weaponFrags[wid]; if (WEAPON_DEFS_BY_ID[wid] && typeof n === "number" && isFinite(n) && n > 0) state.weaponFrags[wid] = Math.floor(n); });
+    state.used = {}; if (saved.used && typeof saved.used === "object") Object.keys(saved.used).forEach(function (k) { var v = Math.floor(+saved.used[k]); if (/^[a-z0-9_]{1,40}$/i.test(k) && isFinite(v) && v > 0) state.used[k] = v; }); /* v2177 */
+    state.usedFrom = +saved.usedFrom > 0 ? +saved.usedFrom : Date.now();
     if (saved.items && typeof saved.items === "object") { state.items = {}; Object.keys(saved.items).forEach(function (k) { var v = Math.floor(+saved.items[k]); if ((ITEM_DEFS[k] || GI_DEFS[k]) && isFinite(v) && v > 0) state.items[k] = v; }); } /* v1024; v1592 + GI_DEFS */
     if (typeof saved.weaponTickets === "number" && isFinite(saved.weaponTickets)) state.weaponTickets = Math.max(0, Math.floor(saved.weaponTickets));
     if (typeof saved.weaponPity === "number" && isFinite(saved.weaponPity)) state.weaponPity = Math.max(0, Math.floor(saved.weaponPity)); /* v1409 */
@@ -15034,7 +15040,7 @@ function createGame(opts) {
     getHeroPosOffset: getHeroPosOffset, setHeroPosOffset: setHeroPosOffset, resetAllHeroPosOffsets: resetAllHeroPosOffsets,
     idleEnemyAtk: idleEnemyAtk, idleHeroHitMult: idleHeroHitMult, idleLimitFrac: idleLimitFrac, idleLimitSkill: idleLimitSkill,
     forgeOnce: forgeOnce, equipPiece: equipPiece, unequipSlot: unequipSlot, dismantlePiece: dismantlePiece, dismantleUpTo: dismantleUpTo, equipBest: equipBest,
-    useItem: useItem, addItem: addItem, packRes: packRes, resPlan: resPlan, resUse: resUse, resSplit: resSplit, /* v2176 */
+    useItem: useItem, useUndo: useUndo, addItem: addItem, packRes: packRes, resPlan: resPlan, resUse: resUse, resSplit: resSplit, /* v2176 */
     tickCombat: tickCombat, idleSetSkillAuto: idleSetSkillAuto, idleCastSkill: idleCastSkill, collectBucket: collectBucket, bucketAwayClear: bucketAwayClear, bucketInfo: bucketInfo, forgeInfo: forgeInfo, forgeSetAutoDis: function (r) { r = Math.max(-1, Math.min(4, r | 0)); state.forge.autoDis = r; return r; }, forgeOdds: forgeOdds, forgeCost: forgeCost, recomputeEquipBonus: recomputeEquipBonus, equipTotals: equipTotals,
     EQ_RARITIES: EQ_RARITIES, EQ_DISMANTLE: EQ_DISMANTLE, EQ_SLOTS: EQ_SLOTS,
     getIdleEase: function () { return IDLE_EASE; }, setIdleEase: function (o) { Object.keys(o || {}).forEach(function (k) { if (k in IDLE_EASE) IDLE_EASE[k] = o[k]; }); },
@@ -17496,7 +17502,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2176";
+var KS_BUILD = "v2177";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24249,11 +24255,11 @@ function ksTopLadders() { var now = Date.now(); return ((KSS.shop && KSS.shop.to
 function ksTopRender(el) {
   var now = Date.now(), T = (typeof KSW !== "undefined" && KSW.topup) || {}, busy = KSS.topBusy || {};
   el.innerHTML = ksTopLadders().map(function (l) {
-    var k = ksTopKey(l, now), c = (T.l && T.l[l.id] && T.l[l.id].k === k) ? T.l[l.id] : { n: 0, c: [] }, top = l.tiers[l.tiers.length - 1].points, end = l.period === "event" ? l.end : l.period === "lifetime" ? null : ksShopPeriodEnd(l.period, now);
+    var k = ksTopKey(l, now), c = (T.l && T.l[l.id] && T.l[l.id].k === k) ? T.l[l.id] : { n: 0, c: [] }, cn = l.period === "lifetime" ? Math.max(c.n, T.life || 0) : c.n /* v2177: all-time ladders count every past purchase */, top = l.tiers[l.tiers.length - 1].points, end = l.period === "event" ? l.end : l.period === "lifetime" ? null : ksShopPeriodEnd(l.period, now);
     return '<div class="scard"><div class="shead"><span class="sic">' + escapeHtml(l.icon || "🏆") + '</span><div style="flex:1"><div class="snm">' + escapeHtml(l.name) + '</div><div class="sds">' + escapeHtml((l.period === "lifetime" ? "All-time" : l.period === "event" ? "Event" : l.period.charAt(0).toUpperCase() + l.period.slice(1)) + " top-up points" + (end ? " · resets in " + ksShopLeft(end - now) : "")) + "</div></div></div>"
-      + '<div class="tp-bar"><i style="width:' + Math.min(100, c.n / top * 100).toFixed(1) + '%"></i><div>⭐ ' + c.n.toLocaleString() + " / " + top.toLocaleString() + "</div></div>"
-      + l.tiers.map(function (m, i) { var got = (c.c || []).indexOf(i) >= 0, can = c.n >= m.points && !got, b = busy[l.id + "#" + i], lab = m.labels || {};
-        return '<div class="tp-row' + (c.n >= m.points ? " in" : "") + '"><div class="tp-p">⭐ ' + m.points.toLocaleString() + '</div><div class="sitems" style="flex:1">' + Object.keys(m.items || {}).map(function (it) { return '<span class="sit">' + escapeHtml((lab[it] || it) + " × " + (+m.items[it]).toLocaleString()) + "</span>"; }).join("") + "</div>"
+      + '<div class="tp-bar"><i style="width:' + Math.min(100, cn / top * 100).toFixed(1) + '%"></i><div>⭐ ' + cn.toLocaleString() + " / " + top.toLocaleString() + "</div></div>"
+      + l.tiers.map(function (m, i) { var got = (c.c || []).indexOf(i) >= 0, can = cn >= m.points && !got, b = busy[l.id + "#" + i], lab = m.labels || {};
+        return '<div class="tp-row' + (cn >= m.points ? " in" : "") + '"><div class="tp-p">⭐ ' + m.points.toLocaleString() + '</div><div class="sitems" style="flex:1">' + Object.keys(m.items || {}).map(function (it) { return '<span class="sit">' + escapeHtml((lab[it] || it) + " × " + (+m.items[it]).toLocaleString()) + "</span>"; }).join("") + "</div>"
           + '<button type="button" class="sbuy" data-topc="' + escapeHtml(l.id) + '" data-topi="' + i + '"' + (can && !b ? "" : " disabled") + ">" + (got ? "✓ Claimed" : b ? "…" : can ? "Claim" : "Locked") + "</button></div>"; }).join("") + "</div>";
   }).join("") || '<div class="sempty">No top-up rewards running right now.</div>';
 }
@@ -24261,7 +24267,7 @@ function ksTopClaim(id, i) { /* v1995: Claimed + gems on the tap; the server's a
   if (!window.KS_BACKEND || !KS_BACKEND.call) return; KSS.topBusy = KSS.topBusy || {}; var key = id + "#" + i; if (KSS.topBusy[key]) return; KSS.topBusy[key] = 1;
   var lad = ksTopLadders().filter(function (l) { return l.id === id; })[0], tier = lad && lad.tiers[i], items = (tier && tier.items) || {}, nt = document.getElementById("ksShopNote");
   var note = function (t) { if (!nt) return; nt.textContent = t; clearTimeout(KSS.nt); KSS.nt = setTimeout(function () { nt.textContent = "Payments coming soon"; }, 3000); };
-  var T = KSW.topup = JSON.parse(JSON.stringify(KSW.topup || {})), k = lad ? ksTopKey(lad, Date.now()) : null; T.l = T.l || {}; var c = T.l[id] && T.l[id].k === k ? T.l[id] : (T.l[id] = { k: k, n: 0, c: [] }); c.c = (c.c || []).concat([i]);
+  var T = KSW.topup = JSON.parse(JSON.stringify(KSW.topup || {})), k = lad ? ksTopKey(lad, Date.now()) : null; T.l = T.l || {}; var c = T.l[id] && T.l[id].k === k ? T.l[id] : (T.l[id] = { k: k, n: k === "life" ? T.life || 0 : 0, c: [] }); c.c = (c.c || []).concat([i]);
   var gk = gpAdd(Math.max(0, Math.floor(+items.gems || 0))); try { sfxTreasure(); } catch (e) {} note("🏆 Claimed! " + (Object.keys(items).some(function (x) { return x !== "gems"; }) ? "Items are on their way to your mail" : "")); ksShopRender();
   KS_BACKEND.call("claimTopup", { ladder: id, idx: i, gk: gk }).then(function (r) { if (r && r.topup) KSW.topup = r.topup; if (r && typeof r.gems === "number") { KSW.gems = r.gems; game.state.gems = r.gems; } gpEnd(gk); try { render(); } catch (e) {} },
     function (e) { gpEnd(gk); var T2 = KSW.topup || {}, c2 = T2.l && T2.l[id]; if (c2 && c2.c) c2.c = c2.c.filter(function (x) { return x !== i; }); note("Not claimed - " + ksErrText(e)); try { game.log(ksErrText(e)); } catch (er) {} }).then(function () { delete KSS.topBusy[key]; ksShopRender(); });
@@ -44476,7 +44482,7 @@ function tpPayChoice() { var st = game.state, th = st.buildings.townhall ? st.bu
   if (tpFree()) return "free"; if (game.giCount("tp_beginner") && th <= GI_BEGINNER_TH) return "tp_beginner"; if (game.giCount("tp_advanced")) return "tp_advanced"; if ((st.gems || 0) >= GI_TP_GEMS) return "gems"; return null; }
 function tpCostTag() { var p = tpPayChoice(); return p === "free" || !p ? "" : p === "gems" ? " · " + ico("gems") + GI_TP_GEMS.toLocaleString("en-US") : ' · <img alt="" src="' + ITEM_ART_PRE + GI_DEFS[p].art + '.webp" style="width:16px;height:16px;vertical-align:-3px">×1'; }
 function tpPay(kind) { if (!kind || kind === "free") { tpLastPay = null; return true; } if (kind === "gems") { if ((game.state.gems || 0) < GI_TP_GEMS) return false; game.state.gems -= GI_TP_GEMS; } else if (!game.giTake(kind)) return false; tpLastPay = kind; persist(); return true; }
-function tpRefundLast() { var k = tpLastPay; tpLastPay = null; if (!k) return; if (k === "gems") game.state.gems = (game.state.gems || 0) + GI_TP_GEMS; else game.state.items[k] = (game.state.items[k] || 0) + 1; persist(); }
+function tpRefundLast() { var k = tpLastPay; tpLastPay = null; if (!k) return; if (k === "gems") game.state.gems = (game.state.gems || 0) + GI_TP_GEMS; else { game.state.items[k] = (game.state.items[k] || 0) + 1; game.useUndo("item_" + k, 1); } persist(); }
 function tpTileOk(t) { return !!t && t.type === "empty" && t.id !== game.state.homeTileId && !isTileOccupied(t.id) && !isTileTooCloseToCity(t.id) && (!patchMode() || patchKnown(t.id)); }
 function tpFindNear(cx, cy, r0, r1, random) { var map = game.state.map, best = [];
   for (var r = r0; r <= r1; r++) { for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; var t = mapTileAt(map, cx + dx, cy + dy); if (tpTileOk(t)) best.push(t); }
