@@ -9385,8 +9385,8 @@ var HERO_DEFS = {
   tom: { name: "Tom", title: "The Silver Blade", class: "infantry", icon: "⚔️", rarity: "Legendary",
     maxLevel: HERO_MAX_LEVEL, recruitCost: { gold: 350 }, levelBaseCost: { gold: 90, food: 60, wood: 60 }, levelCostMult: 1.4,
     conquestSkills: [
-      { name: "Heaven Splitter", icon: "⚔️🌙", kind: "active", aoeAll: true, aoeDelay: 1.6, slashes: [{ at: 32 / 24, part: 1, h0: 96, img: "slash1_v2" }, { at: 39 / 24, part: 1, h0: 100, img: "slash2_v2" }], slashSpd: 1.125, cooldown: 12, pctByLevel: [0.5, 0.6, 0.7, 0.8, 0.9], desc: "Every 12s, Tom leaps high into the air and slashes twice. Each slash flies out across the battlefield and hits every enemy on the ground it passes through (and the fortress at the end) for the full skill damage." }, /* v1700 (Harley): back to the v1695 value (0.5-0.9 per slash). v1699 (Harley): x2 once more (2.0-3.6 per slash). v1696 (Harley): x2 again (1.0-1.8 per slash). v1695 (Harley): skill damage x2 (was 0.25-0.45 per slash). v1693 (Harley): each slash deals the FULL skill damage (was half). v1692 (Harley): the damage rides on the two slashes and only hits what a slash touches: ground enemies in front of him + the fortress. Not enemies behind him, in the air or on the deck */
-      { name: "Steel Guard", icon: "🛡️", kind: "passive", effectType: "blockMelee", flat: 0.5, desc: "Blocks 50% of melee attacks completely (placeholder)." }
+      { name: "Heaven Splitter", icon: "⚔️🌙", kind: "active", aoeAll: true, aoeDelay: 1.6, slashes: [{ at: 32 / 24, part: 1, h0: 96, img: "slash1_v2", aim: "ground", deckMult: 0.3 }, { at: 39 / 24, part: 1, h0: 100, img: "slash2_v2", aim: "deck", deckMult: 0.3 }], slashSpd: 1.125, cooldown: 12, pctByLevel: [0.5, 0.6, 0.7, 0.8, 0.9], desc: "Every 12s, Tom leaps away from any enemy beside him and slashes twice from the air. The first slash sweeps along the ground through every enemy hero there, the second cuts across the enemy deck for 30% of the damage. Nobody is out of reach, and both hit the fortress." }, /* v1700 (Harley): back to the v1695 value (0.5-0.9 per slash). v1699 (Harley): x2 once more (2.0-3.6 per slash). v1696 (Harley): x2 again (1.0-1.8 per slash). v1695 (Harley): skill damage x2 (was 0.25-0.45 per slash). v1693 (Harley): each slash deals the FULL skill damage (was half). v1692 (Harley): the damage rides on the two slashes and only hits what a slash touches: ground enemies in front of him + the fortress. Not enemies behind him, in the air or on the deck */
+      { name: "Steel Guard", icon: "🛡️", kind: "passive", effectType: "blockMelee", blockByLevel: [0.50, 0.55, 0.60, 0.65, 0.75], shotByLevel: [0, 0.05, 0.10, 0.15, 0.25], chargeByLevel: [0.2, 0.4, 0.6, 0.8, 1.0], chargeMax: 5, desc: "Tom turns blows aside with his blade while he fights. Every hit he blocks charges his sword, and his next attack lets all of it out (up to 5 blocks)." } /* v2179 (Harley: "blocked hits charge him with power and the next basic atk releases that stored energy"): was a flat 50% of melee hits */
     ],
     expeditionSkills: [
       { name: "Silver Vanguard", icon: "⚔️", kind: "passive", desc: "Boosts Infantry ATK while leading.", effectType: "leadTroopAtkMult", perLevel: 0.035 },
@@ -9864,7 +9864,7 @@ function hanzoLift(ms) { var f = ms / 1000 * 24, P = 80, T = 0, u; if (f >= 6 &&
 function heroLeapLift(SA, ms) { return SA && SA.lift ? tomLift(ms) : SA && SA.arc ? hanzoLift(ms) : 0; }
 function tomLift(ms) { var f = ms / 1000 * 24, P = 80, T = 0, u; if (f >= 9 && f < 35.5) { u = (f - 9) / 26.5; T = P * (1 - (1 - u) * (1 - u)); } else if (f >= 35.5 && f < 52) { u = (f - 35.5) / 16.5; T = P * (1 - u * u); } var i = Math.max(0, Math.min(59, Math.floor(f))), fr = Math.max(0, Math.min(1, f - i)), a = TOM_CLIP_H[i] || 0, b = TOM_CLIP_H[Math.min(59, i + 1)] || 0; return T - (a + (b - a) * fr * fr * (3 - 2 * fr)); } /* v1681 (Harley): ONE smooth arc - his feet follow a single curve: up from take-off (frame 9), peak at frame 35.5 between the two slashes, down to landing (frame 52). The game adds only what the clip's own jump is missing, so the clip's quick hop + the old extra lift no longer read as two moves */
 var TOM_SLASH_END_H = 20, TOM_SLASH_START_H = [96, 100]; /* v1694: a slash flies from his sword (96 / 100 px up at hero scale 1, from the leap curve) down to the enemy ship's nose at 20 px; it hits what it passes through */
-var TOM_LEAP_MAX_PX = 120, TOM_EVADE_HP = 0.4; /* v1682 (Harley): Tom's leap can carry him up to this far sideways - forwards when no enemy is in reach (closer to the enemy fortress / front line), backwards to evade when an enemy is in reach and he is below 40% HP; otherwise straight up */
+var TOM_LEAP_MAX_PX = 120; /* v1682 (Harley): Tom's leap can carry him up to this far sideways - forwards when no enemy is in reach (closer to the enemy fortress / front line), backwards to evade when an enemy is in reach and he is below 40% HP; otherwise straight up */
 function tomLeapProg(ms) { var f = ms / 1000 * 24; return f < 9 ? 0 : f >= 52 ? 1 : (f - 9) / 43; } /* steady sideways speed from take-off to landing */
 var TOM_KNOCK_BY = { bram: 1, halo7: 1 }, TOM_KNOCK_PX = 54, TOM_KNOCK_MS = 19 / 24 * 1000; /* v1680 (Harley): strong melee heroes send Tom sliding back when he blocks them */
 function tomKnockCurve(u) { var S = HERO_ANIMS.tom_block && HERO_ANIMS.tom_block.slide; if (!S) return Math.min(1, u); var x = Math.max(0, Math.min(1, u)) * (S.length - 1), i = Math.min(S.length - 2, Math.floor(x)); return (S[i] + (S[i + 1] - S[i]) * (x - i)) / S[S.length - 1]; }
@@ -9882,7 +9882,13 @@ function skillCdAt(skill, lvl) { return (skill && skill.cdByLevel) ? skill.cdByL
 function heroDodgePct(key, h) { var d = HERO_DEFS[key]; if (!d || !d.conquestSkills || !h) return 0; var p = 0;
   d.conquestSkills.forEach(function (sk, i) { if (sk.kind === "passive" && sk.effectType === "dodge") p += sk.perLevel * ((h.skillLevels && h.skillLevels.conquest && h.skillLevels.conquest[i]) || 1); });
   return Math.min(0.95, p); }
-function heroBlockPct(key, h) { var d = HERO_DEFS[key]; if (!d || !d.conquestSkills || !h) return 0; var p = 0; d.conquestSkills.forEach(function (sk) { if (sk.kind === "passive" && sk.effectType === "blockMelee") p += sk.flat || 0; }); return Math.min(0.95, p); } /* v1678: Tom's Steel Guard - a flat share of MELEE hits blocked completely (same even spread as Shadow Step, no dice) */
+function heroBlockPct(key, h) { var d = HERO_DEFS[key]; if (!d || !d.conquestSkills || !h) return 0; var p = 0; d.conquestSkills.forEach(function (sk) { if (sk.kind === "passive" && sk.effectType === "blockMelee") p += sk.blockByLevel ? ksPickL(sk.blockByLevel, ksSkLvl(h, d.conquestSkills.indexOf(sk))) : sk.flat || 0; }); return Math.min(0.95, p); }
+/* v2179: Steel Guard's other two numbers - share of enemy SHOTS (basic or a single-target skill shot) he blocks, and how much stronger his next attack gets per blocked hit */
+function heroGuardVal(key, h, f) { var d = HERO_DEFS[key]; if (!d || !d.conquestSkills || !h) return 0; var v = 0; d.conquestSkills.forEach(function (sk, i) { if (sk.kind === "passive" && sk.effectType === "blockMelee" && sk[f]) v += f === "chargeMax" ? sk[f] : ksPickL(sk[f], ksSkLvl(h, i)); }); return v; }
+/* v2179: the line a painted slash flies (px, any y direction): from his sword, over "via" (the nearest enemy, at ground height) to the end. u = 0..1 of its length */
+function slashPts(x0, y0, via, x1, y1) { var P = via ? [[x0, y0], [via.x, via.y], [x1, y1]] : [[x0, y0], [x1, y1]], L = [0]; for (var i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { p: P, l: L, len: L[L.length - 1] || 1 }; }
+function slashAt(S, u) { var d = Math.max(0, u) * S.len, i = 1; while (i < S.l.length - 1 && d > S.l[i]) i++; var a = S.p[i - 1], b = S.p[i], sg = (S.l[i] - S.l[i - 1]) || 1, k = (d - S.l[i - 1]) / sg; return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, ux: (b[0] - a[0]) / sg, uy: (b[1] - a[1]) / sg }; }
+function slashU(S, x) { for (var i = 1; i < S.p.length; i++) { var a = S.p[i - 1], b = S.p[i]; if (Math.abs(b[0] - a[0]) < 1e-6) continue; var k = (x - a[0]) / (b[0] - a[0]); if (k <= 1 || i === S.p.length - 1) return (S.l[i - 1] + Math.max(0, k) * (S.l[i] - S.l[i - 1])) / S.len; } return 1; } /* where along the line it passes x */ /* v1678: Tom's Steel Guard - a flat share of MELEE hits blocked completely (same even spread as Shadow Step, no dice) */
 function dodgeRoll(ent, p) { if (!(p > 0) || !ent) return false; var n = ent.dgN || 0; ent.dgN = n + 1; if (Math.floor((n + 1) * p + 1e-9) > Math.floor(n * p + 1e-9)) { ent.dodges = (ent.dodges || 0) + 1; return true; } return false; }
 /* v1413: Iron Lily's kit (same numbers in Conquest and Arena). Iron Will = her own DEF x(1+pct). Blade Wall = share of BULLETS aimed at her
    that she parries, no dice (same even spread as Shadow Step, own counter) - nothing fires bullets at heroes yet (Harley: bullets only, for later).
@@ -12244,7 +12250,7 @@ function createGame(opts) {
   function idleRangedHitGoesToHero(e) { var pc = HERO_KO_CFG.rangedPct / 100, n = e.hitCount || 0; return pc > 0 && Math.floor((n + 1) * pc + 1e-9) > Math.floor(n * pc + 1e-9); }
   function idleKoHero(key) {
     var e = idleHeroEntry(key);
-    e.hp = 0; e.ko = true; e.reviveT = HERO_KO_CFG.reviveSec; e.sh = 0;
+    e.hp = 0; e.ko = true; e.reviveT = HERO_KO_CFG.reviveSec; e.sh = 0; if (state.idle.guardCh) state.idle.guardCh[key] = 0;
     if (state.idle.limit) { var Lk = idleLimitSkill(key); if (!(Lk && Lk.sk.keepOnKo)) state.idle.limit[key] = 0; } /* v954: a KO empties his limit bar - v1609: not Pressure Build (keepOnKo) */
     if (!state.idle.heroKoCount) state.idle.heroKoCount = {};
     state.idle.heroKoCount[key] = (state.idle.heroKoCount[key] || 0) + 1;
@@ -13370,7 +13376,7 @@ function createGame(opts) {
       var ivl = heroAttackSec(aid), hitDmg0 = idleAttackerHitDamage(aid), nHits = 0, tOff = 0;
       while (state.idle.attackCooldowns[aid] <= 0 && nHits < 6) {
         var slot = idleNextAtkSlot(aid), sm = idleSlotMult(aid, slot), hitDmg = hitDmg0 * idleSlotDmgMult(aid, slot); /* v1344: attack slots - a slam is sm swings long and sm swings strong (DPS unchanged) */
-        if (nHits === 0) hitDmg += idlePressureRelease(aid); /* v1609: Pressure Build rides on this hit */
+        if (nHits === 0) hitDmg += idlePressureRelease(aid) + idleGuardRelease(aid, hitDmg); /* v1609: Pressure Build rides on this hit */
         state.idle.attackCooldowns[aid] += ivl * sm; for (var lmi = 0; lmi < sm; lmi++) idleLimitAdd(aid, false); /* v954: every swing fills his limit bar (a slam counts as the swings it replaces) */
         if (nHits === 0) { if (isMelA) { idleMeleeLast[aid] = { id: tgt.id, at: Date.now(), ivlMs: COMBAT_TIMING.heroAttackSlots[aid] && COMBAT_TIMING.heroAttackSlots[aid].order ? ivl * sm * 1000 : 0 }; var nowHitM = idleMeleeStrike(aid, tgt, hitDmg, true, slot); idleLogBasicHit(aid, tgt, hitDmg, !nowHitM, slot); } else { idleLogBasicHit(aid, tgt, hitDmg); tgt.hp -= hitDmg * idleMarkMult(tgt, aid) * idleEnemyDefTake(tgt, hitDmg); } state.idle.attackHitCounts[aid] = (state.idle.attackHitCounts[aid] || 0) + 1; } /* v917: melee = owed to the sword while drawn */
         else idlePendingHits.push({ aid: aid, t: tOff, dmg: hitDmg, eid: isMelA ? tgt.id : null, slot: slot }); // 2nd, 3rd… hit of this second land one interval apart
@@ -13863,7 +13869,7 @@ function createGame(opts) {
         var G = idleWaveGeo && Date.now() - idleWaveGeo.t < 1500 ? idleWaveGeo : null, hx = G && G.heroX[q.key], spd = G ? G.w * (q.spd || WAVE_SPEED_FR) : 0, W2 = state.idle.waveHits || (state.idle.waveHits = []);
         var SG = null; if (q.slash && G && hx != null) { var hsQ = (typeof heroSpriteVisualScale !== "undefined" ? heroSpriteVisualScale : 100) / 100, fx = null; state.idle.enemies.forEach(function (e1) { var x1 = e1.hp > 0 && G.enemyX[e1.id]; if (x1 != null && x1 !== false && (fx == null || Math.abs(x1 - hx) > Math.abs(fx - hx))) fx = x1; }); if (fx != null) SG = { x0: hx + 6 * hsQ, y0: q.h0 * hsQ, x1: fx, y1: 16 * hsQ, hs: hsQ }; } /* v1694: Conquest - the same line the drawing flies (his sword -> the farthest enemy) */
         state.idle.enemies.forEach(function (e0) { if (!(e0.hp > 0)) return; var ex = G && G.enemyX[e0.id];
-          if (SG && ex != null) { var uS = (ex - SG.x0) / ((SG.x1 - SG.x0) || 1); if (uS < -0.05 || uS > 1.05) return; var uc = Math.max(0, Math.min(1, uS)), yl = SG.y0 + (SG.y1 - SG.y0) * uc, half = 0.45 * ((HERO_COMBAT_FX.tom.slashLen && HERO_COMBAT_FX.tom.slashLen[q.img]) || 60) * SG.hs * (0.32 + 0.68 * (1 - (1 - uc) * (1 - uc))), HE = (e0.type === "boss" ? 120 : 30) * SG.hs; if (yl - half > HE) return; } /* v1694: it only hits what it touches */
+          if (SG && ex != null && ex < SG.x0 - 6 * SG.hs) return; /* v2179: a slash sweeps along the ground - it hits everyone in front of him (was: flew over the near ones) */
           W2.push({ key: q.key, id: e0.id, dmg: q.dmg, t: G && hx != null && ex != null && spd > 0 ? Math.abs(ex - hx) / spd : 0 }); });
         state.idle.skillLandCounts[q.key] = (state.idle.skillLandCounts[q.key] || 0) + 1; return; }
       var hit = 0; state.idle.enemies.forEach(function (e0) { if (!(e0.hp > 0)) return; var dd0 = q.dmg * idleMarkMult(e0, q.key) * idleEnemyDefTake(e0, q.dmg); e0.hp -= dd0; hit++; state.idle.aoeDmg = (state.idle.aoeDmg || 0) + dd0;
@@ -14019,6 +14025,8 @@ function createGame(opts) {
     (state.idle.limitLog || (state.idle.limitLog = [])).length < 20 && state.idle.limitLog.push({ key: key, ids: ids, dmg: dmgL });
     for (var di = state.idle.enemies.length - 1; di >= 1; di--) if (state.idle.enemies[di].hp <= 0 && ids.indexOf(state.idle.enemies[di].id) >= 0) idleRemoveDeadEnemyAt(di); // a dead FRONT enemy is left to the usual front-death check
   }
+  function idleGuardCharge(key) { /* v2179: Steel Guard - a blocked hit charges his sword (same rule in Arena) */ var I = state.idle, C = I.guardCh || (I.guardCh = {}); I.blocks = (I.blocks || 0) + 1; C[key] = Math.min(heroGuardVal(key, state.heroes[key], "chargeMax") || 5, (C[key] || 0) + 1); }
+  function idleGuardRelease(key, dmg) { var I = state.idle, n = (I.guardCh && I.guardCh[key]) || 0; if (!(n > 0)) return 0; I.guardCh[key] = 0; I.guardRels = (I.guardRels || 0) + 1; I.guardRelN = n; return dmg * heroGuardVal(key, state.heroes[key], "chargeByLevel") * n; }
   function idlePressureRelease(key) { /* v1609: Pressure Build - a full bar goes off on his next landed hit: returns the extra damage (0 if not full) */
     var L = idleLimitSkill(key), h = state.heroes[key]; if (!L || !L.sk.onHit || !h || !h.owned) return 0; var lm = state.idle.limit || (state.idle.limit = {}); if ((lm[key] || 0) < L.sk.hitsToFill) return 0;
     var lv = heroSkillLevel(key, "conquest", L.idx), v = skillValueAtLevel(key, L.idx, lv, L.sk, h, idleAttackerDamage(key)); lm[key] = 0; state.idle.limitFires = (state.idle.limitFires || 0) + 1; state.idle.pressureFx = { key: key, at: Date.now(), dmg: v }; return v;
@@ -14049,7 +14057,8 @@ function createGame(opts) {
     if (tgtHeroKey) {
       var tgtEnt = idleHeroEntry(tgtHeroKey);
       if (!tgtEnt || tgtEnt.hp <= 0) return;
-      if (!ranged) { var bkP = heroBlockPct(tgtHeroKey, state.heroes[tgtHeroKey]); if (bkP > 0) { state.idle.guardTries = (state.idle.guardTries || 0) + 1; /* v1680: he raises the guard on every melee attack at him */ var bkC = state.idle.blockN || (state.idle.blockN = {}), bkE = bkC[tgtHeroKey] || (bkC[tgtHeroKey] = {}); if (dodgeRoll(bkE, bkP)) { state.idle.blocks = (state.idle.blocks || 0) + 1; return; } } } /* v1678: Tom's Steel Guard */
+      if (!ranged) { var bkP = heroBlockPct(tgtHeroKey, state.heroes[tgtHeroKey]); if (bkP > 0) { state.idle.guardTries = (state.idle.guardTries || 0) + 1; /* v1680: he raises the guard on every melee attack at him */ var bkC = state.idle.blockN || (state.idle.blockN = {}), bkE = bkC[tgtHeroKey] || (bkC[tgtHeroKey] = {}); if (dodgeRoll(bkE, bkP)) { idleGuardCharge(tgtHeroKey); return; } } }
+      else if (type !== "boss") { var bsP = heroGuardVal(tgtHeroKey, state.heroes[tgtHeroKey], "shotByLevel"); if (bsP > 0) { var bsC = state.idle.blockS || (state.idle.blockS = {}); if (dodgeRoll(bsC[tgtHeroKey] || (bsC[tgtHeroKey] = {}), bsP)) { idleGuardCharge(tgtHeroKey); return; } } } /* v2179: shots too (not a boss's) */ /* v1678: Tom's Steel Guard */
       var dgP = heroDodgePct(tgtHeroKey, state.heroes[tgtHeroKey]); if (dgP > 0) state.idle.dodgeTries = (state.idle.dodgeTries || 0) + 1;
       var dgC = state.idle.dodgeN || (state.idle.dodgeN = {}), dgE = dgC[tgtHeroKey] || (dgC[tgtHeroKey] = {}); /* counter kept across level attempts, so short fights still get their share */
       if (dodgeRoll(dgE, dgP)) { state.idle.dodges = (state.idle.dodges || 0) + 1; return; } /* v992: Shadow Step */
@@ -17511,7 +17520,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2178";
+var KS_BUILD = "v2179";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -36737,7 +36746,7 @@ function drawHeroHpBar(ctx, w, h, key) {
   var lf = game.idleLimitFrac ? game.idleLimitFrac(key) : null; /* v954: Death Strike bar - gold, glows when full */
   if (lf != null) {
     drawLimitBar(ctx, x0, top + bh + 2, bw, 3.5, lf, now); /* v983 */
-  }
+  } else if (heroGuardVal(key, game.state.heroes[key], "chargeByLevel") > 0) { var pwC = idleAnim.tomPw && idleAnim.tomPw.cq, gcC = game.state.idle.guardCh; drawChargeBar(ctx, x0, top + bh + 2, bw, 3.5, real > 0 ? Math.max((gcC && gcC[key]) || 0, (pwC && pwC.go) || 0) : 0, heroGuardVal(key, game.state.heroes[key], "chargeMax") || 5); } /* v2179: stored power, one part per block */
   ctx.restore();
 }
 // v983: Death Strike bar, easier to read (Harley: two yellows were hard to tell apart and the 2px bar looked like it did nothing).
@@ -36756,6 +36765,11 @@ function drawLimitBar(ctx, x0, y, bw, bh, frac, now) {
   } else if (frac > 0) { ctx.fillStyle = "#e0782a"; ctx.fillRect(x0, y, bw * frac, bh); }
   ctx.restore();
 }
+/* v2179: Tom's stored power - one part per blocked hit, lit blue; all lit = brighter. Flat (no glow). */
+function drawChargeBar(ctx, x0, y, bw, bh, n, max) {
+  ctx.save(); ctx.fillStyle = "rgba(6,8,14,0.9)"; ctx.fillRect(x0 - 1, y - 1, bw + 2, bh + 2); var gap = bw >= 20 ? 1 : 0.6, w = (bw - gap * (max - 1)) / max;
+  for (var i = 0; i < max; i++) { ctx.fillStyle = i < n ? (n >= max ? "#d6f4ff" : "#4fb8ff") : "rgba(60,90,130,0.55)"; ctx.fillRect(x0 + i * (w + gap), y, w, bh); }
+  ctx.restore(); }
 var heroAnimMem = {};
 function heroAnimRestart(key) { for (var id in heroAnimMem) if (id.indexOf(key) === 0) delete heroAnimMem[id]; }
 // v1100: a BIG hit (one hit taking at least HERO_BIG_HIT_FRAC of his max HP) plays his "hit" row once and slides him back a few px (visual only - the engine position is untouched)
@@ -37394,7 +37408,8 @@ function heroAnimStartAt(key, flip, t0, st) { heroAnimRestart(key); heroAnimMem[
 function heroThrowFx(M, key, x0, y0, targets, sc) {
   var S = M.hzStars || (M.hzStars = []), now = performance.now();
   var Fq = HERO_COMBAT_FX[key] || {}, pImg = null; if (Fq.slashPair) { var LT = M.slashLastT || (M.slashLastT = {}); pImg = Fq.slashPair[now - (LT[key] || -1e9) < 700 ? 1 : 0]; LT[key] = now; } /* v1688: 1st throw of a leap = slash1, the one right after = slash2 */
-  if (pImg && Fq.slashOne && targets.length) { var far = targets[0]; targets.forEach(function (t) { if (Math.abs(t.x - x0) > Math.abs(far.x - x0)) far = t; }); var dFar = Math.hypot(far.x - x0, far.y - y0); S.push({ key: key, x0: x0, y0: y0, x1: far.x, y1: far.y, t0: now, dur: Math.max(380, Math.min(900, dFar / 0.45)), spin: 0, img: pImg }); } /* v1690: one projectile per stroke */
+  if (pImg && Fq.slashOne && targets.length) { var far = targets[0]; targets.forEach(function (t) { if (Math.abs(t.x - x0) > Math.abs(far.x - x0)) far = t; }); var dFar = Math.hypot(far.x - x0, far.y - y0); var viaT = far.via || null, dirT = far.x < x0 ? -1 : 1; if (!far.fixed) targets.forEach(function (t) { if (t !== far && (t.x - x0) * dirT > 8 && (!viaT || (t.x - viaT.x) * dirT < 0)) viaT = t; }); /* v2179: down to the nearest enemy, then along the ground to the last one */
+    var ptsT = slashPts(x0, y0, viaT, far.x, far.y); S.push({ key: key, x0: x0, y0: y0, x1: far.x, y1: far.y, pts: ptsT, t0: now, dur: Math.max(380, Math.min(900, ptsT.len / 0.45)), spin: 0, img: pImg }); } /* v1690: one projectile per stroke */
   else targets.forEach(function (t) { S.push({ key: key, x0: x0, y0: y0, x1: t.x, y1: t.y, t0: now, dur: pImg ? 460 : Fq.flyMs || (Fq.slash ? 380 : 220), spin: Math.random() * 6, img: pImg }); });
   if (S.length > 40) S.splice(0, S.length - 40);
 }
@@ -37520,15 +37535,15 @@ function drawHeroThrows(ctx, sc, M) {
   M.hzStars = S.filter(function (q) { var u = (now - q.t0) / q.dur; if (u >= 1.25) return false; var F = HERO_COMBAT_FX[q.key || "hanzo"] || {}, im = F.throwImg ? heroFxImg(q.key || "hanzo", F.throwImg) : null;
     if (u >= 1) { ctx.save(); ctx.globalAlpha = (1.25 - u) * 4 * 0.8; ctx.strokeStyle = F.ring || "#fff"; ctx.lineWidth = 2 * sc; ctx.beginPath(); ctx.arc(q.x1, q.y1, (6 + (u - 1) * 60) * sc, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); return true; }
     if (q.img && F.slashOne) { var sim0 = heroFxImg(q.key, q.img); if (sim0) { /* v1691 (Harley): streaks behind the slash - speed lines + fading after-images along its path */
-      var sdx = q.x1 - q.x0, sdy = q.y1 - q.y0, sLen = Math.hypot(sdx, sdy) || 1, ux = sdx / sLen, uy = sdy / sLen, px0 = -uy, py0 = ux, xh = q.x0 + sdx * u, yh = q.y0 + sdy * u, grS = 0.32 + 0.68 * (1 - (1 - u) * (1 - u)), Ls = ((F.slashLen && F.slashLen[q.img]) || 60) * sc * grS, tail = Math.min(u * sLen, (70 + 90 * u) * sc), fadeIn = Math.min(1, u / 0.08);
+      var hdS = q.pts ? slashAt(q.pts, u) : null, sdx = q.x1 - q.x0, sdy = q.y1 - q.y0, sLen = q.pts ? q.pts.len : Math.hypot(sdx, sdy) || 1, ux = hdS ? hdS.ux : sdx / sLen, uy = hdS ? hdS.uy : sdy / sLen, px0 = -uy, py0 = ux, xh = hdS ? hdS.x : q.x0 + sdx * u, yh = hdS ? hdS.y : q.y0 + sdy * u, grS = 0.32 + 0.68 * (1 - (1 - u) * (1 - u)), Ls = ((F.slashLen && F.slashLen[q.img]) || 60) * sc * grS, tail = Math.min(u * sLen, (70 + 90 * u) * sc), fadeIn = Math.min(1, u / 0.08);
       ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
       [-0.42, -0.2, 0, 0.2, 0.42].forEach(function (o, li) { var ox = px0 * o * Ls, oy = py0 * o * Ls, tl = tail * (1 - Math.abs(o) * 0.9) * (0.75 + 0.25 * ((li * 37) % 5) / 4), gS = ctx.createLinearGradient(xh + ox, yh + oy, xh + ox - ux * tl, yh + oy - uy * tl);
         gS.addColorStop(0, "rgba(220,248,255," + (0.75 * fadeIn) + ")"); gS.addColorStop(0.35, "rgba(127,212,255," + (0.45 * fadeIn) + ")"); gS.addColorStop(1, "rgba(127,212,255,0)");
         ctx.strokeStyle = gS; ctx.lineWidth = (o === 0 ? 3.2 : 1.6) * sc * grS; ctx.beginPath(); ctx.moveTo(xh + ox, yh + oy); ctx.lineTo(xh + ox - ux * tl, yh + oy - uy * tl); ctx.stroke(); });
       for (var gk = 1; gk <= 3; gk++) { var ug = u - gk * 0.06; if (ug <= 0) break; var grG = 0.32 + 0.68 * (1 - (1 - ug) * (1 - ug)), LG = ((F.slashLen && F.slashLen[q.img]) || 60) * sc * grG, kG = LG / Math.max(sim0.naturalWidth, sim0.naturalHeight);
-        ctx.save(); ctx.translate(q.x0 + sdx * ug, q.y0 + sdy * ug); if (sdx < 0) ctx.scale(-1, 1); ctx.globalAlpha = 0.32 * (1 - gk / 4) * fadeIn; ctx.drawImage(sim0, -sim0.naturalWidth * kG / 2, -sim0.naturalHeight * kG / 2, sim0.naturalWidth * kG, sim0.naturalHeight * kG); ctx.restore(); }
+        var gpS = q.pts ? slashAt(q.pts, ug) : { x: q.x0 + sdx * ug, y: q.y0 + sdy * ug }; ctx.save(); ctx.translate(gpS.x, gpS.y); if (sdx < 0) ctx.scale(-1, 1); ctx.globalAlpha = 0.32 * (1 - gk / 4) * fadeIn; ctx.drawImage(sim0, -sim0.naturalWidth * kG / 2, -sim0.naturalHeight * kG / 2, sim0.naturalWidth * kG, sim0.naturalHeight * kG); ctx.restore(); }
       ctx.restore(); } }
-    if (q.img) { var pim = heroFxImg(q.key, q.img); if (!pim) return true; var xP = q.x0 + (q.x1 - q.x0) * u, yP = q.y0 + (q.y1 - q.y0) * u, gr = 0.32 + 0.68 * (1 - (1 - u) * (1 - u)), Lp = ((F.slashLen && F.slashLen[q.img]) || 60) * sc * gr, kP = Lp / Math.max(pim.naturalWidth, pim.naturalHeight), dxP = q.x1 - q.x0, angP = Math.atan2(q.y1 - q.y0, Math.abs(dxP) || 1);
+    if (q.img) { var pim = heroFxImg(q.key, q.img); if (!pim) return true; var atP = q.pts ? slashAt(q.pts, u) : null, xP = atP ? atP.x : q.x0 + (q.x1 - q.x0) * u, yP = atP ? atP.y : q.y0 + (q.y1 - q.y0) * u, gr = 0.32 + 0.68 * (1 - (1 - u) * (1 - u)), Lp = ((F.slashLen && F.slashLen[q.img]) || 60) * sc * gr * (q.big || 1), kP = Lp / Math.max(pim.naturalWidth, pim.naturalHeight), dxP = q.x1 - q.x0, angP = Math.atan2(q.y1 - q.y0, Math.abs(dxP) || 1);
       var XF = F.slashXf && F.slashXf[q.img]; ctx.save(); ctx.translate(xP, yP); if (F.slashOne) { if (dxP < 0) ctx.scale(-1, 1); } /* v1690: drawn as painted (already at his angles), mirrored for an enemy-side Tom */ else if (XF) { if (dxP < 0) ctx.scale(-1, 1); ctx.rotate(XF.tgt * Math.PI / 180); ctx.scale(1, XF.sq); ctx.rotate(-XF.nat * Math.PI / 180); ctx.scale(-1, 1); } else if (dxP >= 0) { ctx.rotate(angP); ctx.scale(-1, 1); } else ctx.rotate(-angP); ctx.globalAlpha = u < 0.08 ? u / 0.08 : 1; ctx.shadowColor = F.glow || "#fff"; ctx.shadowBlur = 10 * sc; ctx.drawImage(pim, -pim.naturalWidth * kP / 2, -pim.naturalHeight * kP / 2, pim.naturalWidth * kP, pim.naturalHeight * kP); ctx.restore(); return true; } /* v1688: painted slash, thick edge leading, grows as it flies */
     var x = q.x0 + (q.x1 - q.x0) * u, y = q.y0 + (q.y1 - q.y0) * u, sz = (F.slash ? 46 : 26) * sc; /* v1722 (Harley): Hanzo's shuriken fly in a straight line to the target (no arc) and are bigger (15 -> 26) */
     ctx.save(); ctx.translate(x, y); ctx.rotate(F.slash ? Math.atan2(q.y1 - q.y0, q.x1 - q.x0) : q.spin + u * 22); /* v1678: Tom's crescents fly blade-first, no spin */ ctx.shadowColor = F.glow || "#fff"; ctx.shadowBlur = 8 * sc;
@@ -37544,6 +37559,21 @@ function arenaHeroLeapStart(fk, key) { /* skill flash: start the skill sheet; tr
   (arenaAnim.heroLeap || (arenaAnim.heroLeap = {}))[fk] = { t0: performance.now() - Math.max(0, thr + 220 - landAt), thrown: false, started: false };
   return !!(HERO_COMBAT_FX[key] && (HERO_COMBAT_FX[key].throwImg || HERO_COMBAT_FX[key].pillars || HERO_COMBAT_FX[key].rain || HERO_COMBAT_FX[key].skybeam || HERO_COMBAT_FX[key].coreBeam || HERO_COMBAT_FX[key].dive || HERO_COMBAT_FX[key].dashStorm));
 }
+function tomSlashAim(n, x, gy, endX, hs, isP) { /* v2179: where each of Tom's two slashes flies in the Arena (the battle uses the same rule): the ground heroes, or the deck and anyone in the air; nobody left there = the others */
+  var hh = arenaAnim.heroHp || {}, sc = arenaAnim.heroScreen || {}, pre = isP ? "a_" : "p_", dir = isP ? 1 : -1, via = null, up = [], dn = false, sk = HERO_DEFS.tom.conquestSkills[0].slashes[n] || {};
+  Object.keys(sc).forEach(function (k) { if (k.indexOf(pre) !== 0) return; var e = hh[k]; if (!e || e.ko) return; if (!e.infantry || e.dv || e.ll) { up.push(sc[k]); return; } if ((sc[k].x - x) * dir > 4) { dn = true; if (!via || (sc[k].x - via.x) * dir < 0) via = { x: sc[k].x, y: gy - 16 * hs }; } });
+  if (up.length && (sk.aim === "deck" || !dn)) { var fx = up[0], my = 0; up.forEach(function (p) { if ((p.x - fx.x) * dir > 0) fx = p; my += p.y / up.length; }); return { x: fx.x + 12 * hs * dir, y: my, fixed: true }; }
+  if (via && (via.x - endX) * dir > 0) via = null; return { x: endX, y: gy - TOM_SLASH_END_H * hs, via: via, fixed: true };
+}
+/* v2179: Steel Guard on screen (Arena + Conquest) - a spark on his blade for each block and the power slash when his next attack lands. The stored power itself is the 5-part meter under his HP bar (drawChargeBar; Harley: "Remove the glow for now. Instead represent the charge as a meter").
+   M = arenaAnim / idleAnim. */
+function tomGuardFx(ctx, M, fk, x, feetY, hs, dir, blocks, ch, rels, relN) {
+  var A = M.tomPw || (M.tomPw = {}), q = A[fk] || (A[fk] = { b: blocks, r: rels, go: 0 }), now = performance.now();
+  if (blocks > q.b) { spawnWeldSparks(x + 13 * hs * dir, feetY - 22 * hs, dir, 7, 205); } q.b = blocks;
+  if (rels > q.r) { q.go = relN; q.goT = now; } q.r = rels; if (q.go && now - q.goT > 2200) q.go = 0; /* long enough to sit out a push-back */
+  return q; }
+function tomPowerSlash(M, q, x, feetY, hs, dir) { /* his blade lands while the stored power is owed: the painted slash bursts forward, bigger with more blocks */
+  if (!q || !q.go) return; var n = q.go; q.go = 0; var S = M.hzStars || (M.hzStars = []), y = feetY - 21 * hs, x0 = x + 8 * hs * dir, x1 = x + (46 + 6 * n) * hs * dir; S.push({ key: "tom", x0: x0, y0: y, x1: x1, y1: y, pts: slashPts(x0, y, null, x1, y), t0: performance.now(), dur: 260, spin: 0, img: "slash1_v2", big: 0.55 + 0.13 * n }); }
 function arenaEnemyTargets(w, h, isP) { /* every standing enemy hero on screen + the enemy fortress */
   var T = [], hh = arenaAnim.heroHp || {}, hsc = arenaAnim.heroScreen || {}, pre = isP ? "a_" : "p_", hs = heroSpriteVisualScale / 100;
   Object.keys(hsc).forEach(function (k) { if (k.indexOf(pre) !== 0) return; var e = hh[k]; if (e && e.ko) return; T.push({ x: hsc[k].x, y: hsc[k].y - 2 * hs }); });
@@ -37916,7 +37946,7 @@ function drawIdleHeroSprite(ctx, w, h, key, i, frontIsPointBlank, bob) {
       if (dvP) { vis.x = dvP.x; idleAnim.skLeap[key].x = dvP.x; return; }
       dvL.done = true; vis.x = dvL.landX != null ? dvL.landX : vis.x; idleAnim.skLeap[key].x = vis.x;
     }
-    if (key === "tom" && movingEff && idleAnim.tomGuard) idleAnim.tomGuard.until = 0; /* v1681: running drops the guard */ var tgS = key === "tom" && HERO_ANIMS.tom_block ? tomGuardState(idleAnim.tomGuard, performance.now()) : null; if (tgS && !(idleAnim.skLeap && idleAnim.skLeap.tom && performance.now() - idleAnim.skLeap.tom.t0 < 2600)) { drawHeroAnim(ctx, "tom_block", vis.x, vis.y + 12 * hScale, tgS, hScale, false, 0, 1); return; } /* v1678: Steel Guard - the high guard flashes on a blocked hit */
+    if (key === "tom" && movingEff && idleAnim.tomGuard) idleAnim.tomGuard.until = 0; /* v1681: running drops the guard */ if (key === "tom") { var tI = game.state.idle; if ((st === "attack" || st === "attack2") && idleAnim.tomGuard) idleAnim.tomGuard.until = 0; /* v2179: he blocks with his swings */ var tFlip = !!(vis.flank && vis.flank.mode === "back") && !movingEff; tomGuardFx(ctx, idleAnim, "cq", vis.x, vis.y + 12 * hScale, hScale, tFlip ? -1 : 1, tI.blocks || 0, (tI.guardCh && tI.guardCh.tom) || 0, tI.guardRels || 0, tI.guardRelN || 0); } /* v2179 */ var tgS = key === "tom" && HERO_ANIMS.tom_block ? tomGuardState(idleAnim.tomGuard, performance.now()) : null; if (tgS && !(idleAnim.skLeap && idleAnim.skLeap.tom && performance.now() - idleAnim.skLeap.tom.t0 < 2600)) { drawHeroAnim(ctx, "tom_block", vis.x, vis.y + 12 * hScale, tgS, hScale, false, 0, 1); return; } /* v1678: Steel Guard - the high guard flashes on a blocked hit */
     var hzL = idleAnim.skLeap && idleAnim.skLeap[key] && !idleAnim.skLeap[key].dive && HERO_ANIMS[key + "_skill"] && performance.now() - idleAnim.skLeap[key].t0 < HERO_ANIMS[key + "_skill"].rows.skill[1] / HERO_ANIMS[key + "_skill"].fps.skill * 1000 ? idleAnim.skLeap[key] : null; /* v1502/v1506: the skill sheet plays on the spot (Hanzo's leap, Aurek's slam) */
     if (hzL) { var hzOff = idleAnim.bgOffsetFar || 0; if (hzL.off != null) { var hzD = (hzOff - hzL.off + 300000) % 300000; if (hzD < 200) hzL.x -= hzD; } hzL.off = hzOff; hzL.x = Math.max(hzL.x, 22 * hScale); /* the screen edge pushes him along - never carried off the left */ /* v1668 (Harley): while the skill plays he stands on that spot of the ground - the level scrolling carries him back (was pinned to the screen = sliding); afterwards he runs back to his place */
       var hzLift = heroLeapLift(HERO_ANIMS[key + "_skill"], performance.now() - hzL.t0) * hScale; /* v1678: Tom's high leap */
@@ -37928,6 +37958,7 @@ function drawIdleHeroSprite(ctx, w, h, key, i, frontIsPointBlank, bob) {
     var animRes = slamOn ? drawGarethSlam(ctx, vis.x + hurtDx, vis.y + 12 * hScale, hScale, heroFlip, performance.now() - swSl.t0, swSl) /* v1344 */
       : atk2On ? (function () { var f2 = drawHeroAtk2(ctx, key, vis.x + hurtDx, vis.y + 12 * hScale, hScale, heroFlip, performance.now() - swSl.t0); if (f2 >= HERO_ATK2[key].impact && !swSl.impShown) { swSl.impShown = true; return 2; } return true; })()
       : drawHeroAnim(ctx, key, vis.x + hurtDx, vis.y + 12 * hScale, st, hScale, heroFlip, i * 0.37, slowRunSpd);
+    if (animRes === 2 && key === "tom") tomPowerSlash(idleAnim, idleAnim.tomPw && idleAnim.tomPw.cq, vis.x, vis.y + 12 * hScale, hScale, heroFlip ? -1 : 1); /* v2179 */
     if (animRes === 2 && isMeleeHero) { // his sword just connected — react on whoever is at the blade, on every swing (not only when the engine logs a hit)
       var hitV = null, hitD = 1e9;
       Object.keys(idleAnim.enemyById).forEach(function (eid3) { var e3 = idleAnim.enemyById[eid3], d3 = meleeD(vis, e3), reach3 = e3.type === "boss" ? 50 : IDLE_BLOCK_GAP + meleeReachExtra; if (d3 >= -8 && d3 <= reach3 && d3 < hitD) { hitD = d3; hitV = e3; } });
@@ -43303,7 +43334,7 @@ function skillValueText(skill, level, heroKey, group, idx) {
   if (skill.blockPctByLevel) return "Blocks " + Math.round(pickL(skill.blockPctByLevel) * 100) + "% of bullets aimed at her";
   if (skill.defPctByLevel) return "+" + Math.round(pickL(skill.defPctByLevel) * 100) + "% own DEF";
   if (skill.kind === "active" && !skill.pctByLevel && skill.burstBase == null && ov == null) return "Every " + skill.cooldown + "s · coming soon";
-  if (skill.effectType === "blockMelee") return t("Blocks ") + Math.round((skill.flat || 0) * 100) + t("% of melee hits"); /* v1678: Tom */
+  if (skill.effectType === "blockMelee") return t("Blocks ") + Math.round((skill.blockByLevel ? pickL(skill.blockByLevel) : skill.flat || 0) * 100) + t("% of melee hits") + (skill.shotByLevel && pickL(skill.shotByLevel) > 0 ? " and " + Math.round(pickL(skill.shotByLevel) * 100) + "% of shots" : "") + (skill.chargeByLevel ? " · next attack +" + Math.round(pickL(skill.chargeByLevel) * 100) + "% per block" : ""); /* v1678: Tom */
   if (skill.kind === "passive" && skill.perLevel == null && ov == null) return "Coming soon";
   if (skill.kind === "limit") { /* v954: Death Strike style */
     var pL = skill.pctByLevel[Math.max(1, Math.min(skill.pctByLevel.length, level)) - 1] || 0, nL = skill.targetsByLevel[Math.max(1, Math.min(skill.targetsByLevel.length, level)) - 1];
@@ -47932,7 +47963,7 @@ function arenaSideStats(rosterKeys, heroesState, townhallLevel, baseHp, isPlayer
     var isInfantry = def.class === "infantry";
     attackersRaw.push({ id: key, dmg: heroPowerLevel(h) * atkPerPowerV * bnA * (def.atkMult || 1) * (1 + (fb.heroDmg || 0)) /* v1474: Fortress II hero damage (skills ride on this hit) */ * (isInfantry ? ARENA_MELEE_ATK_MULT : 1) /* what-if switch (1 = off) */, melee: isInfantry });
     hp += heroPowerLevel(h) * ARENA_FORT_HP_PER_POWER; /* v956: fortress HP grows with the team's hero power */
-    if (arenaHeroHp) { var kc = game.heroKoCfg; heroHpList.push({ id: key, infantry: isInfantry, max: Math.max(1, Math.round((kc.baseHp + heroPowerLevel(h) * kc.hpPerPower) * (def.hpMult || 1) /* v1520 */ * (1 + fb.hp) * bnH) + heroMagicHp(key, h) /* v1729 */), def: heroDefNetOwn(key, h, bnD), rt: heroRangedTakeMult(key, h) /* v1521 */, blockMelee: heroBlockPct(key, h), dodge: heroDodgePct(key, h) }); } // same formula as Conquest's idleHeroMaxHp(): own HP bar, not part of the fortress pool
+    if (arenaHeroHp) { var kc = game.heroKoCfg; heroHpList.push({ id: key, infantry: isInfantry, max: Math.max(1, Math.round((kc.baseHp + heroPowerLevel(h) * kc.hpPerPower) * (def.hpMult || 1) /* v1520 */ * (1 + fb.hp) * bnH) + heroMagicHp(key, h) /* v1729 */), def: heroDefNetOwn(key, h, bnD), rt: heroRangedTakeMult(key, h) /* v1521 */, blockMelee: heroBlockPct(key, h), blockShot: heroGuardVal(key, h, "shotByLevel"), chPer: heroGuardVal(key, h, "chargeByLevel"), chMax: heroGuardVal(key, h, "chargeMax"), dodge: heroDodgePct(key, h) }); } // same formula as Conquest's idleHeroMaxHp(): own HP bar, not part of the fortress pool
     else hp += heroPowerLevel(h) * 8;
     def.conquestSkills.forEach(function (skill, idx) {
       var lvl = (h.skillLevels && h.skillLevels.conquest && h.skillLevels.conquest[idx]) || 1;
@@ -48163,7 +48194,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
   // infantry hero instead of the fortress; ranged damage goes to the fortress (except HERO_KO_CFG.rangedPct); a hero at 0 HP is KO'd (stops attacking,
   // skill timer reset and frozen) and revives after reviveSec. The fortress pool is still the lose condition.
   var koCfg = game.heroKoCfg;
-  function mkHeroHp(st, oppRefA) { if (!st.heroHp) return null; var o = { list: st.heroHp.map(function (h) { var lf = (st.limits || []).filter(function (L) { return L.key === h.id; })[0]; return { refA: oppRefA || 0, id: h.id, infantry: h.infantry, float: !!(HERO_DEFS[h.id] && HERO_DEFS[h.id].floats), max: h.max, def: h.def || 0, dodge: h.dodge || 0, blockMelee: h.blockMelee || 0, rt: h.rt != null ? h.rt : 1, runL: h.runL || null, hp: h.max, ko: false, reviveT: 0, kos: 0, d: 0, reach: false, lim: 0, limMax: lf ? lf.fill : 0, limTaken: lf ? lf.taken : 0, limOnHit: lf ? lf.onHit : false, limKeep: lf ? lf.keep : false, limVal: lf ? lf.value : 0, limSwing: lf ? lf.swing : 1 }; }), by: {} }; o.list.forEach(function (e) { o.by[e.id] = e; }); return o; }
+  function mkHeroHp(st, oppRefA) { if (!st.heroHp) return null; var o = { list: st.heroHp.map(function (h) { var lf = (st.limits || []).filter(function (L) { return L.key === h.id; })[0]; return { refA: oppRefA || 0, id: h.id, infantry: h.infantry, float: !!(HERO_DEFS[h.id] && HERO_DEFS[h.id].floats), max: h.max, def: h.def || 0, dodge: h.dodge || 0, blockMelee: h.blockMelee || 0, blockShot: h.blockShot || 0, chPer: h.chPer || 0, chMax: h.chMax || 0, chN: 0, rt: h.rt != null ? h.rt : 1, runL: h.runL || null, hp: h.max, ko: false, reviveT: 0, kos: 0, d: 0, reach: false, lim: 0, limMax: lf ? lf.fill : 0, limTaken: lf ? lf.taken : 0, limOnHit: lf ? lf.onHit : false, limKeep: lf ? lf.keep : false, limVal: lf ? lf.value : 0, limSwing: lf ? lf.swing : 1 }; }), by: {} }; o.list.forEach(function (e) { o.by[e.id] = e; }); return o; }
   var pHH = mkHeroHp(playerStats, aRefA), aHH = mkHeroHp(aiStats, pRefA);
   /* v1988 (Harley): rallies + garrisons - the HERO LINE (claude/rally-design.md). opts.line = { P: [...], A: [...] } = the hero ids waiting in line on each side
      (every participant's heroes are in that side's list; the first 5 start on the field). Nobody revives: a knocked-out hero leaves and the next in line walks in
@@ -48189,10 +48220,11 @@ function arenaMakeSim(playerStats, aiStats, opts) {
   function animFreeze(sd, key) { var hh = sd === 'P' ? pHH : aHH, e = hh && hh.by[key], sc = animSecOf(key); if (e && sc > 0) e.animT = tick + Math.ceil(sc / dtS); }
   function animating(sd, key) { var hh = sd === 'P' ? pHH : aHH, e = hh && hh.by[key]; if (e && e.animT > tick) return true; return stormQ.some(function (q) { return q.sd === sd && q.key === key; }); }
   function isStunned(hh, id) { var e = hh && hh.by[id]; return !!(e && !e.ko && e.stunT > tick); } /* v1726: Fear - a stunned hero can't move or attack and his skill timer stands still */
-  function koMark(e) { e.koTick = tick; e.koD = e.d; e.koLim = e.lim; e.sh = 0; }
+  function guardCharge(e) { e.blocks = (e.blocks || 0) + 1; if (e.chPer > 0) e.chN = Math.min(e.chMax || 5, (e.chN || 0) + 1); } /* v2179: a blocked hit charges his sword */
+  function koMark(e) { e.chN = 0; e.koTick = tick; e.koD = e.d; e.koLim = e.lim; e.sh = 0; }
   function withKoPos(me, fn) { if (!me || !(me.ko && me.koTick === tick)) return fn(); var d0 = me.d; me.d = me.koD; try { return fn(); } finally { me.d = d0; } }
   function tickRevive(hh) { if (!hh) return; if (lineQ) { lineStep(hh); return; } hh.list.forEach(function (e) { if (e.ko && e.droid) { e.dead = true; return; } if (e.ko) { e.reviveT -= dtS; if (e.reviveT <= 0) { e.ko = false; e.reviveT = 0; e.hp = e.max; } } }); }
-  function heroInfo(hh) { return hh ? hh.list.filter(function (e) { return !e.droid; }).map(function (e) { return { id: e.id, hp: e.hp, max: e.max, ko: e.ko, infantry: e.infantry, reviveT: e.reviveT, d: e.d, reach: e.reach, lim: e.limMax ? e.lim / e.limMax : null, sh: e.sh > 0.5 && e.shMax ? e.sh / e.shMax : 0 /* v1670 Blade Aegis left */, dg: e.dodges || 0, bk: e.blocks || 0, ga: e.guards || 0, kn: e.knocks || 0, lt: e.leapTo != null && Math.abs(e.leapTo - e.d) > 1e-4 ? e.leapTo : null, ll: e.leapTo != null, kb: e.knBy || null, inc: e.inc != null ? e.inc : null, dv: e.air ? { t: e.diveTgt, at: e.diveAt - tick } : null }; }) : null; } /* v1514: dv = Caelum in the air (target id or 'fort', ticks to impact) */ /* v1503: dg = dodges so far (visual only - Shadow Step after-image) */
+  function heroInfo(hh) { return hh ? hh.list.filter(function (e) { return !e.droid; }).map(function (e) { return { id: e.id, hp: e.hp, max: e.max, ko: e.ko, infantry: e.infantry, reviveT: e.reviveT, d: e.d, reach: e.reach, lim: e.limMax ? e.lim / e.limMax : null, sh: e.sh > 0.5 && e.shMax ? e.sh / e.shMax : 0 /* v1670 Blade Aegis left */, dg: e.dodges || 0, bk: e.blocks || 0, ga: e.guards || 0, ch: e.chN || 0, chm: e.chPer > 0 ? e.chMax || 5 : 0, rl: e.rels || 0, rn: e.relN || 0, kn: e.knocks || 0, lt: e.leapTo != null && Math.abs(e.leapTo - e.d) > 1e-4 ? e.leapTo : null, ll: e.leapTo != null, kb: e.knBy || null, inc: e.inc != null ? e.inc : null, dv: e.air ? { t: e.diveTgt, at: e.diveAt - tick } : null }; }) : null; } /* v1514: dv = Caelum in the air (target id or 'fort', ticks to impact) */ /* v1503: dg = dodges so far (visual only - Shadow Step after-image) */
   function heroHitTaken(e) { if (e.limMax && !e.ko) e.lim = Math.min(e.limMax, e.lim + e.limTaken); if (e.ko && !e.limKeep) e.lim = 0; } /* v1609: Pressure Build keeps its steam through a KO */ /* v954: every hit a hero takes fills his limit bar (Death Strike), a KO empties it - same as Conquest */
   // Applies `dmg` (already after armor) to the first standing infantry heroes; returns what is left over for the fortress.
   var aegisSoak = 0; /* v1670: Blade Aegis - a hero's shield soaks his damage first */
@@ -48269,7 +48301,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
     if (SA.lift && !me.ko) { /* v1682: Tom picks where his leap lands (applied on the landing tick, see planMove) */
       var oh = sd === 'P' ? aHH : pHH, foe = null, to = me.d;
       oh.list.forEach(function (o) { if (o.infantry && !o.ko && !o.dead && !o.air && (!foe || o.d > foe.d)) foe = o; });
-      if (me.reach && me.hp < me.max * TOM_EVADE_HP) to = dMovePx(me, me.d, -TOM_LEAP_MAX_PX);
+      if (me.reach) /* v2179 (Harley): always away from an enemy beside him (was: only below 40% HP) - standing at the ship his slashes went straight down */ to = dMovePx(me, me.d, -TOM_LEAP_MAX_PX);
       else if (!me.reach) { var lim = foe ? 1 - foe.d - ARENA_REACH * 0.5 : 1; var far = dMovePx(me, me.d, TOM_LEAP_MAX_PX); if (lim > me.d && dMovePx(me, me.d, TOM_LEAP_MAX_PX * 0.2) < lim) to = Math.min(far, lim); } /* v1686: distances in real screen px */
       me.leapTo = to; me.leapAir = true; me.leapAt = tick + Math.max(1, Math.round(52 / 24 / dtS)); } } /* v1682b: he is in the air until he lands - swords can't reach him (and he doesn't swing). v1703 (Harley): not invincible - ranged shots and skills still hit him (leapAir, not air) */ /* he stops where he stood when he started the cast (this tick's step undone) */
   function diveTarget(oh) { var b = null; if (oh) oh.list.forEach(function (o) { if (o.ko || o.dead || o.droid) return; if (!b || (!o.air && b.air) || (!!o.air === !!b.air && o.hp > b.hp)) b = o; }); return b ? b.id : 'fort'; } /* v1514: the standing enemy hero with the most HP (one on the ground before one in the air) */
@@ -48282,7 +48314,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
     var me = hh.by[id], t = me ? withKoPos(me, function () { return pickMeleeTarget(me, oh, !tag); }) : null; /* no tag = a basic attack */
     if (tag) skTgt[tag + id] = (t && t.hero) ? t.hero.id : "fort";
     if (!t || t.fort) return true;
-    var e = t.hero; if (e.blockMelee > 0) { e.guards = (e.guards || 0) + 1; /* v1680: he raises the guard on every melee attack at him */ if (dodgeRoll(e.bkE || (e.bkE = {}), e.blockMelee)) { e.blocks = (e.blocks || 0) + 1; if (TOM_KNOCK_BY[id] && !tag && posMode && e.infantry && !e.ko && !(e.castUntil > tick)) { /* v1686: only their basic punches (a skill hit has no punch to see - Harley saw an 'invisible' hit push him) */ /* v1681: not while he is in his leap */ e.castUntil = tick + Math.max(1, Math.ceil(TOM_KNOCK_MS / 1000 / dtS)); e.knocks = (e.knocks || 0) + 1; e.knBy = id; } /* v1687 (Harley): the push-back is shown only when the punch visibly connects with his guard (drawing); the sim keeps his spot and holds him while he slides, then he runs back in */ /* v1680: a strong hero (Bram, Halo-7) sends him sliding back */ return false; } } /* v1678: Tom's Steel Guard */ if (dodgePort(e)) return false; /* v992: Shadow Step */ e.hp -= aegisTake(e, dmg * (oppStats.dmgTakenMult || 1) * defReduce(e.refA, e.def) * (koCfg.heroDmgMult || 1));
+    var e = t.hero; if (e.blockMelee > 0) { e.guards = (e.guards || 0) + 1; /* v1680: he raises the guard on every melee attack at him */ if (dodgeRoll(e.bkE || (e.bkE = {}), e.blockMelee)) { guardCharge(e); if (TOM_KNOCK_BY[id] && !tag && posMode && e.infantry && !e.ko && !(e.castUntil > tick)) { /* v1686: only their basic punches (a skill hit has no punch to see - Harley saw an 'invisible' hit push him) */ /* v1681: not while he is in his leap */ e.castUntil = tick + Math.max(1, Math.ceil(TOM_KNOCK_MS / 1000 / dtS)); e.knocks = (e.knocks || 0) + 1; e.knBy = id; } /* v1687 (Harley): the push-back is shown only when the punch visibly connects with his guard (drawing); the sim keeps his spot and holds him while he slides, then he runs back in */ /* v1680: a strong hero (Bram, Halo-7) sends him sliding back */ return false; } } /* v1678: Tom's Steel Guard */ if (dodgePort(e)) return false; /* v992: Shadow Step */ e.hp -= aegisTake(e, dmg * (oppStats.dmgTakenMult || 1) * defReduce(e.refA, e.def) * (koCfg.heroDmgMult || 1));
     if (e.hp <= 1e-9) { koMark(e); e.hp = 0; e.ko = true; e.reviveT = koCfg.reviveSec; e.kos++; e.d = 0; }
     heroHitTaken(e);
     return false;
@@ -48305,6 +48337,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
     if (rAcc[tag + id] < 1 - 1e-9) return true;
     rAcc[tag + id] -= 1;
     map[tag + id] = best.id;
+    if (best.blockShot > 0 && !best.air && !best.leapAir && dodgeRoll(best.bsE || (best.bsE = {}), best.blockShot)) { guardCharge(best); return false; } /* v2179: Steel Guard turns shots aside too */
     if (dodgePort(best)) return false; /* v992: Shadow Step */
     var SX = oh === aHH ? FXS.A : FXS.P, fR = 1 - (SX.orbit || 0); SX.inst.forEach(function (i) { if (i.k === 'dome' && i.up > 0) fR *= 1 - (i.red || 0); }); /* v1193 (audit item 14): Orbit + Dome also cut ranged hits on heroes, like Conquest */
     best.hp -= aegisTake(best, dmg * fR * (oppStats.dmgTakenMult || 1) * defReduce(best.refA, best.def) * (koCfg.heroDmgMult || 1) * (best.rt != null ? best.rt : 1)); /* v1521: Stone Shell */
@@ -48404,6 +48437,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
           var slM = slS && slS.secMult > 0 ? slS.secMult : 1, slD = slS && slS.dmgMult > 0 ? slS.dmgMult : slM; /* v1731: damage can be more than the time */
           cd[a.id] += iv * slM; hitsNow++;
           var lmP = hh && hh.by[a.id], prX = 0; if (lmP && lmP.limOnHit && lmP.limMax && lmP.lim >= lmP.limMax && (!a.melee || lmP.reach)) { prX = lmP.limVal || 0; lmP.lim = 0; pressureEv.push(a.id); } /* v1609: Pressure Build - a full boiler goes off on this hit */
+          if (lmP && lmP.chN > 0 && (!a.melee || lmP.reach)) { prX += a.dmg * slD * lmP.chPer * lmP.chN; lmP.rels = (lmP.rels || 0) + 1; lmP.relN = lmP.chN; lmP.chN = 0; } /* v2179: the stored power goes out with this swing */
           var dmA = a.dmg * slD * cardAtkMul(sdA, a.id) * spotMul(sdA, a.id) + prX; /* v985: cards; v1730: x slot multiplier */
           if (slM > 1 && slS.impactSec) { atk2Q[sdA].push({ at: tick + Math.max(1, Math.round(slS.impactSec / dtS)), id: a.id, dmg: dmA, melee: a.melee }); atk2Ev.push((sdA === 'P' ? 'p_' : 'a_') + a.id); }
           else { applyDmg(dmA, a.id, a.melee); hitList.push(a.id); }
@@ -48443,14 +48477,18 @@ function arenaMakeSim(playerStats, aiStats, opts) {
       var dist = function (od) { return posMode && lane ? Math.max(0, 1 - md - od) * lane : 0; };
       if (q.slash && posMode && me && me.runL) { /* v1694 (Harley): a slash hits what it touches - the same line the drawing flies: from his sword in the air down to the enemy ship's nose */
         var hsS = (typeof heroSpriteVisualScale !== "undefined" ? heroSpriteVisualScale : 100) / 100, sPx = function (e, d) { var L0 = e.runL ? e.runL[0] : 200, L1 = e.runL ? e.runL[1] : 200; return d <= 0.5 ? d * 2 * L0 : L0 + (d - 0.5) * 2 * L1; };
-        if (!q.geo) { var xT = sPx(me, me.d) - me.runL[0], xL = me.leapTo != null ? sPx(me, me.leapTo) - me.runL[0] : xT; q.geo = { x0: xT + (xL - xT) * q.prog + 6 * hsS, y0: q.h0 * hsS, x1: me.runL[1], y1: TOM_SLASH_END_H * hsS }; q.geo.dur = Math.max(380, Math.min(900, Math.hypot(q.geo.x1 - q.geo.x0, q.geo.y1 - q.geo.y0) / 0.45)) / 1000; }
-        var G = q.geo, prog = Math.min(1, ((tick - q.impact) * dtS + dtS) / G.dur), spanX = (G.x1 - G.x0) || 1;
-        if (opp) opp.list.forEach(function (o) { if (q.hit[o.id] || o.dead) return; if (!o.infantry || o.air || o.leapAir || o.float) { q.hit[o.id] = 1; return; } /* the ship's deck is past the nose; nothing in the air */
-          var xe = 26 + (o.runL ? o.runL[0] : 200) - sPx(o, o.d), ue = (xe - G.x0) / spanX; if (ue < -0.05 || ue > 1.08) { q.hit[o.id] = 1; return; } /* behind him / past the nose */
-          if (prog < ue) { left = true; return; } q.hit[o.id] = 1; if (o.ko) return;
-          var uc = Math.max(0, Math.min(1, ue)), yl = G.y0 + (G.y1 - G.y0) * uc, half = 0.45 * ((HERO_COMBAT_FX.tom.slashLen && HERO_COMBAT_FX.tom.slashLen[q.img]) || 60) * hsS * (0.32 + 0.68 * (1 - (1 - uc) * (1 - uc))), HA = (typeof HERO_ANIMS !== "undefined" && HERO_ANIMS[o.id]) ? HERO_ANIMS[o.id].dispH * (HERO_ANIMS[o.id].sizeMul || 1) * 0.85 * hsS : 30 * hsS;
-          if (yl - half > HA) return; /* it flies over his head */
-          var dmg = q.v * (1 - red); if (dodgePort(o)) return; o.hp -= aegisTake(o, dmg * (oSt.dmgTakenMult || 1) * defReduce(o.refA, o.def) * (koCfg.heroDmgMult || 1)); if (o.hp <= 1e-9) { koMark(o); o.hp = 0; o.ko = true; o.reviveT = koCfg.reviveSec; o.kos++; o.d = 0; } heroHitTaken(o); });
+        var exP = function (o) { return 26 + (o.runL ? o.runL[0] : 200) - sPx(o, o.d); }, gnd = function (o) { return o.infantry && !o.air && !o.leapAir && !o.float; };
+        if (!q.geo) { var xT = sPx(me, me.d) - me.runL[0], xL = me.leapTo != null ? sPx(me, me.leapTo) - me.runL[0] : xT, x0S = xT + (xL - xT) * q.prog + 6 * hsS, x1S = Math.max(me.runL[1], x0S + 10), via = null, up = false, dn = false;
+          if (opp) opp.list.forEach(function (o) { if (o.ko || o.dead || o.droid) return; if (!gnd(o)) { up = true; return; } var xe = exP(o); if (xe > x0S + 4) { dn = true; if (!via || xe < via.x) via = { x: Math.min(xe, x1S), y: 16 * hsS }; } });
+          q.deck = (q.aim === 'deck' && up) || (up && !dn); /* v2179 (Harley: "open up his skill so he can target anywhere"): slash 1 sweeps the ground, slash 2 the deck (and anyone in the air); nobody left there = it goes for the others */
+          q.geo = q.deck ? slashPts(x0S, q.h0 * hsS, null, x1S + 40 * hsS, 60 * hsS) : slashPts(x0S, q.h0 * hsS, via, x1S, TOM_SLASH_END_H * hsS); q.dur = Math.max(380, Math.min(900, q.geo.len / 0.45)) / 1000; }
+        var prog = Math.min(1, ((tick - q.impact) * dtS + dtS) / q.dur);
+        if (opp) opp.list.forEach(function (o) { if (q.hit[o.id] || o.dead) return; if (gnd(o) === q.deck) { q.hit[o.id] = 1; return; } /* the other slash's side of the field */
+          if (gnd(o)) { var xe = exP(o); if (xe < q.geo.p[0][0]) { q.hit[o.id] = 1; return; } /* behind him */ if (prog < Math.min(1, slashU(q.geo, xe))) { left = true; return; } } else if (prog < 1) { left = true; return; }
+          q.hit[o.id] = 1; if (o.ko) return;
+          var dmg = q.v * (gnd(o) ? 1 : q.dk) * (1 - red); if (wallUp && !o.infantry) { blk += dmg * (oSt.dmgTakenMult || 1) * defReduce(o.refA, o.def) * (koCfg.heroDmgMult || 1); return; } /* Projection Wall shields ranged heroes */
+          if (dodgePort(o)) return; o.hp -= aegisTake(o, dmg * (oSt.dmgTakenMult || 1) * defReduce(o.refA, o.def) * (koCfg.heroDmgMult || 1)); if (o.hp <= 1e-9) { koMark(o); o.hp = 0; o.ko = true; o.reviveT = koCfg.reviveSec; o.kos++; o.d = 0; } heroHitTaken(o); });
+        if (blk > 0) { var mirT = blk * (dS.wallMirror || 0); fxEv.push({ k: 'wallblk', sd: q.sd === 'P' ? 'A' : 'P', mirror: mirT > 0 }); if (q.sd === 'P') aiDmg += mirT; else playerDmg += mirT; }
         if (!q.fort) { if (prog >= 1) { q.fort = true; if (q.sd === 'P') { playerDmg += q.v * gSkP; projP += q.v * gSkP; trAdd('skill:' + q.key + '|' + q.name, q.v * (1 - red)); } else { aiDmg += q.v * gSkA; projA += q.v * gSkA; trAddAi('skill:' + q.key + '|' + q.name, q.v * (1 - red)); } } else left = true; }
         if (left) waveKeep.push(q); return; }
       if (opp) opp.list.forEach(function (o) { if (q.hit[o.id] || o.dead) return; if (dist(o.infantry ? o.d : 0) > front) { left = true; return; } q.hit[o.id] = 1;
@@ -48482,7 +48520,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
         var av = a.value * cardSkMul('P', a.key) * spotMul('P', a.key); /* v985: cards */
         castHold('P', a.key); /* v1516: an infantry caster stops while his skill plays */
         if (a.dive) { diveStart('P', a, av); return; } /* v1514: Skybreaker Slam */
-        if (a.aoe && a.slashes) { castEv.push('p_' + a.key); a.slashes.forEach(function (sl) { waveQ.push({ impact: tick + Math.max(1, Math.round(sl.at / dtS)), sd: 'P', key: a.key, name: a.name, v: av * sl.part, hit: {}, fort: false, ground: true, spd: a.slashSpd || 1.1, slash: true, prog: tomLeapProg(sl.at * 1000), h0: sl.h0 || 96, img: sl.img }); }); return; } /* v1692: Tom's two slashes - each hits only what it passes through */
+        if (a.aoe && a.slashes) { castEv.push('p_' + a.key); a.slashes.forEach(function (sl) { waveQ.push({ impact: tick + Math.max(1, Math.round(sl.at / dtS)), sd: 'P', key: a.key, name: a.name, v: av * sl.part, hit: {}, fort: false, ground: true, spd: a.slashSpd || 1.1, slash: true, aim: sl.aim || "ground", dk: sl.deckMult != null ? sl.deckMult : 1, prog: tomLeapProg(sl.at * 1000), h0: sl.h0 || 96, img: sl.img }); }); return; } /* v1692: Tom's two slashes - each hits only what it passes through */
         if (a.gaze) gazeQ.push({ at: tick + Math.max(1, Math.round((a.gaze.at != null ? a.gaze.at : a.wave ? a.wave.impact : 0) / dtS)), sd: 'P', key: a.key, sec: a.gaze.sec }); /* v1726: Fear */
         if (a.aoe && a.wave) { castEv.push('p_' + a.key); waveQ.push({ impact: tick + Math.max(1, Math.round(a.wave.impact / dtS)), sd: 'P', key: a.key, name: a.name, v: av, hit: {}, fort: false, ground: a.wave.ground !== false, spd: a.wave.spd || WAVE_SPEED_FR }); return; } /* v1507: Sunforge Slam - hits what the fire reaches */
         if (a.aoe) { castEv.push('p_' + a.key); stormQ.push({ at: tick + aoeTicks(a), sd: 'P', key: a.key, name: a.name, v: av }); return; } /* v993: Shuriken Storm - he leaps first; lands HANZO_LEAP_SEC later (stormLand) */
@@ -48498,7 +48536,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
         var avA = a.value * cardSkMul('A', a.key) * spotMul('A', a.key); /* v985: cards */
         castHold('A', a.key); /* v1516 */
         if (a.dive) { diveStart('A', a, avA); return; } /* v1514 */
-        if (a.aoe && a.slashes) { castEv.push('a_' + a.key); a.slashes.forEach(function (sl) { waveQ.push({ impact: tick + Math.max(1, Math.round(sl.at / dtS)), sd: 'A', key: a.key, name: a.name, v: avA * sl.part, hit: {}, fort: false, ground: true, spd: a.slashSpd || 1.1, slash: true, prog: tomLeapProg(sl.at * 1000), h0: sl.h0 || 96, img: sl.img }); }); return; } /* v1692: Tom's two slashes - each hits only what it passes through */
+        if (a.aoe && a.slashes) { castEv.push('a_' + a.key); a.slashes.forEach(function (sl) { waveQ.push({ impact: tick + Math.max(1, Math.round(sl.at / dtS)), sd: 'A', key: a.key, name: a.name, v: avA * sl.part, hit: {}, fort: false, ground: true, spd: a.slashSpd || 1.1, slash: true, aim: sl.aim || "ground", dk: sl.deckMult != null ? sl.deckMult : 1, prog: tomLeapProg(sl.at * 1000), h0: sl.h0 || 96, img: sl.img }); }); return; } /* v1692: Tom's two slashes - each hits only what it passes through */
         if (a.gaze) gazeQ.push({ at: tick + Math.max(1, Math.round((a.gaze.at != null ? a.gaze.at : a.wave ? a.wave.impact : 0) / dtS)), sd: 'A', key: a.key, sec: a.gaze.sec }); /* v1726 */
         if (a.aoe && a.wave) { castEv.push('a_' + a.key); waveQ.push({ impact: tick + Math.max(1, Math.round(a.wave.impact / dtS)), sd: 'A', key: a.key, name: a.name, v: avA, hit: {}, fort: false, ground: a.wave.ground !== false, spd: a.wave.spd || WAVE_SPEED_FR }); return; } /* v1507 */
         if (a.aoe) { castEv.push('a_' + a.key); stormQ.push({ at: tick + aoeTicks(a), sd: 'A', key: a.key, name: a.name, v: avA }); return; } /* v993 */
@@ -50121,6 +50159,7 @@ function drawArenaFrame(ctx, w, h) {
         }
         var dGl = arenaAnim.dvGlide && arenaAnim.dvGlide[flashKey];
         if (dGl) { var uG = (performance.now() - dGl.t) / 300; if (uG >= 1 || arenaAnim.battleEnded) delete arenaAnim.dvGlide[flashKey]; else { slot = { x: dGl.x + (slot.x - dGl.x) * uG, y: dGl.y + (slot.y - dGl.y) * uG }; arenaAnim.heroScreen[flashKey] = { x: slot.x, y: slot.y }; } }
+        if (key === "tom" && lpA && arenaAnim.tomBk && arenaAnim.tomBk[flashKey]) { var bkL = arenaAnim.tomBk[flashKey], heL = arenaAnim.heroHp && arenaAnim.heroHp[flashKey]; bkL.knPend = null; if (heL) bkL.kn = heL.kn || 0; } /* v2179: a push-back owed from before the leap is dropped (he landed in his guard pose) */
         if (key === "tom" && HERO_ANIMS.tom_block && !lpA) { var bkE2 = arenaAnim.heroHp && arenaAnim.heroHp[flashKey], bkM = arenaAnim.tomBk || (arenaAnim.tomBk = {}), bkR = bkM[flashKey] || (bkM[flashKey] = { n: 0, kn: 0, until: 0 }), nowB = performance.now();
           if (bkR.knPend && bkE2 && bkE2.ko) bkR.knPend = null; /* KO'd or away (leap) - drop it */ if (bkE2 && (bkE2.kn || 0) > bkR.kn && !bkR.knPend) bkR.knPend = { by: bkE2.kb, t: nowB, x: bkR.lastX != null ? bkR.lastX : slot.x }; /* where he is drawn right now */ if (bkE2) bkR.kn = bkE2.kn || 0;
           if (bkR.knPend) { var kGo = arenaAnim.tomKnGo && arenaAnim.tomKnGo[flashKey]; /* v1684 (Harley): the push-back starts the moment Bram's / Halo-7's punch visibly lands (their impact frame), not on the sim tick */
@@ -50136,7 +50175,8 @@ function drawArenaFrame(ctx, w, h) {
           else if (bkR.post && nowB - bkR.post.t < 350) { var pu = (nowB - bkR.post.t) / 350; pu = pu * pu * (3 - 2 * pu); slot = { x: bkR.post.x + (slot.x - bkR.post.x) * pu, y: slot.y }; } /* v1685: then eases onto where the battle has him */
           if ((kbA || bkR.knPend) && arenaAnim.meleeApr && arenaAnim.meleeApr[flashKey]) { var maT = arenaAnim.meleeApr[flashKey]; maT.x = slot.x; maT.t = nowB; maT.hold = 0; maT.free = false; } /* v1686: the walk memory follows the push-back (it held his old spot and ran him straight back to it) */
           var dxT = bkR.lastX != null ? slot.x - bkR.lastX : 0; if (!kbA && Math.abs(dxT) > 0.35) { infRunning = true; infRunFlip = dxT < 0; } if (infRunning && !kbA && !bkR.knPend && tgA) { bkR.until = 0; tgA = null; } /* v1686 (Harley): he slid in his idle pose - any time he moves on screen (except the knock-back slide) he runs */
-          bkR.lastX = slot.x;
+          bkR.lastX = slot.x; var tomFight = bkE2 && bkE2.reach && !kbA && (!infRunning || bkR.knPend); if (tomFight) { bkR.until = 0; tgA = null; } /* v2179 (Harley: "his blocks interfere with his basic attacks"): in a fight he blocks with his swings - the guard pose only shows when he can't attack (a push-back, the walk-up) */
+          if (bkE2 && !bkE2.ko && !arenaAnim.battleEnded) bkR.pw = tomGuardFx(ctx, arenaAnim, flashKey, slot.x, slot.y + 13, hsA, isPlayerSide ? 1 : -1, bkE2.bk || 0, bkE2.ch || 0, bkE2.rl || 0, bkE2.rn || 0);
           if (tgA && !arenaAnim.battleEnded) { drawHeroAnim(ctx, "tom_block", slot.x, slot.y + 13, tgA, hsA, !isPlayerSide, 0); ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), slot.x, slot.y + size / 2 + 10); return; } } /* v1678: Steel Guard - the high guard flashes on a blocked hit */
         if (lpA && SAa && heroAnimImg(key + "_skill") && arenaAnim.atk2) delete arenaAnim.atk2[flashKey]; /* v1730: the skill cuts the slash off (its hit still lands in the sim) */
         if (lpA && SAa && heroAnimImg(key + "_skill")) { /* v1503: the skill sheet plays where he stands (Hanzo leaps and throws), the throw sends his projectile at every enemy */
@@ -50147,7 +50187,7 @@ function drawArenaFrame(ctx, w, h) {
             if (SAa.lift) { if (lpA.x == null) lpA.x = slot.x; if (lpA.x1 == null && posVis && koE && koE.lt != null) lpA.x1 = mapDx(koE.lt); if (lpA.x1 != null && koE && !koE.ll) { var rdL = arenaAnim.heroD && arenaAnim.heroD[flashKey]; if (rdL) rdL.prev = rdL.cur; } /* landed in the sim: no glide from his old spot */ slot = { x: lpA.x + ((lpA.x1 != null ? lpA.x1 : lpA.x) - lpA.x) * tomLeapProg(nLp - lpA.t0), y: slot.y }; } /* v1681 (Harley): one direction for the whole leap; v1682: sideways (forwards / backwards) at a steady speed, landing where the sim puts him */
             var lfA = heroLeapLift(SAa, nLp - lpA.t0) * hsA; /* v1678: Tom's high leap */ (arenaAnim.heroLift || (arenaAnim.heroLift = {}))[flashKey] = { v: lfA, t: nLp }; /* v1735: where Fear's hand grabs him */
             if (lpA.thrown && SAa.throwFrame2 != null && !lpA.thrown2 && nLp - lpA.t0 >= SAa.throwFrame2 / SAa.fps.skill * 1000) lpA.thrown = !(lpA.thrown2 = true); /* v1678: second slash */
-            if (!lpA.thrown && nLp - lpA.t0 >= (SAa.throwFrame || 0) / SAa.fps.skill * 1000) { lpA.thrown = true; heroSkillOnThrow(arenaAnim, key, slot.x + (isPlayerSide ? 6 : -6) * hsA, slot.y + 13 - lfA - SAa.ay * (SAa.dispH * hsA / SAa.ch) * 0.72, (HERO_COMBAT_FX[key] && HERO_COMBAT_FX[key].slashOne && posVis && typeof endX === "number") ? [{ x: endX, y: slot.y + 13 - TOM_SLASH_END_H * hsA }] : arenaEnemyTargets(w, h, isPlayerSide), hsA, slot.x, slot.y + 13, 0, w, isPlayerSide ? 1 : -1, groundYFor(h) + 10 * hsA); /* v1694: Tom's slashes fly from his sword to the enemy ship's nose (the same line the battle uses for what they touch) */ /* v1511: sky effects land on the infantry feet line, not a rider's deck */ } /* v1506: generic effect frame */
+            if (!lpA.thrown && nLp - lpA.t0 >= (SAa.throwFrame || 0) / SAa.fps.skill * 1000) { lpA.thrown = true; heroSkillOnThrow(arenaAnim, key, slot.x + (isPlayerSide ? 6 : -6) * hsA, slot.y + 13 - lfA - SAa.ay * (SAa.dispH * hsA / SAa.ch) * 0.72, (HERO_COMBAT_FX[key] && HERO_COMBAT_FX[key].slashOne && posVis && typeof endX === "number") ? [tomSlashAim(lpA.thrown2 ? 1 : 0, slot.x, slot.y + 13, endX, hsA, isPlayerSide)] : arenaEnemyTargets(w, h, isPlayerSide), hsA, slot.x, slot.y + 13, 0, w, isPlayerSide ? 1 : -1, groundYFor(h) + 10 * hsA); /* v1694: Tom's slashes fly from his sword to the enemy ship's nose (the same line the battle uses for what they touch) */ /* v1511: sky effects land on the infantry feet line, not a rider's deck */ } /* v1506: generic effect frame */
             if (heroDashHidden(arenaAnim, key, isPlayerSide ? 1 : -1)) return; /* v1926: gone while his Blade Storm runs */
             drawHeroAnim(ctx, key + "_skill", slot.x, slot.y + 13 - lfA, "skill", hsA, flLp, 0);
             ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), slot.x, (slot.deck && (isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || fsDefault())).barsAbove) ? slot.y - 28 : slot.y + size / 2 + 10);
@@ -50194,6 +50234,7 @@ function drawArenaFrame(ctx, w, h) {
         if (stA === "attack" && HERO_ANIMS[key].rows.attack2 && !(HERO_ANIMS[key].once && HERO_ANIMS[key].once.attack)) stA = heroAttackState(key, i * 0.37); /* v1503: two basic attacks alternate, same as Conquest */
         var arRes = drawHeroAnim(ctx, key, slot.x, slot.y + 13, stA, heroSpriteVisualScale / 100, retFlip != null ? retFlip : !isPlayerSide, i * 0.37);
         if (arRes === 2 && TOM_KNOCK_BY[key]) { var tkOpp = (isPlayerSide ? "a_" : "p_") + "tom", tkR = arenaAnim.tomBk && arenaAnim.tomBk[tkOpp]; if (tkR && tkR.knPend && tkR.knPend.by === key && tkR.lastX != null && Math.abs(slot.x - tkR.lastX) <= 50 * heroSpriteVisualScale / 100) (arenaAnim.tomKnGo || (arenaAnim.tomKnGo = {}))[tkOpp] = performance.now(); } /* v1684: his punch lands - Tom's push-back starts now */
+        if (arRes === 2 && key === "tom") tomPowerSlash(arenaAnim, arenaAnim.tomPw && arenaAnim.tomPw[flashKey], slot.x, slot.y + 13, heroSpriteVisualScale / 100, isPlayerSide ? 1 : -1); /* v2179 */
         if (arRes === 2 && isInf) spawnWeldSparks(slot.x + (isPlayerSide ? 24 : -24), slot.y + 13 - 22, isPlayerSide ? 1 : -1, 22); // blade contact (enemy hero / fortress)
         ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center";
         ctx.fillText(String(sprite.h.level), slot.x, (slot.deck && (isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || fsDefault())).barsAbove) ? slot.y - 28 : slot.y + size / 2 + 10);
@@ -50229,6 +50270,7 @@ function drawArenaFrame(ctx, w, h) {
         var bw = lastSlot.deck ? 13 : 22, bx = lastSlot.x - bw / 2, by = lastSlot.y + 24; /* v1529: deck riders stand close together - narrower bars so they don't run into each other */
         ctx.save(); ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
         ctx.fillStyle = hh.ko ? "#777" : (hh.hp / hh.max > 0.35 ? "#5ed37a" : "#e8553f"); ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, hh.hp / hh.max)), 3);
+        if (hh.chm) { var pwB = arenaAnim.tomPw && arenaAnim.tomPw[(isPlayerSide ? "p_" : "a_") + key]; drawChargeBar(ctx, bx, by + 5, bw, 3.5, hh.ko ? 0 : Math.max(hh.ch, (pwB && pwB.go) || 0), hh.chm); } /* stays lit until the slash is seen */ /* v2179 */
         if (hh.lim != null) drawLimitBar(ctx, bx, by + 5, bw, 3, hh.lim, performance.now()); /* v954/v983: Death Strike bar, same as Conquest */
         ctx.restore();
       }

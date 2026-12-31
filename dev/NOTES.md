@@ -9454,3 +9454,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - applyRefund() in functions/index.js is what a provider's refund notice should call (mode "auto").
 - Fixed on the way: packs made in the console only had a price tier, so purchase records had no price. The tier's US$ price now goes on the record (C.fillPrice), which "Spent" on the Lifetime tab needs too.
 - Tests: refund_server_test.js, refund_ui.js (new), integration test, siege_server_test, core.test.js. Headless / fake server only.
+
+## v2179 - Tom rework: blocks charge his next attack, his skill reaches everyone (31 Dec 2026)
+- Harley: "His blocks interfere with his basic attacks"; "blocked hits charge him with power and the next basic atk releases that stored energy"; "Keep his pushback"; "Open up his skill so he can target anywhere", strength "a bit lower" than just under Kessa; "Remove the glow for now. Instead represent the charge as a meter".
+- Steel Guard now levels: melee blocked 50 / 55 / 60 / 65 / 75%, shots blocked 0 / 5 / 10 / 15 / 25% (basic shots and single-target skill shots, not a boss's), next attack +20 / 40 / 60 / 80 / 100% per blocked hit, up to 5. Even spread, no dice. A KO empties it. Arena: guardCharge / chN in the sim, released in runAttackers. Conquest: idleGuardCharge / idleGuardRelease.
+- Heaven Splitter: he always leaps away from an enemy beside him first (was: only below 40% HP; at the ship the slashes went straight down). Slash 1 sweeps the ground (down to the nearest enemy, then along it), slash 2 cuts the deck and anyone in the air for 30% (deckMult); nobody left there = it goes for the others. Both hit the fortress. Projection Wall still shields the deck.
+- Screen: no guard pose while he can attack (it hid his swings); a spark per block; 5-part blue meter under his HP bar (drawChargeBar, no glow); the painted slash bursts forward when the stored power goes out (tomPowerSlash, bigger with more blocks). Bram / Halo-7 still push him back; he keeps swinging until the punch lands.
+- Balance (dev/balance/tom_tune.js, Lv80, 1,440 fights each): Tom 45 -> 63% (Steel Guard Lv 1-5: 57 / 58 / 59 / 59 / 63); Kessa 69, Hanzo 70, Halo-7 74. Conquest walls unchanged.
+- Tests: tom_conquest.js, tom_arena_rec.js (slow-motion recorder), core.test.js + referee. Headless only.
