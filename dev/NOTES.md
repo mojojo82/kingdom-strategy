@@ -9421,3 +9421,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Same 8 frames, ids, names, bonuses and rules - only the pictures and their picture boxes changed. Outer line ~3 px at a 232 px picture (was ~5), flat matte shapes, no gloss, no white cut-out edge.
 - Made one at a time in ChatGPT on flat green; dev/frames/key_frame_v3.py (cut) + dev/frames/build_v3.py (thin the line, find the box). The style rules and the template for NEW frames are at the top of dev/frames/PROMPTS.md; the old prompts are marked retired.
 - Tests: members_ui, skins_ui, avatar_pick_e2e, simple_style.js (Conquest + Arena). Headless only.
+
+## v2175 - white border on pictures without a frame (31 Dec 2026)
+- Harley, with a Kingshot profile screenshot: "If no frame make it a white border". Members list (was the rank colour), member pop-up, Skins "No Frame", the picture picker and the ranking lists now match Chat, battle reports and the profile. A 1 px brown hairline outside keeps the white visible on cream. Framed pictures and the Arena are unchanged.
+- Tests: members_ui, skins_ui, avatar_pick_e2e, simple_style.js. Headless only.

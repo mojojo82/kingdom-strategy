@@ -5865,6 +5865,13 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #alliancePanel .ah-bnnew .tx { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--kc-ssub); }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #alliancePanel .ah-bnnew .tx .ks-btn { display:block; margin-top:9px; }
   @media (max-height:760px) { html body:not(#s1):not(#s2):not(#s3):not(#s4) #bnWin .al-bn.lg { width:92px; height:110px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bnWin .bnw-pv { height:112px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bnWin .bnw-tip { margin:6px 2px 8px; padding:8px; min-height:34px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bnWin .bnw-r { margin-bottom:9px; padding:7px 0 7px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bnWin .bnw-o { height:62px; } } /* short phones: a smaller preview so the badges are on screen */
+  /* v2175 (Harley, "If no frame make it a white border", like Kingshot): a picture without an avatar frame has a white border everywhere, as Chat / reports / the profile already did.
+     The hairline outside it keeps the white visible on the cream cards. */
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) :is(#amWin, #alliancePanel) .mb-av:not(.framed) .mb-pic { box-shadow:0 0 0 4px #fff, 0 0 0 5px rgba(70,45,20,.32); border-radius:10px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) :is(#amWin, #alliancePanel, #ahPop) .am-av:not(.framed) .am-pic { box-shadow:0 0 0 3.5px #fff, 0 0 0 4.5px rgba(70,45,20,.32); border-radius:9px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .skn-in.plain { box-shadow:0 0 0 4px #fff, 0 0 0 5px rgba(70,45,20,.32); border-radius:10px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #avPick .avp-av:not(:has(.lb2-frameimg)) :is(img.p, .ph) { box-shadow:0 0 0 5px #fff, 0 0 0 6px rgba(70,45,20,.32); border-radius:12px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rkl .av:not(.fr) { border:3.5px solid #fff; box-shadow:0 0 0 1px rgba(70,45,20,.32); }
 </style>
 </head>
 <body data-screen="world" data-sub="" data-bodyfont="lilita">
@@ -17432,7 +17439,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2174";
+var KS_BUILD = "v2175";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
