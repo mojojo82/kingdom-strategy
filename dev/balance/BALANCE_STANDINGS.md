@@ -394,3 +394,4 @@ Results: results/baelgor_fear_all.json (others / Hanzo teams / same four teammat
   - Lv5: everyone 2.5s + cancel | mirror: 37.4%
   - Lv5: everyone 2.5s + cancel | others: 31.6%
   - The cancel, not the stun length, makes the 97%. One line-up is brittle: Lv1 now 2%, Lv2-5 now 69% (a small damage threshold).
+- That Fear Lv5 (everyone 3 s + cancel) with EVERY set of four teammates (2,380; dev/balance/baelgor_fear_mates.js, results/baelgor_fear_mates.json): vs the same four + Hanzo 5.9 -> 40.5%, wins most fights with 710 line-ups (now 29), never with 428; vs teams without Hanzo 48.5%. By teammate (vs Hanzo / others): Torvald 53/46, Gareth 53/46, Bram 48/45, Kessa 48/66, Lyra 48/63 ... Seraphine 34/36, Tom 28/63, Caelum 27/42, Halo-7 25/58. Melee teammates: 0 = 10%, 1-2 = 47%, 3 = 30%, 4 = 24%. Best rechecked (100 fights): Gareth + Lyra + Kessa + Zarek 100 / 88, Lyra + Kessa + Iron Lily + Zarek 97 / 91, Roran + Kessa + Iron Lily + Zarek 98 / 86.
