@@ -128,12 +128,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // player side
     await sleep(2000);
     const badge = await A.evaluate(() => document.getElementById("mailBadge").textContent); check(+badge >= 1, "mail badge " + badge);
-    const g0 = await A.evaluate(() => ({ food: game.state.resources.food, gems: game.state.gems }));
+    const g0 = await A.evaluate(() => ({ food: game.state.resources.food, gems: game.state.gems, packs: Object.keys(game.state.items || {}).reduce((t, k) => t + (/^res_food_/.test(k) ? game.state.items[k] * +k.slice(9) : 0), 0) }));
     await A.evaluate(() => { setScreen("world"); try { closeMonsterCard(); } catch (e) {} }); await sleep(500); await A.click("#mapMailBtn"); await sleep(500);
     const mtab = await A.evaluate(() => { const m = KSM.list.filter((x) => !x.claimedAt && ksMailItems(x).length)[0]; return m ? ksMailCat(m) : null; }); if (mtab) await A.click('#mailPanel [data-tab="' + mtab + '"]'); /* v2110: Mail opens on Wars - Alice has a report of Carl's attack */
     await A.waitForSelector("#mailList [data-claim]"); await A.click("#mailList .mi.new [data-claim]"); await sleep(3500);
-    const g1 = await A.evaluate(() => ({ food: game.state.resources.food, gems: game.state.gems }));
-    check(g1.food === g0.food + 2500 && g1.gems === g0.gems + 10, JSON.stringify({ g0, g1 }));
+    const g1 = await A.evaluate(() => ({ food: game.state.resources.food, gems: game.state.gems, packs: Object.keys(game.state.items || {}).reduce((t, k) => t + (/^res_food_/.test(k) ? game.state.items[k] * +k.slice(9) : 0), 0) }));
+    /* v2176: mailed resources arrive as packs in the Backpack, not in the tally */ check(g1.packs === g0.packs + 2500 && g1.food < g0.food + 2500 && g1.gems === g0.gems + 10, JSON.stringify({ g0, g1 }));
     await P.click("#refreshBtn"); await sleep(2500); await P.click('#tabs [data-t="ledger"]'); const hist = await P.textContent("#tabBody"); check(/Food/.test(hist) && /\+2,500/.test(hist), "admin history: " + hist.slice(0, 300));
     await P.close();
   });
