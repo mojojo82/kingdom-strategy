@@ -9081,7 +9081,7 @@ var I18N_HERO = { ru: {
   hanzo: ["Ханзо", "Шторм клинков", "Каждые 8 с (5 с на ур. 5) Ханзо взмывает, исчезает и проносится через всё поле боя, рассекая всех врагов, включая крепость. Щиты от снарядов его блокируют."],
   ironlily: ["Железная Лили", "Багровая буря", "Каждые 12 с — яростный вихрь ударов меча: тяжёлый урон всему, до чего достаёт её меч в радиусе ударов — враги, бойцы ближнего боя, крепости и боссы (120%, 400% на ур. 5)."],
   vesper: ["Веспер", "Орбитальный патч", "Каждые 12 с программирует удар с неба: лучи света один за другим падают по всей вражеской стороне, каждый враг получает удар, когда его достигает луч, включая крепость. Проекционная стена защищает от них стрелков."],
-  baelgor: ["Баэлгор", "Страх", "Каждые 12 с вонзает меч в землю: удар бежит по земле и бьёт всех врагов, включая крепость. Вражеский герой с наибольшим здоровьем оглушён на 4 с - не двигается и не атакует, даже в воздухе, а таймер его навыка стоит."],
+  baelgor: ["Баэлгор", "Страх", "Каждые 12 с вонзает меч в землю: удар бьёт всех врагов, до которых дойдёт, включая крепость. Ур. 1-3: гигантская рука оглушает вражеского героя, который ближе всех к применению навыка, на 2 / 2,5 / 3 с. Ур. 4: оглушает всех вражеских героев на 3 с, а героя в прыжке рука держит 4 с. Ур. 5: рука ещё и прерывает прыжок. Вражеский корабль продолжает атаковать."],
   aurek: ["Аурек Солмейн", "Удар солнечной кузни", "Каждые 12 с вонзает меч в землю: столбы священного огня бегут по земле в обе стороны и бьют всех врагов, включая крепость. Проекционная стена защищает от них стрелков."],
   seraphine: ["Серафина Люкс", "Кристальный дождь", "Каждые 11 с вызывает ливень кристаллов по всей вражеской стороне: каждый враг получает удар, когда до него долетают осколки, включая крепость. Проекционная стена защищает от них стрелков."],
   halo7: ["Хейло-7", "Луч ядра", "Каждые 13 с выпускает из ядра в груди огромный луч через всё поле: бьёт каждого врага, до которого дотянется, включая крепость (героя в прыжке луч не задевает). Проекционная стена защищает от него стрелков."],
@@ -9328,7 +9328,10 @@ var HERO_DEFS = {
          Lands when the sword is planted (1.72 s into his cast = 4 Arena ticks, one before Hanzo's Storm). Conquest: the enemy closest to its next attack waits 4 s more.
          v1736 (Harley 19 Nov): ARENA ONLY (arenaOnly - he doesn't cast it in Conquest) and it only grabs a JUMPING enemy hero (in the air: Hanzo's leap,
          Skybreaker Slam, Tom's leap; the most HP of them) - nobody jumping = no stun, the hand rises in the middle of the arena and grabs nothing. */
-      { name: "Fear", icon: "👁️", kind: "active", arenaOnly: true, aoeAll: true, wave: { impact: 1.72 }, gaze: { sec: 4 }, cooldown: 12, pctByLevel: [0.28, 0.36, 0.45, 0.55, 0.66], desc: "Arena only - does not work in Conquest. Every 12s, drives his greatsword into the ground: the shock runs along the ground both ways and hits every enemy it reaches, fortress included (a hero in the air is missed). A giant hand rises from a portal and grabs the enemy hero who is jumping (the one with the most HP if several): stunned for 4s - frozen in mid-air, skill timer paused. Nobody jumping: the hand grabs nothing." }
+/* v2184 (Harley 31 Dec 2026): Lv 1-3 stun ONE enemy hero (the one closest to using their skill - no dice in combat), Lv 4-5 every enemy hero; the enemy ship keeps
+         attacking. From Lv 4 the hand holds a jumping hero 4 s; at Lv 5 it also cancels their leap ("Ok leave cancelled leap in"): Hanzo's Blade Storm never lands.
+         gaze: one = seconds at Lv 1-3, all = seconds for everybody from Lv allFrom, sec = the grabbed jumper, cancelFrom. */
+      { name: "Fear", icon: "👁️", kind: "active", arenaOnly: true, aoeAll: true, wave: { impact: 1.72 }, gaze: { sec: 4, one: [2, 2.5, 3], all: 3, allFrom: 4, cancelFrom: 5 }, cooldown: 12, pctByLevel: [0.28, 0.36, 0.45, 0.55, 0.66], desc: "Arena only - does not work in Conquest. Every 12s, drives his greatsword into the ground: the shock hits every enemy it reaches, fortress included (a hero in the air is missed). Lv 1-3: a giant hand stuns the enemy hero closest to using their skill for 2 / 2.5 / 3s. Lv 4: stuns every enemy hero for 3s, and the hand holds a jumping hero for 4s. Lv 5: the hand also cancels their leap. The enemy ship keeps attacking." }
     ],
     expeditionSkills: [
       { name: "Dread Banner", icon: "🚩", kind: "passive", desc: "Boosts Infantry ATK while leading.", effectType: "leadTroopAtkMult", perLevel: 0.035 },
@@ -17540,7 +17543,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2183";
+var KS_BUILD = "v2184";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -36931,12 +36934,12 @@ function heroExactSheet(key, a, im, devS) {
     return e;
   } catch (er) { return null; }
 }
-function drawHeroAnim(ctx, key, x, feetY, state, scale, flip, phase, spd, tint) {
+function drawHeroAnim(ctx, key, x, feetY, state, scale, flip, phase, spd, tint) { /* v2184: heroAnimNow = a frozen clock (stunned) */
   if (HERO_OUTLINE_FX.length && !heroOutlineBusy) { var oFx = heroOutlineFind(key, x, scale); if (oFx) return heroOutlineDraw(oFx, ctx, key, x, feetY, state, scale, flip, phase, spd, tint); }
   if (key === "tom_skill") { heroFxImg("tom", "slash1_v2"); heroFxImg("tom", "slash2_v2"); } /* v1688: preload his painted slashes while the leap starts */
   var a = HERO_ANIMS[key], im = heroAnimImg(key); if (!a || !im) return false;
   var IA = a.idleKey ? HERO_ANIMS[a.idleKey] : null, IIM = IA ? heroAnimImg(a.idleKey) : null; if (IA && !IIM) return false; /* v1764: a separate idle sheet - both must be loaded */
-  var now = performance.now(), id = key + (flip ? "f" : "") + Math.round((phase || 0) * 100);
+  var now = heroAnimNow || performance.now(), id = key + (flip ? "f" : "") + Math.round((phase || 0) * 100);
   var mem = heroAnimMem[id] || (heroAnimMem[id] = { state: state, prev: null, t: now });
   if (mem.state !== state) { mem.prev = { state: mem.state, ft: now / 1000 * a.fps[mem.state] + (phase || 0) }; mem.state = state; mem.t = now; }
   var k = (a.dispH * scale * (a.sizeMul || 1)) / a.ch; // cell height on screen = dispH * scale (sizeMul = per-hero size test knob)
@@ -37208,6 +37211,20 @@ function fearDrawPulse(main, store, w, h) { var L = fearList(store); if (!L) ret
   main.globalCompositeOperation = "source-over"; main.fillStyle = "rgba(6,4,10," + (0.55 * dark).toFixed(3) + ")"; if (!fearOff("dark")) main.fillRect(0, 0, main.canvas.width, main.canvas.height); main.restore(); /* and darkens (mockup: colour -85 %, brightness -55 % at the beat) */
   fearCarve(main, F, t, Math.min(1, dark * 1.2));
   if (F.cLay && F.cPos) { var cb = fearBox(F.cPos); if (!fearOff("cbright")) fearBlit(main, F.cLay, 1, 1, null, null, cb); if (fearOff("cecho")) return; var tc = fearTint(store, F.cLay, FEAR_FX.col, "c"); gh.forEach(function (g) { fearBlit(main, tc, g[1], g[0], F.cPos.x, F.cPos.cy, cb); }); } }); }
+/* v2184: a stunned hero in the Arena stands still in the pose he had, with three little marks turning over his head (flat, no glow). A leap (Hanzo, Tom, Caelum) hangs
+   in the air; Blade Storm's dashes stop and he shows in the hand; cut = the leap is cancelled (Fear Lv 5): he drops when he is let go. */
+var heroAnimNow = null; /* drawHeroAnim's clock while a stunned hero is drawn */
+function arenaStunned(id) { var e = arenaAnim.heroHp && arenaAnim.heroHp[id]; return !!(e && !e.ko && e.st > 0 && !arenaAnim.battleEnded); }
+function arenaHoldLeap(id, key, lp, flip) { /* true while he is held */
+  var now = performance.now(), on = arenaStunned(id), A = HERO_ANIMS[key + "_skill"], L = arenaAnim.dashStorms || [], dir = id.charAt(0) === "p" ? 1 : -1;
+  if (on && !lp.hold) { lp.hold = now; if (A && A.arc && now - lp.t0 > A.throwFrame / A.fps.skill * 1000) { lp.back = now - lp.t0 - A.throwFrame / A.fps.skill * 1000; lp.t0 += lp.back; } } /* Hanzo: back to where he vanished, high in the air */
+  var dt = lp.hold ? now - lp.hold : 0;
+  if (dt > 0) { lp.t0 += dt; if (lp.dv) lp.dv.t0 += dt; var m = heroAnimMem[key + "_skill" + (flip ? "f" : "") + "0"]; if (m) m.t = lp.t0; }
+  if (lp.hold) L.forEach(function (s) { if (s.key === key && s.dir === dir && !s.done) { s.t0 += dt; s.next += dt; s.held = on; if (on && lp.cut) s.cut = true; } });
+  lp.hold = on ? now : null; if (!on && lp.back) { lp.t0 -= lp.back; lp.back = 0; }
+  return on; }
+function drawStunMarks(ctx, x, y, hs) { var t = performance.now() / 1000 * 3.2; ctx.save(); for (var i = 0; i < 3; i++) { var a = t + i * 2.094, px = x + Math.cos(a) * 9 * hs, py = y + Math.sin(a) * 2.6 * hs, r = (Math.sin(a) > 0 ? 3.1 : 2.4) * hs;
+    ctx.beginPath(); for (var k = 0; k < 8; k++) { var q = k * Math.PI / 4 - Math.PI / 2, rr = k % 2 ? r * 0.42 : r; ctx.lineTo(px + Math.cos(q) * rr, py + Math.sin(q) * rr); } ctx.closePath(); ctx.fillStyle = "#ff4d5e"; ctx.strokeStyle = "#2a0710"; ctx.lineWidth = 0.9 * hs; ctx.stroke(); ctx.fill(); } ctx.restore(); }
 var HERO_ATK2 = { baelgor: { parts: ["baelgor_atk2a", "baelgor_atk2b"], impact: 35 } };
 function heroAtk2Def(key) { var d = HERO_ATK2[key]; if (!d || typeof HERO_ANIMS === "undefined") return null; if (!d.n) { d.n = 0; d.parts.forEach(function (p) { d.n += HERO_ANIMS[p].rows.skill[1]; }); d.fps = HERO_ANIMS[d.parts[0]].fps.skill; } return d; }
 function heroAtk2Ms(key) { var d = heroAtk2Def(key); return d ? d.n / d.fps * 1000 : 0; }
@@ -37457,7 +37474,7 @@ function heroDashStormStart(M, key, x0, y0, targets, hs, xMin, xMax, gy, dir) {
   L.push({ key: key, dir: dir || 1, t0: now, dur: dur, box: { x0: xa + W * 0.03, x1: xb - W * 0.03, y0: yTop, y1: yB }, W: W, hs: hs, head: { x: x0, y: y0 }, next: now + 30, ghosts: ghosts, seq: 0, done: false, P: [{ k: "flare", t0: now, life: 200, x: x0, y: y0, s: W * 0.14, rot: 0.3 }] }); /* he vanishes in a flash */
   if (L.length > 4) L.shift();
 }
-function heroDashHidden(M, key, dir) { var L = M && M.dashStorms; if (!L) return false; var now = performance.now(); for (var i = 0; i < L.length; i++) { var s = L[i]; if (s.key === key && (dir == null || s.dir === dir) && now - s.t0 < s.dur) return true; } return false; }
+function heroDashHidden(M, key, dir) { var L = M && M.dashStorms; if (!L) return false; var now = performance.now(); for (var i = 0; i < L.length; i++) { var s = L[i]; if (s.key === key && (dir == null || s.dir === dir) && !s.held && !s.cut && now - s.t0 < s.dur) return true; } return false; }
 var DASH_COL = { glow: [77, 199, 255], body: [158, 240, 255], core: [240, 255, 255], ghost: [140, 230, 255] };
 function dashRgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")"; }
 function dashBlade(ctx, tl, hd, w, col, al, rag, seed) { /* a spear-shaped blade flash from tl (thin tail) to hd (fat body, sharp tip) */
@@ -37493,8 +37510,8 @@ function dashSpark(x, y, t0, sz, sp) { var an = Math.random() * 6.283, v = (0.3 
 function drawDashStorms(ctx, M) {
   var L = M.dashStorms; if (!L || !L.length) return; var now = performance.now();
   M.dashStorms = L.filter(function (s) {
-    var t = now - s.t0;
-    if (t < s.dur) { while (now >= s.next) { dashStormDash(s, s.next); s.next += 105; } } else if (!s.done) { s.done = true; dashStormDash(s, now, true); }
+    var t = now - s.t0; if (s.cut) { s.done = true; if (t < s.dur) t = s.dur; } /* v2184: Fear cancelled it - no more dashes, no final cut */
+    if (s.cut || s.held) { } else if (t < s.dur) { while (now >= s.next) { dashStormDash(s, s.next); s.next += 105; } } else if (!s.done) { s.done = true; dashStormDash(s, now, true); }
     var cw = ctx.canvas.width, ch = ctx.canvas.height, dimA = t < 100 ? t / 100 * 0.22 : t < s.dur + 100 ? 0.22 : Math.max(0, 0.22 - (t - s.dur - 100) / 1000 * 0.9);
     if (dimA > 0) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "rgba(0,3,10," + dimA.toFixed(3) + ")"; ctx.fillRect(0, 0, cw, ch); ctx.restore(); }
     ctx.save();
@@ -48020,7 +48037,7 @@ function arenaSideStats(rosterKeys, heroesState, townhallLevel, baseHp, isPlayer
       ? skillDamageBaseFor(a.key, h, attackerDmgById[a.key], bn.skill || 0) * (skill.pctByLevel[Math.max(1, Math.min(skill.pctByLevel.length, a.lvl)) - 1] || 0)
       : (skill.burstBase || 0) + (skill.burstPerLevel || 0) * a.lvl; // legacy fallback for any skill not yet converted to pctByLevel
     var svA = (HERO_DEFS[a.key].conquestSkills || []).filter(function (q) { return q.effectType === "salvage"; })[0], svL = svA ? ((h.skillLevels && h.skillLevels.conquest && h.skillLevels.conquest[1]) || 1) : 0; /* v1476: Juno's Salvage */
-    return { key: a.key, name: a.name, icon: a.icon, cooldown: a.cooldown, value: value, requiresClose: a.requiresClose, aoe: a.aoe, aoeDelay: skill.aoeDelay, wave: skill.wave || null, slashes: skill.slashes || null, slashSpd: skill.slashSpd || null, dive: skill.dive || null, gaze: skill.gaze || null /* v1726: Fear */, visualStyle: a.visualStyle, splash: skill.splash || null, salvage: svA ? svA.perLevel * svL : 0 };
+    return { key: a.key, name: a.name, icon: a.icon, cooldown: a.cooldown, value: value, requiresClose: a.requiresClose, aoe: a.aoe, aoeDelay: skill.aoeDelay, wave: skill.wave || null, slashes: skill.slashes || null, slashSpd: skill.slashSpd || null, dive: skill.dive || null, gaze: skill.gaze ? Object.assign({ lvl: a.lvl || 1 }, skill.gaze) : null /* v1726: Fear */, visualStyle: a.visualStyle, splash: skill.splash || null, salvage: svA ? svA.perLevel * svL : 0 };
   });
   var limits = limitsRaw.map(function (a) { var sk = a.skill, L = Math.max(1, Math.min(sk.pctByLevel.length, a.lvl)); return { swing: sk.swingPts != null ? sk.swingPts : 1, onHit: !!sk.onHit, keep: !!sk.keepOnKo, key: a.key, fill: sk.hitsToFill, taken: sk.takenPts || 1, n: sk.targetsByLevel[Math.min(sk.targetsByLevel.length, L) - 1], exec: sk.executePct, value: skillDamageBaseFor(a.key, heroesState[a.key], attackerDmgById[a.key], bn.skill || 0) * (sk.pctByLevel[L - 1] || 0) }; });
   var refAtk = 0; Object.keys(attackerDmgById).forEach(function (k) { refAtk = Math.max(refAtk, attackerDmgById[k]); }); if (!(refAtk > 0)) refAtk = game.idleFortressCannonBulletDmgBase() * bnA; // the attacker's own typical hit — what the other side's DEF is measured against
@@ -48251,11 +48268,15 @@ function arenaMakeSim(playerStats, aiStats, opts) {
   function animFreeze(sd, key) { var hh = sd === 'P' ? pHH : aHH, e = hh && hh.by[key], sc = animSecOf(key); if (e && sc > 0) e.animT = tick + Math.ceil(sc / dtS); }
   function animating(sd, key) { var hh = sd === 'P' ? pHH : aHH, e = hh && hh.by[key]; if (e && e.animT > tick) return true; return stormQ.some(function (q) { return q.sd === sd && q.key === key; }); }
   function isStunned(hh, id) { var e = hh && hh.by[id]; return !!(e && !e.ko && e.stunT > tick); } /* v1726: Fear - a stunned hero can't move or attack and his skill timer stands still */
+  function leapCancel(sd, e) { /* v2184: Fear Lv 5 pulls a jumping hero out of the air: Blade Storm / Skybreaker Slam / Heaven Splitter never lands, he is on the ground again and his timer starts when he is let go */
+    var mineQ = function (z) { return z.sd === sd && z.key === e.id; }, any = e.air || e.leapAir || stormQ.some(mineQ);
+    stormQ = stormQ.filter(function (z) { return !mineQ(z); }); diveQ = diveQ.filter(function (z) { return !mineQ(z); }); waveQ = waveQ.filter(function (z) { return !(z.slash && mineQ(z) && !z.geo); });
+    e.air = false; e.leapAir = false; e.leapTo = null; e.animT = e.stunT; e.castUntil = 0; if (any) castEv.push((sd === 'P' ? 'p_' : 'a_') + e.id + ':uncast:'); }
   function guardCharge(e) { e.blocks = (e.blocks || 0) + 1; if (e.chPer > 0) e.chN = Math.min(e.chMax || 5, (e.chN || 0) + 1); } /* v2179: a blocked hit charges his sword */
   function koMark(e) { e.chN = 0; e.koTick = tick; e.koD = e.d; e.koLim = e.lim; e.sh = 0; }
   function withKoPos(me, fn) { if (!me || !(me.ko && me.koTick === tick)) return fn(); var d0 = me.d; me.d = me.koD; try { return fn(); } finally { me.d = d0; } }
   function tickRevive(hh) { if (!hh) return; if (lineQ) { lineStep(hh); return; } hh.list.forEach(function (e) { if (e.ko && e.droid) { e.dead = true; return; } if (e.ko) { e.reviveT -= dtS; if (e.reviveT <= 0) { e.ko = false; e.reviveT = 0; e.hp = e.max; } } }); }
-  function heroInfo(hh) { return hh ? hh.list.filter(function (e) { return !e.droid; }).map(function (e) { return { id: e.id, hp: e.hp, max: e.max, ko: e.ko, infantry: e.infantry, reviveT: e.reviveT, d: e.d, reach: e.reach, lim: e.limMax ? e.lim / e.limMax : null, sh: e.sh > 0.5 && e.shMax ? e.sh / e.shMax : 0 /* v1670 Blade Aegis left */, dg: e.dodges || 0, bk: e.blocks || 0, ga: e.guards || 0, ch: e.chN || 0, chm: e.chPer > 0 ? e.chMax || 5 : 0, rl: e.rels || 0, rn: e.relN || 0, kn: e.knocks || 0, lt: e.leapTo != null && Math.abs(e.leapTo - e.d) > 1e-4 ? e.leapTo : null, ll: e.leapTo != null, kb: e.knBy || null, inc: e.inc != null ? e.inc : null, dv: e.air ? { t: e.diveTgt, at: e.diveAt - tick } : null }; }) : null; } /* v1514: dv = Caelum in the air (target id or 'fort', ticks to impact) */ /* v1503: dg = dodges so far (visual only - Shadow Step after-image) */
+  function heroInfo(hh) { return hh ? hh.list.filter(function (e) { return !e.droid; }).map(function (e) { return { id: e.id, hp: e.hp, max: e.max, ko: e.ko, infantry: e.infantry, reviveT: e.reviveT, st: !e.ko && e.stunT > tick ? (e.stunT - tick) * dtS : 0 /* v2184: stunned, seconds left */, d: e.d, reach: e.reach, lim: e.limMax ? e.lim / e.limMax : null, sh: e.sh > 0.5 && e.shMax ? e.sh / e.shMax : 0 /* v1670 Blade Aegis left */, dg: e.dodges || 0, bk: e.blocks || 0, ga: e.guards || 0, ch: e.chN || 0, chm: e.chPer > 0 ? e.chMax || 5 : 0, rl: e.rels || 0, rn: e.relN || 0, kn: e.knocks || 0, lt: e.leapTo != null && Math.abs(e.leapTo - e.d) > 1e-4 ? e.leapTo : null, ll: e.leapTo != null, kb: e.knBy || null, inc: e.inc != null ? e.inc : null, dv: e.air ? { t: e.diveTgt, at: e.diveAt - tick } : null }; }) : null; } /* v1514: dv = Caelum in the air (target id or 'fort', ticks to impact) */ /* v1503: dg = dodges so far (visual only - Shadow Step after-image) */
   function heroHitTaken(e) { if (e.limMax && !e.ko) e.lim = Math.min(e.limMax, e.lim + e.limTaken); if (e.ko && !e.limKeep) e.lim = 0; } /* v1609: Pressure Build keeps its steam through a KO */ /* v954: every hit a hero takes fills his limit bar (Death Strike), a KO empties it - same as Conquest */
   // Applies `dmg` (already after armor) to the first standing infantry heroes; returns what is left over for the fortress.
   var aegisSoak = 0; /* v1670: Blade Aegis - a hero's shield soaks his damage first */
@@ -48297,6 +48318,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
       if (!e.infantry) return;
       if (e.ko) { e.knockAt = null; if (e.leapTo != null) { e.leapTo = null; e.leapAir = false; } out.push([e, 0]); return; }
       if (e.knockAt != null && tick >= e.knockAt) { e.knockAt = null; out.push([e, dMovePx(e, e.d, -TOM_KNOCK_PX)]); return; } /* v1685: Tom's knock-back lands in the sim */
+      if (e.leapTo != null && e.stunT > tick) e.leapAt++; /* v2184: held in the air */
       if (e.leapTo != null && tick >= e.leapAt) { var lt = e.leapTo; e.leapTo = null; e.leapAir = false; out.push([e, lt]); return; } /* v1682: Tom's sideways leap lands */
       if (e.air || e.castUntil > tick || e.stunT > tick) { out.push([e, e.d]); return; } /* v1726: or while stunned (Fear) */ /* v1514: in the air (Skybreaker Slam) - he stays put until he lands; v1516: or while his skill sheet plays */
       var foe = null; oh.list.forEach(function (o) { if (o.infantry && !o.ko && (!foe || o.d > foe.d)) foe = o; });
@@ -48498,9 +48520,14 @@ function arenaMakeSim(playerStats, aiStats, opts) {
       if (!opp || isKo(mine, q.key)) { castEv.push((q.sd === 'P' ? 'p_' : 'a_') + q.key + ':gaze:'); return; } /* v1752 (Harley: "it should always appear"): knocked out during the wind-up - the hand still rises (in the middle) and grabs nothing; no stun */
       var oSdG = q.sd === 'P' ? 'A' : 'P', jumping = function (o) { return !!(o.air || o.leapAir || stormQ.some(function (s0) { return s0.sd === oSdG && s0.key === o.id && s0.at >= tick; })); }; /* v1736: in the air = Hanzo mid-leap (Storm pending), Skybreaker Slam, Tom's leap - not Zarek's float */
       var best = null; opp.list.forEach(function (e2) { if (e2.ko || e2.dead || e2.droid || !jumping(e2)) return; if (!best || e2.max > best.max || (e2.max === best.max && e2.hp > best.hp)) best = e2; }); /* v1736 (Harley): only a JUMPING enemy hero, the most HP of them (v1729: any hero, most HP) */
-      if (best) best.stunT = Math.max(best.stunT || 0, tick + Math.max(1, Math.round(q.sec / dtS)));
+      /* v2184: Lv 1-3 one hero, Lv 4-5 everybody (gaze above) */
+      var G = q.g, stunFor = function (e3, sec) { e3.stunT = Math.max(e3.stunT || 0, tick + Math.max(1, Math.round(sec / dtS))); }, everyone = G.lvl >= G.allFrom, next = null, cdOf = function (e3) { return oCd[e3.id] == null ? 1e9 : oCd[e3.id]; };
+      opp.list.forEach(function (e3) { if (e3.ko || e3.dead || e3.droid) return; if (everyone) stunFor(e3, G.all); if (!next || cdOf(e3) < cdOf(next)) next = e3; });
+      if (everyone && best) { stunFor(best, G.sec); castEv.push((oSdG === 'P' ? 'p_' : 'a_') + best.id + ':held:'); if (G.lvl >= G.cancelFrom) leapCancel(oSdG, best); }
+      if (!everyone && next) stunFor(next, G.one[Math.max(0, Math.min(G.one.length, G.lvl) - 1)]);
+      if (!everyone || !best) best = next; /* who the hand rises under */
       castEv.push((q.sd === 'P' ? 'p_' : 'a_') + q.key + ':gaze:' + (best ? best.id : '')); }); gazeQ = gazeKeep; } /* nobody jumping: no stun - the hand still rises (in the middle) and grabs nothing */
-    if (waveQ.length) { var waveKeep = []; waveQ.forEach(function (q) { if (tick < q.impact) { waveKeep.push(q); return; }
+    if (waveQ.length) { var waveKeep = []; waveQ.forEach(function (q) { if (q.slash && !q.geo && isStunned(q.sd === 'P' ? pHH : aHH, q.key)) q.impact++; /* v2184: Tom held in mid-leap - his slashes wait like Hanzo's Storm */ if (tick < q.impact) { waveKeep.push(q); return; }
       var mine = q.sd === 'P' ? pHH : aHH, opp = q.sd === 'P' ? aHH : pHH, oSt = q.sd === 'P' ? aiStats : playerStats, oSd = q.sd === 'P' ? 'A' : 'P';
       if (tick === q.impact && isKo(mine, q.key)) return;
       var me = mine && mine.by[q.key], lane = me && me.runL ? me.runL[0] + me.runL[1] : 0, md = me ? (me.ko ? (me.koD || 0) : me.d) : 0;
@@ -48532,7 +48559,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
       if (left) waveKeep.push(q); }); waveQ = waveKeep; }
     /* v1514: Caelum's Skybreaker Slam lands - one enemy hero takes the whole hit (the one with the most HP; re-picked if his target fell meanwhile), the fortress
        only when no enemy hero stands. A physical blow: Projection Wall doesn't stop it, dodge does. He stays where he landed (next to that hero / at the fortress nose). */
-    if (diveQ.length) { var diveKeep = []; diveQ.forEach(function (q) { if (q.at > tick) { diveKeep.push(q); return; }
+    if (diveQ.length) { var diveKeep = []; diveQ.forEach(function (q) { var hv = (q.sd === 'P' ? pHH : aHH), hvE = hv && hv.by[q.key]; if (hvE && isStunned(hv, q.key)) { q.at++; hvE.diveAt = q.at; } /* v2184: Caelum too */ if (q.at > tick) { diveKeep.push(q); return; }
       var mine = q.sd === 'P' ? pHH : aHH, opp = q.sd === 'P' ? aHH : pHH, oSt = q.sd === 'P' ? aiStats : playerStats, me = mine && mine.by[q.key];
       if (me) me.air = false; if (isKo(mine, q.key)) return;
       var t = posMode && opp && q.tgt !== 'fort' ? opp.by[q.tgt] : null; if (posMode && opp && (!t || t.ko || t.dead)) { q.tgt = diveTarget(opp); t = q.tgt !== 'fort' ? opp.by[q.tgt] : null; }
@@ -48552,7 +48579,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
         castHold('P', a.key); /* v1516: an infantry caster stops while his skill plays */
         if (a.dive) { diveStart('P', a, av); return; } /* v1514: Skybreaker Slam */
         if (a.aoe && a.slashes) { castEv.push('p_' + a.key); a.slashes.forEach(function (sl) { waveQ.push({ impact: tick + Math.max(1, Math.round(sl.at / dtS)), sd: 'P', key: a.key, name: a.name, v: av * sl.part, hit: {}, fort: false, ground: true, spd: a.slashSpd || 1.1, slash: true, aim: sl.aim || "ground", dk: sl.deckMult != null ? sl.deckMult : 1, prog: tomLeapProg(sl.at * 1000), h0: sl.h0 || 96, img: sl.img }); }); return; } /* v1692: Tom's two slashes - each hits only what it passes through */
-        if (a.gaze) gazeQ.push({ at: tick + Math.max(1, Math.round((a.gaze.at != null ? a.gaze.at : a.wave ? a.wave.impact : 0) / dtS)), sd: 'P', key: a.key, sec: a.gaze.sec }); /* v1726: Fear */
+        if (a.gaze) gazeQ.push({ at: tick + Math.max(1, Math.round((a.gaze.at != null ? a.gaze.at : a.wave ? a.wave.impact : 0) / dtS)), sd: 'P', key: a.key, g: a.gaze }); /* v1726: Fear */
         if (a.aoe && a.wave) { castEv.push('p_' + a.key); waveQ.push({ impact: tick + Math.max(1, Math.round(a.wave.impact / dtS)), sd: 'P', key: a.key, name: a.name, v: av, hit: {}, fort: false, ground: a.wave.ground !== false, spd: a.wave.spd || WAVE_SPEED_FR }); return; } /* v1507: Sunforge Slam - hits what the fire reaches */
         if (a.aoe) { castEv.push('p_' + a.key); stormQ.push({ at: tick + aoeTicks(a), sd: 'P', key: a.key, name: a.name, v: av }); return; } /* v993: Shuriken Storm - he leaps first; lands HANZO_LEAP_SEC later (stormLand) */
         if (!a.requiresClose || canMelee(pHH, a.key)) { if (posMode && a.requiresClose) { if (meleeHit(pHH, aHH, aiStats, a.key, av, 'p_')) { playerDmg += av * gSkP; trAdd('skill:' + a.key + '|' + a.name, av); } if (a.splash) { splashFort = 0; var kMp = splashHit(a, aHH, aiStats, av, skTgt['p_' + a.key], false); if (splashFort) { playerDmg += splashFort * gSkP; trAdd('skill:' + a.key + '|' + a.name, splashFort); splashFort = 0; } /* v1697: close-range skill hits on the fortress are now labelled in the damage log (dev trace only - no gameplay change) */ if (kMp && a.salvage) playerCd[a.key] -= kMp * a.salvage / (shared ? 1 : ARENA_TICK_MS / 1000); } } /* v1480: Bram's Piston Slam splash */ else if (posMode) { if (a.splash) { delete skTgt['p_' + a.key]; } if (rangedHit(pHH, aHH, aiStats, a.key, av, skTgt, 'p_')) { playerDmg += av * gSkP; projP += av * gSkP; } if (a.splash) { if (skTgt['p_' + a.key] == null) skTgt['p_' + a.key] = "fort"; var kP = splashHit(a, aHH, aiStats, av, skTgt['p_' + a.key], false); if (kP && a.salvage) playerCd[a.key] -= kP * a.salvage / (shared ? 1 : ARENA_TICK_MS / 1000); } } else { playerDmg += av; if (a.requiresClose) playerMeleeDmg += av; } trAdd('skill:' + a.key + '|' + a.name, av); }
@@ -48568,7 +48595,7 @@ function arenaMakeSim(playerStats, aiStats, opts) {
         castHold('A', a.key); /* v1516 */
         if (a.dive) { diveStart('A', a, avA); return; } /* v1514 */
         if (a.aoe && a.slashes) { castEv.push('a_' + a.key); a.slashes.forEach(function (sl) { waveQ.push({ impact: tick + Math.max(1, Math.round(sl.at / dtS)), sd: 'A', key: a.key, name: a.name, v: avA * sl.part, hit: {}, fort: false, ground: true, spd: a.slashSpd || 1.1, slash: true, aim: sl.aim || "ground", dk: sl.deckMult != null ? sl.deckMult : 1, prog: tomLeapProg(sl.at * 1000), h0: sl.h0 || 96, img: sl.img }); }); return; } /* v1692: Tom's two slashes - each hits only what it passes through */
-        if (a.gaze) gazeQ.push({ at: tick + Math.max(1, Math.round((a.gaze.at != null ? a.gaze.at : a.wave ? a.wave.impact : 0) / dtS)), sd: 'A', key: a.key, sec: a.gaze.sec }); /* v1726 */
+        if (a.gaze) gazeQ.push({ at: tick + Math.max(1, Math.round((a.gaze.at != null ? a.gaze.at : a.wave ? a.wave.impact : 0) / dtS)), sd: 'A', key: a.key, g: a.gaze }); /* v1726 */
         if (a.aoe && a.wave) { castEv.push('a_' + a.key); waveQ.push({ impact: tick + Math.max(1, Math.round(a.wave.impact / dtS)), sd: 'A', key: a.key, name: a.name, v: avA, hit: {}, fort: false, ground: a.wave.ground !== false, spd: a.wave.spd || WAVE_SPEED_FR }); return; } /* v1507 */
         if (a.aoe) { castEv.push('a_' + a.key); stormQ.push({ at: tick + aoeTicks(a), sd: 'A', key: a.key, name: a.name, v: avA }); return; } /* v993 */
         if (!a.requiresClose || canMelee(aHH, a.key)) { if (posMode && a.requiresClose) { if (meleeHit(aHH, pHH, playerStats, a.key, avA, 'a_')) aiDmg += avA * gSkA; if (a.splash) { splashFort = 0; var kMa = splashHit(a, pHH, playerStats, avA, skTgt['a_' + a.key], false); if (splashFort) { aiDmg += splashFort * gSkA; splashFort = 0; } if (kMa && a.salvage) aiCd[a.key] -= kMa * a.salvage / (shared ? 1 : ARENA_TICK_MS / 1000); } } /* v1480: Bram's Piston Slam splash */ else if (posMode) { if (a.splash) { delete skTgt['a_' + a.key]; } if (rangedHit(aHH, pHH, playerStats, a.key, avA, skTgt, 'a_')) { aiDmg += avA * gSkA; projA += avA * gSkA; } if (a.splash) { if (skTgt['a_' + a.key] == null) skTgt['a_' + a.key] = "fort"; var kA = splashHit(a, pHH, playerStats, avA, skTgt['a_' + a.key], false); if (kA && a.salvage) aiCd[a.key] -= kA * a.salvage / (shared ? 1 : ARENA_TICK_MS / 1000); } } else { aiDmg += avA; if (a.requiresClose) aiMeleeDmg += avA; } trAddAi('skill:' + a.key + '|' + a.name, avA); }
@@ -50164,6 +50191,8 @@ function drawArenaFrame(ctx, w, h) {
           }
         }
         var SAa = HERO_ANIMS[key + "_skill"];
+        var stunA = arenaStunned(flashKey); if (lpA && SAa) { arenaHoldLeap(flashKey, key, lpA, !isPlayerSide); /* v2184 */
+          if (lpA.cut && !stunA) { var ltC = arenaAnim.heroLift && arenaAnim.heroLift[flashKey], psC = arenaAnim.heroScreen[flashKey], fromY = SAa.dive && lpA.dvAt ? lpA.dvAt.y : slot.y - (ltC ? ltC.v : 0), fromX = SAa.dive && lpA.dvAt ? lpA.dvAt.x : slot.x; (arenaAnim.dvGlide || (arenaAnim.dvGlide = {}))[flashKey] = { t: performance.now(), x: fromX, y: fromY }; delete arenaAnim.heroLeap[flashKey]; lpA = null; } }
         if (lpA && SAa && SAa.dive && heroAnimImg(key + "_skill")) { /* v1514: Riftbreaker Slam - flies at the target the sim picked (koE.dv.t: an enemy hero id or 'fort'), followed until he starts falling */
           var nDv = performance.now(), opPreD = isPlayerSide ? "a_" : "p_", skD = HERO_DEFS[key].conquestSkills[0];
           if (!lpA.dv) lpA.dv = { t0: lpA.t0, x0: slot.x, y0: slot.y + 13, imp: skD && skD.dive ? skD.dive.impact : 3.6, tgt: koE && koE.dv ? koE.dv.t : null };
@@ -50184,7 +50213,7 @@ function drawArenaFrame(ctx, w, h) {
             else { var hsT = arenaAnim.heroScreen && arenaAnim.heroScreen[opPreD + Rd.tgt], tEd = arenaAnim.heroHp && arenaAnim.heroHp[opPreD + Rd.tgt]; if (hsT && !(tEd && tEd.ko)) { Rd.tx = hsT.x; Rd.ty = hsT.y + 13; } }
           }
           var Pd = arenaAnim.battleEnded ? null : heroDiveStep(ctx, arenaAnim, key, Rd, nDv, hsA); Rd.ph = Pd ? Pd.ph : null;
-          if (Pd) { arenaAnim.heroScreen[flashKey] = { x: Pd.x, y: Pd.y - 13 }; ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), Pd.x, Pd.y - 13 + size / 2 + 10); return; }
+          if (Pd) { lpA.dvAt = { x: Pd.x, y: Pd.y - 13 }; if (stunA) drawStunMarks(ctx, Pd.x, Pd.y - 44 * hsA, hsA); arenaAnim.heroScreen[flashKey] = { x: Pd.x, y: Pd.y - 13 }; ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), Pd.x, Pd.y - 13 + size / 2 + 10); return; }
           if (Rd.landX != null) (arenaAnim.dvGlide || (arenaAnim.dvGlide = {}))[flashKey] = { t: nDv, x: Rd.landX, y: (Rd.landY != null ? Rd.landY : slot.y + 13) - 13 }; /* then glide to where the sim has him (deck target: hops down to the fortress nose) */
           delete arenaAnim.heroLeap[flashKey]; lpA = null;
         }
@@ -50212,15 +50241,14 @@ function drawArenaFrame(ctx, w, h) {
         if (lpA && SAa && heroAnimImg(key + "_skill") && arenaAnim.atk2) delete arenaAnim.atk2[flashKey]; /* v1730: the skill cuts the slash off (its hit still lands in the sim) */
         if (lpA && SAa && heroAnimImg(key + "_skill")) { /* v1503: the skill sheet plays where he stands (Hanzo leaps and throws), the throw sends his projectile at every enemy */
           var nLp = performance.now(), flLp = !isPlayerSide;
-          var fzR = fearRole(arenaAnim, flashKey); if (fzR && fzR.r === "tgt" && fearT(fzR.F) < fzR.F.stun && lpA.fzT) { var fzD = nLp - lpA.fzT; lpA.t0 += fzD; var fzM = heroAnimMem[key + "_skill" + (flLp ? "f" : "") + "0"]; if (fzM) fzM.t += fzD; } lpA.fzT = nLp; /* v1735: Fear holds him where he is - his leap (Hanzo in mid-air) pauses for the stun */
           if (nLp - lpA.t0 < SAa.rows.skill[1] / SAa.fps.skill * 1000 && !arenaAnim.battleEnded) {
             if (!lpA.started) { lpA.started = true; heroAnimStartAt(key + "_skill", flLp, lpA.t0); }
             if (SAa.lift) { if (lpA.x == null) lpA.x = slot.x; if (lpA.x1 == null && posVis && koE && koE.lt != null) lpA.x1 = mapDx(koE.lt); if (lpA.x1 != null && koE && !koE.ll) { var rdL = arenaAnim.heroD && arenaAnim.heroD[flashKey]; if (rdL) rdL.prev = rdL.cur; } /* landed in the sim: no glide from his old spot */ slot = { x: lpA.x + ((lpA.x1 != null ? lpA.x1 : lpA.x) - lpA.x) * tomLeapProg(nLp - lpA.t0), y: slot.y }; } /* v1681 (Harley): one direction for the whole leap; v1682: sideways (forwards / backwards) at a steady speed, landing where the sim puts him */
-            var lfA = heroLeapLift(SAa, nLp - lpA.t0) * hsA; /* v1678: Tom's high leap */ (arenaAnim.heroLift || (arenaAnim.heroLift = {}))[flashKey] = { v: lfA, t: nLp }; /* v1735: where Fear's hand grabs him */
+            var lfA = heroLeapLift(SAa, nLp - lpA.t0) * hsA; /* v1678: Tom's high leap */ (arenaAnim.heroLift || (arenaAnim.heroLift = {}))[flashKey] = { v: lfA + (SAa.arc ? (HANZO_CLIP_H[Math.max(0, Math.min(51, Math.floor((nLp - lpA.t0) / 1000 * 24)))] || 0) * hsA : 0), t: nLp }; /* v2184: + how high he is drawn inside the sheet's own frame */ /* v1735: where Fear's hand grabs him */
             if (lpA.thrown && SAa.throwFrame2 != null && !lpA.thrown2 && nLp - lpA.t0 >= SAa.throwFrame2 / SAa.fps.skill * 1000) lpA.thrown = !(lpA.thrown2 = true); /* v1678: second slash */
             if (!lpA.thrown && nLp - lpA.t0 >= (SAa.throwFrame || 0) / SAa.fps.skill * 1000) { lpA.thrown = true; heroSkillOnThrow(arenaAnim, key, slot.x + (isPlayerSide ? 6 : -6) * hsA, slot.y + 13 - lfA - SAa.ay * (SAa.dispH * hsA / SAa.ch) * 0.72, (HERO_COMBAT_FX[key] && HERO_COMBAT_FX[key].slashOne && posVis && typeof endX === "number") ? [tomSlashAim(lpA.thrown2 ? 1 : 0, slot.x + (isPlayerSide ? 6 : -6) * hsA, slot.y + 13 - lfA - SAa.ay * (SAa.dispH * hsA / SAa.ch) * 0.72, slot.y + 13, w, h, hsA, isPlayerSide)] : arenaEnemyTargets(w, h, isPlayerSide), hsA, slot.x, slot.y + 13, 0, w, isPlayerSide ? 1 : -1, groundYFor(h) + 10 * hsA); /* v1694: Tom's slashes fly from his sword to the enemy ship's nose (the same line the battle uses for what they touch) */ /* v1511: sky effects land on the infantry feet line, not a rider's deck */ } /* v1506: generic effect frame */
             if (heroDashHidden(arenaAnim, key, isPlayerSide ? 1 : -1)) return; /* v1926: gone while his Blade Storm runs */
-            drawHeroAnim(ctx, key + "_skill", slot.x, slot.y + 13 - lfA, "skill", hsA, flLp, 0);
+            drawHeroAnim(ctx, key + "_skill", slot.x, slot.y + 13 - lfA, "skill", hsA, flLp, 0); if (stunA) drawStunMarks(ctx, slot.x, slot.y + 13 - arenaAnim.heroLift[flashKey].v - 40 * hsA, hsA); /* v2184 */
             ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), slot.x, (slot.deck && (isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || fsDefault())).barsAbove) ? slot.y - 28 : slot.y + size / 2 + 10);
             return;
           }
@@ -50294,7 +50322,8 @@ function drawArenaFrame(ctx, w, h) {
       if (pass && ((HERO_DEFS[key] && HERO_DEFS[key].class === "infantry") !== (pass === "ground"))) return;
       var hh = arenaAnim.heroHp && arenaAnim.heroHp[(isPlayerSide ? "p_" : "a_") + key];
       lastSlot = null;
-      var fkW = (isPlayerSide ? "p_" : "a_") + key; fearWrapDraw(arenaAnim, fkW, ctx, function (fc) { var c0F = ctx; ctx = fc; try { drawOneHero(key, i); } finally { ctx = c0F; } }, function () { var sF = arenaAnim.heroScreen && arenaAnim.heroScreen[fkW], lfF = arenaAnim.heroLift && arenaAnim.heroLift[fkW], hF = heroSpriteVisualScale / 100; if (!sF) return null; var lv = lfF && performance.now() - lfF.t < 120 ? lfF.v : 0; return { x: sF.x, feet: sF.y + 13, cy: sF.y + 13 - lv - 18 * hF }; }); /* v1735: Fear pulse / echo / residue */
+      var fkW = (isPlayerSide ? "p_" : "a_") + key; fearWrapDraw(arenaAnim, fkW, ctx, function (fc) { var c0F = ctx; ctx = fc; var stF = arenaStunned(fkW), stM = arenaAnim.stunAt || (arenaAnim.stunAt = {}); if (stF) { if (!stM[fkW]) stM[fkW] = performance.now(); } else delete stM[fkW]; var inLeap = arenaAnim.heroLeap && arenaAnim.heroLeap[fkW]; /* v2184: frozen in the pose he had */
+        try { if (stF && !inLeap) heroAnimNow = stM[fkW]; drawOneHero(key, i); if (stF && !inLeap && arenaAnim.heroScreen && arenaAnim.heroScreen[fkW]) { var spS = arenaAnim.heroScreen[fkW], hSt = heroSpriteVisualScale / 100, haS = HERO_ANIMS[key]; drawStunMarks(ctx, spS.x, spS.y + 13 - (haS ? Math.min(46, haS.dispH * (haS.sizeMul || 1) * 0.92) : 34) * hSt - 3 * hSt, hSt); } } finally { heroAnimNow = null; ctx = c0F; } }, function () { var sF = arenaAnim.heroScreen && arenaAnim.heroScreen[fkW], lfF = arenaAnim.heroLift && arenaAnim.heroLift[fkW], hF = heroSpriteVisualScale / 100; if (!sF) return null; var lv = lfF && performance.now() - lfF.t < 120 ? lfF.v : 0; return { x: sF.x, feet: sF.y + 13, cy: sF.y + 13 - lv - 18 * hF }; }); /* v1735: Fear pulse / echo / residue */
       var skDk = isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || fsDefault());
       if (hh && lastSlot && lastSlot.deck && skinAnimReady(skDk)) { (arenaAnim.deckBars || (arenaAnim.deckBars = [])).push({ x: lastSlot.x, y: skDk.barsAbove ? lastSlot.y - 24 : lastSlot.y + 24, hh: hh }); hh = null; } /* v1530: drawn after the front hull */
       if (hh && lastSlot) { // per-hero HP bar (same system as Conquest)
@@ -51117,7 +51146,7 @@ function renderArenaBattleScreen() {
     arenaAnim.battleStartTime = performance.now();
     arenaAnim.battleEnded = false;
     arenaAnim.cloneD = null; arenaAnim.gerbDeaths = null; arenaAnim.heroHp = null; arenaAnim.heroD = null; arenaAnim.lastX = null; arenaAnim.koT = null;
-    arenaAnim.heroLeap = null; arenaAnim.dvGlide = null; arenaAnim.dvBursts = null; arenaAnim.wards = null; arenaAnim.heals = null; arenaAnim.souls = null; arenaAnim.roranEmbers = null; arenaAnim.dodgeEv = null; arenaAnim.blink = null; arenaAnim.hzStars = null; arenaAnim.hzGhosts = null; arenaAnim.hzWarps = null; arenaAnim.hzPillars = null; arenaAnim.hzBeams = null; arenaAnim.hzSky = null; /* v1503 */
+    arenaAnim.heroLeap = null; arenaAnim.stunAt = null; arenaAnim.dvGlide = null; arenaAnim.dvBursts = null; arenaAnim.wards = null; arenaAnim.heals = null; arenaAnim.souls = null; arenaAnim.roranEmbers = null; arenaAnim.dodgeEv = null; arenaAnim.blink = null; arenaAnim.hzStars = null; arenaAnim.hzGhosts = null; arenaAnim.hzWarps = null; arenaAnim.hzPillars = null; arenaAnim.hzBeams = null; arenaAnim.hzSky = null; /* v1503 */
     var canvas = document.getElementById("arenaCanvas");
     // Logical (CSS-pixel) dimensions, same as the draw loop above — these
     // feed arenaSlotPos() to compute projectile spawn points, which must
@@ -51206,8 +51235,11 @@ function renderArenaBattleScreen() {
       // hit still has no dedicated shot visual, same as before this change —
       // only its active skill (if any) gets a projectile.
       (state.atk2 || []).forEach(function (fk) { (arenaAnim.atk2 || (arenaAnim.atk2 = {}))[fk] = { t0: performance.now() }; });
+      (state.casts || []).forEach(function (cs) { var mH = /^([pa])_(\w+):held:$/.exec(cs), SH = mH && HERO_ANIMS[mH[2] + "_skill"]; if (!SH || !SH.arc) return; var hk = mH[1] + "_" + mH[2], HL = arenaAnim.heroLeap || (arenaAnim.heroLeap = {}); /* v2184: his leap drawing had just run out (a slow frame) - he still hangs in the air */
+        if (!HL[hk] || performance.now() - HL[hk].t0 > SH.rows.skill[1] / SH.fps.skill * 1000 - 40) HL[hk] = { t0: performance.now() - SH.throwFrame / SH.fps.skill * 1000 - 700, thrown: true, started: false }; });
+      (state.casts || []).forEach(function (cs) { var mU = /^([pa]_\w+):uncast:$/.exec(cs); if (mU && arenaAnim.heroLeap && arenaAnim.heroLeap[mU[1]]) arenaAnim.heroLeap[mU[1]].cut = true; }); /* v2184 */
       (state.casts || []).forEach(function (cs) { var mG = /^([pa])_(\w+):gaze:(\w*)$/.exec(cs); if (!mG) return; var skG = HERO_DEFS[mG[2]] && (HERO_DEFS[mG[2]].conquestSkills || [])[0];
-        if (mG[3]) { fearStart(arenaAnim, mG[1] + "_" + mG[2], (mG[1] === "p" ? "a_" : "p_") + mG[3], (skG && skG.gaze && skG.gaze.sec) || 4); return; }
+        if (mG[3]) { var gzE = ((mG[1] === "p" ? state.aiHeroes : state.playerHeroes) || []).filter(function (e) { return e.id === mG[3]; })[0]; fearStart(arenaAnim, mG[1] + "_" + mG[2], (mG[1] === "p" ? "a_" : "p_") + mG[3], (gzE && gzE.st) || (skG && skG.gaze && skG.gaze.sec) || 4); return; } /* v2184: the hand holds as long as the stun */
         fearStart(arenaAnim, mG[1] + "_" + mG[2], null, 3.7); /* empty: the grab plays through (fist closes on nothing), then it sinks */ var Fe = arenaAnim.fearFx[arenaAnim.fearFx.length - 1], gF = groundYFor(h) + 7; fearSetPos(Fe, w / 2, gF, gF - 60 * heroSpriteVisualScale / 100); Fe.frozen = true; }); /* v1735: Fear visuals; v1736: nobody jumping - the hand rises in the middle of the arena and grabs nothing */ /* v1730: Baelgor's slash starts (its hit lands impactSec later in the sim) */
       var playerFiredFlat = false, playerFiredArc = false, aiFiredFlat = false, aiFiredArc = false;
       state.playerHitAttackers.forEach(function (id) {

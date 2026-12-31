@@ -21,15 +21,16 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
   await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 180000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
   await P.fill("#ksE", "fear" + process.pid + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
   await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "Rec"); await P.click("#ksGo"); await P.waitForTimeout(6000);
-  const mine = ["gareth", "lyra", "kessa", "sera", "baelgor"], LV = +(process.env.LV || (MODE === "arena" ? 60 : 4));
-  await P.evaluate(([mine, LV]) => { mine.forEach((k) => { const h = game.state.heroes[k]; h.owned = true; h.level = LV; h.stars = 15; h.skillLevels = { conquest: [3, 3, 3], expedition: [1, 1, 1] }; });
+  const mine = (process.env.MINE || "gareth,lyra,kessa,sera,baelgor").split(","), LV = +(process.env.LV || (MODE === "arena" ? 60 : 4));
+  await P.evaluate((k) => { window.__sk = k[0]; window.__olv = k[1]; }, [+(process.env.SK || 3), +(process.env.OLV || 60)]); /* SK = Fear level */
+  await P.evaluate(([mine, LV]) => { mine.forEach((k) => { const h = game.state.heroes[k]; h.owned = true; h.level = LV; h.stars = 15; h.skillLevels = { conquest: [window.__sk || 3, 3, 3], expedition: [1, 1, 1] }; });
     game.state.conquestRoster = mine.slice(); game.state.equippedWeapons = []; document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); }, [mine, LV]);
   let store_ = "idleAnim", canvasId = "idleCanvas";
   if (MODE === "arena") {
     store_ = "arenaAnim"; canvasId = "arenaCanvas";
     await P.evaluate((o) => { window.__opp = o; setScreen("more", "arena"); }, process.env.OPP || ""); await P.waitForTimeout(1500);
     await P.evaluate(() => { arenaView = "battle"; renderArena(); renderArenaSkillbar(); const ro = (window.__opp || "gareth,lyra,kessa,sera,hanzo").split(","), hs = {};
-      ro.forEach((k) => { hs[k] = { owned: true, level: 60, stars: 15, skillLevels: { conquest: [3, 3, 3], expedition: [1, 1, 1] } }; });
+      ro.forEach((k) => { hs[k] = { owned: true, level: window.__olv || 60, stars: window.__olv >= 80 ? 25 : 15, skillLevels: { conquest: [3, 3, 3], expedition: [1, 1, 1] } }; });
       arenaOpponent.roster = ro; arenaOpponent.heroes = hs; arenaOpponent.weapons = {}; arenaOpponent.esper = null; renderArena(); });
     await P.waitForTimeout(1500); await P.evaluate(() => { const bt = document.getElementById("arenaAttackBtn"); if (bt) bt.click(); });
   } else { await P.evaluate(() => setScreen("conquest")); }
@@ -42,6 +43,6 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     await P.screenshot({ path: path.join(OUT, "frames", String(n++).padStart(4, "0") + ".jpg"), clip: box, type: "jpeg", quality: 85 });
     log.push(await P.evaluate((s) => { const A = window[s], F = A.fearFx && A.fearFx[0]; return { ms: F ? Math.round(performance.now() - F.t0) : null, tgt: F && F.tgt, x: F && Math.round(F.x), feet: F && Math.round(F.feet), cy: F && Math.round(F.cy), f: F && F.f && +F.f.toFixed(3), emb: F ? F.emb.length : 0, scrollK: s === "idleAnim" ? +(A.scrollK || 0).toFixed(2) : null }; }, store_));
   }
-  fs.writeFileSync(path.join(OUT, "log.json"), JSON.stringify(log)); console.log("frames", n, "errors", errs.length ? errs.slice(0, 6) : "none"); console.log(JSON.stringify(log.filter((r, i) => i % 10 === 0)));
+  fs.writeFileSync(path.join(OUT, "log.json"), JSON.stringify(log)); console.log("frames", n, "errors", errs.filter((e) => !/ERR_/.test(e)).slice(0, 6)); console.log(JSON.stringify(log.filter((r, i) => i % 10 === 0)));
   const vp = VID ? await P.video().path() : null; await ctx.close(); await b.close(); if (vp) { fs.renameSync(vp, path.join(OUT, "video.webm")); console.log("video", path.join(OUT, "video.webm")); }
 })();
