@@ -51,3 +51,35 @@ Perfect, I love the second set. Make the NEXT 4 avatar frames in exactly the sam
 3. "Siege Breaker" (alliance siege event): a wooden battering ram with an iron ram-head lying along the top edge; a torn alliance banner hanging down the left side; broken castle-gate planks and rubble at the bottom-right corner; a big curved rhino-horn trophy mounted at the bottom-left.
 4. "Hero's Spotlight" (featured hero week reward): red theatre curtains drawn back at both top corners with gold tassels; a big gold star medal on a blue ribbon at the top centre; two stage spotlights beaming from the bottom corners; a few sparkles.
 ```
+
+
+# Frames v3 - thinner lines, simpler shapes (Harley 31 Dec 2026: "Redraw in chatgpt", after comparing with Kingshot's frames)
+
+One frame per picture, flat green background and opening. Cut with `dev/frames/key_frame_v3.py`. Reference pictures: `art/originals/frames/v3/refs/` (image 1 = our old frame on grey, image 2 = line_ref_v1, line weight / shading reference only).
+
+## Arena Champion (chat "Redraw Arena Frame", https://chatgpt.com/c/6b359e92-f0ec-83ec-81d0-4e043768f0c7)
+
+**Prompt 1** - attached: `arena_v2_on_grey.webp`, `line_ref_v1.webp` -> `arena_gpt_v1.webp` (outline a little too thin)
+```
+Redraw the avatar frame in image 1 for my mobile strategy game. One frame only, square picture, NO text.
+
+Image 1 = MY frame: keep its theme (Arena Champion). Image 2 = four frames from another game, ONLY a reference for line weight, shading and how simple the shapes are. Do not copy any of its designs, and ignore the man's portrait inside them.
+
+What to change compared with image 1:
+- OUTLINE: much thinner. One fine dark outline around the outside, about 1% of the frame's width, a dark brown / dark grey tone of the part it surrounds rather than pure black, with natural variation in thickness. No thick even sticker-style outline, no white edge.
+- INSIDE LINES: almost none. Parts are separated by flat planes of light and shade, not by dark lines.
+- SHAPES: fewer, bigger, chunkier, slightly angular shapes with clean flat facets. Few small details.
+- SHADING: matte, two or three tones per material. No glossy highlights, no glow.
+- COLOURS: calmer and a little desaturated: weathered grey stone, dull steel, deep muted red, old gold.
+
+Design: two plain square stone pillars form the left and right sides, each with a small iron brazier and a simple flame on top. A plain stone beam runs along the bottom. A short deep-red cloth banner hangs across the top between the pillars. A simple steel shield with two crossed swords sits at the top centre. One small old-gold laurel at the bottom centre. Nothing else.
+
+Rules: the frame goes around a square player portrait. The band is thin, about 10-12% of the frame's width on each side. The opening is a big empty square; decorations may overlap its edge only a little. The whole frame is centred with clear space on all sides, nothing cropped. Fill BOTH the background and the opening with one flat pure green, #00FF00, no shadow, no gradient, no green light on the frame.
+```
+
+**Prompt 2** (same chat) -> `arena_gpt_v2.webp`
+```
+Very good. Keep this exact frame: same design, same position, same size, same opening, same flat green. Change only two things:
+1. The outer outline is now slightly too thin and too light. Make it about one and a half times as thick and almost black (very dark warm brown), still a little uneven like hand-inked line work, thicker at the corners. Add the same dark line, but finer, where big parts overlap: shield over banner, brazier over pillar, laurel over beam. No other inside lines.
+2. Make the stone a cooler, darker weathered grey with a bit more contrast between the light and dark facets.
+```
