@@ -342,3 +342,4 @@ Arena sim, Lv80, 5 stars, no weapons / cards, 640 fights a row (16 random line-u
 - The Storm is delayed, not stopped: it lands when the 4 s are over.
 - Win rate vs Hanzo teams, Fear Lv1-5: 21 / 22 / 23 / 23 / 23%. Same line-ups: Aurek 23 vs Baelgor 26. Vs teams without Hanzo: 29 -> 36%. Duel: 0 of 40.
 - What-if "the grab cancels the leap": 23 -> 37% vs Hanzo, no change vs others. Shorter cooldown (7 / 5 s) alone or waiting for the leap: about nothing.
+- Same 4 teammates on both sides, X vs Hanzo (dev/balance/baelgor_mirror.js, 400 line-ups, 4 fights each): Kessa 45%, Lyra 44, Tom 42, Halo-7 27, Gareth 13, Aurek 7, **Baelgor 5**. Best Baelgor line-ups rechecked with 40 new fights: Roran + Kessa + Bram + Juno 65%, Gareth + Lyra + Roran + Kessa 57%; the rest under 50%.
