@@ -9506,3 +9506,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Fear is arenaOnly, so Conquest shows nothing new.
 - Script time (fear_soul_perf.js, whole team, headless Chromium, not a phone): typical 1.5 ms a frame, 95% under 4.3, worst 15 (first version 46: the picture was unpacked during the first Fear; now at load, and the heroes are a few ms out of step).
 - Tests: battle_showcase_rec.js FEAR=5 and 2, core.test, referee. Headless only.
+
+## v2186 - Baelgor's Fear animation lined up with Fear (1 Jan 2027)
+- Harley: "Is there a reason why baelgor himself is paused when fear activates". Two parts: he is meant to hold his spot and not attack while his skill sheet plays (4.3 s, castHold, every infantry hero with a skill sheet), and a bug: arenaHeroLeapStart took 0.45 s (aoeTicks' default) as Fear's landing time, so the sheet started 1.52 s in - the lift and plunge were skipped, he was already kneeling when Fear landed at 1.8 s and stood still about 1.5 s at the end.
+- Now a wave skill uses its own impact time. Measured (normal clock): sheet start -1.47 s -> +0.06 s, sword planted ~1.8 s as Fear lands, up and running at ~4.6 s (unchanged). Looks only; no other hero's start changes (Aurek, Seraphine, Halo-7, Vesper round to the same tick).
+- Tests: live-clock log + battle_showcase_rec.js FEAR=5, core.test, referee. Headless only.
