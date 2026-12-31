@@ -9469,3 +9469,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Leap back from an enemy beside him 120 -> 170 px (TOM_LEAP_BACK_PX). Conquest: he now leaps back 90 px too (TOM_LEAP_BACK_CQ), then runs back in.
 - Balance (tom_tune.js, Lv80): 63 -> 61% (Steel Guard Lv 1: 55%).
 - Tests: tom_arena_rec.js (now prints every slash's line and steepest angle), tom_conquest.js, core.test.js + referee. Headless only.
+
+## v2181 - Tom's skill slashes fly off the screen (31 Dec 2026)
+- Harley: "his skill slashes shouldnt dissapear when they hit a target. Just let them exit the screen". Drawing only: after their end point (hull middle / last enemy) they go on level at the same speed until they are off the screen (uHit = where the hit ring shows). Damage and timing unchanged. Arena + Conquest.
+- Fix to v2180: when he cast while still stepping in he didn't leap back and fired at 48 deg. He now backs off there too, and tomSlashLine never goes steeper than 27 deg (aims higher on the hull instead; 200,000 random setups checked).
+- Balance unchanged (61%). Tests: tom_arena_rec.js, tom_conquest.js, core.test.js + referee. Headless only.

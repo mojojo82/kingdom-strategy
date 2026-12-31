@@ -44,7 +44,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const st = await P.evaluate(() => { const l = window.__bl.slice(-3); window.__bl = []; const e = arenaAnim.heroHp && (arenaAnim.heroHp.p_tom || arenaAnim.heroHp.a_tom); return { l, e: e ? [e.ch, e.bk, e.rl, e.kn, e.ko ? 1 : 0, e.reach ? 1 : 0, Math.round(e.hp)] : null, ms: Math.round(performance.now()), run: typeof arenaBattleRunning !== "undefined" && arenaBattleRunning }; });
     log.push([st.ms, st.e, st.l]); if (!st.run && t > 20) break;
   }
-  console.log("slashes", JSON.stringify(await P.evaluate(() => window.__sl.map((q) => [q.t, q.pts, Math.max(...q.pts.slice(1).map((b, i) => Math.round(Math.atan2(b[1] - q.pts[i][1], Math.abs(b[0] - q.pts[i][0])) * 57.3)))]))));
+  console.log("slashes", JSON.stringify(await P.evaluate(() => window.__sl.map((q) => [q.t, q.pts, Math.max(...q.pts.slice(1, -1).map((b, i) => Math.round(Math.atan2(b[1] - q.pts[i][1], Math.abs(b[0] - q.pts[i][0])) * 57.3)))]))));
   fs.writeFileSync(path.join(OUT, "log.json"), JSON.stringify(log)); console.log("frames", n, "errors", errs.length ? errs.slice(0, 6) : "none");
   await b.close();
 })();
