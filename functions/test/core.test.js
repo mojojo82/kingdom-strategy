@@ -665,6 +665,11 @@ t("v1970 daily task gems need the task done in the saved game today (Arena: + 3 
   assert.strictEqual(C.dailyTaskDone(sv({ arena: 3 }), "arena", now, 2), false, "the save says 3 fights but the server gave 2 tickets");
   assert.strictEqual(C.dailyTaskDone(sv({ arena: 3 }), "arena", now, 3), true);
   Object.keys(C.DAILY_TASK_NEED).forEach((k) => assert.ok(C.DAILY_TASK_NEED[k] >= 1));
+  /* v2182: gather / train count amounts; a record without v: 2 (an older game) still counts trips / batches */
+  const v2 = (p) => ({ daily: { day, v: 2, p } });
+  assert.strictEqual(C.dailyTaskDone(v2({ gather: 199999 }), "gather", now), false); assert.strictEqual(C.dailyTaskDone(v2({ gather: 200000 }), "gather", now), true);
+  assert.strictEqual(C.dailyTaskDone(v2({ train: 299 }), "train", now), false); assert.strictEqual(C.dailyTaskDone(v2({ train: 300 }), "train", now), true);
+  assert.strictEqual(C.dailyTaskDone(sv({ gather: 2 }), "gather", now), true); assert.strictEqual(C.dailyTaskDone(sv({ gather: 1 }), "gather", now), false); assert.strictEqual(C.dailyTaskDone(sv({ train: 1 }), "train", now), true);
 });
 t("v1971 bots: resources refill and a raid takes 10%; fixed shares of the four levels; ships about half the days", () => {
   const now = 1.9e12, sv = { stashCap: { food: 1000, wood: 1000, stone: 200, gold: 50 }, stash: { food: 1000, wood: 1000, stone: 200, gold: 50 }, stashT: now };

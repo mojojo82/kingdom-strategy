@@ -32,7 +32,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "ok - " : "FAIL - ") + m)
   store[wk] = Object.assign({}, store[wk] || {}, { gems: 1000 }); await notify();
   const wGems = () => (store[wk] || {}).gems || 0;
   /* tasks done in the saved game: login (5) + recon (5) + train/build/research/levelup/speedup (10 each) + monster/gather (10 each) = 80 points so far */
-  await P.evaluate(async () => { const D = game.dailySync(); ["recon", "train", "build", "research", "levelup", "speedup"].forEach((id) => { D.p[id] = 1; }); D.p.monster = 3; D.p.gather = 2; persist(); await cloudSyncWait(6000); });
+  await P.evaluate(async () => { const D = game.dailySync(); ["recon", "train", "build", "research", "levelup", "speedup"].forEach((id) => { D.p[id] = 1; }); D.p.monster = 3; D.p.gather = 200000; D.p.train = 300; persist(); await cloudSyncWait(6000); });
   await P.evaluate(() => { try { evWinOpen("daily"); } catch (e) {} }); await sleep(2500); calls.length = 0;
   /* poll in the page: on-screen gems over time while the trigger runs */
   const watch = async (name, trigger, want, ms) => { calls.length = 0; slow = true;

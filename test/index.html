@@ -11185,7 +11185,7 @@ function createGame(opts) {
     b.queue.push({ troopType: tkey, count: count, finishAt: finishAt, startedAt: startAt, duration: totalTime });
     log("Training " + count + " " + TROOP_DEFS[tkey].name + " (" + Math.round(totalTime) + "s)");
     soAdd("troop", count * (SO_TIERS[tier - 1] || 0)); /* v2118 */
-    dailyBump("train"); return { ok: true, finishAt: finishAt };
+    dailyBump("train", count); return { ok: true, finishAt: finishAt };
   }
   /* v1182 (Harley): troop promotion, like Kingshot. Unlocks at building Lv PROMOTE_UNLOCK_LEVEL. Promotes owned troops of one tier straight to the
      highest tier the building can train; per troop it costs the difference in resources and takes the difference in base time (sped up by the
@@ -11216,7 +11216,7 @@ function createGame(opts) {
     b.queue.push({ troopType: pi.toKey, count: pi.count, finishAt: t0 + pi.secs * 1000, startedAt: t0, duration: pi.secs, promoteFrom: pi.fromKey });
     log("Promoting " + pi.count + " " + TROOP_DEFS[pi.fromKey].name + " to " + TROOP_DEFS[pi.toKey].name + " (" + Math.round(pi.secs) + "s)");
     soAdd("troop", pi.count * Math.max(0, (SO_TIERS[pi.toTier - 1] || 0) - (SO_TIERS[pi.fromTier - 1] || 0))); /* v2118 */
-    dailyBump("train"); tick(); return { ok: true, finishAt: t0 + pi.secs * 1000 };
+    dailyBump("train", pi.count); tick(); return { ok: true, finishAt: t0 + pi.secs * 1000 };
   }
   // ---- Formations: saved troop-count presets (see the state.formations
   // comment above). Neither of these touches state.troops — they only write
@@ -11693,7 +11693,7 @@ function createGame(opts) {
     if (march.result && march.result.gather) soGather(march, now()); /* v2118 */
     if (march.result && march.result.gather) { /* v2030: the gathering report is written when the march leaves the node (full, empty or recalled) */
       var gg = march.result.gather, gGot = (march.result.loot || {})[gg.type] || 0;
-      if (gGot > 0) { dailyBump("gather"); state.battleReports.unshift({ id: state.nextBattleReportId++, kind: "gather", marchId: march.id, time: now(), tileId: march.tileId, tileType: "resource", tileLevel: gg.lv || null, resourceType: gg.type, gathered: gGot, loot: Object.assign({}, march.result.loot), win: true, attackerArmy: Object.assign({}, march.army), attackerLosses: {}, defenderArmy: {}, defenderLosses: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey), homeTileId: state.homeTileId, secs: Math.max(1, Math.round(((march.actionEnd || gg.end) - gg.t0) / 1000)), recalled: !!march.gRecalled });
+      if (gGot > 0) { dailyGather(march, gGot); state.battleReports.unshift({ id: state.nextBattleReportId++, kind: "gather", marchId: march.id, time: now(), tileId: march.tileId, tileType: "resource", tileLevel: gg.lv || null, resourceType: gg.type, gathered: gGot, loot: Object.assign({}, march.result.loot), win: true, attackerArmy: Object.assign({}, march.army), attackerLosses: {}, defenderArmy: {}, defenderLosses: {}, heroKeys: asHeroKeyArray(march.heroKeys || march.heroKey), homeTileId: state.homeTileId, secs: Math.max(1, Math.round(((march.actionEnd || gg.end) - gg.t0) / 1000)), recalled: !!march.gRecalled });
         if (state.battleReports.length > BATTLE_REPORTS_MAX) state.battleReports.length = BATTLE_REPORTS_MAX; }
     }
     if (march.result && march.result.loot) { if (march.monster) packRes(march.result.loot); else addResourcesClamped(march.result.loot); } /* v2176: monster loot = packs */
@@ -12494,9 +12494,9 @@ function createGame(opts) {
     { id: "chest", name: "Collect the idle chest", need: 3, pts: 5 },
     { id: "arena", name: "Fight Arena battles", need: 3, pts: 10 },
     { id: "monster", name: "Beat monsters", need: 3, pts: 10 },
-    { id: "gather", name: "Gather from resource nodes", need: 2, pts: 10 },
+    { id: "gather", name: "Gather resources", need: 200000, pts: 10, note: "Stone counts 5x, gold 20x" }, /* v2182 (Harley 31 Dec: "Gather X amount"): food / wood gathered from nodes today, was 2 trips */
     { id: "recon", name: "Start a Recon mission", need: 1, pts: 5 },
-    { id: "train", name: "Train or promote troops", need: 1, pts: 10 },
+    { id: "train", name: "Train or promote troops", need: 300, pts: 10 }, /* v2182: troops started today, batches add up (was 1 batch of any size) */
     { id: "build", name: "Upgrade a building", need: 1, pts: 10 },
     { id: "research", name: "Start a research", need: 1, pts: 10 },
     { id: "tickets", name: "Use weapon tickets", need: 15, pts: 5 },
@@ -12527,21 +12527,27 @@ function createGame(opts) {
     if (!any) return; /* nothing left: a still-unsent older record stays */
     var pool = Object.keys(state.heroes || {}).filter(function (k) { var h = state.heroes[k]; return h.owned && heroStarArms(h) < STAR_MAX_ARMS; });
     var res = function (r) { return Math.max(5000, Math.round(bucketResHr(r) * 2 / 100) * 100); };
-    state.dailyPrev = { day: D.day, p: Object.assign({}, p), c: c.slice(), ch: ch.slice(), res: { food: res("food"), wood: res("wood") }, xl: egLv(), /* v2176: the level the resource packs are sized for */
+    state.dailyPrev = { day: D.day, v: D.v, p: Object.assign({}, p), c: c.slice(), ch: ch.slice(), res: { food: res("food"), wood: res("wood") }, xl: egLv(), /* v2176: the level the resource packs are sized for */
       sh: pool.length ? pool[Math.floor(Math.random() * pool.length)] : "", tok: [0, 1, 2, 3, 4].map(function (i) { return (LIVEOPS.dailyTok || [])[i] || 0; }), at: Date.now() };
     try { setTimeout(function () { if (typeof dailyMailPrev === "function") dailyMailPrev(); }, 4000); } catch (e) {}
   }
   function dailySync() {
     var D = state.daily, d = dailyDayNow();
-    if (!D || D.day !== d) { if (D && D.day < d) dailyKeepPrev(D); D = state.daily = { day: d, p: {}, c: [], ch: [], sv: [], gc: false }; } /* sv = tasks whose gems the server has paid, gc = gem chest paid */
+    if (D && !D.v) { D.v = 2; if (!D.p) D.p = {}; if (D.p.gather) D.p.gather = Math.min(1, D.p.gather / 2) * dailyTask("gather").need; if (D.p.train) D.p.train = dailyTask("train").need; } /* v2182: a day started before the update keeps its progress */
+    if (!D || D.day !== d) { if (D && D.day < d) dailyKeepPrev(D); D = state.daily = { day: d, p: {}, c: [], ch: [], sv: [], gc: false, v: 2, g: (D && D.g) || {} }; } /* v = 2: v2182 amounts; g = { march id: what it gathered that is already counted }; sv = tasks whose gems the server has paid, gc = gem chest paid */
     if (!D.sv) D.sv = [];
+    if (!D.g) D.g = {};
     if (!D.p.login) D.p.login = 1;
     return D;
   }
   function dailyTask(id) { for (var i = 0; i < DAILY_TASKS.length; i++) if (DAILY_TASKS[i].id === id) return DAILY_TASKS[i]; return null; }
   function dailyBump(id, n) { var t = dailyTask(id); if (!t) return; var D = dailySync(); D.p[id] = Math.min(t.need, (D.p[id] || 0) + (n == null ? 1 : n)); }
+  /* v2182: gathering counts while the march works (its haul so far) and the rest when it leaves the node; each unit counts once, on the day it is seen. In food: stone x5, gold x20. */
+  function dailyGather(m, got) { var g = m.result && m.result.gather, D = dailySync(); if (!g || m.foreign) return; var d = got - (D.g[m.id] || 0); if (d > 0) { D.g[m.id] = got; dailyBump("gather", Math.round(d / (GATHER_RATIO[g.type] || 1))); } }
+  function dailyGatherLive() { var D = dailySync(), on = {}; (state.marches || []).forEach(function (m) { on[m.id] = 1; if (m.action === "gather" && m.status === "acting" && m.result && m.result.gather) dailyGather(m, gatherGot(m.result.gather, now())); });
+    Object.keys(D.g).forEach(function (k) { if (!on[k]) delete D.g[k]; }); }
   function dailyPoints() { var D = dailySync(), p = 0; D.c.forEach(function (id) { var t = dailyTask(id); if (t) p += t.pts; }); return p; }
-  function dailyList() { var D = dailySync(); return DAILY_TASKS.map(function (t) { var have = D.p[t.id] || 0; return { id: t.id, name: t.name, need: t.need, pts: t.pts, have: have, done: have >= t.need, claimed: D.c.indexOf(t.id) >= 0 }; }); }
+  function dailyList() { dailyGatherLive(); var D = dailySync(); return DAILY_TASKS.map(function (t) { var have = D.p[t.id] || 0; return { id: t.id, name: t.name, need: t.need, pts: t.pts, note: t.note, have: have, done: have >= t.need, claimed: D.c.indexOf(t.id) >= 0 }; }); }
   function dailyChests() { var D = dailySync(), pts = dailyPoints(); return DAILY_CHESTS.map(function (c, i) { return { at: c.at, idx: i, ready: pts >= c.at, claimed: D.ch.indexOf(i) >= 0, reward: dailyChestReward(i) }; }); }
   function dailyClaimable() { var n = 0; dailyList().forEach(function (t) { if (t.done && !t.claimed) n++; }); dailyChests().forEach(function (c) { if (c.ready && !c.claimed) n++; }); return n; }
   function dailyMsLeft() { return (dailyDayNow() + 1) * 86400000 - Date.now(); }
@@ -14744,7 +14750,7 @@ function createGame(opts) {
     if (saved.govGear && typeof saved.govGear === "object") { state.govGear = {}; Object.keys(GOV_GEAR_PIECES).forEach(function (k) { var v = saved.govGear[k]; if (typeof v === "number" && v >= 0) state.govGear[k] = Math.min(GOV_GEAR_STEPS.length - 1, Math.floor(v)); }); } /* v1842: Overlord gear steps (written by the server) */
     if (saved.training && typeof saved.training === "object") { var stn = saved.training; state.training = {}; ["atk", "hp", "def", "ms", "essence", "chPaid", "gPaid", "p_atk", "p_hp", "p_def"].forEach(function (k) { var v = Math.floor(+stn[k]); state.training[k] = isFinite(v) && v > 0 ? v : 0; }); } /* v1093 */
     if (saved.monsters && typeof saved.monsters === "object") { var smo = saved.monsters; state.monsters = { maxBeat: Math.max(0, Math.min(MONSTER_MAX_LEVEL, smo.maxBeat | 0)), energy: isFinite(+smo.energy) ? Math.max(0, Math.min(GI_STAMINA_CAP, +smo.energy)) : MONSTER_ENERGY_MAX, energyT: +smo.energyT || 0, kills: (smo.kills && typeof smo.kills === "object") ? smo.kills : {}, summon: smo.summon && smo.summon.id ? smo.summon : null }; } /* v1215 */
-    if (saved.daily && typeof saved.daily === "object") { var sdy = saved.daily; state.daily = { day: sdy.day | 0, p: {}, c: Array.isArray(sdy.c) ? sdy.c.filter(function (x) { return typeof x === "string"; }) : [], ch: Array.isArray(sdy.ch) ? sdy.ch.filter(function (x) { return x === (x | 0); }) : [], sv: Array.isArray(sdy.sv) ? sdy.sv.filter(function (x) { return typeof x === "string"; }) : [], gc: !!sdy.gc }; if (sdy.p && typeof sdy.p === "object") Object.keys(sdy.p).forEach(function (k) { var v = +sdy.p[k]; if (isFinite(v) && v > 0) state.daily.p[k] = Math.floor(v); }); } /* v1231 */
+    if (saved.daily && typeof saved.daily === "object") { var sdy = saved.daily; state.daily = { day: sdy.day | 0, p: {}, c: Array.isArray(sdy.c) ? sdy.c.filter(function (x) { return typeof x === "string"; }) : [], ch: Array.isArray(sdy.ch) ? sdy.ch.filter(function (x) { return x === (x | 0); }) : [], sv: Array.isArray(sdy.sv) ? sdy.sv.filter(function (x) { return typeof x === "string"; }) : [], gc: !!sdy.gc, v: sdy.v | 0, g: {} }; if (sdy.g && typeof sdy.g === "object") Object.keys(sdy.g).forEach(function (k) { var v = +sdy.g[k]; if (isFinite(v) && v > 0) state.daily.g[k] = v; }); if (sdy.p && typeof sdy.p === "object") Object.keys(sdy.p).forEach(function (k) { var v = +sdy.p[k]; if (isFinite(v) && v > 0) state.daily.p[k] = Math.floor(v); }); } /* v1231 */
     if (saved.gauntlet && typeof saved.gauntlet === "object") state.gauntlet = { floor: Math.max(1, Math.min(101, saved.gauntlet.floor | 0 || 1)) };
     if (saved.td && typeof saved.td === "object") state.td = { day: String(saved.td.day || ""), runs: Math.max(0, saved.td.runs | 0), best: Math.max(0, saved.td.best | 0) };
     if (saved.weaponFrags && typeof saved.weaponFrags === "object") Object.keys(saved.weaponFrags).forEach(function (wid) { var n = saved.weaponFrags[wid]; if (WEAPON_DEFS_BY_ID[wid] && typeof n === "number" && isFinite(n) && n > 0) state.weaponFrags[wid] = Math.floor(n); });
@@ -17529,7 +17535,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2181";
+var KS_BUILD = "v2182";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25052,6 +25058,7 @@ function evShopHtml() {
   if (rest.length) h += '<div class="evw-sec">Items <small>limits reset weekly</small></div><div class="evw-grid">' + rest.map(cell).join("") + "</div>";
   return h + '<div class="evw-foot">Event Tokens come from Featured Hero Week and the Daily Missions chests.</div>';
 }
+function dailyNum(n) { return n >= 1000 ? Math.floor(n / 1000) + "K" : String(Math.floor(n)); } /* v2182: rounded down, so it never shows the full amount early */
 function evDailyHtml() {
   var g = game, list = g.dailyList(), chests = g.dailyChests(), pts = g.dailyPoints(), E = g.evSync(), W = LIVEOPS.wk, days = g.evDayCount(), R = g.DAILY_TASK_REWARD;
   var h = '<div class="evw-hd2" style="background-image:url(' + evArt("banner_daily") + ')"><div class="tt"><span class="k">DAILY EVENT</span><h1>Daily Missions</h1><br><span class="tm">⏳ Resets in <b data-evend="' + (Date.now() + g.dailyMsLeft()) + '">' + evLeft(g.dailyMsLeft()) + "</b></span></div></div>";
@@ -25070,7 +25077,7 @@ function evDailyHtml() {
   h += '<div class="evw-sec" style="margin-top:14px">Today\'s Tasks <small>each task: ' + (R.gems ? R.gems + " gems, " : "") + R.valor + " Valor, " + R.tickets + ' tickets</small></div><div class="evw-list">';
   var order = list.filter(function (t) { return t.done && !t.claimed; }).concat(list.filter(function (t) { return !t.done; }), list.filter(function (t) { return t.claimed; }));
   order.forEach(function (t) { var have = Math.min(t.have, t.need);
-    h += '<div class="evw-t' + (t.claimed ? " dim" : "") + '"><div class="ti">' + evKindArt({ arena: "arena", monster: "monster", tickets: "ticket", build: "build", research: "build", train: "kill", gather: "camp", recon: "camp", chest: "boss", levelup: "newlevel", speedup: "build", login: "boss", essence: "essence", trade: "trade" }[t.id] || "ticket") + '</div><div class="tx"><b>' + escapeHtml(t.name) + "</b>" + have + " / " + t.need + ' · <em>+' + t.pts + ' Activity</em><div class="bar"><i style="width:' + Math.round(have / t.need * 100) + '%"></i></div></div>'
+    h += '<div class="evw-t' + (t.claimed ? " dim" : "") + '"><div class="ti">' + evKindArt({ arena: "arena", monster: "monster", tickets: "ticket", build: "build", research: "build", train: "kill", gather: "camp", recon: "camp", chest: "boss", levelup: "newlevel", speedup: "build", login: "boss", essence: "essence", trade: "trade" }[t.id] || "ticket") + '</div><div class="tx"><b>' + escapeHtml(t.name) + "</b>" + dailyNum(have) + " / " + dailyNum(t.need) + ' · <em>+' + t.pts + ' Activity</em>' + (t.note ? '<small style="display:block">' + escapeHtml(t.note) + "</small>" : "") + '<div class="bar"><i style="width:' + Math.round(have / t.need * 100) + '%"></i></div></div>'
       + (t.claimed ? '<div class="go done">✓ Done</div>' : t.done ? '<button type="button" class="go claim" data-evdt="' + t.id + '">Claim</button>' : DAILY_GO[t.id] ? '<button type="button" class="go" data-evdg="' + t.id + '">Go</button>' : '<div class="go done">…</div>') + "</div>"; });
   return h + '</div><div class="evw-foot">Activity chests give speedups, tickets, shards, Hero Keys, gems' + ((LIVEOPS.dailyTok || []).some(function (v) { return v > 0; }) ? " and Event Tokens" : "") + ".</div>";
 }

@@ -9474,3 +9474,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "his skill slashes shouldnt dissapear when they hit a target. Just let them exit the screen". Drawing only: after their end point (hull middle / last enemy) they go on level at the same speed until they are off the screen (uHit = where the hit ring shows). Damage and timing unchanged. Arena + Conquest.
 - Fix to v2180: when he cast while still stepping in he didn't leap back and fired at 48 deg. He now backs off there too, and tomSlashLine never goes steeper than 27 deg (aims higher on the hull instead; 200,000 random setups checked).
 - Balance unchanged (61%). Tests: tom_arena_rec.js, tom_conquest.js, core.test.js + referee. Headless only.
+
+## v2182 - Daily Missions: gather 200K and train 300 troops (31 Dec 2026)
+- Harley: "Gathering from nodes needs a number in there so the task cant be completed after a few seconds. Gather X amount" + train "beginning training or promoting a specific number of troops. Your choice".
+- Gather resources: 200,000 a day (was 2 trips of any size), in food: stone x5, gold x20 (GATHER_RATIO), like the nodes and Strongest Overlord. About 28 min with one march and no gathering tech, ~8 min with it maxed. Goes up while a march works (dailyGatherLive), each unit counts once (state.daily.g = counted per march), a march out over midnight UTC gives the new day what is new.
+- Train or promote troops: 300 started today, batches add up (was 1 batch of any size). A troop count, not power: 300 is one round of the three Lv 1 buildings (128 each), while a power number would be a handful of T10. Counts when started.
+- state.daily.v = 2 marks the new counting; a day started before the update is converted. Server (dailyNeed): a record without v: 2 (LIVE, a page still open) keeps the old needs.
+- Tests: daily_amounts.js (new), daily_server_test, daily_gems_e2e, daily_gems_fail_e2e, daily_extra_e2e, daily_mail_e2e, daily_heal_ui, gather_v2030, core.test, referee. Headless only.

@@ -1288,11 +1288,13 @@ function botArenaOpp(save, owner) {
   return { id: String(owner || ""), botId: String(owner || ""), name: s.botName || "Governor", townhallLevel: ((s.buildings || {}).townhall || {}).level || 1, roster, heroes,
     bonus: s.heroBonus || { atk: 0, hp: 0, def: 0, skill: 0 }, weapons: s.weaponLevels || {}, esper: s.equippedEsper || null, fortressTech: s.fortressTech || {}, points: s.arenaPts || 1000 };
 }
-const DAILY_TASK_NEED = { login: 1, chest: 3, arena: 3, monster: 3, gather: 2, recon: 1, train: 1, build: 1, research: 1, tickets: 15, levelup: 1, speedup: 1, essence: 1, trade: 1 }; /* = the game's DAILY_TASKS need */
+const DAILY_TASK_NEED = { login: 1, chest: 3, arena: 3, monster: 3, gather: 200000, recon: 1, train: 300, build: 1, research: 1, tickets: 15, levelup: 1, speedup: 1, essence: 1, trade: 1 }; /* = the game's DAILY_TASKS need */
+const DAILY_TASK_NEED_OLD = { gather: 2, train: 1 }; /* v2182: a daily record without v: 2 comes from a game before v2182 (LIVE, a page still open) that counted trips / batches */
+function dailyNeed(rec, id) { return (!(rec && rec.v >= 2) && DAILY_TASK_NEED_OLD[id]) || DAILY_TASK_NEED[id] || 1; }
 /* v1970 (Dot's review #5): on TEST a task's gems need the task done in the player's SAVED game today (state.daily: day = UTC day, p = progress) - and
    "Fight Arena battles" also needs 3 Arena fight tickets from the server today (fightArena = how many). */
 function dailyTaskDone(save, id, now, fightArena) {
-  const D = save && save.daily, need = DAILY_TASK_NEED[id] || 1;
+  const D = save && save.daily, need = dailyNeed(D, id);
   if (!D || D.day !== utcDay(now) || !((+((D.p || {})[id]) || 0) >= need)) return false;
   return id !== "arena" || (fightArena || 0) >= need;
 }
@@ -1326,7 +1328,7 @@ function decideDailyMissed(prev, wd, now, arenaOk, heroOk, lv) {
   if (wd.dmail != null && wd.dmail >= prev.day) return null; /* this day (or a later one) is already mailed */
   const p = prev.p && typeof prev.p === "object" ? prev.p : {}, c = Array.isArray(prev.c) ? prev.c.map(String) : [], ch = Array.isArray(prev.ch) ? prev.ch.map(Number) : [];
   const paid = wd.daily && wd.daily.d === prev.day ? wd.daily : { t: [], c: false };
-  const tasks = Object.keys(DAILY_TASK_PTS).filter((id) => c.indexOf(id) < 0 && (+p[id] || 0) >= (DAILY_TASK_NEED[id] || 1) && (id !== "arena" || arenaOk(prev.day) !== false));
+  const tasks = Object.keys(DAILY_TASK_PTS).filter((id) => c.indexOf(id) < 0 && (+p[id] || 0) >= dailyNeed(prev, id) && (id !== "arena" || arenaOk(prev.day) !== false));
   const pts = c.reduce((a, id) => a + (DAILY_TASK_PTS[id] || 0), 0); /* chests open on CLAIMED task points, like the game */
   const chests = DAILY_CHEST_AT.map((at, i) => i).filter((i) => pts >= DAILY_CHEST_AT[i] && ch.indexOf(i) < 0);
   if (!tasks.length && !chests.length) return null;
