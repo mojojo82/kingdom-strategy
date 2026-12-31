@@ -200,6 +200,7 @@ Ok forget code. Can u just animate impact explosion with sprites. Just copy from
 ```
 
 ### Fear "Candidate 2: Nightmare" - the wraith behind every victim (2026-12-31, mock only)
+**BANKED (Harley, 31 Dec: "Bank candidate 2. We might have a use for it later") - keep the art, the parts and the LOOK=nightmare code.**
 ChatGPT: https://chatgpt.com/c/6b3665f9-8740-83ec-a3a7-cc5574f9fecb - result `art/originals/heroes/siphon/fx/fear_wraith_gpt_v1.png`, cut into parts by `dev/fx/fear_wraith_parts.py`, played by `LOOK=nightmare node dev/tests/fear_look_mock.js OUT` (Candidate 1 "Soul Leaving" = `LOOK=soul`, no art).
 
 **Prompt 1** - attached: `art/originals/heroes/siphon/siphon_v2_keyed.png`, `art/originals/heroes/siphon/fx/portal_end_grab_v1.png`
