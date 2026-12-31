@@ -34,7 +34,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const ro = side === "player" ? ((window.__opp || ["gareth", "bram", "torvald", "aurek", "sera"])) : ["tom", "lyra", "kessa", "sera", "pip"], hs = {};
     ro.forEach((k) => { hs[k] = { owned: true, level: window.__olv || 80, stars: window.__olv ? 10 : 25, skillLevels: { conquest: [5, 5, 5], expedition: [1, 1, 1] } }; });
     arenaOpponent.roster = ro; arenaOpponent.heroes = hs; arenaOpponent.weapons = {}; arenaOpponent.esper = null; renderArena(); }, SIDE);
-  await P.waitForTimeout(3000); await P.evaluate(() => { window.__bl = []; window.__slow = 1; const bt = document.getElementById("arenaAttackBtn"); if (bt) bt.click(); });
+  await P.waitForTimeout(3000); await P.evaluate(() => { window.__bl = []; window.__slow = 1; window.__sl = []; const hT = heroThrowFx; heroThrowFx = function (M, key) { const r = hT.apply(this, arguments); if (key === "tom" && M.hzStars && M.hzStars.length) { const q = M.hzStars[M.hzStars.length - 1]; window.__sl.push({ t: Math.round(performance.now()), pts: q.pts.p.map((a) => a.map(Math.round)) }); } return r; }; const bt = document.getElementById("arenaAttackBtn"); if (bt) bt.click(); });
   const box = await P.evaluate(() => { const c = document.getElementById("arenaCanvas"); const r = c.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
   await P.addStyleTag({ content: "#ksUpdate,.ks-update,[id*=Update],[class*=update],[id*=perf],[class*=perf]{display:none !important}" }); await P.evaluate(() => { [...document.querySelectorAll("body *")].forEach((e) => { if (e.children.length < 4 && /^(PERF|✨ New version)/.test((e.textContent || "").trim()) && getComputedStyle(e).position !== "static") e.style.display = "none"; }); });
   if (process.env.CROP) { box.y += box.height * 0.42; box.height *= 0.5; }
@@ -44,6 +44,7 @@ const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), st
     const st = await P.evaluate(() => { const l = window.__bl.slice(-3); window.__bl = []; const e = arenaAnim.heroHp && (arenaAnim.heroHp.p_tom || arenaAnim.heroHp.a_tom); return { l, e: e ? [e.ch, e.bk, e.rl, e.kn, e.ko ? 1 : 0, e.reach ? 1 : 0, Math.round(e.hp)] : null, ms: Math.round(performance.now()), run: typeof arenaBattleRunning !== "undefined" && arenaBattleRunning }; });
     log.push([st.ms, st.e, st.l]); if (!st.run && t > 20) break;
   }
+  console.log("slashes", JSON.stringify(await P.evaluate(() => window.__sl.map((q) => [q.t, q.pts, Math.max(...q.pts.slice(1).map((b, i) => Math.round(Math.atan2(b[1] - q.pts[i][1], Math.abs(b[0] - q.pts[i][0])) * 57.3)))]))));
   fs.writeFileSync(path.join(OUT, "log.json"), JSON.stringify(log)); console.log("frames", n, "errors", errs.length ? errs.slice(0, 6) : "none");
   await b.close();
 })();

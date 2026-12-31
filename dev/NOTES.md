@@ -9462,3 +9462,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Screen: no guard pose while he can attack (it hid his swings); a spark per block; 5-part blue meter under his HP bar (drawChargeBar, no glow); the painted slash bursts forward when the stored power goes out (tomPowerSlash, bigger with more blocks). Bram / Halo-7 still push him back; he keeps swinging until the punch lands.
 - Balance (dev/balance/tom_tune.js, Lv80, 1,440 fights each): Tom 45 -> 63% (Steel Guard Lv 1-5: 57 / 58 / 59 / 59 / 63); Kessa 69, Hanzo 70, Halo-7 74. Conquest walls unchanged.
 - Tests: tom_conquest.js, tom_arena_rec.js (slow-motion recorder), core.test.js + referee. Headless only.
+
+## v2180 - Tom's skill: no more downward shots, aims at the middle of the hull (31 Dec 2026)
+- Harley: "Can we avoid the downward skill shots? And if he wants to attack the ship it should be at center of hull".
+- tomSlashLine: the ground slash never dives steeper than TOM_SLASH_TAN (0.45 = 24 deg) - to head height at the first enemy it can reach that way, along the ground, then gently into the end point (arenaHullTarget = the skin's hull middle; was the nose). Measured 8-25 deg in recorded fights (before: up to 88). It only hits heads it reaches (tomSlashHigh).
+- Leap back from an enemy beside him 120 -> 170 px (TOM_LEAP_BACK_PX). Conquest: he now leaps back 90 px too (TOM_LEAP_BACK_CQ), then runs back in.
+- Balance (tom_tune.js, Lv80): 63 -> 61% (Steel Guard Lv 1: 55%).
+- Tests: tom_arena_rec.js (now prints every slash's line and steepest angle), tom_conquest.js, core.test.js + referee. Headless only.
