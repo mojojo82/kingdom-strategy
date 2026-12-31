@@ -9519,3 +9519,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Days are UTC (8:00 am Manila); the foot of the page gives the start time in the player's own time. Siege times are local.
 - Art (ChatGPT): banner_cal, icon_cal; prompts dev/events/PROMPTS.md. No blurred glow or shadow.
 - Tests: calendar_ui.js (new: bars against the game's own rules day by day for 4 weeks, taps, four phone sizes), events_ui.js, so_server_test, core.test, referee. Headless only.
+
+## v2188 - Strongest Overlord every 2 weeks; the Calendar shows this week and next only (1 Jan 2027)
+- Harley: "You can set it up for every 2 weeks but the player wont be able to check that far into the calendar". Read as: repeat it, and don't let players look that far ahead.
+- so.js: new setting `repeat` (default on): an event started by hand comes back every `every1` (14) days, same version. TEST started 28 Dec, so 11 Jan, 25 Jan, 8 Feb ... The automatic dates (counted from each kingdom's opening) are a different switch, still off, and win when on. LIVE has no start, so nothing runs there. Admin console > Strongest Overlord: a Repeat tick box; "stop" still stops it.
+- Calendar: CAL.max 3 -> 1, "Coming up" ends with next week too. The next Strongest Overlord appears on Monday 4 Jan (UTC).
+- Before launch: turn the automatic dates on for new kingdoms (version 2 after day 70), as planned.
+- Tests: dates day by day in node, calendar_ui.js, so_server_test, core.test, referee. Headless only.

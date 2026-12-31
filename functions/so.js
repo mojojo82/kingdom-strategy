@@ -21,7 +21,7 @@ const TIERS = [9, 12, 15, 24, 36, 54, 75, 105, 135, 180];
 const ALL = ["su_b", "sp_fw", "sp_st", "sp_go", "g_fw", "g_st", "g_go", "mon", "ship", "raid", "sh_r", "sh_e", "sh_l", "book", "valor", "tick", "ess", "forge", "troop", "su_t", "arena", "arc", "top"];
 const HERO0 = ["sh_r", "sh_e", "sh_l", "book", "valor", "top"], HERO = ["sh_r", "sh_e", "sh_l", "book", "valor", "su_hc", "su_hr", "su_ht", "top"];
 const DEFAULT = {
-  on: true, auto: false, hero: "zarek", every1: 14, until: 70, every2: 28, frame: "coronation", frameDays: 30, tiers: TIERS, pts: {},
+  on: true, auto: false, repeat: true, hero: "zarek", every1: 14, until: 70, every2: 28, frame: "coronation", frameDays: 30, tiers: TIERS, pts: {},
   days: [
     { id: "city", name: "City Day", mul: 1, tasks: ["su_b", "sp_fw", "sp_st", "sp_go", "top"] },
     { id: "gather", name: "Gathering Day", mul: 1, tasks: ["g_fw", "g_st", "g_go", "mon", "ship", "raid", "top"] },
@@ -46,7 +46,7 @@ function normalize(c, okItem, bad) {
   const D = clone(DEFAULT); if (!c || typeof c !== "object") return D; const E = (m) => { throw bad ? bad(m) : new Error(m); };
   const items = (o, what) => { const out = {}; Object.keys(o || {}).forEach((id) => { const q = num(o[id], 0, 1e9, -1); if (id !== "so_shards" && okItem && !okItem(id)) E("can't use " + id + " in " + what); if (q < 0) E("bad amount of " + id + " in " + what); if (q) out[id] = q; }); if (!Object.keys(out).length) E(what + " needs at least one item"); if (Object.keys(out).length > 6) E("max 6 items in " + what); return out; };
   const hero = String(c.hero || D.hero).toLowerCase(); if (!/^[a-z0-9_]{1,24}$/.test(hero) || (okItem && !okItem("shards_" + hero))) E("no shards item for hero " + hero);
-  const out = { on: c.on !== false, auto: c.auto === true, hero, every1: num(c.every1, 7, 365, D.every1), until: num(c.until, 0, 1000, D.until), every2: num(c.every2, 7, 365, D.every2), frame: D.frame, frameDays: num(c.frameDays, 0, 365, D.frameDays), tiers: TIERS.map((v, i) => num((c.tiers || [])[i], 0, 1e5, v)), pts: {} };
+  const out = { on: c.on !== false, auto: c.auto === true, repeat: c.repeat !== false, hero, every1: num(c.every1, 7, 365, D.every1), until: num(c.until, 0, 1000, D.until), every2: num(c.every2, 7, 365, D.every2), frame: D.frame, frameDays: num(c.frameDays, 0, 365, D.frameDays), tiers: TIERS.map((v, i) => num((c.tiers || [])[i], 0, 1e5, v)), pts: {} };
   Object.keys(TASKS).forEach((k) => { const v = num((c.pts || {})[k], 0, 1e6, -1); if (v >= 0 && v !== TASKS[k].pts) out.pts[k] = v; });
   out.days = D.days.map((d, i) => { const x = (c.days || [])[i] || {}, t = (Array.isArray(x.tasks) && !(d.id === "hero" && String(x.tasks) === String(HERO0)) /* saved before v2153, never changed: the new list */ ? x.tasks : d.tasks).filter((k, j, a) => TASKS[k] && a.indexOf(k) === j); return { id: d.id, name: String(x.name || d.name).slice(0, 24), mul: num(x.mul, 1, 100, d.mul), tasks: t.length ? t : d.tasks }; });
   const list = (a, d, what, f) => (Array.isArray(a) && a.length ? a.slice(0, 12).map((x, i) => Object.assign(f(x || {}, i), { items: items((x || {}).items, what + " " + (i + 1)) })) : d);
@@ -70,7 +70,8 @@ function realItems(cfg, items) { const o = {}; Object.keys(items || {}).forEach(
    -> null or { key (= utc day of day 1), v, i (0-5 = the day, 6 = results day) } */
 function eventAt(cfg, start, made, now) {
   if (!cfg || !cfg.on) return null; const d = day(now), at = (k, v) => (d >= k && d <= k + 6 ? { key: k, v: v === 2 ? 2 : 1, i: d - k } : null);
-  if (start && start.off) return null; if (start && start.day) { const e = at(start.day, start.v); if (e) return e; }
+  if (start && start.off) return null; if (start && start.day) { const e = at(start.day, start.v); if (e) return e;
+    if (cfg.repeat && !cfg.auto && d > start.day) { const n = cfg.every1; return at(start.day + Math.floor((d - start.day) / n) * n, start.v); } } /* v2188 (Harley: every 2 weeks): a hand-made start comes back every every1 days */
   if (!cfg.auto || !(made > 0)) return null;
   const c = day(made); let k = c + 1; while ((k + 4) % 7 !== 1) k++; let v = 1; /* the first Monday after the opening day */
   for (let g = 0; g < 2000 && k <= d; g++) { const e = at(k, v); if (e) return e; const nx = k + cfg.every1; if (v === 1 && nx - c <= cfg.until) k = nx; else { v = 2; k += cfg.every2; } } return null;

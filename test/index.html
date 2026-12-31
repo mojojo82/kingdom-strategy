@@ -17553,7 +17553,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2187";
+var KS_BUILD = "v2188";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -24721,9 +24721,9 @@ function evTabs() {
   try { ksEvLive().forEach(function (ev) { t.push({ id: "x:" + ev.id, name: ev.goal === "signin" ? "Sign-in" : ev.name, icon: evArt(ev.goal === "signin" ? "icon_signin" : "icon_medal"), ev: ev }); }); } catch (e) {}
   return t;
 }
-/* v2187 (Harley, 1 Jan 2027: "Under the events lets setup a calendar page"): Events > Calendar. A week at a time (this week + 3 ahead), one bar per event over the days it runs, then what's on
+/* v2187 (Harley, 1 Jan 2027: "Under the events lets setup a calendar page"): Events > Calendar. A week at a time (this week + next: v2188, Harley: players can't look further ahead), one bar per event over the days it runs, then what's on
    now and what's next. Every date comes from the same settings the events themselves use, so an admin-console change shows here too. Days are the game's days (UTC). */
-var CAL = { w: 0, max: 3, hit: "" }, CAL_COL = { so: "#4a6fd6", br: "#d4574c", ff: "#e2832a", cs: "#2f9a68", fhw: "#8b5fcf", sg: "#b04a80", fs: "#2f9fc0", sp: "#a98030", np: "#3f8fd0", cb: "#3f8fd0", x: "#6f7f92" };
+var CAL = { w: 0, max: 1, hit: "" }, CAL_COL = { so: "#4a6fd6", br: "#d4574c", ff: "#e2832a", cs: "#2f9a68", fhw: "#8b5fcf", sg: "#b04a80", fs: "#2f9fc0", sp: "#a98030", np: "#3f8fd0", cb: "#3f8fd0", x: "#6f7f92" };
 function calDays(a, b) { /* every event that touches the days a..b (UTC day numbers): { id, name, icon, a, b (last day), s, e (ms), go, info } */
   var D = 86400000, L = LIVEOPS, now = Date.now(), out = [], put = function (id, name, icon, d0, d1, o) { if (d1 < a || d0 > b) return; o = o || {}; out.push({ id: id, name: name, icon: icon, a: d0, b: d1, s: o.s || d0 * D, e: o.e || (d1 + 1) * D, go: o.go === undefined ? id : o.go, info: o.info || "", t: o.t }); };
   var wk = function (d) { return Math.floor((d + 3) / 7); }, mon = function (w) { return w * 7 - 3; }, w, d;
@@ -24754,7 +24754,7 @@ function evCalHtml() {
       if (x.id === "so") h += "<em>" + escapeHtml(x.name) + '</em><span class="ds">' + ["City", "Gather", "Hero", "Arsenal", "Troop", "Power"].slice(x.a < m0 ? m0 - x.a : 0).map(function (q, k) { var dd = x.a + k; return '<i class="' + (dd === td ? "now" : dd < td ? "past" : "") + '"><img alt="" src="' + evArt("so_" + q.toLowerCase()) + '"><small>' + q + "</small></i>"; }).join("") + "</span>";
       else h += '<img alt="" src="' + x.icon + '">' + (n > 1 ? "<em>" + escapeHtml(x.name) + "</em>" : "") /* one day: just the icon */; h += "</span></button>"; }); h += "</div>"; });
   h += "</div>";
-  var all = calDays(td, td + 28), live = all.filter(function (x) { return x.s <= now && now < x.e; }).sort(function (x, y) { return x.e - y.e; }), seen = {}, nxt = all.filter(function (x) { return x.s > now; }).sort(function (x, y) { return x.s - y.s; }).filter(function (x) { if (seen[x.id] || x.id === "fhw" || x.id === "sp") return false; seen[x.id] = 1; return true; });
+  var all = calDays(td, game.evWeekNow() * 7 - 3 + CAL.max * 7 + 6), live = all.filter(function (x) { return x.s <= now && now < x.e; }).sort(function (x, y) { return x.e - y.e; }), seen = {}, nxt = all.filter(function (x) { return x.s > now; }).sort(function (x, y) { return x.s - y.s; }).filter(function (x) { if (seen[x.id] || x.id === "fhw" || x.id === "sp") return false; seen[x.id] = 1; return true; });
   var row = function (x, on) { return '<div class="evw-t cal-r' + (CAL.hit === x.id ? " hit" : "") + '" data-calr="' + escapeHtml(x.id) + '"><div class="ti"><img alt="" src="' + x.icon + '"></div><div class="tx"><b>' + escapeHtml(x.name) + '</b><span class="wh' + (on ? " on" : "") + '">' + (on ? '⏳ Ends in <span data-evend="' + x.e + '">' + evLeft(x.e - now) + "</span>" : x.t ? sgWhenLocal(x.s) : calDate(x.s, 1) + " · in " + (x.s - now > 2 * D ? Math.ceil((x.s - now) / D) + " days" : evLeft(x.s - now))) + "</span>" + (x.info ? '<span class="inf">' + escapeHtml(x.info) + "</span>" : "") + "</div>"
     + (on ? '<button type="button" class="go" ' + (x.go === "so" ? 'data-calso="1"' : 'data-evt="' + escapeHtml(x.go) + '"') + ">Open</button>" : "") + "</div>"; };
   if (live.length) h += '<div class="evw-rib">On now</div><div class="evw-list">' + live.map(function (x) { return row(x, 1); }).join("") + "</div>";
