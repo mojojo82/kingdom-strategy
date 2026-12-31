@@ -348,3 +348,20 @@ Arena sim, Lv80, 5 stars, no weapons / cards, 640 fights a row (16 random line-u
 ## Idea: Fear stuns every enemy hero (31 Dec 2026, dev/balance/baelgor_fear_all.js, page only, nothing in the game changed)
 Results: results/baelgor_fear_all.json (others / Hanzo teams / same four teammates vs Hanzo). Fear now 20 / 6 / 7%. Everyone stunned 1 s 23 / 7 / 10, 2 s 28 / 9 / 11, 3 s 35 / 10 / 14, 4 s 39 / 12 / 14 (jumper always 4 s). With the grabbed leap cancelled as well: see the json. Same seat: Aurek 21, Gareth 25, Halo-7 55, Tom 58, Lyra 63, Kessa 65 vs others.
 - Harley's next version (31 Dec): Fear Lv1-3 stuns ONE hero (jumping or not), everyone from Lv4 / 5; the enemy ship keeps attacking. dev/balance/baelgor_fear_levels.js, results/baelgor_fear_levels.json (others / Hanzo teams / same four vs Hanzo). Lv3 one hero 3 s: random 22 / 3 / 5, most HP 22 / 3 / 4, closest to his skill 24 / 3 / 5 (now 19 / 6 / 6). Lv4 everyone 2 s 28 / 9 / 11, 3 s 34 / 10 / 14. Lv5 everyone 3 s + grabbed leap cancelled 35 / 30 / 40. Not built.
+- Lv4 / 5 with ONE hero instead of everyone (dev/balance/baelgor_fear_one45.js, others / Hanzo teams / same four vs Hanzo):
+  - Lv4 now (jumper only 4s) {"others":19.1,"hanzoTeams":5.9,"sameTeamVsHanzo":6}
+  - Lv4 one hero (rnd) 3s {"others":22,"hanzoTeams":1.9,"sameTeamVsHanzo":3.2}
+  - Lv4 one hero (rnd) 4s {"others":23.9,"hanzoTeams":2.2,"sameTeamVsHanzo":4.2}
+  - Lv4 one hero (skill) 3s {"others":24.1,"hanzoTeams":2.7,"sameTeamVsHanzo":5}
+  - Lv4 one hero (skill) 4s {"others":25.1,"hanzoTeams":4.8,"sameTeamVsHanzo":6}
+  - Lv4 one hero (rnd) 4s + cancels a leap {"others":22.5,"hanzoTeams":6.3,"sameTeamVsHanzo":5.8}
+  - Lv4 one hero (skill) 4s + cancels a leap {"others":25.1,"hanzoTeams":13.9,"sameTeamVsHanzo":12}
+  - Lv4 everyone 3s {"others":34,"hanzoTeams":9.9,"sameTeamVsHanzo":13.6}
+  - Lv5 now (jumper only 4s) {"others":19.6,"hanzoTeams":5.6,"sameTeamVsHanzo":6.9}
+  - Lv5 one hero (rnd) 3s {"others":23.8,"hanzoTeams":2,"sameTeamVsHanzo":5.1}
+  - Lv5 one hero (rnd) 4s {"others":22.1,"hanzoTeams":2.7,"sameTeamVsHanzo":4.5}
+  - Lv5 one hero (skill) 3s {"others":24.2,"hanzoTeams":2.7,"sameTeamVsHanzo":5.3}
+  - Lv5 one hero (skill) 4s {"others":25.4,"hanzoTeams":4.5,"sameTeamVsHanzo":6.9}
+  - Lv5 one hero (rnd) 4s + cancels a leap {"others":23.2,"hanzoTeams":6.6,"sameTeamVsHanzo":6.2}
+  - Lv5 one hero (skill) 4s + cancels a leap {"others":25.4,"hanzoTeams":14.4,"sameTeamVsHanzo":14.4}
+  - Lv5 everyone 3s {"others":34.5,"hanzoTeams":9.9,"sameTeamVsHanzo":14}
