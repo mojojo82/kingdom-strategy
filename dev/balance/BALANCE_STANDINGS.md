@@ -327,3 +327,8 @@ Harley (21 Nov): "I'll probably lean into these results in the future. F1 alread
 | +300 bonus, weapons Lv30, +100 | 58 / 7.4 | 56 / 4.6 | 48 / -4.4 |
 
 Read: DEF is clearly the weakest. HP and ATK are close: HP wins while bonuses are small (newer players), they tie at a realistic +300%, ATK edges ahead once weapons are strong. With Lv30 weapons fights end in ~58 ticks and hero bonuses barely matter at all.
+
+## Tom: ideas for when he is maxed (31 Dec 2026, v2178) - tested, nothing applied
+`dev/balance/tom_ideas.js --per 24 --opp 30`: same random teammates + Tom (one idea on) or another hero, same opponents, Lv80, 1,440 fights each. He dies to ranged fire before his skill matters.
+As he is 45% | guard 50 -> 75% of melee 48 | skill every 7s 45 | skill x2 46, x4 46 | ranged damage -25% 53, -33% 56, -40% 60, -50% 66, -60% 75 | +25% HP 53, +50% HP 61 | +20% own DEF 47 | -33% ranged + guard 75% 60 | -33% ranged + skill x2 + 7s 55.
+Same seat, other heroes: Baelgor 35, Torvald 41, Gareth 43, Iron Lily 47, Kessa 69, Hanzo 70, Halo-7 74.
