@@ -334,3 +334,11 @@ As he is 45% | guard 50 -> 75% of melee 48 | skill every 7s 45 | skill x2 46, x4
 Same seat, other heroes: Baelgor 35, Torvald 41, Gareth 43, Iron Lily 47, Kessa 69, Hanzo 70, Halo-7 74.
 **Blocks charge him (Harley's idea, 31 Dec), `dev/balance/tom_charge.js`, same setup, nothing applied.** Base: blocks 75% of melee + 1 in 3 ranged hits, no push-back = 54%. Next basic attack +50% per block 58, +100% 60, +200% 62; gives back 50% / 100% of the blocked damage 58 / 60. Only charging Heaven Splitter instead: +30% / +100% damage per block 54 / 55; 2 s sooner per block 54, with skill damage x2 / x4 55 / 56 (he casts ~2 times a fight). Charge +100% with today's 50% melee block only: 48.
 **Push-back kept + the leap (31 Dec).** Slashes always aim at the enemy ship's nose, never at a hero, so they go straight down when he stands at the ship: 21% of casts today, 31% with the better guard. Push-back kept 59.8 (without 60.2). Always leaping back when an enemy is in reach (TOM_EVADE_HP): straight-down casts 1%, still 59.8. + slashes sweep along the ground instead of flying over heads: 60.6. Riders-hit results: see tom_charge.js.
+
+## Baelgor vs Hanzo: what Fear really does (31 Dec 2026, v2182, dev/balance/baelgor_hanzo.js)
+Arena sim, Lv80, 5 stars, no weapons / cards, 640 fights a row (16 random line-ups x 20 opponents x both sides). Results: results/baelgor_hanzo.json. Nothing in the game changed.
+- Fear catches Hanzo's FIRST leap in 93% of fights at EVERY skill level (Lv1 = Lv5): it lands at 2.25 s, his Blade Storm at 2.7 s. The other 7%: Baelgor is knocked out first. Skill level only changes damage.
+- It never catches a later leap (0 of 640): Baelgor is KO'd at ~5 s and stands only ~24% of the fight; 12 s timer.
+- The Storm is delayed, not stopped: it lands when the 4 s are over.
+- Win rate vs Hanzo teams, Fear Lv1-5: 21 / 22 / 23 / 23 / 23%. Same line-ups: Aurek 23 vs Baelgor 26. Vs teams without Hanzo: 29 -> 36%. Duel: 0 of 40.
+- What-if "the grab cancels the leap": 23 -> 37% vs Hanzo, no change vs others. Shorter cooldown (7 / 5 s) alone or waiting for the leap: about nothing.
