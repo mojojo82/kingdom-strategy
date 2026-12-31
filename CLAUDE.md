@@ -13,6 +13,7 @@ Rules that matter most (details in HANDOVER.md):
 - Mobile first: don't touch the mobile layout unless asked (PC is only for Harley's testing).
 - Heroes/skills work the same in Conquest and Arena; combat has no dice; bots get the same kit as players; don't add new stats. Check balance changes with `node dev/balance/run.js`.
 - Save every ChatGPT / Atlas art prompt word for word in that art type's PROMPTS.md (dev/icons, dev/frames, dev/fx, dev/bosses, dev/levels, dev/skins ...).
+- New avatar frames: follow "START HERE" at the top of dev/frames/PROMPTS.md (thin ~3 px line, flat matte shapes; Harley, 31 Dec) - the older glossy prompts there are retired.
 - Art: keep the full-size original in `art/originals/` plus a phone-size copy; show a mockup before new art goes in.
   - **Shop pages and events: make illustrated pictures with GPT freely, no need to ask or mock up first** (Harley, 30 Dec: "for shop pages and events you are free to make illustrative images with gpt. Kingshot uses them everywhere"). Save the prompts, show him the result in the report.
 - The meta build (strongest overall weapon build) must stay on top: after any combat/weapon change run `node dev/balance/run.js --only meta`.

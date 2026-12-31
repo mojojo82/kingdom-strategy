@@ -1,11 +1,39 @@
 # Avatar frame prompts (ChatGPT)
 
+## START HERE - the CURRENT frame style (v3, Harley 31 Dec 2026). Use this for every new frame.
+
+The style: thin dark line (~3 px at a 232 px picture, like Kingshot's), flat matte facets, chunky simple shapes, calm colours. All 8 frames in the game use it (v2174). The old glossy, thick-outlined style (prompts 1-3 further down) is RETIRED - do not reuse those prompts.
+
+**How to make a new frame**
+1. Best: continue in the same ChatGPT chat, "Redraw Arena Frame" (https://chatgpt.com/c/6b359e92-f0ec-83ec-81d0-4e043768f0c7). In a fresh chat attach `art/originals/frames/v3/refs/style_sheet_v3.webp` (our own 8 finished frames) as image 1.
+2. One frame per picture. Send the template below, changing only NAME and DESIGN.
+3. Save it as `art/originals/frames/v3/<name>_gpt_v1.webp`, add it to `SRC` in `dev/frames/build_v3.py` and run that: it cuts the green, measures the line, finds the picture box and writes `<name>_420.webp` + `boxes.json` (hx hy hw hh for `AVATAR_FRAME_ART`). If the line measures over ~3.3 px, add the name to the thinning list in the script.
+4. Show Harley a mockup with a portrait inside before it goes in the game. Save the DESIGN text here.
+
+**Rules for the DESIGN text:** 4-6 themed pieces at most, each one named with its place (top centre, bottom-left corner ...); say "plain" / "simple" / "big"; no glow, light beams, sparkles, loose floating bits; nothing green (the background is green - for a green frame ask for flat magenta #FF00FF instead and pass `magenta` to key_frame_v3.py). End with "Nothing else."
+
+**Template** (fresh chat: image 1 = style_sheet_v3.webp)
+```
+Draw ONE avatar frame for my mobile strategy game: "NAME". Image 1 shows the finished frames of the same set. Draw the new one in exactly that style, as if the same artist made it: matte flat facets with two or three tones per material, calm slightly desaturated colours, big chunky slightly angular shapes, few small details, almost no inside lines (parts are separated by flat planes of light and shade), no gloss, no glow.
+
+OUTLINE: one thin dark hand-inked outline (very dark warm brown), about 8 pixels in a 1254 pixel picture, all the way round the outside and round the opening, with slight natural variation. No thick sticker-style outline, no white edge.
+
+Design: DESIGN
+
+Rules: square picture. The frame goes around a square player portrait: the band is thin, about 10-12% of the frame's width on each side, and the opening is a big empty square; decorations may overlap its edge only a little. The whole frame is centred with clear space on all sides, nothing cropped. Fill BOTH the background and the opening with one flat pure green #00FF00, no shadow, no gradient, no green light on the frame. One frame only, NO text.
+```
+The exact prompts used for the 8 frames are at the bottom of this file ("Frames v3").
+
+---
+
+# RETIRED: the old glossy frames (v2, 22 Nov - 31 Dec 2026) - history only
+
 Word for word from the 22 Nov 2026 "Design Avatar Frames" chat (exported 24 Nov 2026).
 - Prompt 1 = the first (simple) set; Harley then asked for richer frames.
 - Prompt 2 = the approved set (Coronation, Kaiju Rampage, Arena Champion, Kingdom Festival) - "oh yes these are fantastic".
 - Prompt 3 = the next set (Pathfinder, Boss Breaker, Siege Breaker, Hero's Spotlight).
 
-How to reuse: continue in the same chat, or start a new one attaching the approved sheet as the style reference, and use prompt 3 as the template (4 frames per sheet, 2x2 grid, light grey background, opening flat white, no text). Frame 1 of a set can be the easy starter reward. Cut the sheet with `python3 dev/frames/cut_frames.py`. Frame ideas list: project doc claude/avatar-frame-ideas.md.
+(Old way, do not use any more.) How it was reused: continue in the same chat, or start a new one attaching the approved sheet as the style reference, and use prompt 3 as the template (4 frames per sheet, 2x2 grid, light grey background, opening flat white, no text). Frame 1 of a set can be the easy starter reward. Cut the sheet with `python3 dev/frames/cut_frames.py`. Frame ideas list: project doc claude/avatar-frame-ideas.md.
 
 
 ## Avatar frames (22 Nov)

@@ -9415,3 +9415,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - 4 flags are earned by the ALLIANCE and kept for good (alliances/<aid>.flags): Double Cloth = 50 members, Royal Line = 30 Alliance Tech levels in total (Covenant not counted), War Tails = the top Alliance Siege tier in one hunt (hunts of the last 14 days count too), Sunburst = a member finishes #1 in Strongest Overlord (from this version on). Alliance chat says when one is earned. Server: ALLY_FLAG_EARN / allyFlagCheck (core.js), allyFlags (new function), allyBanner refuses a locked flag, siegeHit + soCloseWeek write theirs.
 - Old shapes become the nearest new flag (ALLY_FLAG_OLD); colour and badge are kept. Alliances that never picked a banner get one of the 8 free flags from their tag.
 - Tests: ally_flags_server_test.js, ally_flags_ui.js (new), ally_hub_e2e, ally_members_e2e, members_ui, titles_ui, siege_server_test, so_e2e, core.test.js, simple_style.js. Headless / fake server only.
+
+## v2174 - all 8 avatar frames redrawn with thin lines (31 Dec 2026)
+- Harley compared ours with Kingshot's ("Does the line work look the same?"), picked the Arena Champion redraw, then "continue and aim for 3px" and "Yes put in and replace".
+- Same 8 frames, ids, names, bonuses and rules - only the pictures and their picture boxes changed. Outer line ~3 px at a 232 px picture (was ~5), flat matte shapes, no gloss, no white cut-out edge.
+- Made one at a time in ChatGPT on flat green; dev/frames/key_frame_v3.py (cut) + dev/frames/build_v3.py (thin the line, find the box). The style rules and the template for NEW frames are at the top of dev/frames/PROMPTS.md; the old prompts are marked retired.
+- Tests: members_ui, skins_ui, avatar_pick_e2e, simple_style.js (Conquest + Arena). Headless only.
