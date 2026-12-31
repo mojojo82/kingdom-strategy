@@ -241,6 +241,13 @@ const P = (s) => R + s;
     await fnErr(ADM.call("adminDeliverPurchase", { uid: A.uid, pack: "no_such_pack", provider: "manual", receiptId: "r-0002" }), /unknown pack/);
     const m = await ADM.call("adminMarkPurchase", { id: "manual_r-0001", status: "refunded", note: "test" }); assert.strictEqual(m.status, "refunded");
     const w2 = await getDoc(doc(A.db, P("players/" + A.uid + "/wallet/main"))); assert.strictEqual(w2.data().gems, 875, "refund marks only, never takes gems by itself");
+    assert.strictEqual(m.locked, false, "a free pack never locks");
+    /* v2178: a paid pack refunded with "lock" -> the rules refuse saves, the player reads what they owe; repaid -> open again */
+    const pk = Object.keys((await ADM.call("adminCatalog")).packs).filter((k) => k !== "test_gems_100")[0]; if (pk) {
+      await ADM.call("adminDeliverPurchase", { uid: B.uid, pack: pk, provider: "manual", receiptId: "r-0178" });
+      const l = await ADM.call("adminMarkPurchase", { id: "manual_r-0178", status: "refunded", mode: "lock" }); if (l.owed.length) { assert.ok(l.locked, JSON.stringify(l));
+        await denied(setDoc(doc(B.db, P("players/" + B.uid + "/save/main")), { x: 1 })); assert.ok((await getDoc(doc(B.db, P("bans/" + B.uid)))).data().refund);
+        const o = await ADM.call("adminMarkPurchase", { id: "manual_r-0178", status: "repaid" }); assert.ok(o.unlocked); assert.ok(!(await getDoc(doc(B.db, P("bans/" + B.uid)))).exists()); } }
   });
   await t("account dates: server writes created/last seen; players can't edit them", async () => {
     const r = await A.call("touch"); assert.ok(r.createdAt && r.lastSeen);

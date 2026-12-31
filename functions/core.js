@@ -1190,11 +1190,38 @@ function reasonKey(r) {
 }
 const SEC_ACTIONS = ["dismiss", "watch", "unwatch", "trust", "untrust", "rollback", "suspend", "unsuspend", "ban", "unban", "restrict", "unrestrict"];
 const SUSPEND_MAX_HOURS = 24 * 90;
+/* v2178 (Harley: "they just ban the account ... a player can choose to pay the money back to regain control", and a free pass: "if i can retain them as a player i may convert them back into a spender"):
+   what a purchase being marked refunded / chargeback / repaid / delivered means. wallet.owed = [purchases to pay back] (an array: replaced whole), wallet.refundPass = the purchase that used the one free pass.
+   mode: auto = the first refund up to REFUND_PASS_MAX_POINTS (US$9.99) is let go, everything else locks; pass / lock = the admin decides. A chargeback only gets a pass when the admin picks it. Free packs never lock. */
+/* packs made in the console have a price tier, not a price: the tier's US$ price stands in when the purchase record has none (a payment provider will give the real amount and currency) */
+function fillPrice(rec, tiers) { if (!rec || rec.price != null || !(+rec.tier > 0)) return rec; const row = (tiers || {})[rec.tier] || DEFAULT_TIERS[rec.tier]; return row && +row.USD > 0 ? Object.assign({}, rec, { price: +row.USD, currency: "USD" }) : rec; }
+const REFUND_PASS_MAX_POINTS = 5000, REFUND_PASS_MAX_PRICE = 10, REFUND_STATUS = ["refunded", "chargeback", "repaid", "delivered"];
+function decideRefund(rec, id, wallet, status, mode, now) {
+  if (!rec) throw new GameError("not-found", "no such purchase");
+  if (REFUND_STATUS.indexOf(status) < 0) throw new GameError("invalid-argument", "bad status");
+  const w = wallet || {}, back = status === "refunded" || status === "chargeback", price = +rec.price || 0;
+  let owed = (Array.isArray(w.owed) ? w.owed : []).filter((x) => x && x.id !== id), used = w.refundPass || null, pass = false;
+  if (back && price > 0) {
+    const small = +rec.points > 0 ? +rec.points <= REFUND_PASS_MAX_POINTS : price <= REFUND_PASS_MAX_PRICE;
+    pass = mode === "pass" || (mode !== "lock" && status === "refunded" && small && (!used || used === id));
+    if (pass) used = used || id; else { if (used === id) used = null; owed = owed.concat([{ id, name: String(rec.packName || rec.pack || "").slice(0, 60), price, currency: rec.currency || "", why: status, at: now }]); }
+  } else if (!back && used === id) used = null;
+  return { owed, refundPass: used, pass, firstPass: pass && !rec.pass, patch: { status, pass } };
+}
+/* the bans/<uid> record that goes with what's owed: undefined = leave it, null = remove it. It is a normal "ban" for the rules and every check; .refund makes the game show "pay it back". An admin's own ban always stays;
+   a running suspension comes back when the debt is paid (.was). */
+function refundLock(owed, ban, now, by) {
+  const mine = !!(ban && ban.kind === "ban" && ban.refund);
+  if (ban && ban.kind === "ban" && !mine) return undefined;
+  if (!owed.length) { if (!mine) return undefined; return ban.was && banActive(ban.was, now) ? ban.was : null; }
+  const was = mine ? ban.was || null : ban && ban.kind === "suspend" && banActive(ban, now) ? ban : null;
+  return { kind: "ban", refund: true, untilMs: null, owed, was, reason: "This account is locked because a purchase was refunded. It opens again once it is paid back.", by: String(by || ""), at: mine ? ban.at || now : now };
+}
 /* ban record a player sees: kind "suspend" | "ban" | "restore" (a short write lock while an admin rollback lands) */
 function banActive(b, now) { return !!(b && (b.kind === "ban" || ((b.kind === "suspend" || b.kind === "restore") && +b.untilMs > now))); }
 /* overview numbers for the Security panel from the acplayers rows (+ bans) */
 function secSummary(rows, bans, now) {
-  const day = 86400000, out = { flags24h: 0, flags7d: 0, players24h: 0, open: 0, watching: 0, trusted: 0, restricted: 0, reverted: 0, suspended: 0, banned: 0, topReasons: [], repeat: [] };
+  const day = 86400000, out = { flags24h: 0, flags7d: 0, players24h: 0, open: 0, watching: 0, trusted: 0, restricted: 0, reverted: 0, suspended: 0, banned: 0, refundLocked: 0, topReasons: [], repeat: [] };
   const rc = {};
   (rows || []).forEach((p) => {
     let had24 = false;
@@ -1204,7 +1231,7 @@ function secSummary(rows, bans, now) {
     if (p.trusted) out.trusted++; if (p.restricted) out.restricted++; out.reverted += p.reverted || 0;
     if ((p.count || 0) >= 3 && st !== "dismissed") out.repeat.push({ uid: p.uid, name: p.name || "", count: p.count, lastAt: p.lastAt });
   });
-  (bans || []).forEach((b) => { if (!banActive(b, now)) return; if (b.kind === "ban") out.banned++; else if (b.kind === "suspend") out.suspended++; });
+  (bans || []).forEach((b) => { if (!banActive(b, now)) return; if (b.kind === "ban" && b.refund) out.refundLocked++; else if (b.kind === "ban") out.banned++; else if (b.kind === "suspend") out.suspended++; });
   out.topReasons = Object.keys(rc).map((k) => ({ what: k, n: rc[k] })).sort((a, b) => b.n - a.n).slice(0, 8);
   out.repeat.sort((a, b) => b.count - a.count); out.repeat = out.repeat.slice(0, 10);
   return out;
@@ -1621,4 +1648,4 @@ function sgClaimState(h, now) { if (!h || now < h.end) return "early"; return sg
 function sgHitTooLate(h, now) { return !!h && now > (h.end || 0) + SG_SETTLE_MS; }
 
 module.exports = { RES_X, resRound, resMin, resSupply, resSum, resRankExtra, resSoExtra, ALLY_FLAG_EARN, ALLY_FLAG_NAMES, ALLY_FLAG_OLD, allyTechLevels, allyFlagCheck, sgTopDmg, HERO_DRAW, heroDrawRoll, decideHeroDraw, decideHeroKeyBuy, tradeTeam, HIT_COOLDOWN_MS, ARENA_RULES, arenaGain, arenaPickFive, arenaBotTarget, arenaBotDue, arenaApply, decideArenaRefresh, decideArenaBuy, arenaTries, arenaSpend, arenaSortKey, ATECH_C, ALLY_TECH, ALLY_STORE, atTech, atBar, atTimerMs, atFood, atState, atBlock, atChances, decideAllyDonate, decideAllyTechStart, decideAllyTechFlag, atRallyBonus, atLevels, atStoreItem, decideAllyStoreBuy, VIP, VIP_CHEST, VIP_STORE, WALLET_ITEMS, vipLevel, vipStock, vipWeek, decideVipClaim, decideVipBuy, decideVipXpBuy, RALLY, rallyTile, rallyTravelSec, rallyWait, rallyHeroes, rallyOrder, garOrder, garTotal, botArenaOpp, baseName, BOT_SHIP_CHANCE, botHash, botShipPlan, BOT_MIX, botTierOf, botTierList, botDay, BOT_GROW_END, BOT_STASH_FULL_MS, BOT_RAID_SHARE, botStashAt, decideBotLoot, DAILY_TASK_NEED, dailyTaskDone, SG_SETTLE_MS, sgPending, sgClaimState, sgHitTooLate, ALLY_MAX, ALLY_MODES, allyName, allyTag, allyPlayerName, allyCheckCreate, allyCheckJoin, allyCheckOfficer, allyCheckAccept, allyCheckKick, allyCheckRank, allyCheckTransfer, allyCheckLeave, allySettings, ALLY_NOTICE_MAX, allyNotice, ALLY_BANNER_IDS, allyBanner, TRADE, TRADE_RAR, TRADE_SLOTS, TRADE_ODDS, TRADE_CARGO, TRADE_WALLET_ITEMS, tradeDay, tradeState, tradePickRarity, tradeRollCargo, decideTradeRoll, decideTradeReroll, decideTradeSend, tradeTotals, decideTradeRaid, decideTradeClaim, GEAR_PIECES, GEAR_COST, GEAR_UNLOCK_TH, gearStep, decideGearUpgrade, decideGearReset, sgRankOf, sgRankRow, sgMsRows, sgBoss, sgMarchCap, sgRallyCap, sgArmy, sgArmyTotal, sgTroopPower, sgDmgCap, sgHeroCap, LIVE_HS_DEFAULT, normalizeHS, decideHeroShop, LIVE_CD_DEFAULT, normalizeCD, cardActive, anyCardActive, PACK_GRANTS, applyGrant, LIVE_FS_DEFAULT, normalizeFS, fsAt, LIVE_HC_DEFAULT, normalizeHC, hcOwned, hcStars, LIVE_CB_DEFAULT, normalizeCB, comebackCheck, WK_HEROES_DEFAULT, PICK_SHARDS_LABEL, resolvePickShards, LIVE_GEMS_PATCH, liveGemsPatch, GEM_ACTS, LIVE_GA_DEFAULT, normalizeGA, decideGemAct, ITEM_MODE_DEFAULT, normalizeItemModes, itemServerPaid, EV_SRCS, evPeriodAt, evClaimPlan, decideEvClaim, sgTier, sgShare, LIVE_SG_DEFAULT, resolveFeatured, bossRunOver, bossRunOpen, LIVE_BR_DEFAULT, LIVE_FF_DEFAULT, normalizeLiveops, LIVEOPS_KINDS, LIVE_ARENA_DEFAULT, arenaKeys, arenaRankReward, DAILY_TASK_PTS, DAILY_TASK_GEMS, DAILY_CHEST_GEMS, decideDailyClaim, PATCH_TILES, patchIdOfCity, patchEntry, buildPatches, AC_DEFAULT, LIMIT_KEYS, LIMIT_LABELS, mergeLimits, normalizeSecConfig, reasonKey, SEC_ACTIONS, SUSPEND_MAX_HOURS, banActive, secSummary, CARD_SLOTS, mergeCardCatalog, AC, checkSave, mailAllowance, MAIL_CAP, mailCatOf, mailHasReward, trimMail, DAILY_CHEST_AT, decideDailyMissed, BASE, LEVEL_CLEAR_GEMS, LEVELS_PER_CHAPTER, HIT_COOLDOWN_MS, hordeQuota, hordeCount, levelFloorSec, globalLevel, baseHpAt, GameError,
-  decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, lifetimeTotals, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };
+  decideLevelClaim, needGems, ITEMS, LEDGER_ITEMS, ledgerEntry, purchaseId, decidePurchase, normalizePack, normalizeShop, shopEntryLive, EVENT_GOALS, normalizeEvents, eventWindow, eventProgress, decideEventClaim, signinProgress, prepareImportSave, IMPORT_KEEP, utcDay, TOPUP_PERIODS, lifetimeTotals, decideRefund, refundLock, fillPrice, REFUND_STATUS, topupKey, topupEnd, addTopup, decideTopupClaim, limitPeriodStart, limitPeriodEnd, packBuysLeft, PACK_RESETS, SHOP_CURRENCIES, DEFAULT_TIERS, packIdFrom, normalizeItems, makeMail, MAIL_CATEGORIES, decideMailClaim, decideExtinguish, decideRepair, decideHit, checkHitCooldown, envRoot, cityDocId };

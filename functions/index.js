@@ -382,7 +382,7 @@ async function deliverPurchase(R, uid, packId, provider, receiptId, by) {
     const [ps, ws] = await Promise.all([tx.get(pref), tx.get(walletRef(R, uid))]);
     const r = C.decidePurchase(ps.exists ? ps.data() : null, pack, packId, ws.data(), uid, Date.now());
     if (r.dup) return { dup: true, id, record: r.record };
-    const rec = Object.assign({ provider, receiptId: String(receiptId) }, r.record); if (by) rec.deliveredBy = by;
+    const rec = C.fillPrice(Object.assign({ provider, receiptId: String(receiptId) }, r.record), shop.tiers); /* v2178: + the price */ if (by) rec.deliveredBy = by;
     if (Object.keys(r.others).length) { /* resources, shards etc. live in the player's save: they arrive as a mail to claim */
       const mref = mailCol(R, uid).doc(); rec.mailId = mref.id;
       tx.set(mref, C.makeMail("🛒 " + (pack.name || packId), "Thanks for your purchase! Here are your items.", r.others, "shop", Date.now(), "system"));
@@ -446,15 +446,28 @@ exports.claimDaily = wrap(async (req, uid, R, d) => db.runTransaction(async (tx)
   return { gems: g, added, daily: daily || null, results };
 }));
 // Mark a purchase refunded / charged back. Records it (and who did it); what to do about the gems is your call, so nothing is taken back automatically.
-exports.adminMarkPurchase = wrap(async (req, uid, R, d) => {
-  if (!isAdmin(uid, req)) throw new HttpsError("permission-denied", "admin only");
-  const status = String(d.status || ""); if (["refunded", "chargeback", "delivered"].indexOf(status) === -1) throw new HttpsError("invalid-argument", "bad status");
-  const pref = db.doc(R + "purchases/" + String(d.id || "").replace(/[^A-Za-z0-9_-]/g, "-"));
-  return db.runTransaction(async (tx) => {
-    const ps = await tx.get(pref); if (!ps.exists) throw new C.GameError("not-found", "no such purchase");
-    const patch = { status, statusAt: Date.now(), statusBy: uid, statusNote: String(d.note || "").slice(0, 300) };
-    tx.update(pref, patch); return Object.assign({}, ps.data(), patch);
+/* v2178: a refund, chargeback or repayment. The admin console calls it now; a payment provider's refund notice will call the same function. */
+async function applyRefund(R, id, status, mode, note, by) {
+  const pref = db.doc(R + "purchases/" + id), now = Date.now(), tiers = (await shopConfig(R, null)).tiers;
+  const out = await db.runTransaction(async (tx) => {
+    const ps = await tx.get(pref), rec = ps.exists ? C.fillPrice(ps.data(), tiers) : null; if (!rec) throw new C.GameError("not-found", "no such purchase");
+    const u = validUid(rec.uid), wref = walletRef(R, u), bref = db.doc(R + "bans/" + u), [ws, bs] = await Promise.all([tx.get(wref), tx.get(bref)]);
+    const r = C.decideRefund(rec, id, ws.exists ? ws.data() : {}, status, mode, now), patch = Object.assign({ statusAt: now, statusBy: String(by || ""), statusNote: String(note || "").slice(0, 300) }, r.patch);
+    const lock = ADMIN_UIDS.indexOf(u) !== -1 ? undefined : C.refundLock(r.owed, bs.exists ? bs.data() : null, now, by);
+    tx.update(pref, patch); tx.set(wref, { owed: r.owed, refundPass: r.refundPass }, { merge: true });
+    if (lock === null) tx.delete(bref); else if (lock) tx.set(bref, lock);
+    if (r.firstPass) tx.set(mailCol(R, u).doc(), C.makeMail("Your refund", "Your refund for " + (rec.packName || rec.pack) + " went through. No hard feelings - your kingdom stays open and you keep what you got.\n\nThis works once. If another purchase is refunded, the account is locked until it is paid back.", {}, String(by || ""), now, "system"));
+    return { uid: u, purchase: Object.assign({}, rec, patch), pass: r.pass, owed: r.owed, locked: !!(lock && lock.refund), unlocked: lock === null || !!(lock && !lock.refund) };
   });
+  delete banCache[R + out.uid];
+  await secAudit(R, by, "purchase_" + status, out.uid, { note: String(note || "").slice(0, 300), purchase: id, pass: out.pass, locked: out.locked });
+  return out;
+}
+exports.adminMarkPurchase = wrap(async (req, uid, R, d) => {
+  adminOnly(uid, req);
+  const status = String(d.status || ""); if (C.REFUND_STATUS.indexOf(status) === -1) throw new HttpsError("invalid-argument", "bad status");
+  const r = await applyRefund(R, String(d.id || "").replace(/[^A-Za-z0-9_-]/g, "-"), status, d.mode === "pass" || d.mode === "lock" ? d.mode : "auto", d.note, uid);
+  return Object.assign({}, r.purchase, { pass: r.pass, owed: r.owed, locked: r.locked, unlocked: r.unlocked });
 });
 
 // ---- v1594: Arena event leaderboards (per kingdom; daily + weekly). The game sends the points of each Arena win; capped per call and per day. ----
@@ -1924,8 +1937,8 @@ exports.adminFindPlayers = wrap(async (req, uid, R, d) => {
 exports.adminLifetime = wrap(async (req, uid, R, d) => {
   adminOnly(uid, req);
   const t = validUid(d.uid), base = R + "players/" + t + "/";
-  const [w, sv, led, pur] = await Promise.all([db.doc(base + "wallet/main").get(), db.doc(base + "save/main").get(), db.collection(base + "ledger").get(), db.collection(R + "purchases").where("uid", "==", t).get()]);
-  const S = (sv.exists && sv.data()) || {}, top = ((w.exists && w.data()) || {}).topup || {}, L = C.lifetimeTotals(led.docs.map((x) => x.data()), pur.docs.map((x) => x.data()));
+  const [w, sv, led, pur, shop] = await Promise.all([db.doc(base + "wallet/main").get(), db.doc(base + "save/main").get(), db.collection(base + "ledger").get(), db.collection(R + "purchases").where("uid", "==", t).get(), shopConfig(R, null)]);
+  const S = (sv.exists && sv.data()) || {}, top = ((w.exists && w.data()) || {}).topup || {}, L = C.lifetimeTotals(led.docs.map((x) => x.data()), pur.docs.map((x) => C.fillPrice(x.data(), shop.tiers)));
   return { uid: t, game: S.used || {}, gameFrom: S.usedFrom || null, server: L.used, points: top.life || 0, buys: L.buys, back: L.back, spent: L.spent, first: L.first, last: L.last };
 });
 exports.adminPlayerInfo = wrap(async (req, uid, R, d) => {
@@ -2046,10 +2059,15 @@ exports.adminSecAction = wrap(async (req, uid, R, d) => {
   else if (action === "trust" || action === "untrust") await acRef.set({ uid: t, trusted: action === "trust" }, { merge: true });
   else if (action === "restrict" || action === "unrestrict") await acRef.set({ uid: t, restricted: action === "restrict" }, { merge: true });
   else if (action === "suspend") {
+    const bn = await banRef.get(); if (bn.exists && (bn.data() || {}).refund) throw new C.GameError("failed-precondition", "this account is already locked for a refund"); /* v2178: a suspension would end and open it */
     const h = Math.trunc(+d.hours); if (!(h >= 1 && h <= C.SUSPEND_MAX_HOURS)) throw new C.GameError("invalid-argument", "hours must be 1-" + C.SUSPEND_MAX_HOURS);
     await banRef.set({ kind: "suspend", untilMs: now + h * 3600000, reason: note, by: uid, at: now }); detail = { hours: h, note };
   } else if (action === "ban") await banRef.set({ kind: "ban", untilMs: null, reason: note, by: uid, at: now });
-  else if (action === "unsuspend" || action === "unban") await banRef.delete();
+  else if (action === "unsuspend" || action === "unban") { /* v2178: lifting a refund lock forgives what's owed; lifting an admin ban puts a refund lock back if something is still owed */
+    const wref = walletRef(R, t), [bn, ws] = await Promise.all([banRef.get(), wref.get()]), owed = ((ws.exists && ws.data()) || {}).owed || [];
+    if (bn.exists && (bn.data() || {}).refund) { await wref.set({ owed: [] }, { merge: true }); const l = C.refundLock([], bn.data(), now, uid); if (l) await banRef.set(l); else await banRef.delete(); detail = { forgiven: owed.map((x) => x.id) }; }
+    else { const l = owed.length ? C.refundLock(owed, null, now, uid) : null; if (l) await banRef.set(l); else await banRef.delete(); }
+  }
   else if (action === "rollback") {
     const [sn, cur, bn] = await Promise.all([db.doc(R + "acsnap/" + t).get(), db.doc(R + "players/" + t + "/save/main").get(), banRef.get()]);
     if (!sn.exists || !(sn.data() || {}).save) throw new C.GameError("failed-precondition", "no_snapshot");

@@ -335,7 +335,7 @@
   function secRender() {
     var d = SEC.d; if (!d) return; var m = d.summary;
     $("secTrig").innerHTML = d.triggersOn ? "" : '<div class="err" style="margin-bottom:6px">⚠️ The save check is not switched on in this server yet, so no new flags arrive. It needs a one-time Google Cloud permission setup by the project owner (see HANDOVER, "Anti-cheat").</div>';
-    $("secStats").innerHTML = [["Flags (24 h)", m.flags24h], ["Flags (7 days)", m.flags7d], ["Players flagged (24 h)", m.players24h], ["Open", m.open], ["Watching", m.watching], ["Suspended", m.suspended], ["Banned", m.banned], ["Hidden", m.restricted], ["Auto-rollbacks", m.reverted]]
+    $("secStats").innerHTML = [["Flags (24 h)", m.flags24h], ["Flags (7 days)", m.flags7d], ["Players flagged (24 h)", m.players24h], ["Open", m.open], ["Watching", m.watching], ["Suspended", m.suspended], ["Banned", m.banned], ["Refund locks", m.refundLocked || 0], ["Hidden", m.restricted], ["Auto-rollbacks", m.reverted]]
       .map(function (x) { return '<span class="stat">' + x[0] + " <b>" + x[1] + "</b></span>"; }).join("");
     $("secAuto").textContent = d.config.autoRevert ? "ON" : "OFF"; $("secAuto").className = d.config.autoRevert ? "neg" : "";
     $("secAutoBtn").textContent = d.config.autoRevert ? "Turn off" : "Turn on";
@@ -352,7 +352,7 @@
         + '<h2 style="margin-top:14px">Repeat offenders (3+ flags, not dismissed)</h2>' + (m.repeat.length ? "<table><tr><th>Player</th><th>Flags</th><th>Last</th></tr>" + m.repeat.map(function (r) { return '<tr class="click" data-sec="' + esc(r.uid) + '"><td>' + esc(r.name || r.uid) + "</td><td><b>" + r.count + "</b></td><td>" + when(r.lastAt) + "</td></tr>"; }).join("") + "</table>" : '<div class="muted">None.</div>')
         + '<div class="muted" style="margin-top:12px">Device / multi-account matching isn\'t included: the game has a no player-tracking rule.</div>';
     } else if (SEC.tab === "bans") {
-      h = d.bans.length ? "<table><tr><th>Player</th><th>Type</th><th>Until</th><th>Reason</th><th></th></tr>" + d.bans.map(function (b) { return '<tr><td><a href="#" data-sec="' + esc(b.uid) + '">' + esc(b.name || b.uid) + '</a></td><td><span class="badge ban">' + esc(b.kind) + "</span></td><td>" + (b.kind === "ban" ? "for good" : when(b.untilMs)) + "</td><td>" + esc(b.reason || "") + '</td><td>' + (b.kind === "restore" ? "" : '<button class="b ghost mini" data-lift="' + esc(b.uid) + '" data-kind="' + esc(b.kind) + '">Lift</button>') + "</td></tr>"; }).join("") + "</table>"
+      h = d.bans.length ? "<table><tr><th>Player</th><th>Type</th><th>Until</th><th>Reason</th><th></th></tr>" + d.bans.map(function (b) { return '<tr><td><a href="#" data-sec="' + esc(b.uid) + '">' + esc(b.name || b.uid) + '</a></td><td><span class="badge ban">' + esc(b.refund ? "refund lock" : b.kind) + "</span></td><td>" + (b.refund ? "until repaid" : b.kind === "ban" ? "for good" : when(b.untilMs)) + "</td><td>" + esc(b.reason || "") + '</td><td>' + (b.kind === "restore" ? "" : '<button class="b ghost mini" data-lift="' + esc(b.uid) + '" data-kind="' + esc(b.kind) + '"' + (b.refund ? ' data-refund="1">Forgive' : ">Lift") + "</button>") + "</td></tr>"; }).join("") + "</table>"
         : '<div class="muted">No one is suspended or banned on ' + S.env.toUpperCase() + ".</div>";
     } else if (SEC.tab === "limits") {
       var L = d.config.limits, D = d.defaults;
@@ -374,7 +374,7 @@
     }
     el.innerHTML = h;
     [].forEach.call(el.querySelectorAll("[data-sec]"), function (x) { x.onclick = function (ev) { ev.preventDefault(); secOpen(x.getAttribute("data-sec")); }; });
-    [].forEach.call(el.querySelectorAll("[data-lift]"), function (x) { x.onclick = function () { secAct(x.getAttribute("data-lift"), x.getAttribute("data-kind") === "ban" ? "unban" : "unsuspend"); }; });
+    [].forEach.call(el.querySelectorAll("[data-lift]"), function (x) { x.onclick = function () { secAct(x.getAttribute("data-lift"), x.getAttribute("data-kind") === "ban" ? "unban" : "unsuspend", null, x.getAttribute("data-refund")); }; });
     [].forEach.call(el.querySelectorAll("[data-lr]"), function (r) { r.oninput = function () { var n = el.querySelector('[data-lk="' + r.getAttribute("data-lr") + '"]'); if (n) n.value = r.value; }; });
     if ($("limSave")) $("limSave").onclick = function () {
       var lim = {}; [].forEach.call(el.querySelectorAll("[data-lk]"), function (i) { var p = i.getAttribute("data-lk").split("."), v = +i.value; if (!isFinite(v) || v < 0) return; if (p.length === 1) lim[p[0]] = v; else { lim[p[0]] = lim[p[0]] || {}; lim[p[0]][p[1]] = v; } });
@@ -395,27 +395,28 @@
   };
   var SEC_ASK = { rollback: "Roll this player's game back to their last good save (from before the first flag)? Their current save is kept as a backup.", ban: "Ban this player for good? They can't play or save until you lift it.",
     dismiss: "Dismiss these flags as a false alarm?", restrict: "Hide this player from rankings and block their event rewards?", trust: "Trust this player? Their saves are still checked but never auto-rolled back." };
-  function secAct(uid, action, extra) {
+  function secAct(uid, action, extra, refund) {
     var data = Object.assign({ uid: uid, action: action }, extra || {});
     if (action === "suspend" || action === "ban") { var why = prompt("Reason the player will see (optional):", ""); if (why === null) return; data.note = why; }
     if (action === "suspend" && !(data.hours >= 1)) return;
     var ask = action === "suspend" ? "Suspend this player for " + data.hours + " hour(s)?" : (SEC_ASK[action] || (action + " this player?"));
+    if (refund) ask = "Open this account again WITHOUT being paid back? What they owe is forgiven. (If they did pay, mark the purchase Repaid instead.)";
     if (!confirmEnv(ask)) return;
     call("adminSecAction", data).then(function () { toast("Done: " + action); if (S.player === uid) openPlayer(uid); secLoad(); }, function (e) { toast(errText(e) === "no_snapshot" ? "No good save stored for this player yet (only saves from after this update are kept)." : errText(e), true); });
   }
   function secPlayerPanel(i) {
     var F = i.flags || {}, B = i.ban, st = F.status || (i.flags ? "open" : "none"), now = Date.now();
-    var banTxt = B && (B.kind === "ban" || +B.untilMs > now) ? '<div><span class="badge ban">' + (B.kind === "ban" ? "🚫 banned" : B.kind === "restore" ? "⏪ restoring" : "⏸️ suspended until " + when(B.untilMs)) + "</span> " + esc(B.reason || "") + "</div>" : "";
+    var banTxt = B && (B.kind === "ban" || +B.untilMs > now) ? '<div><span class="badge ban">' + (B.refund ? "🔒 locked for a refund - owes " + (B.owed || []).map(function (o) { return fmtPrice(o.currency, o.price) + " (" + esc(o.name) + ")"; }).join(", ") : B.kind === "ban" ? "🚫 banned" : B.kind === "restore" ? "⏪ restoring" : "⏸️ suspended until " + when(B.untilMs)) + "</span> " + esc(B.reason || "") + "</div>" : "";
     var btn = function (a, label, cls) { return '<button class="b ' + (cls || "ghost") + ' mini" data-pact="' + a + '">' + label + "</button>"; };
     return '<div class="secact">' + (i.flags ? secBadges({ status: st, trusted: F.trusted, restricted: F.restricted }) : "") + banTxt + "</div>"
       + '<div class="secact">' + (i.flags && st !== "dismissed" ? btn("dismiss", "✓ Dismiss (false alarm)") : "") + (st === "watch" ? btn("unwatch", "Stop watching") : btn("watch", "👁 Watch"))
       + (F.trusted ? btn("untrust", "Untrust") : btn("trust", "✅ Trust")) + (F.restricted ? btn("unrestrict", "Show in rankings") : btn("restrict", "🙈 Hide from rankings & events"))
       + (F.snapAt ? btn("rollback", "⏪ Roll back to " + when(F.snapAt), "warn") : "") + "</div>"
       + '<div class="secact"><select id="susH"><option value="1">1 hour</option><option value="6">6 hours</option><option value="24" selected>1 day</option><option value="72">3 days</option><option value="168">1 week</option><option value="720">30 days</option></select>'
-      + btn("suspend", "⏸️ Suspend", "warn") + btn("ban", "🚫 Ban", "warn") + (B && B.kind === "suspend" ? btn("unsuspend", "Lift suspension") : "") + (B && B.kind === "ban" ? btn("unban", "Lift ban") : "") + "</div>"
+      + btn("suspend", "⏸️ Suspend", "warn") + btn("ban", "🚫 Ban", "warn") + (B && B.kind === "suspend" ? btn("unsuspend", "Lift suspension") : "") + (B && B.kind === "ban" ? btn("unban", B.refund ? "Forgive and unlock" : "Lift ban") : "") + "</div>"
       + (F.restoredAt ? '<div class="muted">Rolled back on ' + when(F.restoredAt) + " to the save from " + when(F.restoredTo) + ".</div>" : "");
   }
-  function secWirePlayer(el) { [].forEach.call(el.querySelectorAll("[data-pact]"), function (b) { b.onclick = function () { var a = b.getAttribute("data-pact"); secAct(S.player, a, a === "suspend" ? { hours: +$("susH").value } : null); }; }); }
+  function secWirePlayer(el) { [].forEach.call(el.querySelectorAll("[data-pact]"), function (b) { b.onclick = function () { var a = b.getAttribute("data-pact"); secAct(S.player, a, a === "suspend" ? { hours: +$("susH").value } : null, a === "unban" && S.info && S.info.ban && S.info.ban.refund); }; }); }
   // ---- player ----
   function openPlayer(uid) {
     S.player = uid; $("playerCard").classList.remove("hide"); $("pUid").textContent = uid; $("pName").textContent = "Loading…"; $("pStats").innerHTML = ""; $("tabBody").innerHTML = "";
@@ -452,12 +453,12 @@
           return "<tr><td>" + when(r.at) + "</td><td>" + (r.dtSec == null ? "first save" : r.dtSec + " s") + "</td><td>" + (r.reasons || []).map(function (x) { return '<div>' + esc(x) + "</div>"; }).join("") + "</td></tr>"; }).join("") + "</table>");
       secWirePlayer(el);
     } else {
-      el.innerHTML = i.purchases.length ? '<table><tr><th>When</th><th>Pack</th><th>Price</th><th>Receipt</th><th>Status</th><th></th></tr>' + i.purchases.map(function (p) {
-        return "<tr><td>" + when(p.at) + "</td><td>" + esc(p.packName || p.pack) + "</td><td>" + esc(p.price) + " " + esc(p.currency || "") + '</td><td class="muted">' + esc(p.provider) + " " + esc(p.receiptId) + "</td><td>" + esc(p.status) + (p.statusNote ? ' <span class="muted">(' + esc(p.statusNote) + ")</span>" : "") +
-          '</td><td><select data-mark="' + esc(p.id) + '"><option value="">Mark…</option><option value="refunded">Refunded</option><option value="chargeback">Chargeback</option><option value="delivered">Delivered</option></select></td></tr>'; }).join("") + "</table>" : '<div class="muted">No purchases.</div>';
+      el.innerHTML = '<div class="muted" style="margin:6px 0">Refunded: the first refund up to US$9.99 gets a free pass (the player keeps playing and gets a friendly mail). Anything after that, anything bigger and every chargeback locks the account until you mark it Repaid.</div>' + (i.purchases.length ? '<table><tr><th>When</th><th>Pack</th><th>Price</th><th>Receipt</th><th>Status</th><th></th></tr>' + i.purchases.map(function (p) {
+        return "<tr><td>" + when(p.at) + "</td><td>" + esc(p.packName || p.pack) + "</td><td>" + esc(p.price) + " " + esc(p.currency || "") + '</td><td class="muted">' + esc(p.provider) + " " + esc(p.receiptId) + "</td><td>" + esc(p.status) + (p.pass ? " (free pass)" : "") + (p.statusNote ? ' <span class="muted">(' + esc(p.statusNote) + ")</span>" : "") +
+          '</td><td><select data-mark="' + esc(p.id) + '"><option value="">Mark…</option><option value="refunded">Refunded</option><option value="refunded:pass">Refunded, give a pass</option><option value="refunded:lock">Refunded, lock account</option><option value="chargeback">Chargeback, lock account</option><option value="repaid">Repaid, unlock</option><option value="delivered">Delivered (undo)</option></select></td></tr>'; }).join("") + "</table>" : '<div class="muted">No purchases.</div>');
       [].forEach.call(el.querySelectorAll("[data-mark]"), function (s) { s.onchange = function () {
-        var st = s.value; if (!st) return; var note = prompt("Mark purchase as " + st + " on " + S.env.toUpperCase() + ".\nNote (optional):", ""); if (note === null) { s.value = ""; return; }
-        call("adminMarkPurchase", { id: s.getAttribute("data-mark"), status: st, note: note }).then(function () { toast("Marked " + st); openPlayer(S.player); }, function (e) { toast(errText(e), true); s.value = ""; });
+        var sv = s.value.split(":"), st = sv[0]; if (!st) return; var note = prompt("Mark purchase as: " + s.options[s.selectedIndex].text + ", on " + S.env.toUpperCase() + ".\nNote (optional):", ""); if (note === null) { s.value = ""; return; }
+        call("adminMarkPurchase", { id: s.getAttribute("data-mark"), status: st, mode: sv[1] || "auto", note: note }).then(function (r) { toast("Marked " + st + (r.locked ? " - account LOCKED" : r.pass ? " - free pass given" : r.unlocked ? " - account open again" : "")); openPlayer(S.player); }, function (e) { toast(errText(e), true); s.value = ""; });
       }; });
     }
   }

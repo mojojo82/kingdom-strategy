@@ -5885,6 +5885,15 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #ruWin .ru-no { font-size:13px; color:var(--kc-srdd); margin-top:6px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #ruWin .ru-tip { font-size:13px; color:var(--kc-ssub); margin-top:10px; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #ruWin .ru-go { display:block; width:100%; height:46px; margin-top:14px; border:0; border-radius:15px; background:var(--kc-sgr); box-shadow:0 4px 0 var(--kc-sgrd); color:#fff; font-family:inherit; font-size:18px; text-shadow:0 2px 0 var(--kc-sgrd); }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #ruWin .ru-alt { display:block; width:100%; height:42px; margin-top:12px; border:0; border-radius:15px; background:var(--kc-s1); box-shadow:0 4px 0 var(--kc-s2); color:#fff; font-family:inherit; font-size:16px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #ruWin .ru-go:disabled { opacity:.5; }
+  /* v2178: account locked for a refund (simple style) */
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr { position:fixed; inset:0; z-index:2147483600; background:rgba(20,13,8,.94); display:flex; align-items:center; justify-content:center; padding:18px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-pc { width:100%; max-width:360px; max-height:100%; overflow:auto; box-sizing:border-box; background:var(--kc-spg); color:var(--kc-sink); border-radius:24px; padding:22px 16px 18px; text-align:center; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-ic { font-size:40px; line-height:1; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-t { font-size:22px; font-weight:800; margin:8px 0 6px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-s { font-size:14px; line-height:1.4; color:var(--kc-ssub); margin-bottom:12px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-l, html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-id { background:var(--kc-scd); border-radius:16px; padding:10px 14px; margin-bottom:10px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-r { display:flex; justify-content:space-between; gap:12px; font-size:16px; padding:4px 0; text-align:left; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-r b { white-space:nowrap; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-id small { display:block; font-size:12px; color:var(--kc-ssub); margin-bottom:4px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-id span { font-size:13px; word-break:break-all; user-select:text; -webkit-user-select:text; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #ksBan.kr .kr-cp { width:100%; min-height:48px; font-size:17px; margin-top:4px; }
 </style>
 </head>
 <body data-screen="world" data-sub="" data-bodyfont="lilita">
@@ -17502,7 +17511,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2177";
+var KS_BUILD = "v2178";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -22831,6 +22840,14 @@ function ksMaintRender() {
    can read only their own): kind "suspend" (until untilMs) / "ban" (for good) -> a notice covers the game and nothing is saved (the database
    refuses it too); kind "restore" -> the open game stops saving and reloads onto the restored save. */
 var KS_BAN = { data: null, locked: false };
+var KS_SUPPORT = ""; /* v2178: where a locked player can write to (an email address); empty = only the player ID is shown */
+/* v2178: locked for a refund (bans/<uid>.refund) - what is owed, and the player ID to give when paying it back. There is no Pay button until a payment provider is connected. */
+function ksRefundHtml(b) {
+  var L = Array.isArray(b.owed) ? b.owed : [], cb = L.some(function (o) { return o.why === "chargeback"; }), money = function (o) { return (KSS_SYM[o.currency] || (o.currency || "") + " ") + (+o.price).toLocaleString(undefined, { minimumFractionDigits: o.price % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  return '<div class="kr-pc"><div class="kr-ic">🔒</div><div class="kr-t">Account locked</div><div class="kr-s">' + (L.length > 1 ? "Some purchases were" : "A purchase was") + (!cb ? " refunded" : L.some(function (o) { return o.why !== "chargeback"; }) ? " refunded or disputed with the bank" : " disputed with the bank") + ". Pay " + (L.length > 1 ? "them" : "it") + " back and your kingdom opens again, just as you left it.</div>"
+    + '<div class="kr-l">' + L.map(function (o) { return '<div class="kr-r"><span>' + escapeHtml(o.name || "Purchase") + "</span><b>" + escapeHtml(money(o)) + "</b></div>"; }).join("") + "</div>"
+    + '<div class="kr-id"><small>' + (KS_SUPPORT ? "Write to <b>" + escapeHtml(KS_SUPPORT) + "</b> with your player ID" : "Contact us with your player ID") + "</small><span>" + escapeHtml(PLAYER_ID) + '</span></div><button type="button" class="kc-btn kr-cp">Copy player ID</button></div>';
+}
 function ksBanRender() {
   var b = KS_BAN.data, now = Date.now(), ov = document.getElementById("ksBan");
   var active = !!(b && (b.kind === "ban" || ((b.kind === "suspend" || b.kind === "restore") && +b.untilMs > now)));
@@ -22849,6 +22866,12 @@ function ksBanRender() {
   }
   if (active) {
     if (!ov) { ov = document.createElement("div"); ov.id = "ksBan"; document.body.appendChild(ov); }
+    ov.classList.toggle("kr", !!b.refund);
+    if (b.refund) { /* v2178 */
+      ov.style.cssText = ""; ov.innerHTML = ksRefundHtml(b); if (!KS_BAN.locked) { KS_BAN.locked = true; saveLoadFailed = true; }
+      ov.querySelector(".kr-cp").onclick = function () { var t = this, sel = function () { try { var g = window.getSelection(), q = document.createRange(); q.selectNodeContents(ov.querySelector(".kr-id span")); g.removeAllRanges(); g.addRange(q); } catch (e) {} }; try { navigator.clipboard.writeText(PLAYER_ID).then(function () { t.textContent = "Copied"; }, sel); } catch (e) { sel(); } };
+      return;
+    }
     ov.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:rgba(5,9,20,.96);display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,-apple-system,sans-serif";
     var ban = b.kind === "ban", when = !ban && b.untilMs ? new Date(+b.untilMs).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
     ov.innerHTML = '<div style="max-width:360px;width:100%;background:#121c33;border:2px dashed #e2584a;border-radius:12px;padding:22px 18px;color:#f3e9d2;text-align:center">'

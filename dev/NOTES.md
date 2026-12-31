@@ -9444,3 +9444,13 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Top-up ladders with period "lifetime": the count is wallet.topup.life, so a ladder made later includes every earlier purchase. Refunds / chargebacks do NOT take points off (as before).
 - A future "use N items" reward: read state.used; the game counts it, so a cheater could fake it - keep prizes modest or add a jump check to checkSave first. Speedup rewards: use speedup_min, not the count (a big speedup on a short job comes back as many small ones).
 - Tests: lifetime_ui.js (new), core.test.js (+1), integration test (+adminLifetime), resource_items, backpack_ui, events_ui, daily_extra_e2e, siege_server_test. Headless / fake server only.
+
+## v2178 - a refunded purchase locks the account until it is paid back, with one free pass (31 Dec 2026)
+- Harley: Century "just ban the account ... a player can choose to pay the money back to them to regain control"; and "i may give them a free pass too ... if i can retain them as a player i may convert them back into a spender again".
+- Console, player > Purchases > Mark: Refunded = automatic: the FIRST refund up to US$9.99 (REFUND_PASS_MAX_POINTS 5000 top-up points) is a free pass (keeps items and points, friendly mail that says it works once); a later one, a bigger one or a chargeback locks. "Give a pass" / "lock account" override. Repaid = unlock, nothing is paid out again. Delivered = undo. Free packs never lock.
+- Several unpaid purchases: opens when all are repaid. "Forgive and unlock" (Anti-cheat tab / Security > Bans) opens it without payment.
+- Built on the ban record: bans/<uid> { kind: "ban", refund: true, owed: [...], was } so the rules and every server check already refuse a locked player. wallet.owed / wallet.refundPass are the source. An admin's own ban always wins and stays; a running suspension comes back after repayment.
+- Game: "Account locked" screen (ksRefundHtml, simple style): what is owed, player ID, copy button. KS_SUPPORT = the contact email, EMPTY for now. No Pay button until a payment provider is connected.
+- applyRefund() in functions/index.js is what a provider's refund notice should call (mode "auto").
+- Fixed on the way: packs made in the console only had a price tier, so purchase records had no price. The tier's US$ price now goes on the record (C.fillPrice), which "Spent" on the Lifetime tab needs too.
+- Tests: refund_server_test.js, refund_ui.js (new), integration test, siege_server_test, core.test.js. Headless / fake server only.
