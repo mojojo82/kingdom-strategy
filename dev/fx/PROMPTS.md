@@ -198,3 +198,11 @@ Cant u just show a video here in chat
 ```
 Ok forget code. Can u just animate impact explosion with sprites. Just copy from the video
 ```
+
+### Fear "Candidate 2: Nightmare" - the wraith behind every victim (2026-12-31, mock only)
+ChatGPT: https://chatgpt.com/c/6b3665f9-8740-83ec-a3a7-cc5574f9fecb - result `art/originals/heroes/siphon/fx/fear_wraith_gpt_v1.png`, cut into parts by `dev/fx/fear_wraith_parts.py`, played by `LOOK=nightmare node dev/tests/fear_look_mock.js OUT` (Candidate 1 "Soul Leaving" = `LOOK=soul`, no art).
+
+**Prompt 1** - attached: `art/originals/heroes/siphon/siphon_v2_keyed.png`, `art/originals/heroes/siphon/fx/portal_end_grab_v1.png`
+```
+Image 1 is Baelgor, a dark knight from my 2D side-scrolling mobile battle game. Image 2 is one of his existing effects (a giant shadow hand), use it for the rendering style. His skill FEAR summons each enemy's worst NIGHTMARE behind them. Paint that nightmare as a game effect sprite: ONE enormous spectral wraith, seen from the front, looming and leaning forward over an EMPTY space where its victim will stand. A terrifying long horned skull-like face with a wide open screaming jaw full of long teeth, two blazing narrow red eyes, a ragged torn hood and tattered shroud of black smoke, huge gaunt shoulders. Two very long thin arms come forward and down on both sides, with giant bony clawed hands curling inward at waist height, left hand on the left and right hand on the right, claws about to close around the empty space between them (leave the gap between the two hands empty, only dark smoke behind it). No legs: the lower body tapers down into a narrow twisting column of black smoke at the bottom centre. Colours only: near-black, deep crimson, blood red, with hot bright red-white rim light along the edges of the horns, skull, hood, arms and claws so the silhouette reads instantly at a tiny size on a phone. High contrast, premium mobile game ultimate-skill quality, painted, sharp clean silhouette, nothing cropped, symmetrical pose. Portrait 1024x1536, the whole wraith inside the picture with a margin on every side. Background: completely flat solid pure GREEN #00FF00, no glow or smoke haze spilling onto the background, no text.
+```
