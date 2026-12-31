@@ -472,9 +472,10 @@ const P = (s) => R + s;
     await fnErr(ADM.call("setBaseName", { tileId: "540,540", name: "x" }), /not_your_city/);
   });
   await t("live env is separate from test env", async () => {
+    const w0 = await getDoc(doc(B.db, P("players/" + B.uid + "/wallet/main"))), g0 = (w0.exists() && w0.data().gems) || 0; /* v2178: B may have test gems from a delivered pack */
     ENV = "live"; R = "";
     const r = await B.call("claimLevel", { chapter: 1, levelNum: 1 }); assert.strictEqual(r.gems, 50);
-    const wTest = await getDoc(doc(B.db, "envs/test/players/" + B.uid + "/wallet/main")); assert.ok(!wTest.exists() || !wTest.data().gems);
+    const wTest = await getDoc(doc(B.db, "envs/test/players/" + B.uid + "/wallet/main")); assert.strictEqual((wTest.exists() && wTest.data().gems) || 0, g0);
     await denied(setDoc(doc(A.db, "players/" + A.uid + "/wallet/main"), { gems: 1 }));
     ENV = "test"; R = "envs/test/";
   });
