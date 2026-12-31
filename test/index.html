@@ -17543,7 +17543,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2184";
+var KS_BUILD = "v2185";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -36320,7 +36320,7 @@ var heroAnimImgCache = {};
 /* v1578 (Harley): only the sheets of heroes in use are loaded - your Conquest team at start (splash / world map), the Arena opponent's when a fight is set up.
    Was: all 23 animated heroes at login (~59 MP of pictures) whether used or not. Sheets not in use are let go when Conquest opens. Same pictures, same drawing. */
 function heroSheetKeys(keys) { var out = [], all = Object.keys(HERO_ANIMS); (keys || []).forEach(function (k) { if (!k) return; all.forEach(function (a) { if ((a === k || a.indexOf(k + "_") === 0) && out.indexOf(a) === -1) out.push(a); }); }); return out; } /* v1775: every sheet of the hero (was main/idle/skill/atk2 only - Tom's guard, Baelgor's drain loaded mid-fight) */
-function heroSheetsWarm(keys) { try { heroSheetKeys(keys).forEach(function (a) { var fresh = !heroAnimImgCache[a]; heroAnimImg(a); var im = heroAnimImgCache[a]; if (fresh && im && im.decode) im.decode().catch(function () {}); }); if ((keys || []).indexOf("baelgor") !== -1) ["grab", "desc"].forEach(function (k) { var fresh = !fearImgs[k]; fearImg(k); if (fresh && fearImgs[k] && fearImgs[k].decode) fearImgs[k].decode().catch(function () {}); }); } catch (e) {} } /* v1775: + the Fear hand when Baelgor is in */
+function heroSheetsWarm(keys) { try { heroSheetKeys(keys).forEach(function (a) { var fresh = !heroAnimImgCache[a]; heroAnimImg(a); var im = heroAnimImgCache[a]; if (fresh && im && im.decode) im.decode().catch(function () {}); }); if ((keys || []).indexOf("baelgor") !== -1) soulImg(); } catch (e) {} } /* v2185: + Fear's soul picture when Baelgor is in (was the hand) */
 function heroSheetsRelease(keepKeys) { try { var keep = heroSheetKeys(keepKeys); Object.keys(heroAnimImgCache).forEach(function (a) { if (keep.indexOf(a) !== -1) return; var im = heroAnimImgCache[a]; delete heroAnimImgCache[a]; try { im.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; } catch (e) {} var bm = heroAnimBmp[a]; delete heroAnimBmp[a]; if (bm) try { bm.close(); } catch (e) {} });
   if ((keepKeys || []).indexOf("baelgor") === -1) Object.keys(fearImgs).forEach(function (k) { var im = fearImgs[k]; delete fearImgs[k]; try { im.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; } catch (e) {} var bm = fearBmp[k]; delete fearBmp[k]; if (bm) try { bm.close(); } catch (e) {} }); } catch (e) {} } /* v1775: the Fear hand goes too when no Baelgor */
 /* v1777 (Harley's perf log: iPhone Safari unpacks a big sheet, throws it away and unpacks it again on the next draw -> 100-200 ms freezes, even after
@@ -37101,12 +37101,14 @@ var fearImgs = {};
 var fearBmp = {};
 function fearImg(k) { if (fearBmp[k]) return fearBmp[k]; var d = FEAR_FX[k]; if (!fearImgs[k]) { var im = new Image(); im.onload = function () { heroBmpMake(im, { cache: fearImgs, bmp: fearBmp }, k, im.src); }; im.src = (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + (FEAR_TRIM[k] ? FEAR_TRIM[k].src : d.src); /* v1774: trimmed */ fearImgs[k] = im; } var i = fearImgs[k]; return i.complete && i.naturalWidth > 1 && !fearBmp[k] ? i : null; } /* v1777: drawn from the unpacked copy once it exists */
 function fearPreload() { fearImg("grab"); fearImg("desc"); }
+/* v2185 (Harley, 31 Dec 2026): Fear no longer uses the hand - its victims' SOULS leave them instead (fearSoul* below). The hand (portal + cracks + giant hand + embers + the victim's echo and
+   residue) is a SPARE effect for another skill: fearStart(store, caster, target, sec, front, true) still plays it (dev/SPARE_EFFECTS.md; Arena PERF panel has a button). */
 /* v1770 (Harley: "a button that spawns each effect so I can see which part is doing it"): Arena PERF panel test switches for Fear's parts. All on = normal. TEST tool. */
 var FEAR_TEST = { off: {} }; function fearOff(k) { return !!FEAR_TEST.off[k]; }
 var FEAR_TEST_PARTS = [["cracks", "Red cracks (glow)"], ["wash", "Pulse: grey wash"], ["dark", "Pulse: darken"], ["cbright", "Pulse: Baelgor bright copy"], ["cecho", "Pulse: Baelgor red rings"], ["hand", "Hand / portal"], ["embers", "Embers"], ["vecho", "Victim heartbeat rings"], ["vrim", "Victim red rim + dark"], ["wisps", "Victim smoke wisps"], ["layer", "Hero copy layers (all)"]];
-function fearStart(store, caster, tgt, stunSec, front) { fearPreload(); (store.fearFx || (store.fearFx = [])).push({ t0: performance.now(), stun: stunSec || 4, caster: caster, tgt: tgt, emb: [], wisp: [], lt: 0, front: !!front }); } /* front: the whole hand in front of the target (Conquest - a big boss would hide it) */
+function fearStart(store, caster, tgt, stunSec, front, hand) { if (hand) fearPreload(); else soulImg(); (store.fearFx || (store.fearFx = [])).push({ hand: !!hand, t0: performance.now(), stun: stunSec || 4, caster: caster, tgt: tgt, emb: [], wisp: [], lt: 0, front: !!front }); } /* front: the whole hand in front of the target (Conquest - a big boss would hide it) */
 function fearList(store) { var L = store && store.fearFx; if (!L || !L.length) return null; var now = performance.now(); store.fearFx = L.filter(function (F) { return now - F.t0 < (F.stun + FEAR_RES + 1.6) * 1000; }); return store.fearFx.length ? store.fearFx : null; }
-function fearPortalOpen(store) { var L = fearList(store), now = performance.now(); return !!(L && L.some(function (F) { return now - F.t0 < (F.stun + 1.3) * 1000; })); } /* Conquest holds the ground still while this is true */
+function fearPortalOpen(store) { var L = fearList(store), now = performance.now(); return !!(L && L.some(function (F) { return F.hand && now - F.t0 < (F.stun + 1.3) * 1000; })); } /* Conquest holds the ground still while this is true */
 function fearT(F) { return (performance.now() - F.t0) / 1000; }
 function fearDescIdx(rel) { var DS = 4, DC = 2, DK = 90, tk = DK / (24 * DS); return rel < tk ? Math.floor(rel * 24 * DS) : Math.floor(DK + (rel - tk) * 24 * DC); } /* clip frame of the descend: the fist sinks at 4x, the ring closes at 2x */
 function fearSetPos(F, x, feet, cy) { if (F.frozen) return; F.x = x; F.feet = feet; F.cy = cy; var f = (feet - cy) / (FEAR_FX.portY - FEAR_FX.grabY); F.f = Math.max(FEAR_FX.fMin, Math.min(FEAR_FX.fMax, f)); F.frozen = true; } /* v1736: the portal stays where it opened (he is stunned anyway; a KO'd target drifting home doesn't drag it along) */
@@ -37124,7 +37126,7 @@ function fearCrkBake(L, sc, pass, e, flash, lt) { /* v1771: one pass of the crac
       x.stroke(); } }
   c._ox = (L + pad) * sc; c._oy = (0.26 * L + pad) * sc; return c; }
 function fearCarve(ctx, F, t, light) { /* 4 lines (8 points) shoot out from the portal centre in 0.1 s, glow while it tears open, fade over ~0.9 s */
-  if (F.f == null || t < 0 || fearOff("cracks")) return; var age = t - 0.1, fade = age < 0.5 ? 1 : Math.max(0, 1 - (age - 0.5) / 0.9); if (fade <= 0) return;
+  if (!F.hand || F.f == null || t < 0 || fearOff("cracks")) return; var age = t - 0.1, fade = age < 0.5 ? 1 : Math.max(0, 1 - (age - 0.5) / 0.9); if (fade <= 0) return;
   var grow = Math.pow(Math.min(1, Math.max(0, t / 0.1)), 0.6), flash = age >= 0 ? Math.max(0, 1 - age / 0.25) : 1, L = 255 * FEAR_FX.clipK * F.f * 0.85, cx = F.x, cy = F.feet, n = 12;
   var glowBaked = false;
   if (!FEAR_TEST.oldCrk && grow >= 1) { /* v1771 (Harley: the crack glow costs frames on iPhone): the blurred red glow is stamped from pictures baked once (12 fade x 6 pulse steps, same colours / shadow as the live draw, kept for later Fears); the thin bright centre lines (no blur) still draw live below. The first 0.1 s (lines shooting out) draws live */
@@ -37143,10 +37145,10 @@ function fearCarve(ctx, F, t, light) { /* 4 lines (8 points) shoot out from the 
   ctx.restore(); }
 function fearDrawBack(ctx, store) { var L = fearList(store); if (!L) return; L.forEach(function (F) { var t = fearT(F); fearCarve(ctx, F, t); if (F.front) return;
   fearDrawHand(ctx, F, t, false); }); }
-function fearDrawHand(ctx, F, t, front) { if (fearOff("hand")) return;
+function fearDrawHand(ctx, F, t, front) { if (!F.hand || fearOff("hand")) return;
   if (t < F.stun) { if (t < FEAR_FX.pd) return; var e = (t - FEAR_FX.pd) * 36; if (front || e < FEAR_FX.frontAt) fearFrame(ctx, "grab", Math.floor(e / FEAR_FX.step), F, 1); return; }
   F.frozen = true; var di = fearDescIdx(t - F.stun); if (di > 102) return; fearFrame(ctx, "desc", Math.floor(di / FEAR_FX.step), F, di >= 98 ? Math.max(0, 1 - (di - 97) / 5) : 1); }
-function fearDrawFront(ctx, store) { var L = fearList(store); if (!L) return; var now = performance.now(); L.forEach(function (F) { var t = fearT(F);
+function fearDrawFront(ctx, store) { var L = fearList(store); if (!L) return; var now = performance.now(); L.forEach(function (F) { if (!F.hand) return; var t = fearT(F);
   if (F.front) fearDrawHand(ctx, F, t, true);
   else if (t >= FEAR_FX.pd && t < F.stun && !fearOff("hand")) { var e = (t - FEAR_FX.pd) * 36; if (e >= FEAR_FX.frontAt) fearFrame(ctx, "grab", Math.floor(e / FEAR_FX.step), F, 1); } /* the closed fist goes over him */
   fearEmbers(ctx, F, t, now); }); }
@@ -37180,7 +37182,7 @@ function fearBlit(main, src, alpha, scale, px, py, box, dxo, dyo) { /* box = { x
     if (bx1 > bx0 && by1 > by0) main.drawImage(src, bx0 - ox, by0 - oy, bx1 - bx0, by1 - by0, P.x + (bx0 - P.x) * s + (dxo || 0) * T.a, P.y + (by0 - P.y) * s + (dyo || 0) * T.d, (bx1 - bx0) * s, (by1 - by0) * s); }
   else if (s !== 1) main.drawImage(src, P.x + (ox - P.x) * s, P.y + (oy - P.y) * s, src.width * s, src.height * s); else main.drawImage(src, ox, oy); main.restore(); }
 function fearBox(p) { if (!p) return null; var hh = Math.max(10, p.feet - p.cy), hw = Math.max(14, hh * 1.15); return { x0: p.x - hw, y0: p.feet - hh * 2.1, x1: p.x + hw, y1: p.feet + 3 }; } /* his body only - not the name / HP bar above him, not the level under him */
-function fearRole(store, id) { var L = fearList(store); if (!L) return null; for (var i = 0; i < L.length; i++) { if (L[i].tgt === id) return { F: L[i], r: "tgt" }; if (L[i].caster === id && fearT(L[i]) < 1.8) return { F: L[i], r: "caster" }; } return null; }
+function fearRole(store, id) { var L = fearList(store); if (!L) return null; for (var i = 0; i < L.length; i++) { if (L[i].tgt === id && L[i].hand) return { F: L[i], r: "tgt" }; if (L[i].caster === id && fearT(L[i]) < 1.8) return { F: L[i], r: "caster" }; } return null; }
 /* draws one hero / enemy: plain when Fear isn't on it. pos() = { x, feet, cy } read AFTER the draw (the draw code updates where he is) */
 function fearWrapDraw(store, id, main, draw, pos) { var R = fearRole(store, id); if (R && fearOff("layer")) { if (R.r !== "caster" && pos) { var pL = pos(); if (pL) fearSetPos(R.F, pL.x, pL.feet, pL.cy); } else if (R.r === "caster") R.F.cLay = null; draw(main); return; } if (!R) { if (store._fearPos) delete store._fearPos[id]; draw(main); return; }
   var LP = store._fearPos || (store._fearPos = {}), lay = fearLayer(store, id, main, LP[id]); draw(lay); var c = lay.canvas, F = R.F, t = fearT(F), p = pos ? pos() : null; if (p) LP[id] = { x: p.x, feet: p.feet }; /* v1762: next frame's layer goes around where he is now */
@@ -37211,8 +37213,8 @@ function fearDrawPulse(main, store, w, h) { var L = fearList(store); if (!L) ret
   main.globalCompositeOperation = "source-over"; main.fillStyle = "rgba(6,4,10," + (0.55 * dark).toFixed(3) + ")"; if (!fearOff("dark")) main.fillRect(0, 0, main.canvas.width, main.canvas.height); main.restore(); /* and darkens (mockup: colour -85 %, brightness -55 % at the beat) */
   fearCarve(main, F, t, Math.min(1, dark * 1.2));
   if (F.cLay && F.cPos) { var cb = fearBox(F.cPos); if (!fearOff("cbright")) fearBlit(main, F.cLay, 1, 1, null, null, cb); if (fearOff("cecho")) return; var tc = fearTint(store, F.cLay, FEAR_FX.col, "c"); gh.forEach(function (g) { fearBlit(main, tc, g[1], g[0], F.cPos.x, F.cPos.cy, cb); }); } }); }
-/* v2184: a stunned hero in the Arena stands still in the pose he had, with three little marks turning over his head (flat, no glow). A leap (Hanzo, Tom, Caelum) hangs
-   in the air; Blade Storm's dashes stop and he shows in the hand; cut = the leap is cancelled (Fear Lv 5): he drops when he is let go. */
+/* v2184: a stunned hero in the Arena stands still in the pose he had (v2185: and his soul leaves him, below). A leap (Hanzo, Tom, Caelum) hangs
+   in the air; Blade Storm's dashes stop and he shows in the air; cut = the leap is cancelled (Fear Lv 5): he drops when he is let go. */
 var heroAnimNow = null; /* drawHeroAnim's clock while a stunned hero is drawn */
 function arenaStunned(id) { var e = arenaAnim.heroHp && arenaAnim.heroHp[id]; return !!(e && !e.ko && e.st > 0 && !arenaAnim.battleEnded); }
 function arenaHoldLeap(id, key, lp, flip) { /* true while he is held */
@@ -37223,8 +37225,44 @@ function arenaHoldLeap(id, key, lp, flip) { /* true while he is held */
   if (lp.hold) L.forEach(function (s) { if (s.key === key && s.dir === dir && !s.done) { s.t0 += dt; s.next += dt; s.held = on; if (on && lp.cut) s.cut = true; } });
   lp.hold = on ? now : null; if (!on && lp.back) { lp.t0 -= lp.back; lp.back = 0; }
   return on; }
-function drawStunMarks(ctx, x, y, hs) { var t = performance.now() / 1000 * 3.2; ctx.save(); for (var i = 0; i < 3; i++) { var a = t + i * 2.094, px = x + Math.cos(a) * 9 * hs, py = y + Math.sin(a) * 2.6 * hs, r = (Math.sin(a) > 0 ? 3.1 : 2.4) * hs;
-    ctx.beginPath(); for (var k = 0; k < 8; k++) { var q = k * Math.PI / 4 - Math.PI / 2, rr = k % 2 ? r * 0.42 : r; ctx.lineTo(px + Math.cos(q) * rr, py + Math.sin(q) * rr); } ctx.closePath(); ctx.fillStyle = "#ff4d5e"; ctx.strokeStyle = "#2a0710"; ctx.lineWidth = 0.9 * hs; ctx.stroke(); ctx.fill(); } ctx.restore(); }
+/* v2185 (Harley: "some type of aura floating up from their body. Kind of like their soul leaving. Slightly slow on startup but quickly accelerates and dissapears" + "red particles dissolving away.
+   Kind of like the thanos snap dissolve"): every hero Fear holds goes dark and his soul - a pale copy of his own pose with a red rim - lifts out of him, slow then fast, crumbling into red flakes from
+   the feet up. A new one (fainter) every SOUL.every s until he is let go. Arena only, like Fear itself. Purely visual, no glow / shadow calls. Pattern + flakes = one picture
+   (dev/fx/build_soul_masks.py). store.fearSouls = { held: { id: capture }, q: [souls] }. */
+var SOUL = { life: 1.45, every: 0.95, rise: 2.7, pow: 2.5, d0: 0.3, d1: 0.93, st: 12, parts: 190, tail: 0.95, strips: 24, again: 0.82, dark: 0.62, cw: 168, ch: 132, cols: 6, flk: 12 }, soulIm = null;
+function soulImg() { if (!soulIm) { soulIm = new Image(); soulIm.src = (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/fx/soul_masks.webp"; soulIm.onload = function () { try { var c = document.createElement("canvas"); c.width = SOUL.cw; c.height = SOUL.ch; soulCell(c.getContext("2d"), 0, SOUL.cw, SOUL.ch); c.width = 0; } catch (e) {} }; } /* unpacked before the first Fear (was a 46 ms hiccup) */ return soulIm.complete && soulIm.naturalWidth > 1 ? soulIm : null; }
+function soulCell(k, n, w, h) { k.drawImage(soulIm, (n % SOUL.cols) * SOUL.cw + 0.5, Math.floor(n / SOUL.cols) * SOUL.ch + 0.5, SOUL.cw - 1, SOUL.ch - 1, 0, 0, w, h); }
+function soulTake(H, x, feet, draw) { /* his picture right now: { c: the soul, dark: his black shape } */
+  var S = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1), 520 / (H * 2.6)), W = H * 2.6, HH = H * 2.025, x0 = x - W / 2, y0 = feet - H * 1.3, pw = Math.ceil(W * S), ph = Math.ceil(HH * S), mk = function () { var c = document.createElement("canvas"); c.width = pw; c.height = ph; return c; };
+  var shot = mk(), k = shot.getContext("2d"), nop = function () {}; k.setTransform(S, 0, 0, S, -x0 * S, -y0 * S); k.save(); k.beginPath(); k.rect(x0, y0, W, H * 1.3 + 0.5); k.clip(); k.fillText = nop; k.strokeText = nop; draw(k); k.restore();
+  var tint = function (op, col) { var c = mk(), t = c.getContext("2d"); t.drawImage(shot, 0, 0); t.globalCompositeOperation = op; t.fillStyle = col; t.fillRect(0, 0, pw, ph); return c; }, red = tint("source-in", "rgb(255,34,48)"), pale = tint("source-atop", "rgba(255,226,214,0.8)"), dark = tint("source-in", "rgb(26,14,34)");
+  var o = mk(), g = o.getContext("2d"), r = 1.5 * S * Math.max(1, H / 46), i; for (i = 10; i > 0; i--) { g.globalAlpha = 0.2 * (1 - i / 11); g.drawImage(red, 0, i * ph * 0.028); } /* a red trail below him */
+  g.globalAlpha = 0.3; for (i = 0; i < 8; i++) g.drawImage(red, Math.cos(i * 0.785) * r, Math.sin(i * 0.785) * r); for (i = 6; i > 0; i--) { g.globalAlpha = 0.15 * (1 - i / 7); g.drawImage(pale, 0, i * ph * 0.026); } g.globalAlpha = 0.95; g.drawImage(pale, 0, 0);
+  g.globalAlpha = 1; g.globalCompositeOperation = "destination-in"; soulCell(g, 24, pw, ph);
+  /* where his body is, for the flakes (Unity can't read pixels: a body-shaped oval there) */
+  var pt = [], D = null, lw = 65, lh = 51; try { var lo = document.createElement("canvas"); lo.width = lw; lo.height = lh; var lk = lo.getContext("2d", { willReadFrequently: true }); lk.drawImage(shot, 0, 0, lw, lh); D = lk.getImageData(0, 0, lw, lh).data; for (i = 0; i < lw * lh; i++) if (D[i * 4 + 3] > 90) pt.push((i % lw + 0.5) / lw, (Math.floor(i / lw) + 0.5) / lh); } catch (e) {}
+  if (pt.length < 40) { pt = []; for (i = 0; i < 160; i++) { var a = i * 2.4, q = Math.sqrt((i + 0.5) / 160); pt.push(0.5 + Math.cos(a) * q * 0.15, 0.4 + Math.sin(a) * q * 0.22); } }
+  red.width = pale.width = shot.width = 0; return { c: o, dark: dark, W: W, HH: HH, H: H, dx: x0 - x, dy: y0 - feet, pt: pt }; }
+function soulHold(store, id, x, feet, H, left, dir, draw) { /* called every frame while he is held, right after he is drawn; draw(ctx) = draws him again */
+  if (!soulImg()) return null; var G = store.fearSouls || (store.fearSouls = { held: {}, q: [] }), C = G.held[id], T = performance.now(); if (C && T - C.seen > 400) C = null;
+  if (!C) { C = G.held[id] = soulTake(H, x, feet, draw); C.t0 = T; C.n = 0; C.next = 0; } C.seen = T; var t = (T - C.t0) / 1000;
+  if (t >= C.next && (!C.n || left > 0.35)) { var P = [], n = C.pt.length / 2; for (var i = 0; i < SOUL.parts; i++) { var j = Math.floor(Math.random() * n), fy = C.pt[j * 2 + 1], y = (fy * 2.025 - 0.25) / 1.05; P.push(C.pt[j * 2] + (Math.random() - 0.5) * 0.015, fy, Math.max(0, Math.min(1, 0.62 * (1 - y) + 0.1 + 0.24 * Math.random())), Math.random(), Math.random(), Math.random()); }
+    G.q.push({ C: C, P: P, x: x, feet: feet, t: T + Math.random() * 90, sd: Math.random() * 6.28, a: C.n ? SOUL.again : 1, dir: dir, st: 0, cv: null }); C.n++; C.next = C.n === 1 ? SOUL.every + 0.1 : C.next + SOUL.every; }
+  return C; }
+function soulDim(ctx, C, x, feet) { if (!C) return; ctx.save(); ctx.globalAlpha *= SOUL.dark * Math.min(1, (performance.now() - C.t0) / 400); ctx.drawImage(C.dark, x + C.dx, feet + C.dy, C.W, C.HH); ctx.restore(); } /* the body left behind (he is frozen, so the picture fits) */
+function soulAt(s, u) { var C = s.C, v = Math.pow(u, SOUL.pow - 1), sy = 1 + 0.7 * v; return { v: v, sy: sy, sx: 1 + 0.1 * Math.sin(Math.PI * Math.min(1, u * 2)) - 0.35 * v, top: s.feet - (0.1 * u + v * u) * SOUL.rise * C.H + C.dy * (1 + 0.5 * (sy - 1)) }; }
+function soulWob(s, u, f) { return Math.sin(f * 5.5 - u * 9 + s.sd) * s.C.H * 0.09 * (0.25 + f) * Math.min(1, u * 3); }
+function soulDraw(ctx, store) { var G = store.fearSouls; if (!G) return; var T = performance.now(); G.q = G.q.filter(function (s) { if (T - s.t < (SOUL.life + SOUL.tail) * 1000) return true; if (s.cv) s.cv.width = 0; return false; });
+  Object.keys(G.held).forEach(function (id) { if (T - G.held[id].seen > 3000) delete G.held[id]; }); if (!G.q.length || !soulImg()) return; var M = ctx.getTransform(), py = function (y) { return M.d ? (Math.round(y * M.d + M.f) - M.f) / M.d : y; }; ctx.save(); ctx.shadowBlur = 0;
+  G.q.forEach(function (s) { var C = s.C, u = (T - s.t) / 1000 / SOUL.life, i, big = C.H / 46; if (u <= 0) return; /* not all in step: their pictures aren't rebuilt in the same frame */
+    if (u < 1) { var A = soulAt(s, u), st = Math.min(SOUL.st - 1, Math.round(Math.max(0, (u - SOUL.d0) / (SOUL.d1 - SOUL.d0)) / 1.04 * (SOUL.st - 1))), im = C.c, w0 = im.width, h0 = im.height;
+      if (st) { if (st !== s.st) { if (!s.cv) { s.cv = document.createElement("canvas"); s.cv.width = w0; s.cv.height = h0; } var k = s.cv.getContext("2d"); k.globalCompositeOperation = "source-over"; k.clearRect(0, 0, w0, h0); k.drawImage(C.c, 0, 0); k.globalCompositeOperation = "source-atop"; soulCell(k, SOUL.st + st, w0, h0); k.globalCompositeOperation = "destination-in"; soulCell(k, st, w0, h0); s.st = st; } im = s.cv; } /* one more bite out of him */
+      var N = SOUL.strips, sh = h0 / N, h1 = C.HH / N * A.sy, al = s.a * Math.min(1, u / 0.12) * (1 - 0.35 * u); ctx.save(); ctx.beginPath(); ctx.rect(s.x - C.W, s.feet - C.H * 9, C.W * 2, C.H * 9 + 1); ctx.clip(); /* comes out of him: nothing below his feet */
+      for (i = 0; i < N; i++) { var f = i / N, w = C.W * A.sx * (1 - 0.35 * A.v * f), y0 = py(A.top + i * h1), y1 = py(A.top + (i + 1) * h1); if (y0 > s.feet + 1) break; ctx.globalAlpha = al * (1 - 0.35 * f * Math.min(1, u * 2.2)); ctx.drawImage(im, 0, i * sh, w0, sh, s.x - w / 2 + soulWob(s, u, f), y0, w, y1 - y0); } ctx.restore(); }
+    if (u > SOUL.d0) for (i = 0; i < s.P.length; i += 6) { var P = s.P, ur = SOUL.d0 + (SOUL.d1 - SOUL.d0) * P[i + 2], age = (u - ur) * SOUL.life, r = P[i + 3], b = P[i + 4], c = P[i + 5], L = 0.5 + 0.45 * b; if (age <= 0 || age >= L) continue; /* a flake: breaks off where he was, blown up and away from Baelgor */
+      var B = soulAt(s, ur), q = age / L, fx = P[i], fy = P[i + 1], X = s.x + (fx - 0.5) * C.W * B.sx * (1 - 0.35 * B.v * fy) + soulWob(s, ur, fy) + (s.dir * (10 + 46 * r) * age * (0.5 + 1.4 * age) + Math.sin(age * 9 + c * 6.28) * 4.4 * q) * big, Y = B.top + fy * C.HH * B.sy - ((16 + 34 * c) * age + 20 * B.v * age * (1 - 0.4 * q) - Math.cos(age * 7 + r * 6.28) * 1.6) * big;
+      if (Y > s.feet + 1) continue; var z = (1.5 + 2.4 * b * b) * (1 - 0.7 * q * q) * big, sp = Math.floor(r * 7.99 + age * 9) % 8; ctx.globalAlpha = Math.min(1, s.a * 1.15) * (1 - q * q); ctx.drawImage(soulIm, SOUL.cw + sp * SOUL.flk, 4 * SOUL.ch + Math.floor((c * 7.3 + r * 5.1) % 1 * 3.99) * SOUL.flk, SOUL.flk, SOUL.flk, X - z / 2, Y - z / 2, z, z); } });
+  ctx.restore(); }
 var HERO_ATK2 = { baelgor: { parts: ["baelgor_atk2a", "baelgor_atk2b"], impact: 35 } };
 function heroAtk2Def(key) { var d = HERO_ATK2[key]; if (!d || typeof HERO_ANIMS === "undefined") return null; if (!d.n) { d.n = 0; d.parts.forEach(function (p) { d.n += HERO_ANIMS[p].rows.skill[1]; }); d.fps = HERO_ANIMS[d.parts[0]].fps.skill; } return d; }
 function heroAtk2Ms(key) { var d = heroAtk2Def(key); return d ? d.n / d.fps * 1000 : 0; }
@@ -40130,7 +40168,7 @@ function ptMountArena() {
           + '<button type="button" data-fs="plclear" style="display:block;width:100%;margin:0;font:bold 11px sans-serif;border-radius:4px;padding:5px 6px;border:1px solid #e06a5a;background:#4a1e1e;color:#ffb4a8;">' + (FEAR_TEST.plAsk ? 'Cleared!' : 'Clear log') + '</button></div>' : '')
         + '<button type="button" data-fs="lay" style="display:block;width:100%;margin:6px 0 4px;padding:4px 6px;font:bold 10px sans-serif;text-align:left;border:none;background:none;color:#f0c95f;">' + (FEAR_TEST.lay ? '▾' : '▸') + ' Battle layers (tap to hide)</button>'
         + (FEAR_TEST.lay ? grid + PT_ITEMS_A.map(function (it) { return ptBtnH("data-pt", it[0], it[1], !!PT[it[0]]); }).join("") + '</div>' : '')
-        + '<button type="button" data-fs="fearsec" style="display:block;width:100%;margin:6px 0 4px;padding:4px 6px;font:bold 10px sans-serif;text-align:left;border:none;background:none;color:#f0c95f;">' + (FEAR_TEST.sec ? '▾' : '▸') + ' Fear test (looks only)</button>'
+        + '<button type="button" data-fs="fearsec" style="display:block;width:100%;margin:6px 0 4px;padding:4px 6px;font:bold 10px sans-serif;text-align:left;border:none;background:none;color:#f0c95f;">' + (FEAR_TEST.sec ? '▾' : '▸') + ' Spare hand effect (looks only)</button>'
         + (FEAR_TEST.sec ? grid
           + '<button type="button" data-fs="1" style="display:block;width:100%;margin:0;font:bold 11px sans-serif;border-radius:4px;padding:6px;border:none;background:#3ab7d8;color:#06223a;">Spawn Fear</button>'
           + '<button type="button" data-fs="loop" style="display:block;width:100%;margin:0;font:bold 11px sans-serif;border-radius:4px;padding:5px 6px;border:1px solid #3ab7d8;background:' + (FEAR_TEST.loop ? '#3ab7d8' : '#12324a') + ';color:' + (FEAR_TEST.loop ? '#06223a' : '#cfeeff') + ';">Repeat 6 s: ' + (FEAR_TEST.loop ? 'ON' : 'off') + '</button>'
@@ -40204,7 +40242,7 @@ function plShare() { var tx = plText(), nm = "arena_perf_" + KS_BUILD + "_" + ne
 function fearTestSpawn() { /* v1770: fires a Fear for the looks only (the fight itself doesn't change): Baelgor (or your first hero) grabs the first enemy hero still standing */
   FEAR_TEST.nextAt = performance.now() + 6000; var S = arenaAnim.heroScreen || {}, H = arenaAnim.heroHp || {}, ks = Object.keys(S).filter(function (k) { return /^[pa]_/.test(k) && HERO_DEFS[k.slice(2)] && !(H[k] && H[k].ko); });
   var me = ks.filter(function (k) { return k.charAt(0) === "p"; }), foe = ks.filter(function (k) { return k.charAt(0) === "a"; });
-  var cst = me.indexOf("p_baelgor") >= 0 ? "p_baelgor" : (me[0] || "p_none"); fearStart(arenaAnim, cst, foe[0] || null, 4);
+  var cst = me.indexOf("p_baelgor") >= 0 ? "p_baelgor" : (me[0] || "p_none"); fearStart(arenaAnim, cst, foe[0] || null, 4, false, true);
   if (!foe[0]) { var cv = document.getElementById("arenaCanvas"), Fe = arenaAnim.fearFx[arenaAnim.fearFx.length - 1], w = cv ? cv.clientWidth : 400, gF = groundYFor(cv ? cv.clientHeight : 400) + 7; fearSetPos(Fe, w / 2, gF, gF - 60 * heroSpriteVisualScale / 100); Fe.frozen = true; } }
 /* v1580 (Harley: Options > Light backgrounds): the Conquest sky and far background layers are drawn on their own canvas behind the battle at 2x
    sharpness (max), which the phone stretches for free when it puts the screen together; everything else (near layer, road, heroes, enemies,
@@ -50213,7 +50251,7 @@ function drawArenaFrame(ctx, w, h) {
             else { var hsT = arenaAnim.heroScreen && arenaAnim.heroScreen[opPreD + Rd.tgt], tEd = arenaAnim.heroHp && arenaAnim.heroHp[opPreD + Rd.tgt]; if (hsT && !(tEd && tEd.ko)) { Rd.tx = hsT.x; Rd.ty = hsT.y + 13; } }
           }
           var Pd = arenaAnim.battleEnded ? null : heroDiveStep(ctx, arenaAnim, key, Rd, nDv, hsA); Rd.ph = Pd ? Pd.ph : null;
-          if (Pd) { lpA.dvAt = { x: Pd.x, y: Pd.y - 13 }; if (stunA) drawStunMarks(ctx, Pd.x, Pd.y - 44 * hsA, hsA); arenaAnim.heroScreen[flashKey] = { x: Pd.x, y: Pd.y - 13 }; ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), Pd.x, Pd.y - 13 + size / 2 + 10); return; }
+          if (Pd) { lpA.dvAt = { x: Pd.x, y: Pd.y - 13 }; arenaAnim.heroScreen[flashKey] = { x: Pd.x, y: Pd.y - 13 }; ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), Pd.x, Pd.y - 13 + size / 2 + 10); return; }
           if (Rd.landX != null) (arenaAnim.dvGlide || (arenaAnim.dvGlide = {}))[flashKey] = { t: nDv, x: Rd.landX, y: (Rd.landY != null ? Rd.landY : slot.y + 13) - 13 }; /* then glide to where the sim has him (deck target: hops down to the fortress nose) */
           delete arenaAnim.heroLeap[flashKey]; lpA = null;
         }
@@ -50248,7 +50286,7 @@ function drawArenaFrame(ctx, w, h) {
             if (lpA.thrown && SAa.throwFrame2 != null && !lpA.thrown2 && nLp - lpA.t0 >= SAa.throwFrame2 / SAa.fps.skill * 1000) lpA.thrown = !(lpA.thrown2 = true); /* v1678: second slash */
             if (!lpA.thrown && nLp - lpA.t0 >= (SAa.throwFrame || 0) / SAa.fps.skill * 1000) { lpA.thrown = true; heroSkillOnThrow(arenaAnim, key, slot.x + (isPlayerSide ? 6 : -6) * hsA, slot.y + 13 - lfA - SAa.ay * (SAa.dispH * hsA / SAa.ch) * 0.72, (HERO_COMBAT_FX[key] && HERO_COMBAT_FX[key].slashOne && posVis && typeof endX === "number") ? [tomSlashAim(lpA.thrown2 ? 1 : 0, slot.x + (isPlayerSide ? 6 : -6) * hsA, slot.y + 13 - lfA - SAa.ay * (SAa.dispH * hsA / SAa.ch) * 0.72, slot.y + 13, w, h, hsA, isPlayerSide)] : arenaEnemyTargets(w, h, isPlayerSide), hsA, slot.x, slot.y + 13, 0, w, isPlayerSide ? 1 : -1, groundYFor(h) + 10 * hsA); /* v1694: Tom's slashes fly from his sword to the enemy ship's nose (the same line the battle uses for what they touch) */ /* v1511: sky effects land on the infantry feet line, not a rider's deck */ } /* v1506: generic effect frame */
             if (heroDashHidden(arenaAnim, key, isPlayerSide ? 1 : -1)) return; /* v1926: gone while his Blade Storm runs */
-            drawHeroAnim(ctx, key + "_skill", slot.x, slot.y + 13 - lfA, "skill", hsA, flLp, 0); if (stunA) drawStunMarks(ctx, slot.x, slot.y + 13 - arenaAnim.heroLift[flashKey].v - 40 * hsA, hsA); /* v2184 */
+            drawHeroAnim(ctx, key + "_skill", slot.x, slot.y + 13 - lfA, "skill", hsA, flLp, 0);
             ctx.font = "bold 8px sans-serif"; ctx.fillStyle = "#f0c95f"; ctx.textAlign = "center"; ctx.fillText(String(sprite.h.level), slot.x, (slot.deck && (isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || fsDefault())).barsAbove) ? slot.y - 28 : slot.y + size / 2 + 10);
             return;
           }
@@ -50323,7 +50361,8 @@ function drawArenaFrame(ctx, w, h) {
       var hh = arenaAnim.heroHp && arenaAnim.heroHp[(isPlayerSide ? "p_" : "a_") + key];
       lastSlot = null;
       var fkW = (isPlayerSide ? "p_" : "a_") + key; fearWrapDraw(arenaAnim, fkW, ctx, function (fc) { var c0F = ctx; ctx = fc; var stF = arenaStunned(fkW), stM = arenaAnim.stunAt || (arenaAnim.stunAt = {}); if (stF) { if (!stM[fkW]) stM[fkW] = performance.now(); } else delete stM[fkW]; var inLeap = arenaAnim.heroLeap && arenaAnim.heroLeap[fkW]; /* v2184: frozen in the pose he had */
-        try { if (stF && !inLeap) heroAnimNow = stM[fkW]; drawOneHero(key, i); if (stF && !inLeap && arenaAnim.heroScreen && arenaAnim.heroScreen[fkW]) { var spS = arenaAnim.heroScreen[fkW], hSt = heroSpriteVisualScale / 100, haS = HERO_ANIMS[key]; drawStunMarks(ctx, spS.x, spS.y + 13 - (haS ? Math.min(46, haS.dispH * (haS.sizeMul || 1) * 0.92) : 34) * hSt - 3 * hSt, hSt); } } finally { heroAnimNow = null; ctx = c0F; } }, function () { var sF = arenaAnim.heroScreen && arenaAnim.heroScreen[fkW], lfF = arenaAnim.heroLift && arenaAnim.heroLift[fkW], hF = heroSpriteVisualScale / 100; if (!sF) return null; var lv = lfF && performance.now() - lfF.t < 120 ? lfF.v : 0; return { x: sF.x, feet: sF.y + 13, cy: sF.y + 13 - lv - 18 * hF }; }); /* v1735: Fear pulse / echo / residue */
+        try { if (stF && !inLeap) heroAnimNow = stM[fkW]; drawOneHero(key, i); if (stF && arenaAnim.heroScreen && arenaAnim.heroScreen[fkW]) { var spS = arenaAnim.heroScreen[fkW], hSt = heroSpriteVisualScale / 100, haS = HERO_ANIMS[key], lfS = arenaAnim.heroLift && arenaAnim.heroLift[fkW], ftS = spS.y + 13 - (inLeap && lfS && performance.now() - lfS.t < 120 ? lfS.v : 0);
+          var soC = soulHold(arenaAnim, fkW, spS.x, ftS, (haS ? Math.min(46, haS.dispH * (haS.sizeMul || 1) * 0.92) : 34) * hSt * (inLeap ? 1.35 : 1), hh ? hh.st || 0 : 0, isPlayerSide ? -1 : 1, function (k) { var cS = ctx; ctx = k; try { drawOneHero(key, i); } finally { ctx = cS; } }); soulDim(ctx, soC, spS.x, ftS); } /* v2185: his soul leaves him */ } finally { heroAnimNow = null; ctx = c0F; } }, function () { var sF = arenaAnim.heroScreen && arenaAnim.heroScreen[fkW], lfF = arenaAnim.heroLift && arenaAnim.heroLift[fkW], hF = heroSpriteVisualScale / 100; if (!sF) return null; var lv = lfF && performance.now() - lfF.t < 120 ? lfF.v : 0; return { x: sF.x, feet: sF.y + 13, cy: sF.y + 13 - lv - 18 * hF }; }); /* v1735: Fear pulse / echo / residue */
       var skDk = isPlayerSide ? fortressSkin() : (arenaAnim.aiFortressSkin || fsDefault());
       if (hh && lastSlot && lastSlot.deck && skinAnimReady(skDk)) { (arenaAnim.deckBars || (arenaAnim.deckBars = [])).push({ x: lastSlot.x, y: skDk.barsAbove ? lastSlot.y - 24 : lastSlot.y + 24, hh: hh }); hh = null; } /* v1530: drawn after the front hull */
       if (hh && lastSlot) { // per-hero HP bar (same system as Conquest)
@@ -50619,7 +50658,7 @@ function drawArenaFrame(ctx, w, h) {
   }
 
   // Weather — falls in front of the whole scene, same technique as Border
-  ctx = ptCtx("a_fx", ptRealA); fearDrawPulse(ctx, arenaAnim, w, h); /* v1735: Fear heartbeat */
+  ctx = ptCtx("a_fx", ptRealA); fearDrawPulse(ctx, arenaAnim, w, h); /* v1735: Fear heartbeat */ soulDraw(ctx, arenaAnim); /* v2185 */
   // Skirmish's drawIdleAnim, drawn from arenaAnim's own particle list.
   ctx = ptCtx("a_weather", ptRealA);
   var arenaEnvDraw = arenaEnvironment();
@@ -51146,7 +51185,7 @@ function renderArenaBattleScreen() {
     arenaAnim.battleStartTime = performance.now();
     arenaAnim.battleEnded = false;
     arenaAnim.cloneD = null; arenaAnim.gerbDeaths = null; arenaAnim.heroHp = null; arenaAnim.heroD = null; arenaAnim.lastX = null; arenaAnim.koT = null;
-    arenaAnim.heroLeap = null; arenaAnim.stunAt = null; arenaAnim.dvGlide = null; arenaAnim.dvBursts = null; arenaAnim.wards = null; arenaAnim.heals = null; arenaAnim.souls = null; arenaAnim.roranEmbers = null; arenaAnim.dodgeEv = null; arenaAnim.blink = null; arenaAnim.hzStars = null; arenaAnim.hzGhosts = null; arenaAnim.hzWarps = null; arenaAnim.hzPillars = null; arenaAnim.hzBeams = null; arenaAnim.hzSky = null; /* v1503 */
+    arenaAnim.heroLeap = null; arenaAnim.stunAt = null; arenaAnim.fearSouls = null; arenaAnim.dvGlide = null; arenaAnim.dvBursts = null; arenaAnim.wards = null; arenaAnim.heals = null; arenaAnim.souls = null; arenaAnim.roranEmbers = null; arenaAnim.dodgeEv = null; arenaAnim.blink = null; arenaAnim.hzStars = null; arenaAnim.hzGhosts = null; arenaAnim.hzWarps = null; arenaAnim.hzPillars = null; arenaAnim.hzBeams = null; arenaAnim.hzSky = null; /* v1503 */
     var canvas = document.getElementById("arenaCanvas");
     // Logical (CSS-pixel) dimensions, same as the draw loop above — these
     // feed arenaSlotPos() to compute projectile spawn points, which must
@@ -51239,8 +51278,8 @@ function renderArenaBattleScreen() {
         if (!HL[hk] || performance.now() - HL[hk].t0 > SH.rows.skill[1] / SH.fps.skill * 1000 - 40) HL[hk] = { t0: performance.now() - SH.throwFrame / SH.fps.skill * 1000 - 700, thrown: true, started: false }; });
       (state.casts || []).forEach(function (cs) { var mU = /^([pa]_\w+):uncast:$/.exec(cs); if (mU && arenaAnim.heroLeap && arenaAnim.heroLeap[mU[1]]) arenaAnim.heroLeap[mU[1]].cut = true; }); /* v2184 */
       (state.casts || []).forEach(function (cs) { var mG = /^([pa])_(\w+):gaze:(\w*)$/.exec(cs); if (!mG) return; var skG = HERO_DEFS[mG[2]] && (HERO_DEFS[mG[2]].conquestSkills || [])[0];
-        if (mG[3]) { var gzE = ((mG[1] === "p" ? state.aiHeroes : state.playerHeroes) || []).filter(function (e) { return e.id === mG[3]; })[0]; fearStart(arenaAnim, mG[1] + "_" + mG[2], (mG[1] === "p" ? "a_" : "p_") + mG[3], (gzE && gzE.st) || (skG && skG.gaze && skG.gaze.sec) || 4); return; } /* v2184: the hand holds as long as the stun */
-        fearStart(arenaAnim, mG[1] + "_" + mG[2], null, 3.7); /* empty: the grab plays through (fist closes on nothing), then it sinks */ var Fe = arenaAnim.fearFx[arenaAnim.fearFx.length - 1], gF = groundYFor(h) + 7; fearSetPos(Fe, w / 2, gF, gF - 60 * heroSpriteVisualScale / 100); Fe.frozen = true; }); /* v1735: Fear visuals; v1736: nobody jumping - the hand rises in the middle of the arena and grabs nothing */ /* v1730: Baelgor's slash starts (its hit lands impactSec later in the sim) */
+        if (mG[3]) { var gzE = ((mG[1] === "p" ? state.aiHeroes : state.playerHeroes) || []).filter(function (e) { return e.id === mG[3]; })[0]; fearStart(arenaAnim, mG[1] + "_" + mG[2], (mG[1] === "p" ? "a_" : "p_") + mG[3], (gzE && gzE.st) || (skG && skG.gaze && skG.gaze.sec) || 4); return; } /* v2184: as long as the stun */
+        fearStart(arenaAnim, mG[1] + "_" + mG[2], null, 3.7); }); /* nobody left to stun: only his heartbeat */ /* v1730: Baelgor's slash starts (its hit lands impactSec later in the sim) */
       var playerFiredFlat = false, playerFiredArc = false, aiFiredFlat = false, aiFiredArc = false;
       state.playerHitAttackers.forEach(function (id) {
         var def = HERO_DEFS[id];

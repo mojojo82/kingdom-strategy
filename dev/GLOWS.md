@@ -47,7 +47,8 @@ Everything in the Conquest list that belongs to heroes or weapons, plus:
 |---|---|---|
 | Weapon shots: small glow, bigger on big shots | `drawFormation` (`p.color`) | live |
 | Arena lightning | `aBolt`, `drawFormation` | live, short |
-| Zarek / Tom / Baelgor skill pieces, Fear's red cracks | `drawHeroThrows`, `fearCarve` | cracks: once; the rest live |
+| Zarek / Tom / Baelgor skill pieces | `drawHeroThrows` | live |
+| Fear's red cracks (`fearCarve`): only with the spare hand effect since v2185, no skill uses it. Fear's souls (`soulDraw`) have a painted red rim, no glow or shadow | Arena | none in normal play |
 | Back button on the Arena bar | `#screenBar .bk` | still |
 
 (Pages such as Events, Bag, Research and the Sword of Power window also use small shadows; they are not listed because nothing moves behind them. v2140 added a glow inside the Sword of Power window.)

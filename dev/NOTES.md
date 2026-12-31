@@ -9497,3 +9497,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Win rates (dev/balance/baelgor_fear_v2184.js; Lv80, no weapons), Fear Lv 1-5: vs others 35 / 39 / 42 / 51 / 63 (before 30-34), vs the same four + Hanzo 3 / 5 / 5 / 14 / 41 (before 4-7).
 - With a Railgun on both ships Lv 5 does WORSE than Lv 3-4 (vs others 33 vs 40, vs Hanzo 6 vs 23): each Railgun shot (about 4.5 s and 10.8 s) knocks out everyone standing, so the side that wins the opening is standing for the second shot while the other side is already down and comes back sooner. Same at Railgun Lv 10-50. Other weapons don't change the numbers. Not fixed: told Harley.
 - Tests: baelgor_fear_v2184.js (who is stunned how long, leaps), battle_showcase_rec.js FEAR=1-5 (virtual clock), fear_fx_rec.js SK / OLV, core.test, referee, meta check (same known warning). Headless only.
+
+## v2185 - Fear: the victims' souls leave them, the giant hand is a spare (31 Dec 2026)
+- Harley: "The souls effect goes in. Instead on this skill we wont use the hand animation. Im going to use that for a completely different skill so just list it somewhere as spare skill for now". Looks only: stuns, damage and balance unchanged.
+- Every hero Fear holds goes dark and a pale copy of his own frozen pose with a red rim lifts out of him, slow then fast, crumbling into red flakes from the feet up. A new, fainter soul about every second until he is let go. Lv 1-3 one hero, Lv 4-5 the whole team. Works for every hero without new art; a hero caught in a leap hangs in the air. Replaces the three red marks (v2184). Baelgor's heartbeat stays.
+- soulHold / soulDim / soulDraw (after drawHeroAnim's Fear block). Pattern + flakes = art/fx/soul_masks.webp (dev/fx/build_soul_masks.py), because Unity's canvas can't read or write pixels (flakes start from an oval there).
+- The hand: fearStart(..., hand = true) only; not loaded any more unless it plays. Listed in dev/SPARE_EFFECTS.md with the Nightmare (Candidate 2) and the ribbon coil.
+- Fear is arenaOnly, so Conquest shows nothing new.
+- Script time (fear_soul_perf.js, whole team, headless Chromium, not a phone): typical 1.5 ms a frame, 95% under 4.3, worst 15 (first version 46: the picture was unpacked during the first Fear; now at load, and the heroes are a few ms out of step).
+- Tests: battle_showcase_rec.js FEAR=5 and 2, core.test, referee. Headless only.
