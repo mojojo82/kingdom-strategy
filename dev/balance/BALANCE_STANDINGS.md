@@ -366,3 +366,4 @@ Results: results/baelgor_fear_all.json (others / Hanzo teams / same four teammat
   - Lv5 one hero (skill) 4s + cancels a leap {"others":25.4,"hanzoTeams":14.4,"sameTeamVsHanzo":14.4}
   - Lv5 everyone 3s {"others":34.5,"hanzoTeams":9.9,"sameTeamVsHanzo":14}
 - How many Fears he gets off (dev/balance/baelgor_fear_count.js, results/baelgor_fear_count.json; Lv80, Fear Lv5, fights ~57 s): starts 1.0-1.5, lands 0.8-1.3 a fight. Everyone 3 s: 0 stuns in 11-23% of fights (2% in his best line-up), exactly 1 in 65-80%, 2+ in 8-31%; ~3.5 heroes each; the team is frozen 2.7-4 s of the fight. Warning: everyone 3 s + cancel makes Roran + Kessa + Bram + Juno + Baelgor beat the same four + Hanzo 97% (now 69%; closest-to-skill 4 s + cancel 86%).
+- Plan level by level (dev/balance/baelgor_fear_plan.js; best = Roran + Kessa + Bram + Juno vs the same four + Hanzo; mirror = 400 line-ups vs the same four + Hanzo):
