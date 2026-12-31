@@ -83,3 +83,27 @@ Very good. Keep this exact frame: same design, same position, same size, same op
 1. The outer outline is now slightly too thin and too light. Make it about one and a half times as thick and almost black (very dark warm brown), still a little uneven like hand-inked line work, thicker at the corners. Add the same dark line, but finer, where big parts overlap: shield over banner, brazier over pillar, laurel over beam. No other inside lines.
 2. Make the stone a cooler, darker weathered grey with a bit more contrast between the light and dark facets.
 ```
+
+## The other 7 (same chat, 31 Dec 2026, "aim for 3px"). Attached each time: `refs/<name>_v2_on_grey.webp` -> `<name>_gpt_v1.webp`
+
+Order: kaiju, pathfinder, boss, siege, spotlight, coronation, festival. Built with `dev/frames/build_v3.py` (thins Arena + Kaiju to 3 px, finds the picture box).
+
+**Prompt (NAME and DESIGN from the list below)**
+```
+Now the next avatar frame of the same set: "NAME". The attached picture is MY old version: keep its theme and layout, but redraw it in exactly the style of the frames you made in this chat (stone Arena Champion, Kaiju Rampage): same matte flat facets, same calm colours, same chunky simple shapes, almost no inside lines, no gloss, no glow.
+
+OUTLINE: the same dark hand-inked outline but clearly THINNER, only HALF as thick as on the frames you made so far: about 8 pixels in this 1254 pixel picture, all the way round. No white edge.
+
+Design: DESIGN
+
+Rules: same picture size, same frame size and same square opening as the last frame, centred, clear space on all sides, nothing cropped. The band is thin, about 10-12% of the frame's width on each side; decorations may overlap the opening only a little. Fill BOTH the background and the opening with one flat pure green #00FF00, no shadow, no gradient, no green light on the frame. One frame only, NO text.
+```
+Kaiju (sent first) said instead: "in exactly the style of the last frame you made (the stone Arena Champion)" and "OUTLINE: the same dark hand-inked outline but a little THINNER than on the last frame, about 10 pixels in this 1254 pixel picture. No white edge." (came out too thick, so it was thinned by code).
+
+- **Kaiju Rampage:** the body of a dark stone-scaled monster forms the frame: its thick tail runs up the left side, across the top and down the right side with a row of six or seven big plain purple crystal spines along the outside of the top right; its roaring head with one yellow eye sits at the bottom-left corner; at the bottom-right corner one clawed hand holds a plain round cyan crystal ball (no glow); a few big rubble stones along the bottom. Leave out the buildings and the orange plates.
+- **Coronation:** a square frame of old gold wood-like trim wrapped in one broad deep royal-purple velvet sash with a plain gold edge; a gold crown with one cyan gem at the top centre; a gold sceptre lying diagonally over the top-left corner; a gold orb with a small cross on the bottom-right corner; one gold tassel on the right side. Nothing else.
+- **Kingdom Festival:** two plain wooden posts and a wooden bottom beam; one string of five big triangular bunting flags (muted blue, red, yellow, purple) hanging across the top; one simple yellow and pink firework burst made of flat chunky rays on the top-right corner; one blue gift box with a red bow at the bottom-left corner; one broad yellow and blue ribbon curling around the bottom right. No loose confetti, no floating pieces, nothing green.
+- **Pathfinder:** an old parchment map forms the frame, with softly torn edges and one rolled corner at the top right; a round brass compass with a red and blue needle at the top centre; a simple wooden signpost with two arrow boards at the bottom-left corner standing on two grey stones (no grass, nothing green); a short dashed dark-red trail along the bottom edge ending in one dark-red X. This is the easy starter frame, so keep it the simplest.
+- **Boss Breaker:** a dented dark iron frame with one big bolt plate on each side; a cracked horned steel helmet with dark eye slits (no glow) at the top centre; one big war hammer and one axe crossed over the top-left corner; one torn deep-red cloth strip hanging at the top right; one big horned bone skull at the bottom centre with a smaller plain skull on each side. Nothing else.
+- **Siege Breaker:** a thick wooden battering ram with two iron bands and a grey iron ram head at its right end lies along the top edge; a grey castle wall with battlements forms the right side; a wooden post forms the left side with a torn blue banner showing one simple gold tower; one big curved ivory horn in an old-gold mount at the bottom-left corner; two broken wooden gate planks with one iron strap at the bottom right; a few big rubble stones along the bottom. No chain.
+- **Hero's Spotlight:** deep muted red theatre curtains hang from a plain old-gold rail and are drawn back down both sides, each tied with one gold tassel; a big plain gold star with two simple laurel leaves and a short blue ribbon behind it at the top centre; a plain wooden stage floor along the bottom; one small dark-grey spotlight lamp in each bottom corner pointing inwards, with NO light beam. No sparkles.
