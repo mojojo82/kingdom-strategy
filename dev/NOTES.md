@@ -9481,3 +9481,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Train or promote troops: 300 started today, batches add up (was 1 batch of any size). A troop count, not power: 300 is one round of the three Lv 1 buildings (128 each), while a power number would be a handful of T10. Counts when started.
 - state.daily.v = 2 marks the new counting; a day started before the update is converted. Server (dailyNeed): a record without v: 2 (LIVE, a page still open) keeps the old needs.
 - Tests: daily_amounts.js (new), daily_server_test, daily_gems_e2e, daily_gems_fail_e2e, daily_extra_e2e, daily_mail_e2e, daily_heal_ui, gather_v2030, core.test, referee. Headless only.
+
+## v2183 - hero skill levels need full stars (31 Dec 2026)
+- Harley: maxing a skill was too quick (437 books = 5 days for a max-effort free player); "a completed 4 star hero should give access to the lv 5 skill". Like Kingshot: skill level 2 / 3 / 4 / 5 needs 1 / 2 / 3 / 4 FULL stars. Every hero, Conquest + Expedition skills. Book costs unchanged. Levels bought before stay.
+- game.heroSkillStars / heroSkillLocked; levelUpHeroSkill refuses with need_stars (no books taken). Hero page: a lock with the stars needed instead of the book cost; tapping says why (miniToast).
+- Bots follow the same rule (botTierSave, botCore); their power targets are unchanged.
+- Free player, max effort (f2p_power.js, 45 days, before -> after): power 34.3 -> 34.7M, Conquest level 473 -> 421, unspent books 15 -> 1,657. First skill level 4 on day 34, no level 5 by day 45.
+- Tests: skill_stars.js (new), lifetime_ui.js, core.test, referee. Headless only.

@@ -48,7 +48,7 @@ const ROOT = path.join(__dirname, "../.."), DAYS = +process.argv[2] || 40;
         s.conquestRoster = fighters.slice(0, 5);
         for (let n = 0; n < 2000; n++) { const lo = s.conquestRoster.slice().sort((a, b) => s.heroes[a].level - s.heroes[b].level)[0]; if (!lo || !g.levelUpHero(lo).ok) break; }
         fighters.forEach((k) => { for (let n = 0; n < 20; n++) if (!g.starUpHero(k).ok) break; });
-        for (let n = 0; n < 50; n++) { let best = null; s.conquestRoster.forEach((k) => [0, 1, 2].forEach((i) => { const lv = g.heroSkillLevel ? (s.heroes[k].skillLevels.conquest[i] || 1) : 1; if (lv < 5) { const c = g.heroSkillCost(lv); if (!best || c < best.c) best = { k, i, c }; } })); if (!best || !g.levelUpHeroSkill(best.k, "conquest", best.i).ok) break; }
+        for (let n = 0; n < 50; n++) { let best = null; s.conquestRoster.forEach((k) => [0, 1, 2].forEach((i) => { const lv = g.heroSkillLevel ? (s.heroes[k].skillLevels.conquest[i] || 1) : 1; if (lv < 5 && !(g.heroSkillLocked && g.heroSkillLocked(k, lv))) { const c = g.heroSkillCost(lv); if (!best || c < best.c) best = { k, i, c }; } })); if (!best || !g.levelUpHeroSkill(best.k, "conquest", best.i).ok) break; }
         if ((s.weaponTickets || 0) > 0) g.weaponDraw(s.weaponTickets);
         WEAPON_DEFS.forEach((w) => { for (let n = 0; n < 50; n++) if (!g.levelUpWeapon(w.id).ok) break; });
         const wl = WEAPON_DEFS.filter((w) => !w.visualOnly && g.weaponLevel(w.id) > 0).sort((a, b) => g.weaponLevel(b.id) - g.weaponLevel(a.id));

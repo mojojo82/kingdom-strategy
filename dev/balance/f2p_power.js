@@ -112,7 +112,7 @@ const C = require(path.join(ROOT, "functions/core.js"));
     fighters.forEach((k) => { for (let n = 0; n < 30; n++) if (!g.starUpHero(k).ok) break; });
     /* Books: Conquest skills of the 5 first, then every skill (Conquest + Expedition both count for power), cheapest first */
     const skills = (list, groups) => { for (let n = 0; n < 400; n++) { let best = null; list.forEach((k) => groups.forEach((grp) => { const lv = s.heroes[k].skillLevels && s.heroes[k].skillLevels[grp]; if (!lv) return; const nmax = grp === "conquest" && H[k].conquestSkills ? H[k].conquestSkills.length : lv.length;
-      for (let i = 0; i < nmax; i++) { if (lv[i] >= 5) continue; const c = g.heroSkillCost(lv[i]); if (!best || c < best.c) best = { k, grp, i, c }; } })); if (!best || !g.levelUpHeroSkill(best.k, best.grp, best.i).ok) break; } };
+      for (let i = 0; i < nmax; i++) { if (lv[i] >= 5 || (g.heroSkillLocked && g.heroSkillLocked(k, lv[i]))) continue; const c = g.heroSkillCost(lv[i]); if (!best || c < best.c) best = { k, grp, i, c }; } })); if (!best || !g.levelUpHeroSkill(best.k, best.grp, best.i).ok) break; } };
     skills(s.conquestRoster, ["conquest"]); skills(fighters, ["conquest", "expedition"]);
     if ((s.weaponTickets || 0) > 0) g.weaponDraw(s.weaponTickets);
     WEAPON_DEFS.forEach((w) => { for (let n = 0; n < 60; n++) if (!g.levelUpWeapon(w.id).ok) break; });
