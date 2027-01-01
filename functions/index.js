@@ -867,7 +867,7 @@ const sgRoot = (K, aid) => K + "siege/" + aid;
 function sgId(s) { s = String(s || ""); if (!/^[A-Za-z0-9_-]{1,80}$/.test(s)) throw new C.GameError("invalid-argument", "bad id"); return s; }
 async function sgConfig(R) { const lo = (await liveopsConfig(R)) || {}; const SG = lo.sg || C.LIVE_SG_DEFAULT; if (SG.on === false) throw new C.GameError("failed-precondition", "Alliance Siege is off"); return { SG, lo }; }
 async function sgMember(tx, K, uid) { const ix = await tx.get(db.doc(K + "allyindex/" + uid)); const o = ix.exists ? ix.data() : null; if (!o || !o.aid) throw new C.GameError("failed-precondition", "not in an alliance"); return o; }
-function sgChat(tx, K, aid, text, now) { tx.set(db.doc(K + "alliances/" + aid + "/chat/" + now + "_siege" + Math.floor(Math.random() * 1e6)), { pid: "system", name: "🦏 Alliance Siege", text: text.slice(0, 300), ts: now, sys: true }); }
+function sgChat(tx, K, aid, text, now) { tx.set(db.doc(K + "alliances/" + aid + "/chat/" + now + "_siege" + Math.floor(Math.random() * 1e6)), { pid: "system", name: "🤖 Alliance Siege", text: text.slice(0, 300), ts: now, sys: true }); }
 function sgWhen(t) { const d = new Date(t); return d.toISOString().slice(5, 16).replace("T", " ") + " UTC"; }
 exports.siegeSchedule = wrap(async (req, uid, R, d) => {
   const K = kingdomRoot(R, d.srv), now = Date.now(), { SG } = await sgConfig(R);
@@ -884,7 +884,7 @@ exports.siegeSchedule = wrap(async (req, uid, R, d) => {
     hunts.push(h); hunts.sort((a, b) => a.start - b.start);
     tx.set(ref, { hunts }, { merge: true });
     tx.set(db.doc(sgRoot(K, me.aid) + "/h/" + hid), { start, end, x, y, total: 0, dmg: {}, names: {}, busy: {}, hits: 0, last: [], claimed: {} });
-    sgChat(tx, K, me.aid, d.now ? "🦏 " + h.by + " started an Alliance Siege - the boss is on the World map for " + SG.mins + " minutes. Rally up!" : "🦏 " + h.by + " scheduled an Alliance Siege for " + sgWhen(start) + " (" + SG.mins + " minutes).", now);
+    sgChat(tx, K, me.aid, d.now ? "🤖 " + h.by + " started an Alliance Siege - the boss is on the World map for " + SG.mins + " minutes. Rally up!" : "🤖 " + h.by + " scheduled an Alliance Siege for " + sgWhen(start) + " (" + SG.mins + " minutes).", now);
     return { ok: true, hunt: h };
   });
 });
@@ -895,7 +895,7 @@ exports.siegeCancel = wrap(async (req, uid, R, d) => {
     const ref = db.doc(sgRoot(K, me.aid)), s = await tx.get(ref), hunts = (s.exists && s.data().hunts) || [], h = hunts.filter((x) => x.id === hid)[0];
     if (!h) throw new C.GameError("not-found", "no such hunt"); if (h.start <= now) throw new C.GameError("failed-precondition", "it has already started");
     tx.set(ref, { hunts: hunts.filter((x) => x.id !== hid) }, { merge: true }); tx.delete(db.doc(sgRoot(K, me.aid) + "/h/" + hid));
-    sgChat(tx, K, me.aid, "🦏 The Alliance Siege at " + sgWhen(h.start) + " was cancelled.", now);
+    sgChat(tx, K, me.aid, "🤖 The Alliance Siege at " + sgWhen(h.start) + " was cancelled.", now);
     return { ok: true };
   });
 });
@@ -998,7 +998,7 @@ exports.siegeClaim = wrap(async (req, uid, R, d) => {
     [pT, aT].forEach((t) => { if (t) Object.keys(t.items).forEach((k) => { items[k] = (items[k] || 0) + t.items[k]; }); });
     const claimed = Object.assign({}, h.claimed || {}); claimed[uid] = true; tx.update(href, { claimed });
     const out = C.resRankExtra(C.resRankExtra(C.resolveFeatured(items, lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw }), C.RES_X.sgRank, pT ? SG.rank.indexOf(pT) : -1, eg), C.RES_X.sgAll, aT ? SG.alliance.indexOf(aT) : -1, eg); /* v2176: + supply chests */
-    if (Object.keys(out).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🦏 Alliance Siege rewards", "Your damage: " + mine.toLocaleString("en-US") + " (#" + place + " in your alliance) · alliance total: " + (h.total || 0).toLocaleString("en-US") + ".", out, "siege", now, "alliance"));
+    if (Object.keys(out).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🤖 Alliance Siege rewards", "Your damage: " + mine.toLocaleString("en-US") + " (#" + place + " in your alliance) · alliance total: " + (h.total || 0).toLocaleString("en-US") + ".", out, "siege", now, "alliance"));
     return { dup: false, items: out, mine, total: h.total || 0, place };
   });
 });
@@ -1014,7 +1014,7 @@ exports.siegeMs = wrap(async (req, uid, R, d) => {
     if (life < m.at) throw new C.GameError("failed-precondition", "not reached yet");
     got.push(m.at); tx.set(walletRef(R, uid), { sgMs: got }, { merge: true });
     const out = C.resolveFeatured(m.items, lo.fhw ? lo : { fhw: C.normalizeLiveops({}).fhw });
-    if (Object.keys(out).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🦏 Siege milestone reward", "Lifetime siege damage reached " + m.at.toLocaleString("en-US") + "!", out, "siege", now, "alliance"));
+    if (Object.keys(out).length) tx.set(mailCol(R, uid).doc(), C.makeMail("🤖 Siege milestone reward", "Lifetime siege damage reached " + m.at.toLocaleString("en-US") + "!", out, "siege", now, "alliance"));
     return { dup: false, items: out, sgLife: life, sgMs: got };
   });
 });

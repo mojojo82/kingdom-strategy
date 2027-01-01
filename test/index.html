@@ -3934,12 +3934,12 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #evWin .evw-sgsch { display:flex; gap:6px; margin-top:10px; } #evWin .evw-sgsch input { flex:1; min-width:0; background:#0f1828; color:#f6e7c4; border:1px solid #5d6f93; border-radius:8px; padding:6px; font:inherit; font-size:13px; color-scheme:dark; }
   #evWin .evw-sgh { margin:10px 0 4px; font-size:12px; font-weight:800; color:#c9b48a; } #evWin .evw-sgtr { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px dotted #33445f; } #evWin .evw-sgtr > span { width:56px; flex:none; font-weight:800; color:#ffd77a; font-size:12.5px; } #evWin .evw-sgtr .it { display:flex; flex-wrap:wrap; gap:5px; }
   .sg-albtn { width:100%; margin-top:8px; background:linear-gradient(180deg,#3a2712,#2a1c0c) !important; border:1.5px solid #c9a24a !important; color:#f6e2a6 !important; } .sg-albtn b { color:#ff8a6a; }
-  .sg-map { position:absolute; cursor:pointer; pointer-events:auto; } .sg-map img { display:block; width:100%; filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+  .sg-map { position:absolute; cursor:pointer; pointer-events:auto; } .sg-map .sgpic { display:block; position:absolute; left:0; bottom:0; width:100%; } .sg-map .sgcv { position:absolute; display:block; pointer-events:none; } .sg-map.warping .sgb { opacity:0; } .sg-map .sgb { transition:opacity .35s; } .sg-map .sgb img { width:20px; height:20px; vertical-align:-5px; margin:0 5px 0 -3px; }
   .sg-map .sgb { position:absolute; left:50%; top:-30px; transform:translateX(-50%); white-space:nowrap; background:rgba(40,10,6,.88); border:1.5px solid #f0861c; color:#ffd7a0; font-weight:800; font-size:12px; padding:3px 9px; border-radius:20px; }
   .sg-map .sgb b { margin-left:6px; color:#fff; } .sg-map .sgfx { position:absolute; inset:0; pointer-events:none; }
   .sg-map .sgn { position:absolute; top:30%; font-family:'KS Title','Lilita One',sans-serif; font-size:22px; color:#ffdf6b; -webkit-text-stroke:2px #5a1606; paint-order:stroke fill; animation:sgN 2.4s ease-out forwards; opacity:0; }
   @keyframes sgN { 0% { opacity:0; transform:translateY(10px) scale(.6); } 12% { opacity:1; transform:translateY(0) scale(1.15); } 70% { opacity:1; } 100% { opacity:0; transform:translateY(-60px) scale(1); } }
-  .sg-map.hit img { animation:sgShake .45s ease-out; } @keyframes sgShake { 0%,100% { transform:none; } 20% { transform:translateX(-4px); filter:brightness(1.6) drop-shadow(0 6px 8px rgba(0,0,0,.45)); } 50% { transform:translateX(3px); } 75% { transform:translateX(-2px); } }
+  .sg-map.hit :is(.sgpic, .sgcv) { animation:sgShake .45s ease-out; } @keyframes sgShake { 0%,100% { transform:none; } 20% { transform:translateX(-4px); filter:brightness(1.6); } 50% { transform:translateX(3px); } 75% { transform:translateX(-2px); } }
   /* v1621: Season Pass */
   #evWin .evw-sphd { height:190px; } #evWin .evw-splv { font-family:'KS Title','Lilita One',sans-serif; font-size:24px; color:#ffe6a0; -webkit-text-stroke:1.4px #2a1c08; paint-order:stroke fill; }
   #evWin .evw-spnote { font-size:11.5px; color:#c9b48a; margin-top:6px; line-height:1.35; } #evWin .evw-spnote b { color:#ffd77a; }
@@ -17685,7 +17685,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2196";
+var KS_BUILD = "v2197";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -25055,7 +25055,7 @@ function sgPickOpen(mode, rid) { SG.pick = { mode: mode, rid: rid || null, fi: -
 function sgPickHtml(act) {
   var P = SG.pick, S = game.state, have = sgPickHave(), r = P.mode === "join" ? SG.rallies.filter(function (x) { return x.id === P.rid; })[0] : null, hk = sgPickHeroes(), room = sgPickRoom(), mine = game.marchCapacity(hk);
   if (P.mode === "join" && (!r || r.done || Date.now() >= r.launch)) { SG.pick = null; return '<div class="evw-sgbox"><div class="evw-spnote">That rally has already marched.</div></div>'; }
-  var h = '<div class="evw-sgbox sgpick"><div class="t">' + (P.mode === "start" ? "🦏 Start a rally" : "🦏 Join " + escapeHtml(r.lname || "") + "'s rally") + "</div>";
+  var h = '<div class="evw-sgbox sgpick"><div class="t">' + (P.mode === "start" ? "🤖 Start a rally" : "🤖 Join " + escapeHtml(r.lname || "") + "'s rally") + "</div>";
   h += '<div class="mon-fm">' + sgPickForms().map(function (i) { var f = S.formations[i], ic = (f.heroKeys || []).filter(function (k) { return HERO_DEFS[k]; }).map(function (k) { return HERO_DEFS[k].icon; }).join(" ");
       return '<button type="button" data-sgpf="' + i + '"' + (P.fi === i ? ' class="on"' : "") + "><span>⚔️ " + escapeHtml(f.name || "Formation " + (i + 1)) + (ic ? " · " + ic : "") + "</span><small>" + (P.fi === i ? "✓ " : "") + game.marchCapacity(f.heroKeys || []).toLocaleString("en-US") + " max</small></button>"; }).join("")
     + '<button type="button" data-sgpf="-1"' + (P.fi === -1 ? ' class="on"' : "") + "><span>🏠 Reserve troops</span><small>" + (P.fi === -1 ? "✓ " : "") + game.marchCapacity([]).toLocaleString("en-US") + " max</small></button></div>";
@@ -25098,7 +25098,7 @@ function sgTroopsHome(now) {
   var S = game.state; if (!S.sgOut || !S.sgOut.length) return;
   S.sgOut.slice().forEach(function (o) {
     var r = SG.rallies.filter(function (x) { return x.id === o.rid; })[0];
-    if (r && r.done) { sgTroopsBack(o); var me = (r.shares || {})[PLAYER_ID]; if (me != null) try { miniToast("🦏 Rally hit " + sgFmt(r.hit) + " · your share " + sgFmt(me) + " · troops home"); } catch (e) {} return; }
+    if (r && r.done) { sgTroopsBack(o); var me = (r.shares || {})[PLAYER_ID]; if (me != null) try { miniToast("🤖 Rally hit " + sgFmt(r.hit) + " · your share " + sgFmt(me) + " · troops home"); } catch (e) {} return; }
     if (now - o.at > 3 * 3600000) { sgTroopsBack(o); return; } /* safety net */
     if (r || !cloudDb || !o.aid || (SG.chk[o.rid] && now - SG.chk[o.rid] < 15000)) return; SG.chk[o.rid] = now; /* not in the live list (another hunt / just loaded): look it up */
     cloudDb.doc(allyPath("siege/" + o.aid) + "/r/" + o.rid).get().then(function (sn) { var d = sn && sn.exists ? sn.data() : null; if (!d || d.done) sgTroopsBack(o); }, function () {});
@@ -25144,7 +25144,7 @@ function evSgHtml() {
   if (act) {
     var busyR = (act.busy || {})[PLAYER_ID], open = SG.rallies.filter(function (r) { return !r.done; }).sort(function (a, b) { return a.launch - b.launch; });
     if (SG.pick) out += sgPickHtml(act);
-    else out += '<div class="evw-sgbox"><div class="t">📣 Rallies</div>' + (busyR ? '<div class="evw-spnote">Your march is in a rally - it can join another once that one hits.</div>' : '<button type="button" class="evw-npbtn" data-sgrally="1"' + (SG.busy ? " disabled" : "") + ">🦏 Start a rally (" + C.wait + "s to gather)</button>")
+    else out += '<div class="evw-sgbox"><div class="t">📣 Rallies</div>' + (busyR ? '<div class="evw-spnote">Your march is in a rally - it can join another once that one hits.</div>' : '<button type="button" class="evw-npbtn" data-sgrally="1"' + (SG.busy ? " disabled" : "") + ">🤖 Start a rally (" + C.wait + "s to gather)</button>")
       + (open.length ? open.map(function (r) { var n = Object.keys(r.members || {}).length, inIt = !!(r.members || {})[PLAYER_ID], left = r.launch - now;
           return '<div class="evw-sgr"><div class="tx"><b>' + escapeHtml(r.lname || "Rally") + "'s rally</b><span>" + n + " / " + C.maxRally + " · " + Object.keys(r.members || {}).map(function (k) { return escapeHtml(r.members[k]); }).join(", ") + "</span>" + (r.armies ? '<span class="sgtr">👥 ' + sgFmt(r.sent || 0) + " / " + sgFmt(r.cap || 0) + " troops</span>" : "") + "</div>"
             + (left > 0 ? '<span class="cd">⏳ <b data-evend="' + r.launch + '">' + evLeft(left) + "</b></span>" : '<span class="cd">⚔️ attacking…</span>')
@@ -25168,17 +25168,135 @@ function evSgHtml() {
   out += '<div class="evw-sgbox"><div class="t">🎁 Rewards</div><div class="evw-spnote">After each hunt: the reward for your place in the alliance damage ranking, plus the alliance tier your alliance reached. Sent by mail.</div><div class="evw-sgh">🏅 Your place</div>' + rankRows(C.rank) + '<div class="evw-sgh">🏰 Alliance damage</div>' + tierRows(C.alliance) + "</div>";
   return out + '<div class="evw-foot">Start a rally on the siege boss and your alliance has ' + C.wait + " seconds to join and send troops, then it hits as one big battle: everyone's troops together, led by the rally leader's heroes, fortress and weapons. Your share = the damage your troops did (the leader also gets the heroes' damage). Troops all come home - none are lost. The boss can't be beaten - it's all about total damage. Tap the boss on the World map to get here.</div>";
 }
+/* ---- v2197: the Alliance Siege boss is the rust mech (Harley 1 Jan 2027, his Meshy model; art/models/rust_mech.json + _c.webp colour with soft sky light baked in
+   + _n.webp surface directions). Live 3D in its own small WebGL canvas on the siege spot: 20 rigid parts turned in code, facing south, wide stance, feet planted;
+   idles, and slashes the saw arm every 13 s. Wades when the spot is sea. Warps in the first time a player sees each hunt (SG_WARP seconds). No WebGL / a failed
+   load = the still picture (art/events/siege_boss.webp). Source, rig and bake: dev/bosses/rust_mech. ---- */
+var SGM = { unit: 6.53, x: 0.95, up: 1.45, dn: 0.62, ax: 0.03, ay: 0.13, gz: -0.418, fps: 30, cyc: 6.5, warp: 3.0, gl: null, cv: null, mo: null, bad: false, load: 0, t0: 0, warpAt: 0, saw: 0, last: 0, raf: 0, sea: 0, pow: 0 }; /* unit = tiles per model unit (he stands ~0.9 high); x / up / dn = the canvas round his feet, model units */
+var SGM_HIP = { L: [0.108, 0.14, -0.006], R: [-0.049, 0.14, -0.006] }, SGM_KNEE = { L: [0.124, 0.137, -0.172], R: [-0.061, 0.137, -0.172] }, SGM_ANK = { L: [0.134, 0.16, -0.315], R: [-0.071, 0.16, -0.315] },
+  SGM_ST = { L: [0.212, 0.095, -0.315, 20], R: [-0.158, 0.165, -0.315, -36] }, /* where each ankle stands + toes turned out (degrees) */
+  SGM_REST = { px: 0, py: 0, pz: 0, ptw: 0, bob: 0, lean: 5, tw: 0, roll: 0, hy: 0, hp: 0, aL: 54, sL: -10, bL: 0, aR: 48, sR: -14, bR: 42, jaw: 0 },
+  SGM_K = [[66, {}], [76, { aL: 62, sL: 10, tw: -8, lean: 7, hy: 6, pz: -0.012 }], [92, { aL: 48, sL: -140, bL: -10, tw: 20, lean: -6, pz: 0.006, py: 0.018, ptw: 5, roll: -3, hy: -16, sR: 6, aR: 50, bR: 50, jaw: 12 }],
+    [97, { aL: 47, sL: -146, bL: -10, tw: 22, lean: -7, pz: 0.008, py: 0.02, ptw: 6, roll: -3, hy: -18, sR: 8, aR: 49, bR: 52, jaw: 14 }], [102, { aL: 44, sL: -52, bL: 12, tw: -20, lean: 14, pz: -0.016, py: -0.018, ptw: -7, roll: 3, hy: 10, sR: -22, aR: 52, bR: 30, jaw: -4, bob: -0.014 }],
+    [106, { aL: 40, sL: -6, bL: 22, tw: -31, lean: 16, pz: -0.022, py: -0.022, ptw: -10, roll: 4, hy: 18, sR: -28, aR: 54, bR: 28, jaw: -5, bob: -0.018 }], [112, { aL: 42, sL: -2, bL: 22, tw: -32, lean: 15, pz: -0.02, py: -0.021, ptw: -10, roll: 4, hy: 18, sR: -28, aR: 54, bR: 28, jaw: -4, bob: -0.016 }], [132, {}]],
+  SGM_SP = [[0, 5], [60, 5], [80, 30], [112, 34], [140, 5], [156, 5]];
+function sgmAt(f, slash) { /* the joint angles at frame f (24 a second) of the 6.5 s loop */
+  var r = {}, k, R0 = SGM_REST, P = R0, Q = R0, u = 0;
+  if (slash) for (var i = 0; i < SGM_K.length - 1; i++) { var a = SGM_K[i], b = SGM_K[i + 1]; if (f >= a[0] && f <= b[0]) { P = a[1]; Q = b[1]; u = (f - a[0]) / (b[0] - a[0]); u = a[0] === 97 ? Math.pow(u, 1.7) : b[0] === 106 ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); break; } }
+  for (k in R0) { var p = P[k] === undefined ? R0[k] : P[k], q = Q[k] === undefined ? R0[k] : Q[k]; r[k] = p + (q - p) * u; }
+  var w = 2 * Math.PI * f / 156, br = Math.sin(2 * w);
+  r.bob += 0.003 * br; r.pz += 0.005 * br; r.px += 0.006 * Math.sin(w); r.lean += 0.9 * br; r.aL += 1.6 * Math.sin(2 * w - 0.6); r.aR += 2 * Math.sin(2 * w - 0.8); r.sL += 2 * Math.sin(w + 0.4); r.sR += 3 * Math.sin(w + 2); r.tw += 1.6 * Math.sin(w);
+  r.hy += Math.exp(-Math.pow((f - 32) / 13, 2)) * 14 - 4 * Math.sin(w); if (f >= 14 && f <= 53) r.jaw += Math.max(0, Math.sin(2 * Math.PI * (f - 14) / 26)) * 11;
+  return r;
+}
+function sgmRot(ax, d) { var a = d * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = 1 - c, x = ax[0], y = ax[1], z = ax[2]; return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; }
+function sgmMul(a, b) { var o = []; for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; }
+function sgmV(m, v) { return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]]; }
+function sgmAdd(a, b, k) { k = k === undefined ? 1 : k; return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+function sgmDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function sgmN(a) { var l = Math.sqrt(sgmDot(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+function sgmX(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function sgmBasis(d, pole, inv) { var z = sgmN([-d[0], -d[1], -d[2]]), y = sgmN(sgmAdd(pole, z, -sgmDot(pole, z))), x = sgmX(y, z); return inv ? [x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]] : [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; }
+function sgmPose(M, p, saw, out) { /* -> every part's turn + place, packed for the shader */
+  var X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], W = {}, pv = {}; M.bones.forEach(function (b) { pv[b.n] = b.v; });
+  function kid(n, par, R, mv) { var A = W[par], o = sgmAdd(pv[n], pv[par], -1); if (mv) o = sgmAdd(o, mv); W[n] = { r: sgmMul(A.r, R), t: sgmAdd(A.t, sgmV(A.r, o)) }; }
+  var pel = [pv.legs[0] + p.px, pv.legs[1] + p.py - 0.01, pv.legs[2] - 0.026 + p.pz], pq = sgmRot(Z, p.ptw); W.legs = { r: pq, t: pel };
+  ["L", "R"].forEach(function (s) { var h0 = SGM_HIP[s], k0 = SGM_KNEE[s], a0 = SGM_ANK[s], st = SGM_ST[s], h = sgmAdd(pel, sgmV(pq, sgmAdd(h0, pv.legs, -1))), a = [st[0], st[1], st[2]], yw = sgmRot(Z, st[3]);
+    var t1 = sgmAdd(k0, h0, -1), t2 = sgmAdd(a0, k0, -1), l1 = Math.sqrt(sgmDot(t1, t1)), l2 = Math.sqrt(sgmDot(t2, t2)), d = sgmAdd(a, h, -1), D = Math.min(Math.sqrt(sgmDot(d, d)), (l1 + l2) * 0.999), u = sgmN(d), fw = sgmV(yw, [0, -1, 0]), pl = sgmN(sgmAdd(fw, u, -sgmDot(fw, u)));
+    var c = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), k = sgmAdd(sgmAdd(h, u, l1 * c), pl, l1 * Math.sqrt(Math.max(0, 1 - c * c))), bk = [-fw[0], -fw[1], -fw[2]];
+    W["thigh" + s] = { r: sgmMul(sgmBasis(sgmAdd(k, h, -1), bk), sgmBasis(t1, Y, true)), t: h }; var sh = sgmMul(sgmBasis(sgmAdd(a, k, -1), bk), sgmBasis(t2, Y, true)); W["shin" + s] = { r: sh, t: k };
+    var g = yw.map(function (v, i) { return v * 0.4 + sh[i] * 0.6; }), gx = sgmN([g[0], g[3], g[6]]), gy = sgmN(sgmAdd([g[1], g[4], g[7]], gx, -sgmDot([g[1], g[4], g[7]], gx))), gz = sgmX(gx, gy);
+    W["guard" + s] = { r: [gx[0], gy[0], gz[0], gx[1], gy[1], gz[1], gx[2], gy[2], gz[2]], t: a }; W["foot" + s] = { r: yw, t: a }; });
+  kid("torso", "legs", sgmMul(sgmMul(sgmRot(Z, p.tw), sgmRot(X, p.lean)), sgmRot(Y, p.roll)), [0, 0, p.bob]); kid("head", "torso", sgmMul(sgmRot(Z, p.hy), sgmRot(X, p.hp)));
+  kid("padL", "torso", sgmMul(sgmRot(X, p.sL * 0.35), sgmRot(Y, p.aL * 0.12))); kid("padR", "torso", sgmMul(sgmRot(X, p.sR * 0.35), sgmRot(Y, -p.aR * 0.12)));
+  kid("upL", "torso", sgmMul(sgmRot(X, p.sL), sgmRot(Y, p.aL))); kid("upR", "torso", sgmMul(sgmRot(X, p.sR), sgmRot(Y, -p.aR)));
+  kid("foreL", "upL", sgmRot(Z, -p.bL)); kid("foreR", "upR", sgmRot(Z, p.bR)); kid("jawU", "foreR", sgmRot(Y, p.jaw)); kid("jawD", "foreR", sgmRot(Y, -p.jaw)); kid("saw", "foreL", sgmRot(sgmN(M.sawN), saw));
+  M.bones.forEach(function (b, i) { var w = W[b.n], o = i * 12, v = b.v, r = w.r; for (var j = 0; j < 3; j++) { out[o + j * 4] = r[j * 3]; out[o + j * 4 + 1] = r[j * 3 + 1]; out[o + j * 4 + 2] = r[j * 3 + 2]; out[o + j * 4 + 3] = w.t[j] - (r[j * 3] * v[0] + r[j * 3 + 1] * v[1] + r[j * 3 + 2] * v[2]); } });
+}
+function sgmInit() { /* canvas + programs + model, once; false = no WebGL */
+  if (SGM.cv) return true; if (SGM.bad) return false;
+  try {
+    var cv = document.createElement("canvas"), gl = cv.getContext && cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "low-power" }); if (!gl || !gl.createShader) { SGM.bad = true; return false; }
+    var K = ISO_K.toFixed(5), C = ISO_C.toFixed(5), B = SGM, view = "uniform vec4 uV; vec4 put(vec3 r){ return vec4(r.x / uV.x, ((r.z * " + C + " + r.y * " + K + ") - uV.y) / uV.z, (r.y * " + C + " - r.z * " + K + ") * 0.3, 1.0); }";
+    var vs = "attribute vec3 aP; attribute vec2 aUV; attribute float aJ; uniform vec4 uB[60]; uniform mediump float uSh; varying vec2 vUV; varying vec3 vA; varying vec3 vB; varying vec3 vC; varying float vH;" + view +
+      "void main(){ int j = int(aJ + 0.5) * 3; vec4 a = uB[j], b = uB[j + 1], c = uB[j + 2]; vec3 w = vec3(dot(a.xyz, aP) + a.w, dot(b.xyz, aP) + b.w, dot(c.xyz, aP) + c.w) - vec3(" + B.ax + "," + B.ay + "," + B.gz + "); vA = a.xyz; vB = b.xyz; vC = c.xyz; vUV = aUV; vH = w.z;" +
+      " if (uSh > 0.5) { w.xy += vec2(-0.48, 0.58) * max(w.z, 0.0); w.z = 0.0; } gl_Position = put(w); if (uSh > 0.5) gl_Position.z = 0.9; }";
+    var fs = "precision mediump float; uniform sampler2D uT; uniform sampler2D uN; uniform float uSh; uniform vec4 uF; varying vec2 vUV; varying vec3 vA; varying vec3 vB; varying vec3 vC; varying float vH;" + /* uF = warp scan height, warp heat, sea, time */
+      "void main(){ if (vH > uF.x) discard; if (uSh > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, uSh - 0.6); return; } vec3 m = texture2D(uN, vUV).rgb * 2.0 - 1.0; vec3 n = normalize(vec3(dot(vA, m), dot(vB, m), dot(vC, m)));" +
+      " vec3 d = texture2D(uT, vUV).rgb; d *= d; float l = max(dot(n, vec3(0.426, -0.609, 0.669)), 0.0); vec3 hv = normalize(vec3(0.426, -1.328, 1.364)); float s = pow(max(dot(n, hv), 0.0), 22.0);" +
+      " vec3 c = sqrt(d * (0.95 + 1.6 * l) + d / (max(d.r, max(d.g, d.b)) + 0.06) * (0.1 * l + 0.03 * max(n.z, 0.0)) + d * s * 1.5 + s * 0.015); float g = dot(c, vec3(0.333)); c = clamp((g + (c - g) * 1.34) * 1.2 + 0.005, 0.0, 1.0);" +
+      " float e = uF.x - vH, hot = uF.y * (exp(-e * 9.0) * 0.95 + 0.12); c = mix(c, vec3(0.45, 0.85, 1.0), clamp(hot, 0.0, 0.85)) + vec3(0.85, 0.97, 1.0) * uF.y * smoothstep(0.05, 0.0, e) * 0.9; float al = 1.0;" +
+      " if (uF.z > 0.5) { float wl = 0.115 + 0.006 * sin(vUV.x * 90.0 + uF.w * 3.0), q = smoothstep(wl, 0.0, vH); if (vH < wl) { c = mix(c, vec3(0.16, 0.48, 0.62), 0.5 + 0.35 * q); al = 0.72 - 0.5 * q; } c = mix(c, vec3(0.93, 0.98, 1.0), smoothstep(0.011, 0.004, abs(vH - wl)) * 0.85); }" +
+      " gl_FragColor = vec4(c * al, al); }";
+    var vf = "attribute vec2 aQ; uniform vec4 uV; varying vec2 vP; void main(){ vP = vec2(aQ.x * uV.x, aQ.y * uV.z + uV.y); gl_Position = vec4(aQ, 0.95, 1.0); }";
+    var ff = "precision highp float; uniform vec4 uF; uniform vec2 uW; varying vec2 vP; float h1(float x){ return fract(sin(x * 91.17) * 4375.5); }" + /* uF = warp time (s, < 0 = none), front pass, sea, time; the water rings round his feet and the warp: ground ring, light column, sparks, shock ring */
+      "void main(){ vec3 c = vec3(0.0); float a = 0.0; vec2 g = vec2(vP.x, vP.y / " + K + "); float r = length(g), th = atan(g.y, g.x), t = uF.x;" +
+      " if (uF.z > 0.5 && uF.y < 0.5) { for (int i = 0; i < 2; i++) { vec2 f = i == 0 ? vec2(0.185, -0.06) : vec2(-0.205, 0.005); f.y += 0.075; float q = length((g - f) * vec2(1.0, 1.0)), p; for (int k = 0; k < 2; k++) { p = fract(uF.w * 0.42 + float(k) * 0.5 + float(i) * 0.23); float R = 0.075 + 0.13 * p; a += smoothstep(0.012, 0.0, abs(q - R)) * (1.0 - p) * 0.34; } } a *= uW.x; c = vec3(0.9, 0.97, 1.0) * a; }" +
+      " if (t >= 0.0) { float inn = smoothstep(0.0, 0.5, t), out2 = 1.0 - smoothstep(2.0, 2.5, t), R = 0.52 * inn, I = 0.0, fade = smoothstep(0.0, 0.3, " + B.up.toFixed(3) + " - vP.y);" +
+      " if (uF.y < 0.5) { float ring = smoothstep(0.02, 0.0, abs(r - R)) + smoothstep(0.012, 0.0, abs(r - R * 0.8)) * step(0.25, fract(th * 1.9099 + t * 1.1)) + smoothstep(0.022, 0.0, abs(r - R * 0.62)) * step(0.55, fract(th * 0.9549 * 2.0 - t * 1.7)) * 0.8; I += ring * out2 + smoothstep(R, 0.0, r) * 0.45 * out2 * inn;" +
+      " float sq = (t - 1.95) / 0.75; if (sq > 0.0 && sq < 1.0) { float Q = 0.25 + 0.6 * (1.0 - (1.0 - sq) * (1.0 - sq)); I += smoothstep(0.09 * (1.0 - sq) + 0.012, 0.0, abs(r - Q)) * (1.0 - sq) * 1.1; } }" +
+      " float cw = 0.34 * smoothstep(0.3, 0.75, t) * (1.0 - smoothstep(1.8, 2.15, t)), x = abs(vP.x) / max(cw, 0.001); if (cw > 0.003 && vP.y > -0.34 * sqrt(max(0.0, 1.0 - x * x)) * inn) { float b = (1.0 - smoothstep(0.25, 1.0, x)) * (0.9 + 0.1 * sin(vP.y * 16.0 - t * 26.0)) + smoothstep(0.1, 0.0, abs(x - 0.96)) * 0.7; I += b * fade * (uF.y > 0.5 ? 0.16 : 0.75); }" +
+      " if (uF.y > 0.5 && t > 0.3 && t < 2.6) { float n = floor((vP.x + 0.6) * 34.0), u = fract(h1(n) + t * (0.5 + h1(n + 7.0))), y = -0.3 + 1.5 * u; float dx = fract((vP.x + 0.6) * 34.0) - 0.5; I += step(abs(vP.x), 0.5) * step(0.45, h1(n + 3.0)) * smoothstep(0.03, 0.0, abs(vP.y - y)) * smoothstep(0.35, 0.0, abs(dx)) * (1.0 - u) * 1.3 * (1.0 - smoothstep(2.0, 2.6, t)); }" +
+      " float fl = exp(-pow((t - 1.95) / 0.1, 2.0)); if (uF.y > 0.5) I += fl * smoothstep(0.75, 0.0, length(vP - vec2(0.0, 0.35))) * 0.9;" +
+      " I = clamp(I, 0.0, 1.6); vec3 k = mix(vec3(0.16, 0.62, 1.0), vec3(0.92, 0.99, 1.0), clamp(I * 0.75 - 0.15, 0.0, 1.0)); float ia = clamp(I, 0.0, 1.0); c += k * ia; a += ia * 0.8; }" +
+      " gl_FragColor = vec4(c, clamp(a, 0.0, 1.0)); }";
+    var prog = function (v, f) { var P = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function (x) { var o = gl.createShader(x[0]); gl.shaderSource(o, x[1]); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(P, o); }); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P));
+      var L = { p: P }; ["uB", "uV", "uT", "uN", "uSh", "uF", "uW"].forEach(function (n) { L[n] = gl.getUniformLocation(P, n); }); ["aP", "aUV", "aJ", "aQ"].forEach(function (n) { L[n] = gl.getAttribLocation(P, n); }); return L; };
+    SGM.pm = prog(vs, fs); SGM.pf = prog(vf, ff); SGM.bones = new Float32Array(240); SGM.qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, SGM.qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    cv.className = "sgcv"; cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); sgmDrop(); }); SGM.gl = gl; SGM.cv = cv; return true;
+  } catch (e) { console.warn("siege boss GL:", e && e.message); SGM.bad = true; return false; }
+}
+function sgmDrop() { SGM.cv = null; SGM.gl = null; SGM.mo = null; SGM.load = 0; if (SG.el) { SG.el.remove(); SG.el = null; } } /* the phone took the drawing context back: start again on the next tick */
+function sgmLoad() {
+  if (SGM.mo || SGM.load) return; SGM.load = 1; var gl = SGM.gl, base = (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/models/rust_mech", v = "?v=" + KS_BUILD;
+  var fail = function (e) { console.warn("siege boss model", e && e.message); if (gl === SGM.gl) { SGM.bad = true; sgmDrop(); } }, pic = function (u) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no(new Error(u)); }; im.src = u; }); };
+  Promise.all([fetch(base + ".json" + v).then(function (r) { return r.json(); }), pic(base + "_c.webp" + v), pic(base + "_n.webp" + v)]).then(function (a) { if (gl !== SGM.gl) return; var M = a[0];
+    var b64 = function (s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }, q = new Int16Array(b64(M.p)), uv = new Uint16Array(b64(M.uv)), jb = new Uint8Array(b64(M.j)), ix = new Uint16Array(b64(M.i)), n = q.length / 3, P = new Float32Array(n * 3), J = new Float32Array(jb);
+    for (var i = 0; i < q.length; i++) P[i] = q[i] / 32767 * M.h[i % 3] + M.c[i % 3];
+    var buf = function (k, d) { var b = gl.createBuffer(); gl.bindBuffer(k, b); gl.bufferData(k, d, gl.STATIC_DRAW); return b; }, tex = function (im) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
+    SGM.mo = { M: M, n: ix.length, P: buf(gl.ARRAY_BUFFER, P), UV: buf(gl.ARRAY_BUFFER, uv), J: buf(gl.ARRAY_BUFFER, J), I: buf(gl.ELEMENT_ARRAY_BUFFER, ix), c: tex(a[1]), nm: tex(a[2]) }; sgMapRender(); }).catch(fail);
+}
+function sgmWarpKey(set) { var k = "ks_sgwarp", v = SG.hid || ""; try { if (set) localStorage.setItem(k, v); else if (localStorage.getItem(k) === v) return true; } catch (e) {} if (set) SGM.seen = v; return SGM.seen === v; }
+function sgmStart() { if (!SGM.raf) { SGM.last = 0; SGM.raf = requestAnimationFrame(sgmFrame); } }
+function sgmFrame(now) {
+  SGM.raf = 0; var el = SG.el, cv = SGM.cv; if (!el || !el.isConnected || !cv || !SGM.mo) return; SGM.raf = requestAnimationFrame(sgmFrame);
+  if (document.hidden || (SGM.last && now - SGM.last < 1000 / SGM.fps - 3)) return;
+  if (!SGM.vis || now - SGM.vis > 400) { var q = cv.getBoundingClientRect(); SGM.on = q.width > 0 && q.right > 0 && q.bottom > 0 && q.left < innerWidth && q.top < innerHeight; SGM.vis = now; } if (!SGM.on) { SGM.last = now; return; } /* off screen / another page: no drawing, and the warp waits */
+  var dt = SGM.last ? Math.min(0.1, (now - SGM.last) / 1000) : 0.033; SGM.last = now;
+  if (SGM.hid !== SG.hid) { SGM.hid = SG.hid; SGM.t = SGM.cyc + 0.4; SGM.w = sgmWarpKey() ? -1 : 0; } /* first look at this hunt: warp in */
+  if (SGM.w >= 0) { SGM.w += dt; if (SGM.w > SGM.warp) { SGM.w = -1; } if (SGM.w > 1.95 || SGM.w < 0) sgmWarpKey(true); }
+  el.classList.toggle("warping", SGM.w >= 0 && SGM.w < 1.9); SGM.t += dt; sgmDraw(dt);
+}
+function sgmDraw(dt) {
+  var gl = SGM.gl, mo = SGM.mo, B = SGM, t = B.t, cy = Math.floor(t / B.cyc), f = (t / B.cyc - cy) * 156, sl = cy % 2 === 1, w = B.w, V = [B.x, (B.up - B.dn) / 2, (B.up + B.dn) / 2, 0], T = performance.now() / 1000 % 1000, L;
+  if (w >= 0 && w < 2) { B.t = B.cyc + 2.0; f = 0; sl = false; } /* he stands still while he forms, then revs up and slashes once */
+  var rate = 5; if (sl) for (var i = 0; i < SGM_SP.length - 1; i++) { var a = SGM_SP[i], b = SGM_SP[i + 1]; if (f >= a[0] && f <= b[0]) rate = a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]); } B.saw = (B.saw + rate * 24 * dt) % 360;
+  sgmPose(mo.M, sgmAt(f, sl), B.saw, B.bones);
+  var scan = w >= 0 ? (w < 0.7 ? -1 : Math.min(9, Math.pow((w - 0.7) / 1.15, 1.15) * 1.0) + (w > 1.9 ? 9 : 0)) : 9, heat = w >= 0 ? (w < 1.9 ? 1 : Math.max(0, 1 - (w - 1.9) / 0.8)) : 0;
+  gl.viewport(0, 0, B.cv.width, B.cv.height); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  function fx(front) { L = B.pf; gl.useProgram(L.p); gl.disable(gl.DEPTH_TEST); gl.uniform4fv(L.uV, V); gl.uniform4f(L.uF, w, front, B.sea, T); gl.uniform2f(L.uW, w >= 0 && w < 1 ? 0 : 1, 0); gl.bindBuffer(gl.ARRAY_BUFFER, B.qb); gl.enableVertexAttribArray(L.aQ); gl.vertexAttribPointer(L.aQ, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(L.aQ); }
+  if (w >= 0 || B.sea) fx(0);
+  if (scan > 0) { L = B.pm; gl.useProgram(L.p); gl.uniform4fv(L.uV, V); gl.uniform4fv(L.uB, B.bones); gl.uniform4f(L.uF, scan, heat, B.sea, T); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mo.nm); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, mo.c); gl.uniform1i(L.uT, 0); gl.uniform1i(L.uN, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mo.P); gl.enableVertexAttribArray(L.aP); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, mo.UV); gl.enableVertexAttribArray(L.aUV); gl.vertexAttribPointer(L.aUV, 2, gl.UNSIGNED_SHORT, true, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, mo.J); gl.enableVertexAttribArray(L.aJ); gl.vertexAttribPointer(L.aJ, 1, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mo.I);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.uniform1f(L.uSh, B.sea ? 0.78 : 0.9); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); /* his shadow: the same parts laid flat, each pixel once (depth) */
+    gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(L.uSh, 0); gl.drawElements(gl.TRIANGLES, mo.n, gl.UNSIGNED_SHORT, 0); [L.aP, L.aUV, L.aJ].forEach(function (x) { gl.disableVertexAttribArray(x); }); }
+  if (w >= 0) fx(1);
+}
 /* the boss on the World map while a hunt is live */
 function sgMapRender() {
   var world = document.getElementById("mapworld"), act = sgActive(), i = sgInfo(), show = act && i && world && typeof mapLod === "function" && mapLod() === 0;
-  if (!show) { if (SG.el) { SG.el.remove(); SG.el = null; } return; }
-  if (!SG.el || !SG.el.isConnected) { var el = document.createElement("div"); el.className = "sg-map"; el.innerHTML = '<img alt="" draggable="false" src="' + evArt("siege_boss") + '"><div class="sgb">🦏 Alliance Siege<b></b></div><div class="sgfx"></div>';
-    el.querySelector("img").onload = function () { sgPlace(); }; el.addEventListener("click", function (e) { e.stopPropagation(); evWinOpen("sg"); }); world.appendChild(el); SG.el = el; }
+  if (!show) { if (SG.el) { SG.el.remove(); SG.el = null; if (!act) setTimeout(function () { try { renderVisibleTiles(); } catch (e) {} }, 0); } return; }
+  if (!SG.el || !SG.el.isConnected) { var el = document.createElement("div"), live = sgmInit(); el.className = "sg-map"; el.innerHTML = '<div class="sgb"><img alt="" src="' + evArt("siege_face") + '">Alliance Siege<b></b></div><div class="sgfx"></div>'; el._live = live;
+    if (live) { el.insertBefore(SGM.cv, el.firstChild); sgmLoad(); } else { var im = document.createElement("img"); im.className = "sgpic"; im.alt = ""; im.draggable = false; im.onload = function () { sgPlace(); }; im.src = evArt("siege_boss"); el.insertBefore(im, el.firstChild); }
+    el.addEventListener("click", function (e) { e.stopPropagation(); evWinOpen("sg"); }); world.appendChild(el); SG.el = el; setTimeout(function () { try { renderVisibleTiles(); } catch (e) {} }, 0); }
   var b = SG.el.querySelector(".sgb b"), t = evLeft(act.end - Date.now()); if (b && b.textContent !== t) b.textContent = t;
-  sgPlace();
+  sgPlace(); if (SG.el._live && SGM.mo) sgmStart();
 }
-function sgPlace() { var el = SG.el, i = sgInfo(); if (!el || !i) return; var c = tileCenterPx({ x: i.x, y: i.y }), T = tilePxZ(), w = T * 4.6, img = el.firstChild, hh = img && img.naturalWidth ? w * img.naturalHeight / img.naturalWidth : w;
-  var k = el._k = [c.x, c.y, w].join(); el.style.width = w + "px"; el.style.left = (c.x - w / 2) + "px"; el.style.top = (c.y + T * 0.5 - hh) + "px"; el.style.zIndex = mapIso ? String(11 + i.x + i.y) : "7"; }
+function sgPlace() { var el = SG.el, i = sgInfo(); if (!el || !i) return; var c = tileCenterPx({ x: i.x, y: i.y }), T = tilePxZ(), w = T * 4.6, hh = T * 5.9, u = T * SGM.unit; /* the box = him (what you tap); feet on the spot */
+  el.style.width = w + "px"; el.style.height = hh + "px"; el.style.left = (c.x - w / 2) + "px"; el.style.top = (c.y + T * 0.6 - hh) + "px"; el.style.zIndex = mapIso ? String(11 + i.x + i.y) : "7"; if (!el._live || !SGM.cv) return;
+  var cv = SGM.cv, W = u * SGM.x * 2, H = u * (SGM.up + SGM.dn); cv.style.width = W + "px"; cv.style.height = H + "px"; cv.style.left = (w / 2 - W / 2) + "px"; cv.style.top = (hh - T * 0.6 - u * SGM.up) + "px";
+  var dpr = Math.min(window.devicePixelRatio || 1, 3) * Math.min(1, 1200 / (W * Math.min(window.devicePixelRatio || 1, 3))), pw = Math.round(W * dpr), ph = Math.round(H * dpr); if (Math.abs(cv.width - pw) > 2 || Math.abs(cv.height - ph) > 2) { cv.width = pw; cv.height = ph; }
+  try { SGM.sea = typeof terrainArr !== "undefined" && terrainArr && terrainN && !(landAtWorld(i.x, i.y, null) > 0) ? 1 : 0; } catch (e) { SGM.sea = 0; } }
 function sgMapFx() { var el = SG.el; if (!el) return; var box = el.querySelector(".sgfx"); SG.fx.splice(0).forEach(function (f, n) { var d = document.createElement("div"); d.className = "sgn"; d.textContent = "-" + sgFmt(f.hit); d.style.left = (40 + Math.random() * 20) + "%"; d.style.animationDelay = (n * 0.25) + "s"; box.appendChild(d); setTimeout(function () { d.remove(); }, 2600 + n * 250); });
   el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
 /* v1621: Season Pass tab */
@@ -26311,7 +26429,7 @@ function monPlace(el, m) {
 function monsterRender(minX, maxX, minY, maxY) {
   var world = document.getElementById("mapworld"); if (!world || !game.state.monsters) return;
   try { monAllySync(); } catch (e) {}
-  var show = mapLod() === 0, list = show ? monstersIn(minX, maxX, minY, maxY).concat(reconIn(minX, maxX, minY, maxY)) : [], keep = {};
+  var show = mapLod() === 0, list = show ? monstersIn(minX, maxX, minY, maxY).concat(reconIn(minX, maxX, minY, maxY)) : [], keep = {}; var sgI = sgActive() ? sgInfo() : null; if (sgI) list = list.filter(function (m) { var a = (m.x - sgI.x) - (m.y - sgI.y), b = (m.x - sgI.x) + (m.y - sgI.y); return m.rc || !(Math.abs(a) < 5 && b > -11 && b < 4); }); /* v2197: no monsters under or in front of the siege boss while he's there */
   monVisible = {};
   list.forEach(function (m) {
     monVisible[m.id] = m; keep[m.id] = 1;

@@ -9576,3 +9576,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley ("Yes"): shards_tom and shards_baelgor in functions/items.json, so the admin console can put them in mails, packs and events. Every hero now has a shards item.
 - For the playtester pack (he may use Kessa + Tom). Same pack with Tom / Halo-7 / Roran (pack_players + pack_duel, small samples): new player power +11.6 / 11.7 / 11.8M, Arena wins 75 / 58 / 67%, Conquest after 3 h 13-14 / 13-8 / 13-6; day 7 player Arena 18 / 65 / 61% (a fresh Tom takes a stronger hero's place).
 - Tests: core.test (mail with both), referee, mail_ui.js. Headless only.
+
+## v2197 (1 Jan 2027, TEST) - new Alliance Siege boss: the rust mech
+- Harley's Meshy mecha (claw arm + saw arm) replaces the rhino. "Make his leg pose look more dynamic / wide", "South facing. On alliance siege start have him warp in". No stage under him ("Leave it off for now"), slash as in the preview ("Slash is fine").
+- Live 3D in his own WebGL canvas on the siege spot (`SGM`, `sgm*`): 20 rigid parts turned in code, wide stance with planted feet (leg IK), idle + claw snaps, one saw slash every 13 s. 30 fps, drawn only while on screen; loaded only while a hunt is live (~840 KB). Wades with foam when the spot is sea.
+- Warp-in (~3 s): ground ring, light column, he forms from the feet up, flash + shock ring, then a slash. Plays the first time each player sees the boss in each hunt (localStorage ks_sgwarp).
+- Monsters are hidden round his spot while he's there. No WebGL / lost context / failed load: still picture (art/events/siege_boss.webp).
+- New event icon, banner and label face from the same model; the rhino emoji in siege texts and mails -> robot. Rhino art kept in art/originals/events/*_rhino.webp.
+- Size kept as in the previews (25% bigger was offered, not answered).
+- Tests: dev/tests/siege_mech.js (new), siege_troops_game_test, siege_server_test, core.test, referee. Headless only.
