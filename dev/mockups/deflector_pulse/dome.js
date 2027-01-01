@@ -1,0 +1,31 @@
+/* How much do weapons decide an Arena fight? Lv80 5* heroes skills 5, full fortress research both sides. EXCL=hanzo,ironlily (default). Run: PW_PATH=playwright CHROME_PATH=... node dev/balance/weapons_impact.js */
+const fs = require("fs"), path = require("path");
+const ROOT = require("path").join("/home/claude/kingdom-strategy"), OUTD = __dirname + "/results";
+const { chromium } = require("playwright");
+const FAKE = fs.readFileSync(path.join(ROOT, "dev/tests/fakefb.js"), "utf8"), GAME = fs.readFileSync(path.join(ROOT, "test/index.html"), "utf8");
+const store = {}, call = require(path.join(ROOT, "dev/tests/fnrunner.js"))(store);
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] }), errs = [];
+  const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2 });
+  await ctx.exposeFunction("__fbstore", (op, k, v) => { if (op === "set") store[k] = JSON.parse(v); else if (op === "del") delete store[k]; return JSON.stringify(store); });
+  await ctx.exposeFunction("__fbcall", call);
+  await ctx.route(/mojojo82\.github\.io/, require(path.join(ROOT, "dev/tests/siteroute.js"))(GAME));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: FAKE }));
+  await ctx.route(/gstatic\.com\/firebasejs\/.*(auth|firestore|functions)-compat\.js/, (r) => r.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const P = await ctx.newPage(); P.on("pageerror", (e) => errs.push(e.message));
+  await P.goto("https://mojojo82.github.io/kingdom-strategy/test/", { timeout: 120000 }); await P.waitForSelector("#ksAuth .box", { timeout: 120000 });
+  await P.fill("#ksE", "sc" + Date.now() + "@test.dev"); await P.fill("#ksP", "secret123"); await P.click("#ksUp");
+  await P.waitForSelector("#ksN", { timeout: 120000 }); await P.fill("#ksN", "PipTest"); await P.click("#ksGo"); await P.waitForTimeout(5000);
+  await P.evaluate(() => { const st = game.state; ["caelum", "kessa", "lyra"].forEach((k) => { st.heroes[k].owned = true; st.heroes[k].level = 40; st.heroes[k].skillLevels = { conquest: [3, 5, 3], expedition: [1, 1, 1] }; }); st.conquestRoster = ["caelum", "kessa", "lyra"]; document.querySelectorAll(".ks-update, #ksUpdate").forEach((e) => e.remove()); setScreen("more", "arena"); });
+  await P.waitForTimeout(2500); const nm = process.argv[2], sk = process.argv.slice(3);
+  await P.evaluate(([a,e]) => { const st = game.state, R = ["gareth","kessa","torvald"]; R.forEach(k => { st.heroes[k].owned = true; st.heroes[k].level = 38; }); hexShieldCfg.shape = "sphere"; st.equippedWeapons = ["hex_shield"]; st.weaponLevels.hex_shield = 50; ARENA_HP_MULT = 50; const S = id => FORTRESS_SKINS.find(s => s.id === id);
+    fortressSkin = () => S(a); arenaOpponentFortressSkin = () => S(e); const h = {}; R.forEach(k => h[k] = { owned: true, level: 38, stars: 5, skillLevels: { conquest: [3,3,3], expedition: [3,3,3] } });
+    arenaOpponent = { name: "Test", townhallLevel: 16, roster: R, heroes: h, fortressTech: {}, bonus: { atk:0,hp:0,def:0,skill:0 }, weapons: { hex_shield: 50 }, esper: null, points: 100 }; setScreen("more","arena"); document.querySelectorAll(".ks-update,#ksUpdate").forEach(x=>x.remove()); renderArenaBattleScreen(); document.getElementById("arenaAttackBtn").click(); }, sk);
+  await P.waitForTimeout(3600); await P.evaluate(() => document.querySelectorAll(".ks-update,#ksUpdate").forEach(x=>x.remove()));
+  const clip = await P.evaluate(() => { const r = document.querySelector(".arena-stage").getBoundingClientRect(), c = document.getElementById("arenaCanvas").getBoundingClientRect(); window.__c = [c.left, c.top - r.top, c.width, c.height]; return { x: 0, y: r.top, width: 430, height: r.height }; });
+  const still = (await P.screenshot({ clip })).toString("base64"); const N = +process.env.N || 210;
+  await P.evaluate((u) => new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"), K = __c, w = K[2], h = K[3]; window.__w = w; DEF_FX = {}; let T = 100; const H = [[0,1.5],[0,1.65],[0,1.8],[0,2.0],[1,3.4],[1,3.55],[1,3.7],[1,4.2],[1,4.35],[0,5.3],[0,5.5],[1,5.9]];
+      const dp = w / (document.getElementById("arenaCanvas").width / canvasDPR()); window.__fr = (t) => { T = 100 + t; g.setTransform(1,0,0,1,0,0); g.drawImage(im, 0, 0); g.setTransform(2*dp,0,0,2*dp, K[0]*2, K[1]*2); const W0 = w / dp, H0 = h / dp; [0,1].forEach(s => { const box = fortHullBox(W0, H0, "arena", s === 0, false), key = s ? "zA" : "zP"; H.forEach(q => { if (!q[2] && q[0] === s && t >= q[1]) { q[2] = 1; defFxDomeHit(key, box); } }); g.save(); drawDefFx(g, key, box, { dome: true, wall: false, io: false, sw: false }, T, 1/30, W0); g.restore(); }); return c.toDataURL("image/png"); }; ok(); }; im.src = "data:image/png;base64," + u; }), still);
+  fs.mkdirSync("/tmp/mechw/dv_" + nm, { recursive: true }); for (let i = 0; i < N; i++) fs.writeFileSync("/tmp/mechw/dv_" + nm + "/" + String(i).padStart(3, "0") + ".png", Buffer.from((await P.evaluate((t) => __fr(t), i / 30)).split(",")[1], "base64"));
+  console.log(nm, "errs", errs); await b.close(); })();

@@ -9617,3 +9617,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2204 (2 Jan 2027, TEST) - Peace Shield: one size for every city
 - Harley: "Size it for the first skin". Every city gets the ball made for the Sea Furnace (`peaceBallSize`); in v2203 it was fitted to each skin. The bigger skins (Bonewake Dock, Frost Gate V, Skull Bastion, Dragon Temple, Watchtower: 1.24 - 1.32x) stick out a little at the corners. Look only.
+
+## v2205 (2 Jan 2027, TEST) - Deflector Dome: new look; all shields on one spot
+- Harley: "a shield that looks faint but when you take damage from the enemy ship the front of the shield (closest to opponent) becomes brighter and the waves of energy pulse"; "I want the waves to look like the peace shield"; not "overlapping the hex perfectly". The gold dome is now a full-size gold shell 18 px in front of the Hex Shield's ball: almost invisible at rest, rings like the Peace Shield's rolling from the nose back over the ship, and every shot it weakens lights the front + rings up (`drawDomeFx`, `domeBand`, `domeRim`, DOME_FX). Filled 2D shapes only (Unity's canvas has no gradient strokes).
+- Conquest: ranged enemy shots that land now light it up too (fxShotLog "domehit"); before, only the Arena did.
+- "Make all shields have same position regardless of skin": Hex Shield, Orbit Shield and Deflector Dome use `shieldSpot` - same middle, height (55 px above the ground line, Conquest px) and size for every fortress skin. The Mecha's head / top platform stick out of the top a little.
+- Look only: no damage or timing numbers changed. Tests: core.test, real headless Arena fights (Mecha / Blackwatch II / Black Tide) and Conquest. Mockup + notes: dev/mockups/deflector_pulse.

@@ -13583,6 +13583,7 @@ function createGame(opts) {
       idleEnemyPendingHits = keepEh;
       for (var li = 0; li < landed.length; li++) {
         if (idleWallBlocks(landed[li])) continue; /* v1196: Projection Wall */
+        idleFxShot({ kind: "domehit" }); /* v2205: lights the Deflector Dome up (nothing if it is down) */
         idleApplyEnemyHit(landed[li].type, landed[li].dmg, landed[li].key, true); /* v1521: a ranged shot (Stone Shell) */
         if (state.idle.playerHp <= 0) { idleResetLevel(); break; }
       }
@@ -17694,7 +17695,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2204";
+var KS_BUILD = "v2205";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -34771,6 +34772,7 @@ function stepIdleAnim(dtSec, w, h) {
       var dSP = cqDronePos(w, h, performance.now() / 1000), dFromX = dSP ? dSP.x + 15 : w * 0.16, dFromY = dSP ? dSP.y + 2 : getFortressTopY(h) - 18; // v1836: from the drone itself
       spawnProjectile(w, h, dFromX, dFromY, dv.x - 4, groundYFor(h) - 18, false, fxs.id, fxs.dmg, false, "drone");
       idleAnim.pendingArrows[fxs.id] = (idleAnim.pendingArrows[fxs.id] || 0) + 1;
+    } else if (fxs.kind === "domehit") { var dhB = fortHullBox(w, h, "cq", true, true); if (dhB) defFxDomeHit("c", dhB); /* v2205 */
     } else if (fxs.kind === "wallblk") { /* v1834 */
       var wbB = fortHullBox(w, h, "cq", true, true), wbE = fxs.id != null ? idleAnim.enemyById[fxs.id] : null; if (wbB) defFxWallHit("c", wbB, fxs.mirror, wbE ? { x: wbE.x, y: groundYFor(h) - 22 } : null);
     } else if (fxs.kind === "rail") {
@@ -38917,17 +38919,15 @@ function hexShieldStatusArena() {
 }
 // box = hull placement { x, y, sw, sh } → shield centre + radius
 var HEX_REF_CQ = 400 * 0.5366; /* v2202 (Harley: "have hex at the same size for every skin"): the width every normal fortress has (picture px x cqScale) - the Mecha is 1.5x that, his bubble no longer is */
-function hexShieldGeom(x, y, sw, sh, arena) {
-  var sz = hexShieldCfg.size, mid = x + sw / 2; sw = FORTRESS_SHIP_SCALE * HEX_REF_CQ * (arena ? 24 / 22 : 1); x = mid - sw / 2;
-  if (hexShieldCfg.shape === "sphere") return { cx: x + sw / 2, cy: y + sh * 0.5, R: sw * 0.5 * sz };
-  return { cx: x + sw / 2, cy: y + sh * 0.78, R: sw * 0.5 * sz };
-}
+/* v2205 (Harley: "Make all shields have same position regardless of skin"; "the mecha shield height should be same as the other side"): Hex Shield, Orbit Shield and Deflector
+   Dome all sit on one spot per side - same middle, same height above the ground, same size - whatever the fortress skin is. */
+var SHIELD_UP = 55; /* the middle of the bubble above the fortress's ground line, Conquest px (x24/22 in the Arena): the normal fortresses' average */
+function shieldSpot(w, h, arena, isP) { var k = arena ? 24 / 22 : 1; return { x: arena ? (isP ? w * ARENA_SIDE_X : w * (1 - ARENA_SIDE_X)) : w * 0.16, y: groundYFor(h) + 14 - SHIELD_UP * k, r: FORTRESS_SHIP_SCALE * HEX_REF_CQ * k / 2 }; }
 // Step one canvas's shield from the real pool (or the dev demo); returns the set, or null when nothing should draw.
-function hexShieldPrepare(key, x, y, sw, sh, statusFn) {
+function hexShieldPrepare(key, sp, statusFn) { /* sp = shieldSpot */
   var set = hexShieldSet(key), st = statusFn(), demo = !st && hexShieldCfg.preview && !hexShieldEquipped();
   if (!st && !demo) { set.live = false; set.seenHit = null; set.wasOn = false; return null; }
-  var g = hexShieldGeom(x, y, sw, sh, key !== "cq");
-  hexShieldStep(set, g.cx, g.cy, g.R, demo ? null : st);
+  hexShieldStep(set, sp.x, sp.y + (hexShieldCfg.shape === "sphere" ? 0 : sp.r * 0.3), sp.r * hexShieldCfg.size, demo ? null : st);
   return set;
 }
 function hexShieldSyncPanel() {
@@ -39638,15 +39638,14 @@ function drawIdleAnim(ctx, w, h) {
   // v468: Orbit Shield — far halves of the rings go BEHIND the ship and the heroes standing on it.
   var osSet = null, osImgC = fortressCqImg();
   if (orbitShieldActive() && osImgC && osImgC.complete && osImgC.naturalWidth > 0) {
-    var osShipW = osImgC.naturalWidth * fortressCqScale(), osShipH = osImgC.naturalHeight * fortressCqScale();
+    var osSp = shieldSpot(w, h, false, true);
     osSet = orbitShieldSet("cq");
-    orbitShieldStep(osSet, w * 0.16, groundY - osShipH + 14 + osShipH / 2, osShipW * 0.5 * orbitShieldCfg.size);
+    orbitShieldStep(osSet, osSp.x, osSp.y, osSp.r * orbitShieldCfg.size);
     orbitShieldDrawPass(ctx, osSet, false);
   }
   var hxSet = null, hxImgC = fortressCqImg();
   if (hexShieldActive() && hxImgC && hxImgC.complete && hxImgC.naturalWidth > 0) { // v469: Hex Shield — far half behind the hull too
-    var hxW = hxImgC.naturalWidth * fortressCqScale(), hxH = hxImgC.naturalHeight * fortressCqScale();
-    hxSet = hexShieldPrepare("cq", w * 0.16 - hxW / 2, groundY - hxH + 14, hxW, hxH, hexShieldStatusConquest);
+    hxSet = hexShieldPrepare("cq", shieldSpot(w, h, false, true), hexShieldStatusConquest);
     if (hxSet) hexShieldDrawPass(ctx, hxSet, false);
   }
   (function () { var sk = fortressSkin(), im = sk.cq; if (!sk || sk.kaiju || !im || !im.naturalWidth) return; var sc = fortressCqScale(), bw = im.naturalWidth * sc, bh = im.naturalHeight * sc; drawFortShadow(ctx, sk, w * 0.16 - bw / 2, bw, bh, groundY + FORT_SHADOW.gy); })(); /* v1719: the ship's shadow on the ground */
@@ -50194,8 +50193,34 @@ function defFxBase(box) { return box.y + box.sh * 0.97; }
 function defFxWallX(box) { return box.dir > 0 ? box.x + box.sw + 10 : box.x - 10; }
 function defFxWallHit(key, box, mirror, target) { var D = defFxState(key), base = defFxBase(box), wTop = box.y - 18, wx = defFxWallX(box), hy = wTop + Math.random() * (base + 4 - wTop);
   D.hits.push({ x: wx, y: hy, age: 0, blue: 1 }); if (mirror && target) D.arcs.push({ x0: wx + box.dir * 4, y0: hy, x1: target.x + (Math.random() - 0.5) * 30, y1: target.y + (Math.random() - 0.5) * 24, age: 0 }); }
-function defFxDomeHit(key, box) { var D = defFxState(key); if (!(D.dome > 0.5)) return; var cx = box.x + box.sw / 2, base = defFxBase(box), rx = box.sw * 0.52, ry = box.sh * 0.85, an = box.dir > 0 ? Math.PI * (1.62 + Math.random() * 0.33) : Math.PI * (1.05 + Math.random() * 0.33);
-  D.hits.push({ x: cx + Math.cos(an) * rx, y: base + Math.sin(an) * ry, age: 0 }); }
+/* v2205 Deflector Dome (Harley: "a shield that looks faint but when you take damage from the enemy ship the front of the shield (closest to opponent) becomes brighter and the
+   waves of energy pulse"; "I want the waves to look like the peace shield"; not "overlapping the hex perfectly"): a gold shell a little in front of the Hex Shield's ball. Rings
+   like the Peace Shield's (sharp bright edge, soft trail, wobble), but rolling from the nose - the point facing the enemy - back over the ship. Almost invisible at rest; every shot
+   it weakens lights the front up (D.lit) and the rings with it, and they run faster. Only filled shapes, so Unity's canvas draws it the same. */
+var DOME_FX = { ahead: 18, grow: 1.035, tilt: 0.62, rings: 3, rest: 0.2 };
+function domeSpot(box) { var k = box.arena ? 24 / 22 : 1, base = box.y + box.sh + fortLift(box.skin), R = FORTRESS_SHIP_SCALE * HEX_REF_CQ * k / 2; return { x: box.x + box.sw / 2 + box.dir * DOME_FX.ahead * k, y: base - SHIELD_UP * k, r: R * DOME_FX.grow, dir: box.dir }; } /* = shieldSpot, moved toward the enemy */
+function defFxDomeHit(key, box) { var D = defFxState(key); if (!(D.dome > 0.3)) return; var S = domeSpot(box), an = (Math.random() - 0.5) * 0.9;
+  D.lit = Math.min(1, (D.lit || 0) + 0.6); if (D.hits.length < 6) D.hits.push({ x: S.x + S.dir * Math.cos(an) * S.r * 0.98, y: S.y + Math.sin(an) * S.r * 0.98, age: 0 }); }
+function domeBand(ctx, S, th, d, t, seed) { /* a ring of the ball between th - d and th (radians from the nose), only the side we see, thinning out where it turns away */
+  var sT = Math.sin(DOME_FX.tilt), cT = Math.cos(DOME_FX.tilt), M = 44, out = [], inn = [], tg = Math.tan(th), lim = th < 0.02 ? -1 : -(sT / cT) / tg, pm = th < Math.PI / 2 ? (lim <= -1 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, lim)))) : Math.acos(Math.max(-1, Math.min(1, -(sT / cT) / tg)));
+  function pt(a, f) { a = Math.max(0.01, a); var q = Math.sin(a), c = Math.cos(a); return [S.x + S.dir * (c * cT - q * Math.cos(f) * sT) * S.r, S.y + q * Math.sin(f) * S.r, c * sT + q * Math.cos(f) * cT]; }
+  for (var i = 0; i <= M; i++) { var f = -pm + 2 * pm * i / M, wob = (Math.sin(f * 3 + t * 1.1 + seed) * 0.016 + Math.sin(f * 5 - t * 1.7 + seed * 2) * 0.012 + Math.sin(f * 9 + t * 2.1) * 0.006) * Math.min(1, th * 1.5), a = th + wob, p = pt(a, f), z = Math.max(0, Math.min(1, p[2] * 1.7)), k = 0.06 + 0.94 * z * z * (3 - 2 * z), q = pt(a - d * k, f); out.push(p); inn.push(q); }
+  ctx.beginPath(); ctx.moveTo(out[0][0], out[0][1]); for (i = 1; i <= M; i++) ctx.lineTo(out[i][0], out[i][1]); for (i = M; i >= 0; i--) ctx.lineTo(inn[i][0], inn[i][1]); ctx.closePath(); ctx.fill(); }
+function domeRim(ctx, S, wd, a0) { /* a crescent along the front edge, widest at the nose */
+  var M = 26, i, a; ctx.beginPath(); for (i = 0; i <= M; i++) { a = -a0 + 2 * a0 * i / M; ctx[i ? "lineTo" : "moveTo"](S.x + S.dir * Math.cos(a) * S.r, S.y + Math.sin(a) * S.r); }
+  for (i = M; i >= 0; i--) { a = -a0 + 2 * a0 * i / M; var c = Math.cos(a / a0 * Math.PI / 2), q = S.r - wd * c; ctx.lineTo(S.x + S.dir * Math.cos(a) * q, S.y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
+function drawDomeFx(ctx, D, box, now, dt, dk) {
+  var S0 = domeSpot(box), up = Math.min(1, D.domeT / 0.3), S = { x: S0.x, y: S0.y, r: S0.r * (0.86 + 0.14 * up), dir: S0.dir }, e = D.lit = (D.lit || 0) * Math.exp(-dt * 2.2), rest = DOME_FX.rest, R = S.r, nx = S.x + S.dir * R * 0.94;
+  D.domeF = (D.domeF || 0) + dt * (0.3 + 0.55 * e);
+  ctx.save(); ctx.globalAlpha = dk;
+  var g = ctx.createLinearGradient(S.x - S.dir * R * 0.2, 0, S.x + S.dir * R, 0); g.addColorStop(0, "rgba(255,186,70,0)"); g.addColorStop(1, "rgba(255,186,70," + (0.09 + 0.1 * e).toFixed(3) + ")"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(S.x, S.y, R, 0, Math.PI * 2); ctx.fill();
+  if (e > 0.02) { g = ctx.createRadialGradient(nx, S.y, 0, nx, S.y, R * 0.95); g.addColorStop(0, "rgba(255,205,96," + (0.62 * e).toFixed(3) + ")"); g.addColorStop(0.4, "rgba(255,170,44," + (0.34 * e).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,160,30,0)"); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(S.x, S.y, R, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = "rgba(255,178,56," + (0.10 + 0.24 * e).toFixed(3) + ")"; domeRim(ctx, S, 13, 1.35); ctx.fillStyle = "rgba(255,190,76," + (0.16 + 0.34 * e).toFixed(3) + ")"; domeRim(ctx, S, 6, 1.3); ctx.fillStyle = "rgba(255," + Math.round(208 + 30 * e) + "," + Math.round(120 + 70 * e) + "," + (0.5 + 0.5 * e).toFixed(3) + ")"; domeRim(ctx, S, 1.8 + 1.2 * e, 1.25);
+  for (var i = 0; i < DOME_FX.rings; i++) { var p = (D.domeF + i / DOME_FX.rings) % 1, th = 0.1 + p * 1.95, a = Math.min(1, p * 7) * Math.pow(1 - p, 0.8) * (rest + (1.05 - rest) * e), sd = i * 2.1; if (a < 0.01) continue;
+    for (var j = a < 0.3 ? 2 : 0; j < 6; j++) { ctx.fillStyle = "rgba(255," + (172 + j * 7) + "," + (48 + j * 12) + "," + (a * (0.05 + j * 0.022)).toFixed(3) + ")"; domeBand(ctx, S, th, 0.42 * Math.pow(0.66, j), now, sd); } /* the soft trail behind the edge */
+    ctx.fillStyle = "rgba(255," + Math.round(206 + 20 * e) + "," + Math.round(112 + 50 * e) + "," + (a * 0.55).toFixed(3) + ")"; domeBand(ctx, S, th, 0.036, now, sd); ctx.fillStyle = "rgba(255," + Math.round(222 + 24 * e) + "," + Math.round(150 + 66 * e) + "," + Math.min(1, a * 0.95).toFixed(3) + ")"; domeBand(ctx, S, th - 0.006, 0.018, now, sd); }
+  ctx.restore(); }
 function defFxSwCast(key) { defFxState(key).rings.push({ age: 0 }); }
 function defFxTesla(x0, y0, x1, y1, amp) { var len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(8, Math.round(len / 6)), nx = -(y1 - y0) / (len || 1), ny = (x1 - x0) / (len || 1), ph = Math.random() * 6.28, ph2 = Math.random() * 6.28, main = [], br = [];
   for (var i = 0; i <= n; i++) { var u = i / n, env = Math.sin(u * Math.PI), off = (Math.sin(u * 7 + ph) * 14 + Math.sin(u * 17 + ph2) * 5) * env * amp + (Math.random() - 0.5) * 7 * env;
@@ -50223,15 +50248,7 @@ function drawDefFx(ctx, key, box, st, now, dt, vw) {
   if (!box) return; var D = defFxState(key), cx = box.x + box.sw / 2, base = defFxBase(box);
   /* Deflector Dome */
   var dk = defFxEnv(D, "dome", st.dome, dt, "domeT");
-  if (dk > 0) { var grow = Math.min(1, D.domeT / 0.3), rx = box.sw * 0.52 * (0.6 + 0.4 * grow), ry = Math.max(1, box.sh * 0.85 * grow);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(cx, base, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.closePath();
-    var g = ctx.createRadialGradient(cx, base - ry * 0.35, ry * 0.1, cx, base - ry * 0.2, Math.max(rx, ry)); g.addColorStop(0, "rgba(255,190,90,0.03)"); g.addColorStop(0.75, "rgba(255,160,60,0.12)"); g.addColorStop(1, "rgba(255,200,110,0.32)");
-    ctx.globalAlpha = dk; ctx.fillStyle = g; ctx.fill(); ctx.clip();
-    var sh = (now * 0.45) % 1, sy = base - ry * 1.1 + sh * ry * 1.3, g2 = ctx.createLinearGradient(0, sy - 14, 0, sy + 14); g2.addColorStop(0, "rgba(255,220,150,0)"); g2.addColorStop(0.5, "rgba(255,225,160,0.22)"); g2.addColorStop(1, "rgba(255,220,150,0)"); ctx.fillStyle = g2; ctx.fillRect(cx - rx, sy - 14, rx * 2, 28);
-    ctx.restore();
-    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = dk; ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(255,185,80,0.85)"; ctx.beginPath(); ctx.ellipse(cx, base, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.stroke();
-    if (rx > 4 && ry > 4) { ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,240,200,0.7)"; ctx.beginPath(); ctx.ellipse(cx, base, rx - 3, ry - 3, 0, box.dir > 0 ? Math.PI * 1.08 : Math.PI * 1.55, box.dir > 0 ? Math.PI * 1.45 : Math.PI * 1.92); ctx.stroke(); }
-    ctx.restore(); }
+  if (dk > 0) drawDomeFx(ctx, D, box, now, dt, dk); else D.lit = 0;
   /* Projection Wall */
   var wk = defFxEnv(D, "wall", st.wall, dt * 3, "wallT");
   if (wk > 0) { var rise = Math.min(1, D.wallT / 0.75), wx = defFxWallX(box), wTop = box.y - 18, wBot = base + 4, wh = (wBot - wTop) * rise, wy = wBot - wh, ww = 12, fl = (Math.random() < 0.06 ? 0.55 : 1) * wk;
@@ -50801,16 +50818,16 @@ function drawArenaFrame(ctx, w, h) {
   var osSetA = null, osBoxA = orbitShieldActive() ? arenaShieldBox(w, h) : null;
   if (osBoxA) {
     osSetA = orbitShieldSet("arena");
-    orbitShieldStep(osSetA, osBoxA.x + osBoxA.sw / 2, osBoxA.y + osBoxA.sh / 2, osBoxA.sw * 0.5 * orbitShieldCfg.size);
+    osBoxA = shieldSpot(w, h, true, true); orbitShieldStep(osSetA, osBoxA.x, osBoxA.y, osBoxA.r * orbitShieldCfg.size);
     orbitShieldDrawPass(ctx, osSetA, false);
   }
   var hxSetA = null, hxBoxA = hexShieldActive() ? arenaShieldBox(w, h) : null;
-  if (hxBoxA) { hxSetA = hexShieldPrepare("arena", hxBoxA.x, hxBoxA.y, hxBoxA.sw, hxBoxA.sh, hexShieldStatusArena); if (hxSetA) hexShieldDrawPass(ctx, hxSetA, false); } // v469
+  if (hxBoxA) { hxSetA = hexShieldPrepare("arena", shieldSpot(w, h, true, true), hexShieldStatusArena); if (hxSetA) hexShieldDrawPass(ctx, hxSetA, false); } // v469
   /* v1164: the bot's Orbit / Hex Shield on its own fortress (were never drawn) */
   var osSetB = null, osBoxB = arenaAiHas(function (wd) { return wd.id === "orbit_shield"; }) ? arenaAiShieldBox(w, h) : null;
-  if (osBoxB) { osSetB = orbitShieldSet("arenaAI"); orbitShieldStep(osSetB, osBoxB.x + osBoxB.sw / 2, osBoxB.y + osBoxB.sh / 2, osBoxB.sw * 0.5 * orbitShieldCfg.size); orbitShieldDrawPass(ctx, osSetB, false); }
+  if (osBoxB) { osSetB = orbitShieldSet("arenaAI"); osBoxB = shieldSpot(w, h, true, false); orbitShieldStep(osSetB, osBoxB.x, osBoxB.y, osBoxB.r * orbitShieldCfg.size); orbitShieldDrawPass(ctx, osSetB, false); }
   var hxSetB = null, hxBoxB = arenaAiShieldBox(w, h);
-  if (hxBoxB) { hxSetB = hexShieldPrepare("arenaAI", hxBoxB.x, hxBoxB.y, hxBoxB.sw, hxBoxB.sh, hexShieldStatusArenaAI); if (hxSetB) hexShieldDrawPass(ctx, hxSetB, false); }
+  if (hxBoxB) { hxSetB = hexShieldPrepare("arenaAI", shieldSpot(w, h, true, false), hexShieldStatusArenaAI); if (hxSetB) hexShieldDrawPass(ctx, hxSetB, false); }
   drawArenaFortShadows(ctx, w, h); /* v1719 */
   drawArenaFortress(ctx, w, h, true, osSetA, "back"); drawArenaFortress(ctx, w, h, false, null, "back");
   if (arenaAnim.aiFortressSkin && arenaAnim.aiFortressSkin.kaiju && kaijuState.water) kaijuDrawWater(ctx, w, h); /* v1598: shallow sea over his claws, under the heroes and their bars */
