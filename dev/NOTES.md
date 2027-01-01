@@ -9603,3 +9603,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2201 (1 Jan 2027, TEST) - Backpack: pick a hero by their face
 - Harley: "Instead of showing the hero selection as text have their avatar icons just mini versions". Universal Rare / Epic / Legendary Fragments and the Hero Selector Chest: six small face tiles a row (rarity-coloured edge, stars at the bottom, green ring on the picked one). The picked hero's name shows in the line above the buttons. `giHeroChips`.
+
+## v2202 (2 Jan 2027, TEST) - Hex Shield: one size for every fortress skin
+- Harley: "Have hex then at the same size for every skin aka “normal”". The bubble was half the fortress picture's width, so the Mecha (1.5x as wide) had a 300 px one; now always the normal 199 px (Arena) / 182 px (Conquest), still centred on the fortress. `HEX_REF_CQ`, `hexShieldGeom`. Look only. Checked: Mecha, Black Tide, Blackwatch II, both modes, headless.
+- The gold Deflector Dome is unchanged ("gold one needs more work").
