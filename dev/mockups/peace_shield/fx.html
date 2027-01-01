@@ -9,10 +9,10 @@ void main(){vec2 uv=v*.5+.5;vec3 col=texture2D(bg,vec2(uv.x,1.-uv.y)).rgb;vec2 p
  vec2 q=vec2(px.x-C.x,C.y-px.y)/R; /* y up, ground centre = 0 */
  float ce=.7193,se=.6947; /* 44 deg camera */
  /* ortho ray: point = q.x*X + q.y*U + s*D ; U=(0,ce,-se) (y up,z toward camera), D toward camera=(0,se,ce) ; ellipsoid (x, y/H, z) */
- vec3 o=vec3(q.x,q.y*ce,-q.y*se),d=vec3(0.,se,ce);vec3 k=vec3(1.,1./H,1.);vec3 oo=o*k,dd=d*k;float A=dot(dd,dd),B=dot(oo,dd),Q=B*B-A*(dot(oo,oo)-1.);
+ vec3 o=vec3(q.x,q.y*ce,-q.y*se),d=vec3(0.,se,ce);vec3 k=vec3(1.);vec3 oo=o-vec3(0.,H,0.),dd=d; /* H = the ball's centre above the ground, in radii */ float A=dot(dd,dd),B=dot(oo,dd),Q=B*B-A*(dot(oo,oo)-1.);
  if(Q>0.){float s=(-B+sqrt(Q))/A;vec3 P=oo+dd*s;
-  float gr=P.y; if(gr>0.){
-   float lat=acos(clamp(P.y,-1.,1.))/1.5708; /* 0 top .. 1 ground */
+  float gr=P.y+H; if(gr>0.){
+   float lat=acos(clamp(P.y,-1.,1.))/acos(-H); /* 0 top .. 1 ground */
    float lon=atan(P.x,P.z)/6.2832+.5;vec3 N=normalize(P*k);float fr=1.-abs(dot(N,d));fr=pow(fr,2.2);
    float w=pn(vec2(lon*9.,lat*3.-t*.5),9.)-.5,w2=pn(vec2(lon*22.,lat*7.-t*1.1),22.)-.5;float a=0.,hot=0.;
    float e=smoothstep(0.,.06,gr);float foot=exp(-gr*gr*260.);
