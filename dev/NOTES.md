@@ -9536,3 +9536,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Daily task "Start a research" can't be done on days a long research runs; the list has 120 points for the 100 chest (v2139), so build + research together can be missed.
 - Rule for new trees (not approved in detail): ~1 day a level at the start, x1.25, ~270 days, own material. Project doc claude/kingshot-research-times.md.
 - Tests: times read in the real page, core.test, referee. Headless only.
+
+## v2190 - Mail shows the Backpack's item icons (1 Jan 2027)
+- Harley (Kingshot's mail next to ours): "Our icons in mail dont use the correct icon ... they use the same rewards icon as whats in the backpack just a bit smaller". The mail drew the emoji from the server's label.
+- ksMailTile: the Backpack's square (art, rarity colour, size on top, amount), from evItemInfo; hero shards = the Backpack's puzzle piece (SHARD_ART). 46 px in the list, 36 dimmed once claimed (the text list of items is gone), 64 with the name under it in an open mail. 10,000+ is shortened (12K).
+- No picture yet, still emoji on a grey square: troops, Trade Voucher, Alliance Coins. The admin console's own event cards (sign-in etc.) still use emoji too.
+- No glow or blurred shadow added. Tests: mail_ui.js (+ every item the server can send: no broken picture), core.test, referee. Headless only.
