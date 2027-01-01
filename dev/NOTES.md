@@ -9554,3 +9554,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2192 - New Essence icon (1 Jan 2027)
 - Harley: "Essence needs a new icon too" ... "Use chatgpt". The flat violet diamond (an inline SVG) -> a painted violet flame, art/items/essence.webp; picked from six (art/originals/items/essence_concepts_gpt.png, prompt in dev/icons/PROMPTS.md). Same everywhere: Sword of Power, mail, VIP / Alliance stores, daily task, Conquest and Recon rewards, Strongest Overlord.
 - No code glow or shadow. Tests: mail_ui.js, Sword page looked at, backpack_ui.js, core.test, referee. Headless only.
+
+## v2193 - Sword of Power in the simple style (1 Jan 2027)
+- Harley: "the sword of power ui needs an update". Cocoa window, plain title + red X, white cards, green Upgrade / quiet Add some, the bonus number first and the level under it. The painted hall, the 3D sword and the 3D gems are unchanged (the soft colour glow behind each gem is gone; no new glow or blurred shadow).
+- The milestone's reward is shown as item squares (ksMailTile) plus "+50% all three"; "Ready" when it can be claimed. Messages show as a pill over the hall. Add Essence = a small window in the same style with the shared slider.
+- .tg-up left the old cyan button list; TRAIN_UI has bar / ink colours that read on light cards. Rules, costs and rewards unchanged.
+- Tests: sword_e2e.js (+ four phone sizes, ready / not ready, overlaps, note, claim, close), core.test, referee. Headless only.
