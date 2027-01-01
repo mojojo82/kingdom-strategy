@@ -9560,3 +9560,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - The milestone's reward is shown as item squares (ksMailTile) plus "+50% all three"; "Ready" when it can be claimed. Messages show as a pill over the hall. Add Essence = a small window in the same style with the shared slider.
 - .tg-up left the old cyan button list; TRAIN_UI has bar / ink colours that read on light cards. Rules, costs and rewards unchanged.
 - Tests: sword_e2e.js (+ four phone sizes, ready / not ready, overlaps, note, claim, close), core.test, referee. Headless only.
+
+## v2194 - Sword of Power: the whole sword fits on short phones (1 Jan 2027)
+- Harley ("Yes"): on short windows the sword's top was cut (v1097 framing = a fixed size for the altar). draw() now caps its size to the room above the altar (10 px free on top); the hall and altar keep their size. 430x932 and 360x800 unchanged or nearly; 430x764 135 px tall, 375x667 103.
+- 320x568: the cards scroll, so the Claim row can be reached (it was cut).
+- Unity uses the same numbers (the web code works out the camera), no change there.
+- Tests: sword_e2e.js (sword's top on five phone sizes), core.test, referee. Headless only.
