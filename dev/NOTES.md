@@ -9640,3 +9640,4 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2209 (2 Jan 2027, TEST) - World map Search in the simple style
 - Harley, on the mockup: "Put the ones you just mocked up into the game". Both tabs of #monSearchSheet: white / brown tabs, red X, cream picks with a blue outline, rewards on the Backpack's item squares (monRewardTiles, short numbers), slider + level in the same card, green Search. Messages ("No room around your city") show in the bottom line instead of a line of their own. Old .ms-* look removed. New classes: .mq-*.
 - Scan of what is still in the old look (30 screens, numbered pictures): dev/mockups/old_ui_scan. Not done yet: monster card, node + city cards, Bookmarks, Idle Chest, Chat next (suggested).
+- In Unity too (checked: both tabs, slider drag, Formations). Unity fix on the way: the new-style sliders had the wrong thumb there and a drag stopped after one step.
