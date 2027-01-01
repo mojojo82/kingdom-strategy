@@ -9597,3 +9597,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Ground shadow: the turtle and toad have the same soft one as the lobster, only wider (`shd`).
 - Tests: dev/tests/mon3_land_sea.js (new: all three on land and at sea), mon3d_check, core.test. Headless only.
 - Unity: done the same day (KingdomMonster.shader, WorldMap.cs); checked in his Unity on land and at sea.
+
+## v2200 (1 Jan 2027, TEST) - Mortar Toad: purple toned down
+- Harley: "Can you tone the purple strength down on the texture". Only the purple is changed (50% of its colour strength, dev/monsters/tone_hue.py, hue 285 width 45); eyes, brass and steel as before. Map model and the card / search picture. Full-purple copies kept in art/originals/monsters3d/.
