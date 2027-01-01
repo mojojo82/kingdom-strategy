@@ -9588,3 +9588,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2198 (1 Jan 2027, TEST) - siege boss: nothing straight after the warp
 - Harley: "Cut the animation off right after the warp finishes". The saw slash that followed the warp-in is gone: he forms, the shock ring fades, he idles; his first slash comes about 9 s later, then every 13 s as before.
+
+## v2199 (1 Jan 2027, TEST) - map monsters 2 and 3 are 3D: Ironclad Turtle and Mortar Toad
+- Harley: "Go turtle AND toad. So these will be monster 2 and 3. Remember keep the polys low ... When in water submerge them slightly (no effect on gameplay just a visual) dont add waves around them". They replace the Kraken Drone (`rhino`) and the Crystal Crab (`tank`): new names, pictures and models; troop types, rewards and power unchanged.
+- Models: Meshy image-to-3D (Smart Topology), then dev/monsters/cut_monster.py drops the faces the map camera can never see and trims to ~1,500 triangles (turtle 1,510, toad 1,540, lobster 1,540). 512 px texture. The toad's missing back leg was mirrored from his good side.
+- Idle: body bob, head nod, legs step only while turning (`MONSTER_3D` idle.parts[0] = -1, idle.legTop). Same rule as the lobster: no animation while the map moves.
+- Sea tiles: all three sit ~a quarter deep - the part below the waterline is tinted toward the sea colour in the same draw (`sink`, uWL). No waves, nothing extra drawn, no ground shadow at sea. Look only.
+- Ground shadow: the turtle and toad have the same soft one as the lobster, only wider (`shd`).
+- Tests: dev/tests/mon3_land_sea.js (new: all three on land and at sea), mon3d_check, core.test. Headless only.
