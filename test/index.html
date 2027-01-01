@@ -17697,7 +17697,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2207";
+var KS_BUILD = "v2208";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -50200,7 +50200,7 @@ function defFxWallHit(key, box, mirror, target) { var D = defFxState(key), base 
    waves of energy pulse"; "I want the waves to look like the peace shield"; not "overlapping the hex perfectly"): a gold shell a little in front of the Hex Shield's ball. Rings
    like the Peace Shield's (sharp bright edge, soft trail, wobble), but rolling from the nose - the point facing the enemy - back over the ship. Almost invisible at rest; every shot
    it weakens lights the front up (D.lit) and the rings with it, and they run faster. Only filled shapes, so Unity's canvas draws it the same. */
-var DOME_FX = { ahead: 18, grow: 1.035, tilt: 0.62, rings: 3, rest: 0.2 };
+var DOME_FX = { ahead: 18, grow: 1.035, tilt: 0.62, rings: 3, rest: 0.04 };
 function domeSpot(box) { var k = box.arena ? 24 / 22 : 1, base = box.y + box.sh + fortLift(box.skin), R = FORTRESS_SHIP_SCALE * HEX_REF_CQ * k / 2; return { x: box.x + box.sw / 2 + box.dir * DOME_FX.ahead * k, y: base - SHIELD_UP * k, r: R * DOME_FX.grow, dir: box.dir }; } /* = shieldSpot, moved toward the enemy */
 function defFxDomeHit(key, box) { var D = defFxState(key); if (!(D.dome > 0.3)) return; var S = domeSpot(box), an = (Math.random() - 0.5) * 0.9;
   if (!(D.lit > 0.12)) D.domeF = 0.12; /* a new volley: its wave starts at the nose */ D.lit = Math.min(1, (D.lit || 0) + 0.6); if (D.hits.length < 6) D.hits.push({ x: S.x + S.dir * Math.cos(an) * S.r * 0.98, y: S.y + Math.sin(an) * S.r * 0.98, age: 0 }); }
@@ -50221,14 +50221,14 @@ function domeStreaks(ctx, S, pos, al) { /* pos = where in the loop (0-1); two ne
   var im = domeSheet(), A = DOME_SHEET, q = (pos % 1) * A.n, f = Math.floor(q), k = q - f, e = S.r * A.ext, ga = ctx.globalAlpha; if (!im) return; ctx.save(); ctx.translate(S.x, S.y); if (S.dir < 0) ctx.scale(-1, 1);
   [[f % A.n, 1 - k], [(f + 1) % A.n, k]].forEach(function (p) { if (p[1] < 0.02) return; ctx.globalAlpha = ga * Math.min(1, al * p[1]); ctx.drawImage(im, p[0] % A.cols * A.c, Math.floor(p[0] / A.cols) * A.c, A.c, A.c, -e, -e, e * 2, e * 2); }); ctx.restore(); }
 function drawDomeFx(ctx, D, box, now, dt, dk) {
-  var S0 = domeSpot(box), up = Math.min(1, D.domeT / 0.3), S = { x: S0.x, y: S0.y, r: S0.r * (0.86 + 0.14 * up), dir: S0.dir }, e = D.lit = (D.lit || 0) * Math.exp(-dt * 2.2), rest = DOME_FX.rest, R = S.r, nx = S.x + S.dir * R * 0.94;
+  var S0 = domeSpot(box), up = Math.min(1, D.domeT / 0.3), S = { x: S0.x, y: S0.y, r: S0.r * (0.86 + 0.14 * up), dir: S0.dir }, e = D.lit = (D.lit || 0) * Math.exp(-dt * 2.2), rest = DOME_FX.rest, v = Math.pow(e, 0.6) /* v2208: how much shows - nearly nothing at rest, holds on a little longer than the flash */, R = S.r, nx = S.x + S.dir * R * 0.94;
   D.domeF = (D.domeF || 0) + dt * (0.3 + 0.55 * e);
   ctx.save(); ctx.globalAlpha = dk;
-  var g = ctx.createLinearGradient(S.x - S.dir * R * 0.2, 0, S.x + S.dir * R, 0); g.addColorStop(0, "rgba(255,186,70,0)"); g.addColorStop(1, "rgba(255,186,70," + (0.09 + 0.1 * e).toFixed(3) + ")"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(S.x, S.y, R, 0, Math.PI * 2); ctx.fill();
+  var g = ctx.createLinearGradient(S.x - S.dir * R * 0.2, 0, S.x + S.dir * R, 0); g.addColorStop(0, "rgba(255,186,70,0)"); g.addColorStop(1, "rgba(255,186,70," + (0.02 + 0.17 * v).toFixed(3) + ")"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(S.x, S.y, R, 0, Math.PI * 2); ctx.fill();
   if (e > 0.02) { g = ctx.createRadialGradient(nx, S.y, 0, nx, S.y, R * 0.95); g.addColorStop(0, "rgba(255,205,96," + (0.62 * e).toFixed(3) + ")"); g.addColorStop(0.4, "rgba(255,170,44," + (0.34 * e).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,160,30,0)"); ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(S.x, S.y, R, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = "rgba(255,178,56," + (0.10 + 0.24 * e).toFixed(3) + ")"; domeRim(ctx, S, 13, 1.35); ctx.fillStyle = "rgba(255,190,76," + (0.16 + 0.34 * e).toFixed(3) + ")"; domeRim(ctx, S, 6, 1.3); ctx.fillStyle = "rgba(255," + Math.round(208 + 30 * e) + "," + Math.round(120 + 70 * e) + "," + (0.5 + 0.5 * e).toFixed(3) + ")"; domeRim(ctx, S, 1.8 + 1.2 * e, 1.25);
-  if (domeStyle === 2) domeStreaks(ctx, S, D.domeF, 0.34 + 1.0 * e); else for (var i = 0; i < DOME_FX.rings; i++) { var p = (D.domeF + i / DOME_FX.rings) % 1, th = 0.1 + p * 1.95, a = Math.min(1, p * 7) * Math.pow(1 - p, 0.8) * (rest + (1.05 - rest) * e), sd = i * 2.1; if (a < 0.01) continue;
+  ctx.fillStyle = "rgba(255,178,56," + (0.02 + 0.32 * v).toFixed(3) + ")"; domeRim(ctx, S, 13, 1.35); ctx.fillStyle = "rgba(255,190,76," + (0.04 + 0.46 * v).toFixed(3) + ")"; domeRim(ctx, S, 6, 1.3); ctx.fillStyle = "rgba(255," + Math.round(208 + 30 * e) + "," + Math.round(120 + 70 * e) + "," + (0.15 + 0.85 * v).toFixed(3) + ")"; domeRim(ctx, S, 1.8 + 1.2 * e, 1.25);
+  if (domeStyle === 2) { if (v > 0.03) domeStreaks(ctx, S, D.domeF, 1.34 * v); /* waves only when hit */ } else for (var i = 0; i < DOME_FX.rings; i++) { var p = (D.domeF + i / DOME_FX.rings) % 1, th = 0.1 + p * 1.95, a = Math.min(1, p * 7) * Math.pow(1 - p, 0.8) * (rest + (1.05 - rest) * v), sd = i * 2.1; if (a < 0.01) continue;
     for (var j = a < 0.3 ? 2 : 0; j < 6; j++) { ctx.fillStyle = "rgba(255," + (172 + j * 7) + "," + (48 + j * 12) + "," + (a * (0.05 + j * 0.022)).toFixed(3) + ")"; domeBand(ctx, S, th, 0.42 * Math.pow(0.66, j), now, sd); } /* the soft trail behind the edge */
     ctx.fillStyle = "rgba(255," + Math.round(206 + 20 * e) + "," + Math.round(112 + 50 * e) + "," + (a * 0.55).toFixed(3) + ")"; domeBand(ctx, S, th, 0.036, now, sd); ctx.fillStyle = "rgba(255," + Math.round(222 + 24 * e) + "," + Math.round(150 + 66 * e) + "," + Math.min(1, a * 0.95).toFixed(3) + ")"; domeBand(ctx, S, th - 0.006, 0.018, now, sd); }
   ctx.restore(); }

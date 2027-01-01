@@ -9632,3 +9632,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Dev Tools > "Deflector Dome waves": C (now) or B, the sharp rings of v2205 (this device only).
 - **WEB ONLY: "Just work on the web version for the shield until i say its final then pass it to unity."** Unity has v2206's rings. When he says final: run build_engine, copy art/fx (webassets), check.
 - Checked headless with the game's own drawing code; core.test.
+
+## v2208 (2 Jan 2027, TEST) - Deflector Dome nearly invisible at rest
+- Harley: "The static look when its not pulsing make it much less visible. So the shield looks very faint except when the waves appear". At rest: edge line 50% -> 15%, soft rim 16/10% -> 4/2%, tint 9% -> 2%, no streaks at all. A hit brings edge, glow and waves in together (v = lit^0.6, so the wave fades out a little slower than the flash). Web only until he says final.
