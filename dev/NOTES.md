@@ -9526,3 +9526,13 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Calendar: CAL.max 3 -> 1, "Coming up" ends with next week too. The next Strongest Overlord appears on Monday 4 Jan (UTC).
 - Before launch: turn the automatic dates on for new kingdoms (version 2 after day 70), as planned.
 - Tests: dates day by day in node, calendar_ui.js, so_server_test, core.test, referee. Headless only.
+
+## v2189 - Longer research times (1 Jan 2027)
+- Harley: "I want to add more time onto them. The kingshot ones at the lower ends of the trees can run into months for a single research" -> "Continue with the 240 setup". Breathing room for more trees later.
+- Battle / Growth / Economy: TECH_TIME_GROWTH 2.15 -> 3 (59 -> 943 days together; Lv10 14-41 days, Elite Vanguard 68). Fortress trees: FORTRESS_TIME_MILESTONES 105 -> 240 days each (longest level 6.0 days in I, 7.7 in II / III); a level's RP cost follows its timer, still 100M a tree, so the last levels cost more and the middle ones less. All trees: 374 -> ~1,663 days (Kingshot's Academy ~4,831).
+- Levels already researched stay; a research already running keeps its finish time. Power per level unchanged.
+- Free player, max effort (results/research_times_*.log): 100M day 85 -> 149, 200M day 296 -> 330, tree finished day 89 -> 175. RP piles up (69M unspent at day 90), so new trees should cost much more RP or their own material.
+- Bots: bots_vs_player.js with 30-day accounts before / after: player power within 10% (day 1 and 3 lower, later the same), win rates no lower -> bots left alone.
+- Daily task "Start a research" can't be done on days a long research runs; the list has 120 points for the 100 chest (v2139), so build + research together can be missed.
+- Rule for new trees (not approved in detail): ~1 day a level at the start, x1.25, ~270 days, own material. Project doc claude/kingshot-research-times.md.
+- Tests: times read in the real page, core.test, referee. Headless only.
