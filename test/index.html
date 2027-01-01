@@ -6809,6 +6809,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-hint" style="margin-top:10px;">🕊️ Peace Shield on the World map (v2203): the three looks, on this device only. Show = a look-only preview, nobody is really shielded by it:</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Waves:</span><select id="pcStyle" class="dev-btn"><option value="0">A. Soft waves</option><option value="1">B. Sharp rings</option><option value="2">C. Streaky energy</option></select></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Show on:</span><select id="pcShow" class="dev-btn"><option value="">Shielded cities only</option><option value="mine">My city (preview)</option><option value="all">Every city (preview)</option></select></div>
+                <div class="dev-tools-hint" style="margin-top:10px;">🔰 Deflector Dome waves (v2207), on this device only:</div>
+                <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Waves:</span><select id="dmStyle" class="dev-btn"><option value="1">B. Sharp rings</option><option value="2">C. Streaky energy</option></select></div>
                 <div class="dev-tools-hint" style="margin-top:10px;">🔷 Hex Shield — the real absorb weapon (More ▸ Weapons): a hex-grid shield worth Lv1 10% / Lv10 30% / Lv30 50% / Lv50 70% of max HP. Dome vs sphere is a dev-only look switch. Changes show live in Conquest and the Arena:</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Shape:</span><select id="hxShape" class="dev-btn"><option value="dome">Half sphere (dome)</option><option value="sphere">Full sphere</option></select></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Size:</span><input type="range" class="dev-slider" id="hxSize" min="0.5" max="1.6" step="0.05"><span class="dev-slider-val" id="hxSizeVal"></span></div>
@@ -17695,7 +17697,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2206";
+var KS_BUILD = "v2207";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -38942,6 +38944,7 @@ function initHexShieldPanel() {
   [["hxSize", "size"], ["hxHue", "hue"], ["hxGrid", "grid"], ["hxGlass", "glass"]].forEach(function (p) {
     document.getElementById(p[0]).addEventListener("input", function () { hexShieldCfg[p[1]] = parseFloat(this.value); hexShieldSyncPanel(); saveHexShieldCfg(); });
   });
+  var dmS = document.getElementById("dmStyle"); if (dmS) { dmS.value = String(domeStyle); dmS.addEventListener("change", function () { domeStyle = +this.value; try { localStorage.setItem(DOME_STYLE_KEY, this.value); } catch (e) {} }); } /* v2207 */
   var pcS = document.getElementById("pcStyle"), pcW = document.getElementById("pcShow"); if (pcS && pcW) { pcS.value = String(peaceFx.style); pcW.value = peaceFx.show; pcS.addEventListener("change", function () { peaceFxSet("style", +this.value); }); pcW.addEventListener("change", function () { peaceFxSet("show", this.value); }); } /* v2203 */
   document.getElementById("hxShape").addEventListener("change", function () { hexShieldCfg.shape = this.value === "sphere" ? "sphere" : "dome"; saveHexShieldCfg(); });
   [["hxPreview", "preview"], ["hxAuto", "auto"]].forEach(function (p) { document.getElementById(p[0]).addEventListener("change", function () { hexShieldCfg[p[1]] = this.checked; saveHexShieldCfg(); }); });
@@ -50200,7 +50203,7 @@ function defFxWallHit(key, box, mirror, target) { var D = defFxState(key), base 
 var DOME_FX = { ahead: 18, grow: 1.035, tilt: 0.62, rings: 3, rest: 0.2 };
 function domeSpot(box) { var k = box.arena ? 24 / 22 : 1, base = box.y + box.sh + fortLift(box.skin), R = FORTRESS_SHIP_SCALE * HEX_REF_CQ * k / 2; return { x: box.x + box.sw / 2 + box.dir * DOME_FX.ahead * k, y: base - SHIELD_UP * k, r: R * DOME_FX.grow, dir: box.dir }; } /* = shieldSpot, moved toward the enemy */
 function defFxDomeHit(key, box) { var D = defFxState(key); if (!(D.dome > 0.3)) return; var S = domeSpot(box), an = (Math.random() - 0.5) * 0.9;
-  D.lit = Math.min(1, (D.lit || 0) + 0.6); if (D.hits.length < 6) D.hits.push({ x: S.x + S.dir * Math.cos(an) * S.r * 0.98, y: S.y + Math.sin(an) * S.r * 0.98, age: 0 }); }
+  if (!(D.lit > 0.12)) D.domeF = 0.12; /* a new volley: its wave starts at the nose */ D.lit = Math.min(1, (D.lit || 0) + 0.6); if (D.hits.length < 6) D.hits.push({ x: S.x + S.dir * Math.cos(an) * S.r * 0.98, y: S.y + Math.sin(an) * S.r * 0.98, age: 0 }); }
 function domeBand(ctx, S, th, d, t, seed) { /* a ring of the ball between th - d and th (radians from the nose), only the side we see, thinning out where it turns away */
   var sT = Math.sin(DOME_FX.tilt), cT = Math.cos(DOME_FX.tilt), M = 44, out = [], inn = [], tg = Math.tan(th), lim = th < 0.02 ? -1 : -(sT / cT) / tg, pm = th < Math.PI / 2 ? (lim <= -1 ? Math.PI : Math.acos(Math.max(-1, Math.min(1, lim)))) : Math.acos(Math.max(-1, Math.min(1, -(sT / cT) / tg)));
   function pt(a, f) { a = Math.max(0.01, a); var q = Math.sin(a), c = Math.cos(a); return [S.x + S.dir * (c * cT - q * Math.cos(f) * sT) * S.r, S.y + q * Math.sin(f) * S.r, c * sT + q * Math.cos(f) * cT]; }
@@ -50209,6 +50212,14 @@ function domeBand(ctx, S, th, d, t, seed) { /* a ring of the ball between th - d
 function domeRim(ctx, S, wd, a0) { /* a crescent along the front edge, widest at the nose */
   var M = 26, i, a; ctx.beginPath(); for (i = 0; i <= M; i++) { a = -a0 + 2 * a0 * i / M; ctx[i ? "lineTo" : "moveTo"](S.x + S.dir * Math.cos(a) * S.r, S.y + Math.sin(a) * S.r); }
   for (i = M; i >= 0; i--) { a = -a0 + 2 * a0 * i / M; var q = S.r - Math.max(0.4, wd * Math.cos(a / a0 * Math.PI / 2)); /* never pinched to one point: Unity fills it as a band */ ctx.lineTo(S.x + S.dir * Math.cos(a) * q, S.y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
+/* v2207 (Harley: "Go back to the peace shield effects. The C one. Try that on the dome shield effect instead. But moving horizontally of course"): streaky energy - a soft wave rolls back
+   from the nose and breaks into streaks that follow the ball from front to back. style 2 = streaks (now), 1 = the sharp rings of v2205. Dev Tools, this device only. */
+var DOME_STYLE_KEY = "kingdom_prototype_domeFx_v1", domeStyle = 2; try { if (localStorage.getItem(DOME_STYLE_KEY) === "1") domeStyle = 1; } catch (e) {}
+var DOME_SHEET = { n: 36, cols: 6, c: 288, ext: 1.04, im: null }; /* art/fx/dome_streaks.webp (dev/fx/dome_streaks.py): the Peace Shield's look C turned on its side, in gold, a seamless loop */
+function domeSheet() { var A = DOME_SHEET; if (!A.im) { A.im = new Image(); A.im.src = (/\/test\/[^\/]*$/.test(location.pathname) ? "../" : "") + "art/fx/dome_streaks.webp"; } return A.im.complete && A.im.naturalWidth ? A.im : null; }
+function domeStreaks(ctx, S, pos, al) { /* pos = where in the loop (0-1); two neighbouring frames blended, so it stays smooth at any speed */
+  var im = domeSheet(), A = DOME_SHEET, q = (pos % 1) * A.n, f = Math.floor(q), k = q - f, e = S.r * A.ext, ga = ctx.globalAlpha; if (!im) return; ctx.save(); ctx.translate(S.x, S.y); if (S.dir < 0) ctx.scale(-1, 1);
+  [[f % A.n, 1 - k], [(f + 1) % A.n, k]].forEach(function (p) { if (p[1] < 0.02) return; ctx.globalAlpha = ga * Math.min(1, al * p[1]); ctx.drawImage(im, p[0] % A.cols * A.c, Math.floor(p[0] / A.cols) * A.c, A.c, A.c, -e, -e, e * 2, e * 2); }); ctx.restore(); }
 function drawDomeFx(ctx, D, box, now, dt, dk) {
   var S0 = domeSpot(box), up = Math.min(1, D.domeT / 0.3), S = { x: S0.x, y: S0.y, r: S0.r * (0.86 + 0.14 * up), dir: S0.dir }, e = D.lit = (D.lit || 0) * Math.exp(-dt * 2.2), rest = DOME_FX.rest, R = S.r, nx = S.x + S.dir * R * 0.94;
   D.domeF = (D.domeF || 0) + dt * (0.3 + 0.55 * e);
@@ -50217,7 +50228,7 @@ function drawDomeFx(ctx, D, box, now, dt, dk) {
   if (e > 0.02) { g = ctx.createRadialGradient(nx, S.y, 0, nx, S.y, R * 0.95); g.addColorStop(0, "rgba(255,205,96," + (0.62 * e).toFixed(3) + ")"); g.addColorStop(0.4, "rgba(255,170,44," + (0.34 * e).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,160,30,0)"); ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(S.x, S.y, R, 0, Math.PI * 2); ctx.fill(); }
   ctx.fillStyle = "rgba(255,178,56," + (0.10 + 0.24 * e).toFixed(3) + ")"; domeRim(ctx, S, 13, 1.35); ctx.fillStyle = "rgba(255,190,76," + (0.16 + 0.34 * e).toFixed(3) + ")"; domeRim(ctx, S, 6, 1.3); ctx.fillStyle = "rgba(255," + Math.round(208 + 30 * e) + "," + Math.round(120 + 70 * e) + "," + (0.5 + 0.5 * e).toFixed(3) + ")"; domeRim(ctx, S, 1.8 + 1.2 * e, 1.25);
-  for (var i = 0; i < DOME_FX.rings; i++) { var p = (D.domeF + i / DOME_FX.rings) % 1, th = 0.1 + p * 1.95, a = Math.min(1, p * 7) * Math.pow(1 - p, 0.8) * (rest + (1.05 - rest) * e), sd = i * 2.1; if (a < 0.01) continue;
+  if (domeStyle === 2) domeStreaks(ctx, S, D.domeF, 0.34 + 1.0 * e); else for (var i = 0; i < DOME_FX.rings; i++) { var p = (D.domeF + i / DOME_FX.rings) % 1, th = 0.1 + p * 1.95, a = Math.min(1, p * 7) * Math.pow(1 - p, 0.8) * (rest + (1.05 - rest) * e), sd = i * 2.1; if (a < 0.01) continue;
     for (var j = a < 0.3 ? 2 : 0; j < 6; j++) { ctx.fillStyle = "rgba(255," + (172 + j * 7) + "," + (48 + j * 12) + "," + (a * (0.05 + j * 0.022)).toFixed(3) + ")"; domeBand(ctx, S, th, 0.42 * Math.pow(0.66, j), now, sd); } /* the soft trail behind the edge */
     ctx.fillStyle = "rgba(255," + Math.round(206 + 20 * e) + "," + Math.round(112 + 50 * e) + "," + (a * 0.55).toFixed(3) + ")"; domeBand(ctx, S, th, 0.036, now, sd); ctx.fillStyle = "rgba(255," + Math.round(222 + 24 * e) + "," + Math.round(150 + 66 * e) + "," + Math.min(1, a * 0.95).toFixed(3) + ")"; domeBand(ctx, S, th - 0.006, 0.018, now, sd); }
   ctx.restore(); }

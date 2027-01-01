@@ -9626,3 +9626,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2206 (2 Jan 2027, TEST) - Deflector Dome: front crescent's tips have a minimum thickness
 - No visible change on the web; Unity's canvas filled the pinched crescent as a half-moon.
+
+## v2207 (2 Jan 2027, TEST) - Deflector Dome: streaky energy (Peace Shield look C), sideways
+- Harley: "Go back to the peace shield effects. The C one. Try that on the dome shield effect instead. But moving horizontally of course". The waves break into streaks and run from the nose back over the ship. Baked as a seamless 36-frame loop (art/fx/dome_streaks.webp, made by dev/fx/dome_streaks.py - the Peace Shield shader's own formula turned on its side, in gold), two frames blended, so it is two small picture draws a side. A new volley starts its wave at the nose; brighter and faster while hit. Rest of the dome (front glow, edge, position) as v2205.
+- Dev Tools > "Deflector Dome waves": C (now) or B, the sharp rings of v2205 (this device only).
+- **WEB ONLY: "Just work on the web version for the shield until i say its final then pass it to unity."** Unity has v2206's rings. When he says final: run build_engine, copy art/fx (webassets), check.
+- Checked headless with the game's own drawing code; core.test.
