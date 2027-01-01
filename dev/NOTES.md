@@ -9600,3 +9600,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2200 (1 Jan 2027, TEST) - Mortar Toad: purple toned down
 - Harley: "Can you tone the purple strength down on the texture". Only the purple is changed (50% of its colour strength, dev/monsters/tone_hue.py, hue 285 width 45); eyes, brass and steel as before. Map model and the card / search picture. Full-purple copies kept in art/originals/monsters3d/.
+
+## v2201 (1 Jan 2027, TEST) - Backpack: pick a hero by their face
+- Harley: "Instead of showing the hero selection as text have their avatar icons just mini versions". Universal Rare / Epic / Legendary Fragments and the Hero Selector Chest: six small face tiles a row (rarity-coloured edge, stars at the bottom, green ring on the picked one). The picked hero's name shows in the line above the buttons. `giHeroChips`.
