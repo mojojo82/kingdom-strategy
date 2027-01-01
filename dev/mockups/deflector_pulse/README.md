@@ -1,0 +1,1 @@
+Deflector Dome idea (Harley, 2 Jan 2027): "a shield that looks faint but when you take damage from the enemy ship the front of the shield (closest to opponent) becomes brighter and the waves of energy pulse" - so it doesn't overlap the Hex Shield perfectly. gold.html = the drawing (plain 2D canvas, goldHit / goldDraw), radius 103, centre 18 px in front of the hex's. Mockup only.
