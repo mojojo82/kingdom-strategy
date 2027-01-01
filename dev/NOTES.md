@@ -9596,3 +9596,4 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Sea tiles: all three sit ~a quarter deep - the part below the waterline is tinted toward the sea colour in the same draw (`sink`, uWL). No waves, nothing extra drawn, no ground shadow at sea. Look only.
 - Ground shadow: the turtle and toad have the same soft one as the lobster, only wider (`shd`).
 - Tests: dev/tests/mon3_land_sea.js (new: all three on land and at sea), mon3d_check, core.test. Headless only.
+- Unity: done the same day (KingdomMonster.shader, WorldMap.cs); checked in his Unity on land and at sea.

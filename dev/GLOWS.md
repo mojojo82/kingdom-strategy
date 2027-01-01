@@ -24,7 +24,7 @@ Cost words: **live** = blurred again every frame while it shows; **once** = blur
 | Shadow of the round / square map buttons' icons | `img.mapimg` | still |
 | Red "you are under attack" button pulse | `warAlertPulse` | live while an attack is coming |
 | Selected ship / base picture outline | `shadowBlur` in `baseArtPic` | once |
-Monsters, resource nodes and recon targets have none (plain gradient shadow).
+Monsters, resource nodes and recon targets have none (plain gradient shadow). v2199: the 3D Turtle and Toad have the same soft round ground shadow as the Lobster, wider; none at sea. Unity: the 3D monsters got it the same day (they had none before).
 
 ### Conquest
 | What | Where | Cost |
