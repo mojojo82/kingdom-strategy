@@ -1,0 +1,11 @@
+/* The players made by pack_players.js against each other: Arena round robin (attack + defend, each with its best three weapons) + Conquest. node dev/balance/pack_duel.js players.json */
+const fs=require("fs"),Ref=require("../../functions/referee.js"),R="envs/test/";const A=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
+for(const sn in A){const N=Object.keys(A[sn][0]),W={},F={},hp={};N.forEach(a=>{F[a]=[0,0];N.forEach(b=>W[a+">"+b]=[0,0]);hp[a]=0;});const used={};
+ A[sn].forEach((rep,ri)=>{const P={};N.forEach(k=>{P[k]=JSON.parse(rep[k].snap);});
+  const opp=()=>Object.fromEntries(N.map(k=>[k,Ref.arenaDefOpp(R,P[k],null,k)]));
+  /* best weapons: every set of 3 of the top 7 against the other three; score = wins, then HP left */
+  const O0=opp();const best={};N.forEach(k=>{const w=rep[k].wl.slice(0,7);let B=null;for(let a=0;a<w.length;a++)for(let b=a+1;b<w.length;b++)for(let c=b+1;c<w.length;c++){const s=Object.assign({},P[k],{equippedWeapons:[w[a],w[b],w[c]]});let sc=0;N.forEach(o=>{if(o===k)return;const r=Ref.arenaFight(R,s,null,O0[o],"t"+ri,430,237,null);sc+=(r.winner==="player"?1e7:0)+r.playerHp-r.aiHp;});if(!B||sc>B.sc)B={sc,w:s.equippedWeapons};}best[k]=B?B.w:w;});
+  N.forEach(k=>{P[k].equippedWeapons=best[k];(used[k]=used[k]||{})[best[k].join("+")]=((used[k]||{})[best[k].join("+")]||0)+1;});const O=opp();
+  N.forEach(a=>N.forEach(b=>{if(a===b)return;for(let i=0;i<3;i++){const r=Ref.arenaFight(R,P[a],null,O[b],"d"+ri+"|"+i,430,237,null),w=r.winner==="player";W[a+">"+b][1]++;F[a][1]++;F[b][1]++;if(w){W[a+">"+b][0]++;F[a][0]++;}else F[b][0]++;}}));});
+ console.log("=== "+sn+"  ("+A[sn].length+" of each)");N.slice().sort((a,b)=>F[b][0]/F[b][1]-F[a][0]/F[a][1]).forEach(a=>{const pw=A[sn].map(r=>r[a].p1),lv=A[sn].map(r=>r[a].lv).filter(Boolean);
+  console.log(a.padEnd(9),"win "+String(Math.round(F[a][0]/F[a][1]*100)).padStart(3)+"%  power "+(pw.reduce((x,y)=>x+y)/pw.length).toFixed(1)+"M  attacking "+N.filter(b=>b!==a).map(b=>b+" "+Math.round(W[a+">"+b][0]/W[a+">"+b][1]*100)+"%").join(", ")+(lv.length?"  conquest "+lv[0].map((_,i)=>Math.round(lv.reduce((s,x)=>s+x[i],0)/lv.length)).join(">"):""));console.log("          weapons "+Object.entries(used[a]).sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x.join(" x")).join("; "));});}
