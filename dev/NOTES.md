@@ -9623,3 +9623,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Conquest: ranged enemy shots that land now light it up too (fxShotLog "domehit"); before, only the Arena did.
 - "Make all shields have same position regardless of skin": Hex Shield, Orbit Shield and Deflector Dome use `shieldSpot` - same middle, height (55 px above the ground line, Conquest px) and size for every fortress skin. The Mecha's head / top platform stick out of the top a little.
 - Look only: no damage or timing numbers changed. Tests: core.test, real headless Arena fights (Mecha / Blackwatch II / Black Tide) and Conquest. Mockup + notes: dev/mockups/deflector_pulse.
+
+## v2206 (2 Jan 2027, TEST) - Deflector Dome: front crescent's tips have a minimum thickness
+- No visible change on the web; Unity's canvas filled the pinched crescent as a half-moon.
