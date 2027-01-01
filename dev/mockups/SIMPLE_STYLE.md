@@ -35,3 +35,6 @@ v2169: every pop-up window that had the painted title banner (Trade Route, Hero 
 - Members list: rank colours (`.mb-*`), Skins (`.skn-*`), Weapons + Weapon Info (`.wpc`, `.wdr`, `.wx-*`), alliance banner maker (`.bnw-*`).
 - Avatars: a picture WITHOUT a frame has a white border (3.5 - 5 px, plus a 1 px brown hairline so it shows on cream) everywhere; a framed one has none. New screens that show a picture must do the same.
 - Avatar frames: thin line, flat matte - dev/frames/PROMPTS.md "START HERE".
+
+## Added 2 Jan 2027
+- v2209: World map Search (`#monSearchSheet`, `.mq-*`). Test: `node dev/tests/map_search_ui.js OUT`. What is still old (30 screens, pictures): dev/mockups/old_ui_scan.
