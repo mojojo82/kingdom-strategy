@@ -9550,3 +9550,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Admin console events (Burst of Life, sign-in): rewards = ksMailTile. Bug found: inside the Events window these cards had no style at all (KSE_CSS only loaded with the old pop-up, unused since v1593): now styled in the simple style (#evWin .evw-srv). The admin page's preview keeps its own look and emoji; its copy of the card code is in step with the game again (it had drifted: weapon ticket amounts x10, Engine Generator).
 - One plain painted-by-code shade over the event banner for the text; no glow, no blurred shadow.
 - Tests: mail_ui.js (4 a row at 360 / 375 / 430, event cards, claimed days, banner), allytech_e2e, trade_screen_e2e, core.test, referee. Headless only.
+
+## v2192 - New Essence icon (1 Jan 2027)
+- Harley: "Essence needs a new icon too" ... "Use chatgpt". The flat violet diamond (an inline SVG) -> a painted violet flame, art/items/essence.webp; picked from six (art/originals/items/essence_concepts_gpt.png, prompt in dev/icons/PROMPTS.md). Same everywhere: Sword of Power, mail, VIP / Alliance stores, daily task, Conquest and Recon rewards, Strongest Overlord.
+- No code glow or shadow. Tests: mail_ui.js, Sword page looked at, backpack_ui.js, core.test, referee. Headless only.

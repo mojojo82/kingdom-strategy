@@ -436,3 +436,15 @@ Layout: 6 icons in a 3 x 2 grid (3 columns, 2 rows), each centred in its own equ
 
 1. Infantry troops: a steel knight's helmet with a red plume in front of a short sword standing upright. 2. Caster troops: a pointed dark blue wizard's hat with a gold band in front of a wooden staff topped with a glowing violet crystal orb. 3. Ranged troops: a green archer's hood in front of a wooden bow with one arrow. 4. Trade Voucher: a teal and gold ticket with perforated edges and a small gold sailing ship on it. 5. Alliance Coins: a small stack of silver-blue coins with a shield stamp, with one coin leaning at the front (clearly not gold). 6. A second version of Alliance Coins: one big silver-blue coin with a gold rim and a handshake stamp.
 ```
+
+### Create Essence Icons (2027-01-01, v2192)
+ChatGPT: https://chatgpt.com/c/6b370be4-d6ac-83ec-9225-9ef61322540d - six designs: `art/originals/items/essence_concepts_gpt.png`. In the game: 1, the flame.
+
+**Prompt** - attached: `art/originals/items/style_row1_backpack_items.png`
+```
+Create an image. The attached strip shows item icons from my mobile strategy game (ignore the tan tiles - only the item art matters). I need a new icon for "Essence": magical violet energy the player spends to power up a legendary sword. Draw it in EXACTLY this icon style: soft painted 3D look, gentle shading and highlights, thin soft outlines in a darker shade of each object's own colour (no thick black outlines), clean readable shapes that still read at 30 pixels.
+
+Layout: 6 different designs in a 3 x 2 grid (3 columns, 2 rows), each centred in its own equal square cell with plenty of empty space around it. Flat solid green #00FF00 background everywhere. No text, no letters, no numbers, no tiles or frames behind the icons, no glow or shadow on the background. It must not look like the blue diamond gem, the blue lightning bolt or the round red potion in the strip.
+
+1. A bold swirling violet flame with a bright lilac-white heart. 2. A violet flame inside a small teardrop glass vial with a gold cap. 3. A round violet orb with a bright swirl inside, held in a small gold claw. 4. A big violet energy droplet with a lighter swirl inside and one small droplet beside it. 5. A tall violet crystal shard wrapped in a ribbon of lilac energy. 6. A violet four-pointed star-shaped spark with a bright white core and a small curl of energy around it.
+```
