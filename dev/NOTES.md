@@ -9542,3 +9542,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - ksMailTile: the Backpack's square (art, rarity colour, size on top, amount), from evItemInfo; hero shards = the Backpack's puzzle piece (SHARD_ART). 46 px in the list, 36 dimmed once claimed (the text list of items is gone), 64 with the name under it in an open mail. 10,000+ is shortened (12K).
 - No picture yet, still emoji on a grey square: troops, Trade Voucher, Alliance Coins. The admin console's own event cards (sign-in etc.) still use emoji too.
 - No glow or blurred shadow added. Tests: mail_ui.js (+ every item the server can send: no broken picture), core.test, referee. Headless only.
+
+## v2191 - Four items a row in an open mail, new icons, admin events restyled (1 Jan 2027)
+- Harley: "Make opened mail icons smaller so that 4 can fit per row. Go ahead with your suggestion about the other new icons and the admin event".
+- Open mail: 52 px squares, four in a row (also at 360 wide).
+- New item art (ChatGPT, prompt in dev/icons/PROMPTS.md): troop_infantry, troop_archer (Caster), troop_cavalry (Ranged), trade_voucher, alliance_coin. In evItemInfo + ICON_SRC (allyCoins, tradeVoucher), so also on the Alliance pages / Store and the Trade Route instead of the money bag / ticket emoji. The mail names troops as the game does (the server's labels still say Archers / Cavalry).
+- Admin console events (Burst of Life, sign-in): rewards = ksMailTile. Bug found: inside the Events window these cards had no style at all (KSE_CSS only loaded with the old pop-up, unused since v1593): now styled in the simple style (#evWin .evw-srv). The admin page's preview keeps its own look and emoji; its copy of the card code is in step with the game again (it had drifted: weapon ticket amounts x10, Engine Generator).
+- One plain painted-by-code shade over the event banner for the text; no glow, no blurred shadow.
+- Tests: mail_ui.js (4 a row at 360 / 375 / 430, event cards, claimed days, banner), allytech_e2e, trade_screen_e2e, core.test, referee. Headless only.

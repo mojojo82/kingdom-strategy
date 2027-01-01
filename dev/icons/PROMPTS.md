@@ -422,3 +422,17 @@ ChatGPT: https://chatgpt.com/c/6b032a6c-e178-83ec-b433-bc6be2894a4b
 ```
 Make a NEW game item icon in exactly the same art style as the attached icons (image 1 = the game's item icon style, image 2 = an item from the same set called Arcsteel, the material used to upgrade Overlord Gear). Style: bold chunky mobile-game icon, thick dark outline, glossy painted shading, bright saturated colours, gold trim, readable at small size. The new item is called "Gear Reset": a consumable that resets one piece of gear back to the start and refunds all the Arcsteel spent on it. Show 4 different concepts in a 2x2 grid, each a single object, centred, plain light grey background, NO text, NO letters, NO numbers. Ideas to explore: a glowing circular-arrow (rewind) emblem/rune token; a small gold-and-steel device or vial with a swirling reverse arrow; a glowing reset crystal/core with a circular arrow inside; a scroll or rune stone with a rewind symbol. Use cyan glow like Arcsteel plus gold, so it feels like part of the same gear family.
 ```
+
+## Troops, Trade Voucher, Alliance Coins (1 Jan 2027, v2191)
+
+### Create Strategy Game Icons (2027-01-01)
+ChatGPT: https://chatgpt.com/c/6b3707d3-e0ac-83ec-8a91-35552626ef86 - sheet `art/originals/items/troops_coins_sheet_gpt.png`, cut with `GRID=3x2 python3 dev/items/cut_icon_grid.py`. In the game: 1-4 and 6 (the coin); 5 (silver stack) is spare: `art/originals/items/cut/alliance_coin_stack_spare.png`.
+
+**Prompt** - attached: `art/originals/items/style_row1_backpack_items.png`
+```
+Create an image. The attached strip shows item icons from my mobile strategy game (ignore the tan tiles - only the item art matters). I need new item icons in EXACTLY this icon style: soft painted 3D look, gentle shading and highlights, thin soft outlines in a darker shade of each object's own colour (no thick black outlines), clean readable shapes that still read at 40 pixels.
+
+Layout: 6 icons in a 3 x 2 grid (3 columns, 2 rows), each centred in its own equal square cell with plenty of empty space around it. Flat solid magenta #FF00FF background everywhere. No text, no letters, no numbers, no tiles or frames behind the icons, no glow or shadow on the background.
+
+1. Infantry troops: a steel knight's helmet with a red plume in front of a short sword standing upright. 2. Caster troops: a pointed dark blue wizard's hat with a gold band in front of a wooden staff topped with a glowing violet crystal orb. 3. Ranged troops: a green archer's hood in front of a wooden bow with one arrow. 4. Trade Voucher: a teal and gold ticket with perforated edges and a small gold sailing ship on it. 5. Alliance Coins: a small stack of silver-blue coins with a shield stamp, with one coin leaning at the front (clearly not gold). 6. A second version of Alliance Coins: one big silver-blue coin with a gold rim and a handshake stamp.
+```

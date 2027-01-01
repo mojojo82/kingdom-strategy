@@ -643,7 +643,8 @@
   };
 
   // ---- v946: events. The block below is an exact copy of the game's (test/index.html); g194 checks they match. ----
-  /* KSE-CARD-BEGIN - an event card (Burst of Life etc). The admin panel's Preview uses an identical copy (admin/index.html); a test keeps them the same. */
+  function ksItemQty(k, q) { return k === "weapon_tickets" ? (+q || 0) * 10 : +q || 0; } /* as in the game: server counts are in old tickets */
+/* KSE-CARD-BEGIN - an event card (Burst of Life etc). The admin panel's Preview uses an identical copy (admin/index.html); a test keeps them the same. */
 var KSE_CSS = ".kse .ecard{border:1px dashed #33445e;border-radius:10px;background:#161f2e;color:#f3e9d2;overflow:hidden;text-align:left}"
   + ".kse .eban{position:relative;height:0;padding-bottom:52%;background:#0a1224 center/cover no-repeat}.kse .eban:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,20,.6) 0%,rgba(5,9,20,0) 40%,rgba(5,9,20,0) 55%,rgba(5,9,20,.85) 100%)}"
   + ".kse .etitle{position:absolute;left:10px;top:8px;right:10px;z-index:1;font-size:24px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000,0 0 2px #000}.kse .etime{position:absolute;left:10px;top:44px;z-index:1;background:rgba(5,9,20,.75);border:1px dashed #c9a24a;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}"
@@ -660,18 +661,20 @@ var KSE_CSS = ".kse .ecard{border:1px dashed #33445e;border-radius:10px;backgrou
   + ".kse .esd.got .si{opacity:.35}.kse .esd .sok{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7fd07f;font-size:34px;font-weight:800;text-shadow:0 1px 3px #000}";
 function ksEvNum(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 }) + "M" : n >= 1e4 ? (n / 1e3).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "K" : n.toLocaleString(); }
 function ksEvLeft(ms) { ms = Math.max(0, ms); var d = Math.floor(ms / 86400e3), h = Math.floor(ms / 3600e3) % 24, m = Math.floor(ms / 60e3) % 60, sec = Math.floor(ms / 1000) % 60, z = function (x) { return (x < 10 ? "0" : "") + x; }; return (d ? d + "d " : "") + z(h) + ":" + z(m) + ":" + z(sec); }
-function ksEvGoalText(goal, target) { return goal === "signin" ? "Day " + target : goal === "townhall" ? "Town Hall level " + target : goal === "conquest" ? "Clear Conquest level " + target : "Reach Total Power: " + (+target).toLocaleString(); }
+function ksEvGoalText(goal, target) { return goal === "signin" ? "Day " + target : goal === "townhall" ? "Engine Generator level " + target : goal === "conquest" ? "Clear Conquest level " + target : "Reach Total Power: " + (+target).toLocaleString(); }
+/* v2191: in the game a reward is the Backpack's square (ksMailTile); the admin page has no item art and keeps the emoji */
+function ksEvTile(k, label, n) { if (typeof ksMailTile !== "function") return ""; var l = String(label || k), p = /^(\S+)\s+(.+)$/.exec(l), ic = !!(p && /[^\x00-\x7F]/.test(p[1])); return ksMailTile({ id: k, icon: ic ? p[1] : "", name: ic ? p[2] : l, qty: ksItemQty(k, n) }); }
 /* ev = event, prog = player's progress, claimed = [milestone indexes claimed], end = when it ends (ms), now */
 function ksEvCardHtml(ev, prog, claimed, end, now, esc) {
   claimed = claimed || []; var ms = ev.milestones || [], last = ms.length - 1, top = last >= 0 ? ms[last].target : 1, ban = typeof ev.banner === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(ev.banner);
   if (end && end - now > 3650 * 86400e3) end = 0; /* v947: no time limit - no countdown */
   var head = '<div class="etitle">' + esc(ev.name) + '</div>' + (end ? '<div class="etime">⏱ ' + esc(ksEvLeft(end - now)) + "</div>" : "") + (ev.tag ? '<div class="etag">' + esc(ev.tag) + "</div>" : "") + (ev.desc ? '<div class="edesc">' + esc(ev.desc) + "</div>" : "");
-  function items(m) { var lab = m.labels || {}; return Object.keys(m.items || {}).map(function (k) { return '<span class="eit">' + esc((lab[k] || k) + " × " + ksEvNum(m.items[k])) + "</span>"; }).join(""); }
+  function items(m) { var lab = m.labels || {}; return Object.keys(m.items || {}).map(function (k) { return ksEvTile(k, lab[k], m.items[k]) || '<span class="eit">' + esc((lab[k] || k) + " × " + ksEvNum(ksItemQty(k, m.items[k]))) + "</span>"; }).join(""); }
   function btn(i, grand) { var m = ms[i]; if (claimed.indexOf(i) >= 0) return '<span class="edone">✓</span>'; if (prog >= m.target) return '<button type="button" class="ebtn" data-evc="' + esc(ev.id) + '" data-evi="' + i + '">Claim</button>'; return grand ? '<button type="button" class="ebtn go" data-evgo="' + esc(ev.goal) + '">Go</button>' : '<span class="elock">🔒 ' + esc(ksEvNum(m.target)) + "</span>"; }
   if (ev.goal === "signin") { /* v947: daily sign-in - a grid of days, the last one big on the right (like Kingshot's 7-day sign-in) */
     var rowsN = Math.max(1, Math.ceil(last / 3)), nextAt = (Math.floor(now / 86400e3) + 1) * 86400e3, done = claimed.length >= ms.length, today = !done && prog > claimed.length;
     var tile = function (m, i) { var got = claimed.indexOf(i) >= 0, cur = !got && today && i === claimed.length, lab = m.labels || {};
-      var its = Object.keys(m.items || {}).map(function (k) { var l = String(lab[k] || k), sp = l.indexOf(" "), ic = sp > 0 && sp <= 4 ? l.slice(0, sp) : "🎁"; return '<span class="sx" title="' + esc(l) + '"><i>' + esc(ic) + "</i>×" + esc(ksEvNum(m.items[k])) + "</span>"; }).join("");
+      var its = Object.keys(m.items || {}).map(function (k) { var tl = ksEvTile(k, lab[k], m.items[k]); if (tl) return tl; var l = String(lab[k] || k), sp = l.indexOf(" "), ic = sp > 0 && sp <= 4 ? l.slice(0, sp) : "🎁"; return '<span class="sx" title="' + esc(l) + '"><i>' + esc(ic) + "</i>×" + esc(ksEvNum(ksItemQty(k, m.items[k]))) + "</span>"; }).join("");
       return (cur ? '<button type="button"' : "<div") + ' class="esd' + (i === last ? " grand" : "") + (got ? " got" : "") + (cur ? " now" : "") + '"' + (cur ? ' data-evc="' + esc(ev.id) + '" data-evi="' + i + '"' : "")
         + (i === last && last > 0 ? ' style="grid-column:4;grid-row:1 / span ' + rowsN + '"' : "") + '><div class="si">' + its + '</div><div class="sd">' + (cur ? "Claim" : "Day " + (i + 1)) + "</div>" + (got ? '<span class="sok">✓</span>' : "") + (cur ? "</button>" : "</div>"); };
     return '<div class="ecard">' + (ban ? '<div class="eban" style="background-image:url(' + ev.banner + ')">' + head + "</div>" : '<div class="enoban">' + head + "</div>")
