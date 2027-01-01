@@ -1,8 +1,8 @@
 from PIL import Image, ImageFilter, ImageDraw
 import numpy as np, math, os, sys
 S=3; bg=Image.open('map_bg.png').convert('RGB'); print(bg.size)
-os.makedirs('out',exist_ok=True); cx,fy=215*S+20,(405.5+149)*S   # feet bottom
-foot=(385*800/600, 502*800/600)
+os.makedirs('out',exist_ok=True); cx,fy=265*S,(405.5+149)*S   # feet bottom
+foot=(395, 695)
 ox,oy=int(cx-foot[0]),int(fy-foot[1]-10)
 FEET=[(350,540,54),(462,577,56)]
 rng=[int(x) for x in sys.argv[1].split(',')] if len(sys.argv)>1 else range(156)
@@ -26,4 +26,4 @@ for f in rng:
     fo=np.asarray(fo.filter(ImageFilter.GaussianBlur(1.6)))/255*(.75+.25*rip); o=o*(1-fo[...,None]*.8)+235*fo[...,None]*.8
     o=o*(1-al2[...,None])+rgb*al2[...,None]
     b2=np.asarray(Image.fromarray((band*al*255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.3)))/255*.75; o=o*(1-b2[...,None])+240*b2[...,None]
-    im=bg.copy(); im.paste(Image.fromarray(o.clip(0,255).astype('uint8')),(ox,oy)); im.crop((105,760,1185,1960)).save(f'out/{f:03d}.png')
+    im=bg.copy(); im.paste(Image.fromarray(o.clip(0,255).astype('uint8')),(ox,oy)); im.crop((150,950,1130,2050)).save(f'out/{f:03d}.png')
