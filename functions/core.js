@@ -1238,7 +1238,7 @@ function secSummary(rows, bans, now) {
 }
 
 /* v1081: bases by map patch (world map plan, phase 2). A kingdom's map is cut into 50x50-tile patches; patches/<px>_<py> = { b: { "<x>_<y>": entry }, t }.
-   An entry is what other players need to draw a base: owner, skin, bot name, HP / fire. */
+   An entry is what other players need to draw a base: owner, skin, bot name, HP / fire, Peace Shield end (sh, v2203). */
 const PATCH_TILES = 50;
 function patchIdOfCity(cid) { const m = /^(\d+)_(\d+)$/.exec(String(cid)); return m ? Math.floor(+m[1] / PATCH_TILES) + "_" + Math.floor(+m[2] / PATCH_TILES) : null; }
 /* v1972 (Harley: "after a player or bot's guild tag you can see their name"): the player's name on their base (pn) - shown on the map after the tag */
@@ -1246,7 +1246,7 @@ function baseName(n) { return String(n == null ? "" : n).replace(/[<>\u0000-\u00
 function patchEntry(city) {
   if (!city || !city.owner) return null;
   const e = { o: String(city.owner) };
-  [["sk", "sk"], ["bn", "bn"], ["pn", "pn"], ["hp", "hp"], ["hpT", "hpT"], ["burnLeft", "burnLeft"], ["raidedAt", "raidedAt"]].forEach(([k, j]) => { if (city[k] !== undefined && city[k] !== null) e[j] = city[k]; });
+  [["sk", "sk"], ["bn", "bn"], ["pn", "pn"], ["hp", "hp"], ["hpT", "hpT"], ["burnLeft", "burnLeft"], ["raidedAt", "raidedAt"], ["sh", "sh"]].forEach(([k, j]) => { if (city[k] !== undefined && city[k] !== null) e[j] = city[k]; });
   return e;
 }
 function buildPatches(cities) { /* cities: [{id, data}] -> { pid: { cid: entry } } */

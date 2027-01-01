@@ -296,7 +296,7 @@ exports.relocateCity = wrap(async (req, uid, R, d) => db.runTransaction(async (t
   const from = fs.exists ? fs.data() : null; ownCityCheck(from, uid);
   if (ts.exists && ts.data() && ts.data().owner) throw new C.GameError("failed-precondition", "taken");
   const moved = { owner: uid, claimedAt: Date.now() };
-  ["hp", "hpT", "burnLeft", "raidedAt", "sk", "pn"].forEach((k) => { if (from[k] !== undefined) moved[k] = from[k]; });
+  ["hp", "hpT", "burnLeft", "raidedAt", "sk", "pn", "sh"].forEach((k) => { if (from[k] !== undefined) moved[k] = from[k]; });
   const P = await patchesRead(tx, R, d.srv, [d.from, d.to]);
   tx.set(toRef, moved); tx.delete(fromRef); patchPut(P, d.from, null); patchPut(P, d.to, moved); patchesWrite(tx, P);
   return { ok: true };
@@ -310,6 +310,14 @@ exports.setBaseName = wrap(async (req, uid, R, d) => db.runTransaction(async (tx
   if (city.pn === pn) return { pn, same: true };
   const P = await patchesRead(tx, R, d.srv, [d.tileId]); tx.update(ref, { pn }); patchPut(P, d.tileId, Object.assign({}, city, { pn })); patchesWrite(tx, P);
   return { pn };
+}));
+/* v2203: my Peace Shield on my base, so other players see it on the map. Read from my SAVED game (the same number the attack check uses), never from the request. Returns what was written. */
+exports.setCityShield = wrap(async (req, uid, R, d) => db.runTransaction(async (tx) => {
+  const ref = cityRef(R, d.tileId, d.srv), [cs, sv] = await Promise.all([tx.get(ref), tx.get(rlSaveRef(R, uid))]), city = cs.exists ? cs.data() : null; ownCityCheck(city, uid);
+  const su = Math.round(+((sv.exists && sv.data()) || {}).shieldUntil || 0), sh = su > Date.now() ? Math.min(su, Date.now() + 60 * 86400000) : 0;
+  if ((city.sh || 0) === sh) return { sh, same: true };
+  const P = await patchesRead(tx, R, d.srv, [d.tileId]); tx.update(ref, { sh }); patchPut(P, d.tileId, Object.assign({}, city, { sh })); patchesWrite(tx, P);
+  return { sh };
 }));
 /* v1081: in patch mode the game claims, gives up and re-skins its base through the server, so the patch lists stay right (patches are server-written only). */
 const SKIN_RE = /^[a-z0-9_-]{1,24}$/;

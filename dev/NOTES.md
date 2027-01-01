@@ -9607,3 +9607,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2202 (2 Jan 2027, TEST) - Hex Shield: one size for every fortress skin
 - Harley: "Have hex then at the same size for every skin aka “normal”". The bubble was half the fortress picture's width, so the Mecha (1.5x as wide) had a 300 px one; now always the normal 199 px (Arena) / 182 px (Conquest), still centred on the fortress. `HEX_REF_CQ`, `hexShieldGeom`. Look only. Checked: Mecha, Black Tide, Blackwatch II, both modes, headless.
 - The gold Deflector Dome is unchanged ("gold one needs more work").
+
+## v2203 (2 Jan 2027, TEST) - Peace Shields show on the World map
+- Harley (after Last Throne): "waves of energy begin from top and move down"; "Shape that shield as a sphere but have the bottom cut off where it would intersect into the ground plane"; "Keep all 3 as an option for me to switch about when i make a final decision. For now go B".
+- A see-through ball over every shielded base: own small shader in the 3D ship / monster layer (`peaceShieldList`, `peaceGLDraw`), one quad a base, sized to each city skin (`peaceBall`: ground ring just outside the base, top just above the art). ~30 fps while the map is still, frozen while it moves (the monsters' clock). Only at the zooms with full base pictures.
+- Three looks: A soft waves, B sharp rings (default), C streaky energy. Dev Tools > "Peace Shield on the World map": which one, and a look-only preview on my city / every city (this device only).
+- Others see it: the base record and its map patch carry `sh` (when the shield ends). New server function `setCityShield` copies it from the player's SAVED game; the game calls it when a shield starts or ends (`peaceShieldSync`, every 20 s until it matches). Moves with the base. Before this nobody could tell a city was shielded until their attack bounced. Players on an older version show theirs once they update.
+- Tests: dev/tests/peace_shield_map.js (new), core.test, mon3d_check. Headless only.

@@ -67,3 +67,5 @@ Everything in the Conquest list that belongs to heroes or weapons, plus:
 | v2173 | Alliance banner maker: flat lips (no blur, no glow). The old flags' drop shadow under the badge is gone; the new flags' shading is painted in | Alliance page, Members window, alliance list, banner maker | Static |
 | v2187 | Events > Calendar: flat lips under cards and buttons (no blur, no glow; the ring in the banner is painted) | Events | Static |
 | v2197 (web and Unity) | Alliance Siege boss warp-in: blue ground ring, light column, sparks, flash and a shock ring (~3 s, once per hunt); a solid cast shadow under him (black 30%, 18% on sea, no blur); faint foam rings round his feet at sea. The old picture's drop shadow is gone | World map, only while a siege is on | Live, but in his own small canvas (max 1200 px wide, 30 fps, only while he is on screen) |
+
+- **World map, Peace Shield ball (v2203, 2 Jan 2027):** a glowing see-through ball with waves running down it, over shielded bases. Drawn by code (one quad a base in the 3D layer), no blur, no shadow.

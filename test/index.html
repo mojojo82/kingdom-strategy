@@ -6806,6 +6806,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="osPreview" autocomplete="off"> Preview without equipping</label>
                   <button class="dev-btn" id="osReset" style="margin-left:10px;">Reset look</button>
                 </div>
+                <div class="dev-tools-hint" style="margin-top:10px;">🕊️ Peace Shield on the World map (v2203): the three looks, on this device only. Show = a look-only preview, nobody is really shielded by it:</div>
+                <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Waves:</span><select id="pcStyle" class="dev-btn"><option value="0">A. Soft waves</option><option value="1">B. Sharp rings</option><option value="2">C. Streaky energy</option></select></div>
+                <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Show on:</span><select id="pcShow" class="dev-btn"><option value="">Shielded cities only</option><option value="mine">My city (preview)</option><option value="all">Every city (preview)</option></select></div>
                 <div class="dev-tools-hint" style="margin-top:10px;">🔷 Hex Shield — the real absorb weapon (More ▸ Weapons): a hex-grid shield worth Lv1 10% / Lv10 30% / Lv30 50% / Lv50 70% of max HP. Dome vs sphere is a dev-only look switch. Changes show live in Conquest and the Arena:</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Shape:</span><select id="hxShape" class="dev-btn"><option value="dome">Half sphere (dome)</option><option value="sphere">Full sphere</option></select></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Size:</span><input type="range" class="dev-slider" id="hxSize" min="0.5" max="1.6" step="0.05"><span class="dev-slider-val" id="hxSizeVal"></span></div>
@@ -17691,7 +17694,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2202";
+var KS_BUILD = "v2203";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27260,6 +27263,78 @@ var MARCH_GL_PX = 600000; /* v1238: most device pixels the 3D ship layer may use
    whole screen + border at that ratio, so the ratio stays put inside a step: the layer only changes size when the zoom crosses a step (one change per pinch -
    resizing the WebGL canvas over and over is what crashed his iPhone in v1877). At these zooms the layer is one FIXED size (like with soldiers out, v1907), so
    it never resizes while ships move or you zoom inside a step (headless sweep: 24 resizes before -> see NOTES v1956). marchSharpOff = the stress tool's "Sharp off" (the old setting everywhere). */
+/* v2203 (Harley 2 Jan 2027, after Last Throne: "waves of energy begin from top and move down"; "Shape that shield as a sphere but have the bottom cut off where it
+   would intersect into the ground plane"; "Keep all 3 as an option for me to switch about when i make a final decision. For now go B"): the Peace Shield on the World
+   map. A see-through ball over every shielded base, drawn with a small shader of its own in the 3D ship / monster layer (one quad a base). The waves use the monsters'
+   clock: ~30 fps while the map is still, frozen while it moves. style: 0 soft waves, 1 sharp rings, 2 streaky energy. show: "" = only really shielded bases, "mine" /
+   "all" = a look-only preview (Dev Tools, this device only). Who is shielded: my own state.shieldUntil; others' comes with their base ("sh" = until when, written by the
+   server from their saved game: setCityShield). */
+var PEACE_FX_KEY = "kingdom_prototype_peaceFx_v1", peaceFx = { style: 1, show: "" }, peaceGL = { prog: null, failed: false }, cityShield = {};
+try { var _pf = JSON.parse(localStorage.getItem(PEACE_FX_KEY) || "null"); if (_pf) { if (_pf.style === 0 || _pf.style === 2) peaceFx.style = _pf.style; if (_pf.show === "mine" || _pf.show === "all") peaceFx.show = _pf.show; } } catch (e) {}
+function peaceFxSet(k, v) { peaceFx[k] = v; try { localStorage.setItem(PEACE_FX_KEY, JSON.stringify(peaceFx)); } catch (e) {} marchGL.stillKey = null; }
+function peaceShieldOn(id) { if (id === game.state.homeTileId) return peaceFx.show !== "" || (game.state.shieldUntil || 0) > Date.now(); if (peaceFx.show === "all") return true; var c = cityShield[id]; return !!(c && c.o === occupiedTileIds[id] && c.t > Date.now()); }
+var peaceBallCache = {};
+function peaceBall(src) { /* the ball for a base picture, in picture widths: r = radius, h = its centre above the ground in radii. Ground ring just outside the corners (0.55), top just above the picture's top */
+  var m = cityArtGet(src), k = m.fy.toFixed(3) + "|" + m.aspect.toFixed(3); if (peaceBallCache[k]) return peaceBallCache[k];
+  var top = m.fy * m.aspect * 1.05, h = 0.44; while (h < 0.8 && 0.55 * (1 + ISO_C * h) / Math.sqrt(1 - h * h) < top) h += 0.01;
+  return (peaceBallCache[k] = { r: 0.55 / Math.sqrt(1 - h * h), h: h });
+}
+function peaceShieldList() {
+  var out = []; if (!mapIso || mapLod() !== 0 || peaceGL.failed || !game.state.map) return out;
+  var vp = document.getElementById("mapviewport"), home = game.state.homeTileId; if (!vp) return out;
+  var ids = peaceFx.show === "all" ? Object.keys(occupiedTileIds) : Object.keys(cityShield); if (home && ids.indexOf(home) < 0) ids.push(home);
+  var T = tilePxZ(), M = 4 * T, x0 = vp.scrollLeft - M, y0 = vp.scrollTop - M, x1 = vp.scrollLeft + vp.clientWidth + M, y1 = vp.scrollTop + vp.clientHeight + M, C = null;
+  ids.forEach(function (id) { if (!peaceShieldOn(id) || (id === dropAnimTileId && Date.now() < dropAnimUntil)) return;
+    var q = tileXY(id), t = { x: +q[0], y: +q[1] }, c = tileCenterPx(t); if (c.x < x0 || c.x > x1 || c.y < y0 || c.y > y1) return;
+    var sk = id === home ? (skinAlignPreview && CITY_SKINS[skinAlignPreview] ? skinAlignPreview : myCitySkinId()) : citySkinIdAt(id), S = CITY_SKINS[sk] || CITY_SKINS.tower, al = skinAlign(sk), w = isoCfg.base * (S.scale || 1) * al.s * T, b = peaceBall(S.src);
+    if (!C) C = mon3dTick(vp); var ph = (t.x * 7 + t.y * 13) % 17;
+    out.push({ gun: true, mon: true, peace: true, id: "p" + id + "|" + peaceFx.style + "|" + sk, ox: c.x + al.x * T, oy: c.y + (isoCfg.y / 100 + al.y) * T, tx: t.x, ty: t.y, lift: 0, R: b.r * w, h: b.h, t: C.t + ph });
+  });
+  return out;
+}
+function peaceGLInit(gl) {
+  var A = peaceGL; if (A.prog) return true; if (A.failed) return false;
+  try {
+    var sh = function (t, src) { var o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    var hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT), P = hp && hp.precision > 0 ? "highp" : "mediump", CE = ISO_C.toFixed(5), SE = ISO_K.toFixed(5);
+    var vs = "attribute vec2 aQ; uniform vec2 uRes; uniform vec2 uOrg; uniform float uR; uniform float uZ; varying vec2 vQ; void main(){ vec2 q = vec2(aQ.x * 1.03, mix(-0.76, 1.66, aQ.y * 0.5 + 0.5)); vQ = q; vec2 s = uOrg + vec2(q.x, -q.y) * uR; gl_Position = vec4(s.x / uRes.x * 2.0 - 1.0, 1.0 - s.y / uRes.y * 2.0, -uZ / 400.0, 1.0); }";
+    var fs = "precision " + P + " float; varying vec2 vQ; uniform vec4 uP;" + /* uP = time, style, ball centre height (radii), soft edge */
+      "float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }" +
+      "float pn(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = mod(i.x, per), b = mod(i.x + 1.0, per); return mix(mix(h21(vec2(a, i.y)), h21(vec2(b, i.y)), f.x), mix(h21(vec2(a, i.y + 1.0)), h21(vec2(b, i.y + 1.0)), f.x), f.y); }" + /* noise that closes round the ball */
+      "void main(){ float t = uP.x, H = uP.z; vec3 o = vec3(vQ.x, vQ.y * " + CE + " - H, -vQ.y * " + SE + "), d = vec3(0.0, " + SE + ", " + CE + "); float B = dot(o, d), Q = B * B - dot(o, o) + 1.0; if (Q <= 0.0) discard;" +
+      " vec3 p = o + d * (-B + sqrt(Q)); float gr = p.y + H; if (gr <= 0.0) discard;" + /* the ball is cut off at the ground */
+      " float lat = acos(clamp(p.y, -1.0, 1.0)) / acos(-H), lon = atan(p.x, p.z) / 6.2832 + 0.5, fr = pow(1.0 - abs(dot(p, d)), 2.2), foot = exp(-gr * gr * 260.0);" +
+      " float w = pn(vec2(lon * 9.0, lat * 3.0 - t * 0.5), 9.0) - 0.5, w2 = pn(vec2(lon * 22.0, lat * 7.0 - t * 1.1), 22.0) - 0.5, a, hot;" +
+      " if (uP.y < 0.5) { float ph = fract(lat * 1.6 - t * 0.42 + w * 0.16), b = pow(ph, 5.0) * (1.0 - smoothstep(0.94, 1.0, ph)); a = 0.07 + 0.55 * fr + b * 0.62; hot = b; }" +
+      " else if (uP.y < 1.5) { float ph = fract(lat * 2.6 - t * 0.6 + w * 0.10 + w2 * 0.05), b = smoothstep(0.80, 0.95, ph) * (1.0 - smoothstep(0.95, 1.0, ph)); a = 0.05 + 0.5 * fr + b * 0.68 + ph * ph * ph * 0.18; hot = b; }" +
+      " else { float ph = fract(lat * 1.25 - t * 0.38 + w * 0.22), env = pow(ph, 2.5) * (1.0 - smoothstep(0.93, 1.0, ph)), st = 1.0 - abs(pn(vec2(lon * 26.0, lat * 2.2 - t * 1.6), 26.0) * 2.0 - 1.0); st = st * st * st * smoothstep(0.05, 0.45, lat); a = 0.06 + 0.5 * fr + env * (0.30 + 0.70 * st); hot = env * (0.35 + st); }" +
+      " a += exp(-lat * lat * 70.0) * (0.30 + 0.14 * sin(t * 2.6389)) + foot * 0.7; a = clamp(a, 0.0, 0.9) * smoothstep(0.0, uP.w, Q) * smoothstep(0.0, uP.w * 0.6, gr);" +
+      " vec3 c = mix(vec3(0.25, 0.66, 1.0), vec3(0.80, 0.97, 1.0), clamp(hot * 1.1 + foot * 0.5 + fr * 0.35, 0.0, 1.0)); gl_FragColor = vec4(c * a * 0.92, a * 0.82); }";
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    A.aQ = gl.getAttribLocation(pr, "aQ"); A.loc = {}; ["uRes", "uOrg", "uR", "uZ", "uP"].forEach(function (n) { A.loc[n] = gl.getUniformLocation(pr, n); });
+    A.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, A.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); A.prog = pr; return true;
+  } catch (e) { console.warn("peace shield init:", e && e.message); A.failed = true; return false; }
+}
+function peaceGLDraw(gl, G, list, zRef, W, H) {
+  if (!peaceGLInit(gl)) return; var A = peaceGL, L = A.loc; gl.useProgram(A.prog); G.bound = null;
+  [G.aP, G.aN, G.aC, G.aU, G.aS].forEach(function (a) { if (a >= 0) gl.disableVertexAttribArray(a); });
+  gl.bindBuffer(gl.ARRAY_BUFFER, A.buf); gl.enableVertexAttribArray(A.aQ); gl.vertexAttribPointer(A.aQ, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform2f(L.uRes, W, H);
+  list.slice().sort(function (a, b) { return a.tx + a.ty - b.tx - b.ty; }).forEach(function (g) { gl.uniform2f(L.uOrg, g.ox - G.ox, g.oy - G.oy); gl.uniform1f(L.uR, g.R); gl.uniform1f(L.uZ, (g.tx + g.ty - zRef) * 0.70711 * 0.81915);
+    gl.uniform4f(L.uP, g.t, peaceFx.style, g.h, Math.max(0.02, 3 / (g.R * G.dpr))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.disableVertexAttribArray(A.aQ); gl.useProgram(G.prog); G.bound = null;
+}
+/* tell the server when my shield starts or ends, so the others see it (or stop seeing it). The server reads it from my SAVED game, which can be a little behind: try again until it matches. */
+var peaceSent = { v: null, tile: null, n: 0, busy: false };
+function peaceShieldSync() {
+  var P = peaceSent, S = game.state, v = (S.shieldUntil || 0) > Date.now() ? Math.round(S.shieldUntil) : 0, home = S.homeTileId;
+  if (P.busy || !ksFb() || !PLAYER_ID || !home || !window.KS_BACKEND || KS_BACKEND.status !== "ready" || occupiedTileIds[home] !== PLAYER_ID) return;
+  if (P.v === null) { var c = cityShield[home]; P.v = c && c.o === PLAYER_ID && c.t > Date.now() ? c.t : 0; P.tile = home; }
+  if (P.v === v && (P.tile === home || !v)) { P.n = 0; return; } if (P.n++ > 12 && P.n % 10) return;
+  P.busy = true; KS_BACKEND.call("setCityShield", { tileId: home }).then(function (r) { P.busy = false; P.v = r ? +r.sh || 0 : 0; P.tile = home; }, function () { P.busy = false; });
+}
+setTimeout(peaceShieldSync, 15000); setInterval(peaceShieldSync, 20000);
+
 var MARCH_GL_SHARP = [[45, 3, 5700000], [22, 2, 2600000]], marchSharpOff = false; /* budgets = the fixed layer (screen + border + one 64px step) at 3x / 2x */
 function marchGLDraw(ships, u, walkers) {
   var G = marchGL; if (!G.ok) return;
@@ -27288,7 +27363,7 @@ function marchGLDraw(ships, u, walkers) {
     bx0 = Math.min(bx0, sh.ox - R, tx - R); by0 = Math.min(by0, sh.oy - R, ty - R); bx1 = Math.max(bx1, sh.ox + R, tx + R); by1 = Math.max(by1, sh.oy + R, ty + R);
   });
   walk.forEach(function (w) { var c = tileCenterPx({ x: w.x, y: w.y }), R = 0.45 * u; bx0 = Math.min(bx0, c.x - R); by0 = Math.min(by0, c.y - R - 0.25 * tilePxZ()); bx1 = Math.max(bx1, c.x + R); by1 = Math.max(by1, c.y + R); });
-  guns.forEach(function (g) { var R = 1.3 * u; bx0 = Math.min(bx0, g.ox - R); by0 = Math.min(by0, g.oy - R - g.lift * ISO_C * u); bx1 = Math.max(bx1, g.ox + R); by1 = Math.max(by1, g.oy + R); });
+  guns.forEach(function (g) { var R = g.peace ? g.R * 1.05 : 1.3 * u; bx0 = Math.min(bx0, g.ox - R); by0 = Math.min(by0, g.oy - (g.peace ? g.R * 1.68 : R) - g.lift * ISO_C * u); bx1 = Math.max(bx1, g.ox + R); by1 = Math.max(by1, g.oy + R); });
   bx0 = Math.max(bx0, vx0); by0 = Math.max(by0, vy0); bx1 = Math.min(bx1, vx1); by1 = Math.min(by1, vy1);
   if (!(bx1 > bx0 && by1 > by0)) { if (G.hadShips) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); G.hadShips = false; cv.style.display = "none"; } return; }
   var Q = 64, qx0 = Math.floor(bx0 / Q) * Q, qy0 = Math.floor(by0 / Q) * Q, nW = Math.ceil(bx1 / Q) * Q - qx0, nH = Math.ceil(by1 / Q) * Q - qy0;
@@ -27334,7 +27409,7 @@ function marchGLDraw(ships, u, walkers) {
   if (marchAura.prog) auraKeys.forEach(function (a0) { marchAuraDraw(gl, G, auraGroups[a0], u, zRef, W, H, 1, +a0); }); /* v1958: cone + sparks over the ships */
   if (guns.length) { /* v1890: fort guns - textured model, own pivot, lit from the lower right like the fort's render */
     gl.uniform3f(L.uLD, 0.85, 0.75, 0.05); gl.uniform1f(L.uOL, 0); gl.uniform1f(L.uVC, 0); gl.uniform1f(L.uTX, 1);
-    guns.forEach(function (g) { var mo = marchModelFor({ model: g.model, tx: g.txn }); if (!G.models[g.model]) return; G.bind(mo);
+    guns.forEach(function (g) { if (g.peace) return; var mo = marchModelFor({ model: g.model, tx: g.txn }); if (!G.models[g.model]) return; G.bind(mo);
       gl.uniform2f(L.uOrg, g.ox - G.ox, g.oy - G.oy); gl.uniform2f(L.uCS, Math.cos(g.ang), Math.sin(g.ang)); gl.uniform1f(L.uS, g.S); gl.uniform1f(L.uLift, g.lift);
       if (g.soft) gl.uniform4f(L.uMS, 1, g.soft[0], g.soft[1], g.soft[2]); else gl.uniform4f(L.uMS, 0, 0, 0, 1);
       gl.uniform4f(L.uWL, g.wl || 0, MAP_SEA_RGB[0] / 255, MAP_SEA_RGB[1] / 255, MAP_SEA_RGB[2] / 255); /* v2199 */
@@ -27343,6 +27418,7 @@ function marchGLDraw(ships, u, walkers) {
     gl.uniform3f(L.uLD, -0.35, 0.85, 0.45); gl.uniform4f(L.uMS, 0, 0, 0, 1); gl.uniform4f(L.uMA, 0, 0, 0, 0); gl.uniform4f(L.uWL, 0, 0, 0, 0);
   }
   if (golems.length) try { golemDraw(gl, G, golems, u, zRef, dt); } catch (e) { console.warn("golem draw:", e && e.message); } /* v2034 */
+  var peaceL = guns.filter(function (g) { return g.peace; }); if (peaceL.length) try { peaceGLDraw(gl, G, peaceL, zRef, W, H); } catch (e) { console.warn("peace shield draw:", e && e.message); } /* v2203 */
   if (walk.length) try { mapWalkersDraw(gl, G, walk, u, zRef); } catch (e) { console.warn("map walkers draw:", e && e.message); } /* v1902 */
   G.hadShips = true;
 }
@@ -27810,7 +27886,7 @@ function updateMarchMarkers(manual) {
      last ship goes home, so markers / routes / the GL layer are cleaned up exactly as before. */
   var anyShips = game.state.marches.some(function (m) { return !marchParked(m); }) || stressMarches.length > 0 || tradeAnyOnMap() || rallyAnyOnMap() || reconAnyOut(); /* v1989; v2030: gatherers parked on a node don't keep the ship layer drawing */
   if (!anyShips) { var _t0 = vnow(); for (var _wk in worldMarches) { var _wr = worldMarches[_wk]; if (_wr && _wr.ownerId !== PLAYER_ID && _t0 < _wr.returnAt && !(_wr.action === "gather" && _wr.resolved && _t0 >= _wr.arriveAt && _t0 < _wr.actionEnd)) { anyShips = true; break; } } }
-  var fortGuns = []; try { if (march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) fortGuns = fortGunsList(tilePxZ() + gapPxZ()).concat(monster3dList(tilePxZ() + gapPxZ())); } catch (e) {} /* v1890; v1938: 3D monsters */
+  var fortGuns = []; try { if (march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) fortGuns = fortGunsList(tilePxZ() + gapPxZ()).concat(monster3dList(tilePxZ() + gapPxZ())); } catch (e) {} try { if (march3dOn && mapIso && layer && deviceIsActive && marchGL.ok) fortGuns = fortGuns.concat(peaceShieldList()); } catch (e) { console.warn("peace shields:", e && e.message); } /* v2203 */ /* v1890; v1938: 3D monsters */
   var walk3d = []; try { if (mapWalkOn && march3dOn && mapIso && layer && deviceIsActive && marchGLInit()) walk3d = mapWalkersFrame(); } catch (e) { console.warn("map walkers:", e && e.message); } /* v1902 */
   if (!anyShips && !fortGuns.length && !walk3d.length && !marchAnim.hadAny && !marchAnim.hadGuns && !marchAnim.hadWalk) { if (manual !== true) marchAnim.rafId = requestAnimationFrame(updateMarchMarkers); return; }
   marchAnim.hadWalk = walk3d.length > 0;
@@ -28611,6 +28687,7 @@ function applyCityRecord(tileId, data) {
   if (data && data.owner) { occupiedTileIds[tileId] = data.owner; if (CITY_SKINS[dsk]) citySkinByTile[tileId] = dsk; else delete citySkinByTile[tileId]; if (data.bn && data.owner.indexOf(BOT_OWNER_PREFIX) === 0 && botNameByOwner[data.owner] !== String(data.bn)) { botNameByOwner[data.owner] = String(data.bn); if (ownerProfileCache[data.owner] && ownerProfileCache[data.owner].bot) ownerProfileCache[data.owner].name = String(data.bn); changed = true; } /* v1973: a renamed bot shows its new name */
     if (data.pn && cityNameByOwner[data.owner] !== String(data.pn)) { cityNameByOwner[data.owner] = String(data.pn); changed = true; } } /* v1972: the player's name on the map */ /* v999: bot alliance members carry their own name */
   if (data && typeof data.hp === "number") { var ch = cityHp[tileId]; if (!ch || ch.hp !== data.hp || ch.hpT !== (data.hpT || 0) || ch.burnLeft !== (data.burnLeft || 0)) changed = true; cityHp[tileId] = { hp: data.hp, hpT: data.hpT || 0, burnLeft: data.burnLeft || 0, raidedAt: data.raidedAt || 0 }; } else delete cityHp[tileId]; /* v894: base HP */
+  if (data && data.owner && +data.sh > Date.now()) cityShield[tileId] = { o: data.owner, t: +data.sh }; else delete cityShield[tileId]; /* v2203: Peace Shield, drawn on the map */
   if (tileId === game.state.homeTileId && data && data.raidedAt) applyRaidIfNew(data.raidedAt);
   return changed;
 }
@@ -28658,7 +28735,7 @@ function applyPatchData(pid, b) {
   var p = pid.split("_"), x0 = +p[0] * PATCH_TILES, y0 = +p[1] * PATCH_TILES, seen = {}, changed = false;
   Object.keys(b || {}).forEach(function (cid) {
     var e = b[cid], tileId = docIdToTileId(cid); if (!e || !e.o) return; seen[tileId] = 1;
-    if (applyCityRecord(tileId, { owner: e.o, sk: e.sk, bn: e.bn, pn: e.pn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft, raidedAt: e.raidedAt })) changed = true;
+    if (applyCityRecord(tileId, { owner: e.o, sk: e.sk, bn: e.bn, pn: e.pn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft, raidedAt: e.raidedAt, sh: e.sh })) changed = true;
   });
   Object.keys(occupiedTileIds).forEach(function (id) { /* bases in this patch that are gone (incl. remembered ones from v1076) */
     if (seen[id] || occupiedTileIds[id] === "?") return; var xy = tileXY(id);
@@ -28742,7 +28819,7 @@ function nbrApplyPatch(b, pid, entries) {
   var p = pid.split("_"), x0 = +p[0] * PATCH_TILES + b.ox, y0 = +p[1] * PATCH_TILES + b.oy, seen = {}, changed = false;
   Object.keys(entries || {}).forEach(function (cid) {
     var e = entries[cid], m = /^(\d+)_(\d+)$/.exec(cid); if (!e || !e.o || !m) return; var gid = (+m[1] + b.ox) + "," + (+m[2] + b.oy); seen[gid] = 1;
-    if (applyCityRecord(gid, { owner: e.o, sk: e.sk, bn: e.bn, pn: e.pn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft })) changed = true;
+    if (applyCityRecord(gid, { owner: e.o, sk: e.sk, bn: e.bn, pn: e.pn, hp: e.hp, hpT: e.hpT, burnLeft: e.burnLeft, sh: e.sh })) changed = true;
   });
   Object.keys(occupiedTileIds).forEach(function (id) { if (seen[id]) return; var xy = tileXY(id); if (xy[0] < x0 || xy[0] >= x0 + PATCH_TILES || xy[1] < y0 || xy[1] >= y0 + PATCH_TILES) return; delete occupiedTileIds[id]; delete citySkinByTile[id]; delete cityHp[id]; changed = true; });
   if (changed) { try { renderVisibleTiles(); } catch (e) {} }
@@ -38863,6 +38940,7 @@ function initHexShieldPanel() {
   [["hxSize", "size"], ["hxHue", "hue"], ["hxGrid", "grid"], ["hxGlass", "glass"]].forEach(function (p) {
     document.getElementById(p[0]).addEventListener("input", function () { hexShieldCfg[p[1]] = parseFloat(this.value); hexShieldSyncPanel(); saveHexShieldCfg(); });
   });
+  var pcS = document.getElementById("pcStyle"), pcW = document.getElementById("pcShow"); if (pcS && pcW) { pcS.value = String(peaceFx.style); pcW.value = peaceFx.show; pcS.addEventListener("change", function () { peaceFxSet("style", +this.value); }); pcW.addEventListener("change", function () { peaceFxSet("show", this.value); }); } /* v2203 */
   document.getElementById("hxShape").addEventListener("change", function () { hexShieldCfg.shape = this.value === "sphere" ? "sphere" : "dome"; saveHexShieldCfg(); });
   [["hxPreview", "preview"], ["hxAuto", "auto"]].forEach(function (p) { document.getElementById(p[0]).addEventListener("change", function () { hexShieldCfg[p[1]] = this.checked; saveHexShieldCfg(); }); });
   function cmd(k, v, off) { hexShieldCmd[k] = v; setTimeout(function () { hexShieldCmd[k] = off; }, 130); }
