@@ -9585,3 +9585,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - New event icon, banner and label face from the same model; the rhino emoji in siege texts and mails -> robot. Rhino art kept in art/originals/events/*_rhino.webp.
 - Size kept as in the previews (25% bigger was offered, not answered).
 - Tests: dev/tests/siege_mech.js (new), siege_troops_game_test, siege_server_test, core.test, referee. Headless only.
+
+## v2198 (1 Jan 2027, TEST) - siege boss: nothing straight after the warp
+- Harley: "Cut the animation off right after the warp finishes". The saw slash that followed the warp-in is gone: he forms, the shock ring fades, he idles; his first slash comes about 9 s later, then every 13 s as before.
