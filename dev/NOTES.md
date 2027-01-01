@@ -9571,3 +9571,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley ("Yes"): the sender said "From Admin". makeMail writes from: "Overlord"; older mails (Admin or no sender) show as Overlord too.
 - Playtester bonus pack (claude/playtester-packs.md): still being tweaked by Harley, nothing sent.
 - Tests: mail_ui.js, core.test, referee. Headless only.
+
+## v2196 - Tom and Baelgor shards in the item list (1 Jan 2027)
+- Harley ("Yes"): shards_tom and shards_baelgor in functions/items.json, so the admin console can put them in mails, packs and events. Every hero now has a shards item.
+- For the playtester pack (he may use Kessa + Tom). Same pack with Tom / Halo-7 / Roran (pack_players + pack_duel, small samples): new player power +11.6 / 11.7 / 11.8M, Arena wins 75 / 58 / 67%, Conquest after 3 h 13-14 / 13-8 / 13-6; day 7 player Arena 18 / 65 / 61% (a fresh Tom takes a stronger hero's place).
+- Tests: core.test (mail with both), referee, mail_ui.js. Headless only.

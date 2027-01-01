@@ -259,7 +259,7 @@ t("v1593 live events config: clamps, sorts, refuses gems / unknown items", () =>
   assert.strictEqual(lo.wk.days, 7); assert.strictEqual(lo.shop.items[0].limit, 2);
   assert.throws(() => C.normalizeLiveops({ shop: { items: [{ item: "gems" }] } }), /can't sell gems/);
   assert.throws(() => C.normalizeLiveops({ fhw: { check: [{ kind: "nope" }] } }), /bad kind/);
-  assert.ok(C.ITEMS.event_tokens && C.ITEMS.item_tp_advanced && C.ITEMS.speedup_healing_24h && C.ITEMS.shards_caelum, "new catalogue items");
+  assert.ok(C.ITEMS.event_tokens && C.ITEMS.item_tp_advanced && C.ITEMS.speedup_healing_24h && C.ITEMS.shards_caelum, "new catalogue items"); ["tom", "baelgor"].forEach((k) => { const m = C.makeMail("x", "", { ["shards_" + k]: 100 }, "me", 1); assert.strictEqual(m.items["shards_" + k], 100); assert.strictEqual(C.ITEMS["shards_" + k].path, "heroes." + k + ".fragments"); }); /* v2196 */
 });
 t("v1594 arena event: defaults, rank rewards, keys", () => {
   const lo = C.normalizeLiveops({}); assert.strictEqual(lo.arena.win, 20); assert.strictEqual(C.arenaRankReward(lo.arena.rankD, 1).arena_medals, 200);
