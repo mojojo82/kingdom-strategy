@@ -1058,7 +1058,7 @@ function makeMail(title, body, items, by, now, category) {
   const cat = category == null || category === "" ? "system" : String(category).toLowerCase(); /* no category given = System */
   if (MAIL_CATEGORIES.indexOf(cat) < 0) throw new GameError("invalid-argument", "unknown mail category " + cat);
   const list = normalizeItems(items, true), it = {}, labels = {}; list.forEach((x) => { it[x.id] = x.qty; labels[x.id] = (x.icon ? x.icon + " " : "") + x.name; });
-  return { title: t, body: b, items: it, labels, from: "Admin", category: cat, sentAt: now, by: String(by || "") };
+  return { title: t, body: b, items: it, labels, from: "Overlord", category: cat, sentAt: now, by: String(by || "") };
 }
 function decideMailClaim(mail, now) {
   if (!mail) throw new GameError("not-found", "no such mail");

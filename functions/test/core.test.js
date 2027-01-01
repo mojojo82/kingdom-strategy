@@ -94,7 +94,7 @@ t("item catalogue + mail", () => {
   Object.keys(C.ITEMS).filter((k) => k[0] !== "_").forEach((k) => { const d = C.ITEMS[k]; assert.ok(d.name && (d.kind === "wallet" || d.kind === "save"), k);
     if (d.kind === "save") { const root = d.path.split(".")[0]; assert.ok(new RegExp("\\b" + root + ":").test(html) || /^(heroes|frameDays)\./.test(d.path) /* v2118: frameDays = ksAddAtPath turns it into state.frameTill */, "save field not in game: " + d.path); } });
   const m = C.makeMail("Sorry!", "Compensation", { gems: 50, food: 1000 }, "adm", 7);
-  assert.deepStrictEqual(m.items, { gems: 50, food: 1000 }); assert.strictEqual(m.from, "Admin");
+  assert.deepStrictEqual(m.items, { gems: 50, food: 1000 }); assert.strictEqual(m.from, "Overlord");
   assert.throws(() => C.makeMail("x", "", { gems: 0 }, "a", 1), /bad amount/);
   assert.throws(() => C.makeMail("x", "", { dragons: 1 }, "a", 1), /unknown item/);
   assert.throws(() => C.makeMail("", "", { gems: 1 }, "a", 1), /title/);

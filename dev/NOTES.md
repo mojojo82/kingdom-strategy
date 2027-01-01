@@ -9566,3 +9566,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - 320x568: the cards scroll, so the Claim row can be reached (it was cut).
 - Unity uses the same numbers (the web code works out the camera), no change there.
 - Tests: sword_e2e.js (sword's top on five phone sizes), core.test, referee. Headless only.
+
+## v2195 - Mails are from "Overlord" (1 Jan 2027)
+- Harley ("Yes"): the sender said "From Admin". makeMail writes from: "Overlord"; older mails (Admin or no sender) show as Overlord too.
+- Playtester bonus pack (claude/playtester-packs.md): still being tweaked by Harley, nothing sent.
+- Tests: mail_ui.js, core.test, referee. Headless only.
