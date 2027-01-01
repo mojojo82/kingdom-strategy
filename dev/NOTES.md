@@ -9614,3 +9614,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Three looks: A soft waves, B sharp rings (default), C streaky energy. Dev Tools > "Peace Shield on the World map": which one, and a look-only preview on my city / every city (this device only).
 - Others see it: the base record and its map patch carry `sh` (when the shield ends). New server function `setCityShield` copies it from the player's SAVED game; the game calls it when a shield starts or ends (`peaceShieldSync`, every 20 s until it matches). Moves with the base. Before this nobody could tell a city was shielded until their attack bounced. Players on an older version show theirs once they update.
 - Tests: dev/tests/peace_shield_map.js (new), core.test, mon3d_check. Headless only.
+
+## v2204 (2 Jan 2027, TEST) - Peace Shield: one size for every city
+- Harley: "Size it for the first skin". Every city gets the ball made for the Sea Furnace (`peaceBallSize`); in v2203 it was fitted to each skin. The bigger skins (Bonewake Dock, Frost Gate V, Skull Bastion, Dragon Temple, Watchtower: 1.24 - 1.32x) stick out a little at the corners. Look only.

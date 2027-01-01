@@ -17694,7 +17694,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2203";
+var KS_BUILD = "v2204";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -27279,16 +27279,18 @@ function peaceBall(src) { /* the ball for a base picture, in picture widths: r =
   var top = m.fy * m.aspect * 1.05, h = 0.44; while (h < 0.8 && 0.55 * (1 + ISO_C * h) / Math.sqrt(1 - h * h) < top) h += 0.01;
   return (peaceBallCache[k] = { r: 0.55 / Math.sqrt(1 - h * h), h: h });
 }
+function peaceBallSize() { /* v2204 (Harley: "Size it for the first skin"): every city gets the ball made for the first skin (the one new players and bots have), whatever its own size. r in tiles */
+  var S = CITY_SKINS[CITY_SKIN_DEFAULT], b = peaceBall(S.src); return { r: b.r * isoCfg.base * (S.scale || 1) * skinAlign(CITY_SKIN_DEFAULT).s, h: b.h }; }
 function peaceShieldList() {
   var out = []; if (!mapIso || mapLod() !== 0 || peaceGL.failed || !game.state.map) return out;
   var vp = document.getElementById("mapviewport"), home = game.state.homeTileId; if (!vp) return out;
   var ids = peaceFx.show === "all" ? Object.keys(occupiedTileIds) : Object.keys(cityShield); if (home && ids.indexOf(home) < 0) ids.push(home);
-  var T = tilePxZ(), M = 4 * T, x0 = vp.scrollLeft - M, y0 = vp.scrollTop - M, x1 = vp.scrollLeft + vp.clientWidth + M, y1 = vp.scrollTop + vp.clientHeight + M, C = null;
+  var T = tilePxZ(), BZ = peaceBallSize(), M = 4 * T, x0 = vp.scrollLeft - M, y0 = vp.scrollTop - M, x1 = vp.scrollLeft + vp.clientWidth + M, y1 = vp.scrollTop + vp.clientHeight + M, C = null;
   ids.forEach(function (id) { if (!peaceShieldOn(id) || (id === dropAnimTileId && Date.now() < dropAnimUntil)) return;
     var q = tileXY(id), t = { x: +q[0], y: +q[1] }, c = tileCenterPx(t); if (c.x < x0 || c.x > x1 || c.y < y0 || c.y > y1) return;
-    var sk = id === home ? (skinAlignPreview && CITY_SKINS[skinAlignPreview] ? skinAlignPreview : myCitySkinId()) : citySkinIdAt(id), S = CITY_SKINS[sk] || CITY_SKINS.tower, al = skinAlign(sk), w = isoCfg.base * (S.scale || 1) * al.s * T, b = peaceBall(S.src);
+    var sk = id === home ? (skinAlignPreview && CITY_SKINS[skinAlignPreview] ? skinAlignPreview : myCitySkinId()) : citySkinIdAt(id), al = skinAlign(sk);
     if (!C) C = mon3dTick(vp); var ph = (t.x * 7 + t.y * 13) % 17;
-    out.push({ gun: true, mon: true, peace: true, id: "p" + id + "|" + peaceFx.style + "|" + sk, ox: c.x + al.x * T, oy: c.y + (isoCfg.y / 100 + al.y) * T, tx: t.x, ty: t.y, lift: 0, R: b.r * w, h: b.h, t: C.t + ph });
+    out.push({ gun: true, mon: true, peace: true, id: "p" + id + "|" + peaceFx.style + "|" + sk, ox: c.x + al.x * T, oy: c.y + (isoCfg.y / 100 + al.y) * T, tx: t.x, ty: t.y, lift: 0, R: BZ.r * T, h: BZ.h, t: C.t + ph });
   });
   return out;
 }
