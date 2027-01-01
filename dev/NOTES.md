@@ -9635,3 +9635,4 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2208 (2 Jan 2027, TEST) - Deflector Dome nearly invisible at rest
 - Harley: "The static look when its not pulsing make it much less visible. So the shield looks very faint except when the waves appear". At rest: edge line 50% -> 15%, soft rim 16/10% -> 4/2%, tint 9% -> 2%, no streaks at all. A hit brings edge, glow and waves in together (v = lit^0.6, so the wave fades out a little slower than the flash). Web only until he says final.
+- Harley 2 Jan: "Final". In Unity now (kingdom-unity), checked in Conquest at rest and when hit.
