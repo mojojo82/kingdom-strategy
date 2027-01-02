@@ -39,3 +39,4 @@ v2169: every pop-up window that had the painted title banner (Trade Route, Hero 
 ## Added 2 Jan 2027
 - v2209: World map Search (`#monSearchSheet`, `.mq-*`). Test: `node dev/tests/map_search_ui.js OUT`. What is still old (30 screens, pictures): dev/mockups/old_ui_scan.
 - v2210: World map cards, Bookmarks, Idle Chest (`.mk*`). Chat stays old (Harley said no to that mockup for now). Test: `node dev/tests/map_cards_ui.js OUT`.
+- 2 Jan 2027, Harley: "Exclude more entirely. It may not be in the final game" - do NOT restyle the More tab or its pages. The Buildings List view "is probably getting removed" - leave it. City mockups (rig, room card, requirements, Presets): dev/mockups/city_rig, waiting on him.
