@@ -931,7 +931,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #mapBorder .kd-label.mine { color:#f0c95f; }
   #kdBanner { position:absolute; left:50%; top:86px; transform:translate(-50%,-6px); z-index:30; pointer-events:none; opacity:0; transition:opacity .45s, transform .45s; background:rgba(8,14,26,.85); border:1.5px solid #f0c95f; color:#f0c95f; font-weight:800; font-size:14px; letter-spacing:.4px; padding:4px 14px; border-radius:999px; white-space:nowrap; }
   #kdBanner.on { opacity:1; transform:translate(-50%,0); }
-  .kd-foreign { display:grid; gap:6px; } .kd-f-t { font-weight:800; padding-left:24px; padding-right:58px; } .kd-f-row { display:flex; gap:6px; flex-wrap:wrap; } .kd-f-row button[disabled] { opacity:.5; filter:grayscale(1); } .kd-f-why { font-size:12px; opacity:.85; }
   #mapBorder .kd-sub { display:block; font-weight:700; letter-spacing:0; color:rgba(220,232,246,.85); }
   #mapProvinces { position:absolute; left:0; top:0; pointer-events:none; z-index:1; }
   #mapProvinces .prov-label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-weight:800; font-size:12px; color:rgba(255,255,255,.85); text-align:center; /* v1915: no text glow */ line-height:1.1; letter-spacing:.3px; }
@@ -1128,32 +1127,13 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .rc-map { z-index:7; } .rc-map .mlv { bottom:-15px; background:#143a4a; border-color:#7fd0ff; color:#e8f8ff; font-size:11px; padding:1px 7px; } /* v2142: my recon targets */
   .rc-map.rc-r1 .mlv { background:#1c3f7c; border-color:#7fb4ff; } .rc-map.rc-r2 .mlv { background:#1d4a2c; border-color:#7be08f; } .rc-map.rc-r3 .mlv { background:#4a2378; border-color:#c79bff; } .rc-map.rc-r4 .mlv { background:#7a4a08; border-color:#ffd36b; color:#fff3cf; }
   .rc-map.rc-r0 .mlv { background:#3d4654; border-color:#c3ccd8; } .rc-map.rc-ready .mlv { background:#1f8a43; border-color:#c9ffd6; color:#fff; font-size:12px; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info .rc-rar { color:#fff !important; padding:1px 9px; border-radius:9px; } #monCardOverlay .rc-pop .mp-info { align-items:center; } #monCardOverlay .rc-pop i { font-style:normal; }
-  #monCardOverlay .rc-fm { padding-bottom:10px; } #monCardOverlay .rc-fm button { justify-content:center; }
   #rcToast { display:none; position:fixed; left:50%; top:24%; transform:translateX(-50%); z-index:9600; max-width:86vw; padding:12px 18px; text-align:center; background:#f4d5a7; border:3px solid #e3a43a; border-radius:14px; box-shadow:0 0 0 2px #7a4a18; color:#4a2a10; font-weight:800; font-size:15px; } #rcToast b { display:block; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:19px; margin-bottom:3px; }
   .mon-map.locked .mlv { border-color:#7d6a4a; color:#c9b994; background:#2a2016; }
-  .mon-card .mc-head { display:flex; align-items:center; gap:12px; padding:12px 14px 6px; color:#f2ece0; }
-  .mon-card .mc-head img { width:110px; max-height:90px; object-fit:contain; filter:drop-shadow(0 3px 4px #000a); }
-  .mon-card .mc-nm { font-weight:900; font-size:18px; } .mon-card .mc-sub { font-size:12px; color:#b9ab8c; margin-top:2px; }
-  .mon-rw { display:flex; flex-wrap:wrap; gap:6px; padding:6px 12px 2px; }
-  .mon-it { min-width:46px; height:46px; padding:0 3px; box-sizing:border-box; border-radius:8px; background:#1a140e; border:1.5px solid #6b5a3a; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; font-size:10.5px; font-weight:800; }
-  .mon-it .ri { width:22px; height:22px; } .mon-it.p { border-color:#9a6be0; } .mon-it.g { border-color:#f0c95f; } .mon-it .em { font-size:19px; line-height:1; }
-  .mon-sec { padding:8px 12px 0; color:#cdbf9f; font-size:12px; font-weight:700; }
   .mon-fm { display:flex; flex-direction:column; gap:7px; padding:10px 12px 4px; }
   .mon-fm button { display:flex; justify-content:space-between; align-items:center; gap:8px; background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; border-radius:10px; font-weight:800; font-size:14px; padding:9px 12px; box-shadow:inset 0 0 0 2px #57cfdf, inset 0 0 0 3px #a8eef6, 0 2px 0 #1f6c80; text-align:left; }
   .mon-fm button small { font-weight:700; font-size:11.5px; } .mon-fm button .win { color:#fff; } .mon-fm button .lose { color:#ffc4c4; } /* v1438 (Harley): dark green/red was unreadable under the buttons' dark outline - white like the label, pale red for Too weak */
   .mon-fm button:disabled { background:#3b4a5e; color:#aab6c4; border-color:#26303f; box-shadow:none; }
   #monCardOverlay { position:fixed; inset:0; z-index:9400; display:none; background:transparent; } /* v1244: popup above the monster, no dark screen */
-  #monCardOverlay .mon-pop { position:fixed; display:flex; flex-direction:column; background:linear-gradient(180deg,#4a3b24,#2f2616 22%,#241c10); border:2px solid #b3985f; border-radius:14px; box-shadow:0 8px 24px #000b; color:#f2ece0; }
-  #monCardOverlay .mp-scroll { overflow-y:auto; border-radius:12px; -webkit-overflow-scrolling:touch; }
-  #monCardOverlay .mp-tail { position:absolute; bottom:-11px; width:18px; height:18px; background:#241c10; border-right:2px solid #b3985f; border-bottom:2px solid #b3985f; transform:rotate(45deg); }
-  #monCardOverlay .mp-head { display:flex; align-items:center; gap:8px; padding:8px 8px 4px 10px; background:linear-gradient(180deg,#1f4a5c,#16323f); border-radius:12px 12px 0 0; border-bottom:1.5px solid #b3985f; }
-  #monCardOverlay .mp-head img { width:64px; height:48px; object-fit:contain; flex:none; } #monCardOverlay .mp-t { flex:1; min-width:0; } #monCardOverlay .mp-t b { display:block; font-size:14px; } #monCardOverlay .mp-t small { color:#b9d4de; font-size:11px; }
-  #monCardOverlay .mp-x { background:none; border:none; color:#f2ece0; font-size:16px; font-weight:900; padding:2px 6px; align-self:flex-start; }
-  #monCardOverlay .mp-sec { padding:6px 10px 0; color:#cdbf9f; font-size:11px; font-weight:700; } #monCardOverlay .mon-rw { padding:4px 10px 0; gap:5px; } #monCardOverlay .mon-it { min-width:38px; height:38px; font-size:10px; } #monCardOverlay .mon-it .ri { width:18px; height:18px; } #monCardOverlay .mon-it .em { font-size:16px; }
-  #monCardOverlay .mp-info { display:flex; justify-content:space-between; padding:7px 10px 0; font-size:12px; font-weight:700; } #monCardOverlay .mp-info small { color:#9a8c70; font-weight:600; }
-  #monCardOverlay .mon-fm { gap:5px; padding:7px 10px 4px; } #monCardOverlay .mon-fm button { font-size:12.5px; padding:6px 10px; } #monCardOverlay .mon-fm button small { font-size:10.5px; }
-  .mon-msg { padding:8px 14px 2px; color:#ffb98a; font-size:12px; font-weight:700; text-align:center; }
   #monSearchSheet { position:fixed; left:0; right:0; bottom:0; z-index:9500; max-width:520px; margin:0 auto; }
   .tpx { position:absolute; pointer-events:none; z-index:9000; }
   .tpx > * { position:absolute; left:50%; pointer-events:none; }
@@ -1231,58 +1211,21 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #tileinfo { margin-top:14px; font-size:12.5px; background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:12px; min-height:60px; }
   #tileinfo .sub { color:var(--muted); }
   #tileinfo b { color:var(--gold); }
-  #tileinfo .ti-acts { float:right; position:sticky; top:0; display:flex; gap:5px; margin:-3px 2px 0 6px; }
-  #tileinfo .ti-acts button { width:24px; height:22px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:6px; border:1px solid var(--border); background:#0008; color:#fff; font-size:12px; line-height:1; cursor:pointer; }
-  #tileinfo .ti-acts button.on { background:#7a5a12; border-color:#ffd36b; color:#ffd36b; }
   .chat-loc { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:8px; border:1px solid #c9a24a; background:rgba(201,162,74,.18); color:inherit; font:inherit; cursor:pointer; text-align:left; }
   #miniToast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:100002; background:rgba(15,21,32,.92); color:#fff; padding:8px 14px; border-radius:10px; font-size:13px; pointer-events:none; opacity:0; transition:opacity .2s; }
-  #bookmarkSheet { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:70px; z-index:100001; width:min(380px, calc(100vw - 16px)); max-height:55vh; overflow:auto; background:linear-gradient(180deg,#3a3126,#231c14); border:2px solid #8a7548; border-radius:12px; padding:8px 10px; color:#f3e9d2; font-size:13px; box-shadow:0 6px 24px rgba(0,0,0,.55); }
-  #bookmarkSheet .bm-row { display:flex; align-items:center; gap:8px; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,.08); cursor:pointer; }
-  #bookmarkSheet .bm-row:last-child { border-bottom:none; }
-  #bookmarkSheet .bm-del { margin-left:auto; background:none; border:none; color:#f3e9d2; font-size:14px; cursor:pointer; }
-  #tileinfo .ti-close { float:right; position:sticky; top:0; margin:-3px -3px 0 6px; width:22px; height:22px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid var(--border); background:#0008; color:#fff; font-size:14px; line-height:1; cursor:pointer; z-index:2; }
   /* v804: the tile info card is a small overlay INSIDE the map area (anchored to the bottom of the map), shown only while a tile is selected */
   #mapviewportWrap #tileinfo { display:none; position:absolute; left:6px; top:6px; right:auto; bottom:auto; width:250px; max-width:calc(100% - 12px); margin:0; z-index:60; max-height:44%; min-height:0; overflow-y:auto; font-size:11px; line-height:1.3; padding:6px 8px; border:0; border-radius:10px; background:rgba(20,16,11,.96); box-shadow:0 4px 16px #000b; } /* v814: compact popover anchored to the inspected tile (placeTileInfo) */
   #mapviewportWrap #tileinfo.has-sel { display:block; }
   #mapviewportWrap #tileinfo .sub { font-size:10.5px; }
-  #mapviewportWrap #tileinfo .armyform { display:flex; flex-direction:column; gap:4px; margin-top:4px; }
-  #mapviewportWrap #tileinfo .formation-attack-btn { margin-top:0; padding:5px 9px; gap:0; border-radius:7px; }
-  #mapviewportWrap #tileinfo .formation-attack-btn .fa-name { font-size:11.5px; }
-  #mapviewportWrap #tileinfo .formation-attack-btn .fa-summary { font-size:10px; }
   #mapviewportWrap #tileinfo button.secondary, #mapviewportWrap #tileinfo #teleportBtn { font-size:11px !important; padding:4px 9px; margin-top:5px !important; }
   /* v814: compact player-city card + pointer arrow that points at the inspected base */
   #mapviewportWrap #tileinfo .ti-title { font-size:12px; padding-right:26px; }
   #mapviewportWrap #tileinfo .ti-stats { display:flex; flex-wrap:wrap; gap:1px 10px; margin-top:2px; color:var(--muted); font-size:10.5px; }
-  #mapviewportWrap #tileinfo .armyform { gap:3px; margin-top:5px; }
-  #mapviewportWrap #tileinfo .formation-attack-btn { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:6px; padding:3px 7px; min-height:0; }
-  #mapviewportWrap #tileinfo .formation-attack-btn .fa-name { white-space:nowrap; font-size:11px; }
-  #mapviewportWrap #tileinfo .formation-attack-btn .fa-summary { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:right; font-size:9.5px; }
-  #mapviewportWrap #tileinfo #copyToSimBtn { margin-top:4px !important; padding:3px 8px; font-size:10.5px !important; }
   #tileinfoArrow { position:absolute; display:none; width:0; height:0; z-index:61; pointer-events:none; border-left:7px solid transparent; border-right:7px solid transparent; }
   #tileinfoArrow.up { border-bottom:7px solid rgba(20,16,11,.96); }
   #tileinfoArrow.down { border-top:7px solid rgba(20,16,11,.96); }
   /* v852: tile cards - banner with framed portrait + coords, name, stats box, buttons - in the game's own dark/gold style */
   #mapviewportWrap #tileinfo.pretty { padding:6px; border:1px solid var(--border); background:#14100b; }
-  .tic-ban { position:relative; height:80px; border-radius:8px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(240,201,95,.35); overflow:hidden; }
-  .tic-ban.th-teal { background:radial-gradient(ellipse at 50% 35%, #2f7f74 0%, #19463f 60%, #0e2622 100%); }
-  .tic-ban.th-royal { background:radial-gradient(ellipse at 50% 35%, #3d62b8 0%, #1f3266 60%, #111b38 100%); }
-  .tic-ban.th-gold { background:radial-gradient(ellipse at 50% 35%, #a07a22 0%, #5a4210 60%, #2c2006 100%); }
-  .tic-ban.th-food { background:radial-gradient(ellipse at 50% 35%, #4f8a2a 0%, #2a4f16 60%, #142809 100%); }
-  .tic-ban.th-wood { background:radial-gradient(ellipse at 50% 35%, #7f5328 0%, #472c13 60%, #231508 100%); }
-  .tic-ban.th-stone { background:radial-gradient(ellipse at 50% 35%, #6c7684 0%, #3a414b 60%, #1c2026 100%); }
-  .tic-ban.th-land { background:radial-gradient(ellipse at 50% 35%, #2f6b93 0%, #1a3d55 60%, #0d1f2c 100%); }
-  .tic-port { width:56px; height:56px; border-radius:7px; border:2px solid var(--gold); box-shadow:0 0 0 2px rgba(0,0,0,.5), 0 3px 10px rgba(0,0,0,.6); background:var(--panel); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:28px; }
-  .tic-port img { width:100%; height:100%; object-fit:cover; display:block; }
-  .tic-port.res { background:rgba(0,0,0,.25); }
-  .tic-port.res img { width:72%; height:72%; object-fit:contain; }
-  .tic-xy { position:absolute; left:8px; bottom:5px; color:var(--text); font-weight:700; font-size:11px; text-shadow:0 1px 2px #000; }
-  .tic-name { text-align:center; font-weight:800; font-size:14px; color:var(--gold); margin:6px 4px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .tic-sub { text-align:center; font-size:10.5px; color:var(--muted); margin-bottom:3px; }
-  .tic-stats { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.07); border-radius:7px; padding:3px 8px; margin:4px 0 5px; }
-  .tic-stats div { display:flex; justify-content:space-between; padding:2px 0; color:var(--muted); } .tic-stats div span:last-child { color:var(--text); font-weight:700; }
-  #tileinfo.pretty .ti-acts { position:absolute; float:none; top:11px; right:12px; margin:0; z-index:2; }
-  #tileinfo.pretty .ti-acts button { background:rgba(0,0,0,.45); border-color:rgba(240,201,95,.5); }
-  #tileinfo.pretty .ti-close { position:absolute; float:none; top:11px; left:12px; margin:0; z-index:2; background:rgba(0,0,0,.45); }
   #tileinfo.pretty .tic-btn { display:block; width:100%; margin:5px 0 3px; font-family:var(--bodyfont) !important; background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; border-radius:10px; padding:7px 12px; font-size:13px; font-weight:800; text-shadow:none; -webkit-text-stroke:0; box-shadow:inset 0 0 0 2px #57cfdf, inset 0 0 0 3px #a8eef6, 0 2px 0 #1f6c80; } /* v854: same shape as the city Upgrade buttons, in the game's cyan */
   #tileinfo.pretty .tic-btn:active { transform:translateY(1px); box-shadow:inset 0 0 0 2px #57cfdf, inset 0 0 0 3px #a8eef6, 0 1px 0 #1f6c80; }
   #tileinfo.pretty .tic-btn:disabled { filter:grayscale(.8) brightness(.85); }
@@ -1340,7 +1283,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #tileinfo.tp-mini .tic-btn { margin:0; box-shadow:0 3px 10px rgba(0,0,0,.55); }
   #tileinfo.tp-mini .tp-note { text-align:center; margin-top:3px; font-size:11px; color:#f3e8cf; text-shadow:0 1px 2px #000, 0 0 4px #000; }
   #tileinfo.tp-mini .tp-note:empty { display:none; }
-  #tileinfo.pretty #copyToSimBtn { background:none !important; border:none !important; color:var(--muted) !important; text-decoration:underline; padding:2px 0 !important; }
 
   .marchcard { background:var(--panel2); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:8px; padding:10px; margin-bottom:9px; font-size:12.5px; }
   .marchcard.outbound { border-left-color:var(--accent); }
@@ -3034,14 +2976,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
 #soWin .note{font-size:12.5px;font-weight:700;text-align:center;color:#7a4a18;margin:2px 0 9px;line-height:16px}
 #soWin .mt>div{cursor:pointer}#soWin .adm{display:flex;flex-wrap:nowrap;gap:5px;margin-top:6px}#soWin .adm .ks-btn{flex:1;height:32px;font-size:13px;padding:0}#soWin .rb{margin-top:2px}
 #soWin .d6r{display:flex;justify-content:space-between;font-size:14px;font-weight:800;padding:5px 2px;border-bottom:1.5px dashed #d9a860}#soWin .d6r.t0{border:0}
-  #trWin .evw-tile, #monSearchSheet .evw-tile { position:relative; width:44px; height:44px; border-radius:9px; border:2px solid rgba(255,255,255,.6); background:linear-gradient(#7d848c,#b9bec4); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 0 rgba(0,0,0,.45); margin:0 auto; }
-  #trWin .evw-tile .art, #monSearchSheet .evw-tile .art { width:88%; height:88%; display:flex; align-items:center; justify-content:center; line-height:0; } #trWin .evw-tile .art img, #monSearchSheet .evw-tile .art img { width:100%; height:100%; object-fit:contain; }
-  #trWin .evw-tile img.face, #monSearchSheet .evw-tile img.face { width:100%; height:100%; object-fit:cover; object-position:50% 12%; border-radius:7px; }
-  #trWin .evw-tile .pz, #monSearchSheet .evw-tile .pz { position:absolute; left:-5px; top:-6px; width:20px; height:20px; }
-  #trWin .evw-tile > b, #monSearchSheet .evw-tile > b { position:absolute; right:2px; bottom:-1px; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:14px; color:#fff; -webkit-text-stroke:2px #3a2f28; paint-order:stroke fill; }
-  #trWin .evw-tile > i, #monSearchSheet .evw-tile > i { position:absolute; left:0; right:0; top:1px; font-style:normal; font-family:'KS Title','Lilita One',sans-serif; font-size:10.5px; color:#fff; -webkit-text-stroke:1.6px #3a2f28; paint-order:stroke fill; z-index:1; }
-  #trWin .evw-tile > em.evw-more, #monSearchSheet .evw-tile > em.evw-more { position:absolute; right:-7px; top:-7px; min-width:17px; height:17px; padding:0 3px; box-sizing:border-box; border-radius:9px; background:#16233d; border:1.5px solid #f0c95f; color:#f0c95f; font-style:normal; font-size:10.5px; font-weight:800; line-height:14px; text-align:center; z-index:2; }
-  #trWin .evw-tile.ready, #monSearchSheet .evw-tile.ready { box-shadow:0 0 0 3px #ffe28a, 0 0 14px #ffd04d; } #trWin .evw-tile.got::after, #monSearchSheet .evw-tile.got::after { content:"✓"; position:absolute; inset:0; border-radius:8px; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; color:#7fe08a; font-size:22px; font-weight:900; }
+  #trWin .evw-tile, #monSearchSheet .evw-tile, .mk .evw-tile { position:relative; width:44px; height:44px; border-radius:9px; border:2px solid rgba(255,255,255,.6); background:linear-gradient(#7d848c,#b9bec4); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 0 rgba(0,0,0,.45); margin:0 auto; }
+  #trWin .evw-tile .art, #monSearchSheet .evw-tile .art, .mk .evw-tile .art { width:88%; height:88%; display:flex; align-items:center; justify-content:center; line-height:0; } #trWin .evw-tile .art img, #monSearchSheet .evw-tile .art img, .mk .evw-tile .art img { width:100%; height:100%; object-fit:contain; }
+  #trWin .evw-tile img.face, #monSearchSheet .evw-tile img.face, .mk .evw-tile img.face { width:100%; height:100%; object-fit:cover; object-position:50% 12%; border-radius:7px; }
+  #trWin .evw-tile .pz, #monSearchSheet .evw-tile .pz, .mk .evw-tile .pz { position:absolute; left:-5px; top:-6px; width:20px; height:20px; }
+  #trWin .evw-tile > b, #monSearchSheet .evw-tile > b, .mk .evw-tile > b { position:absolute; right:2px; bottom:-1px; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:14px; color:#fff; -webkit-text-stroke:2px #3a2f28; paint-order:stroke fill; }
+  #trWin .evw-tile > i, #monSearchSheet .evw-tile > i, .mk .evw-tile > i { position:absolute; left:0; right:0; top:1px; font-style:normal; font-family:'KS Title','Lilita One',sans-serif; font-size:10.5px; color:#fff; -webkit-text-stroke:1.6px #3a2f28; paint-order:stroke fill; z-index:1; }
+  #trWin .evw-tile > em.evw-more, #monSearchSheet .evw-tile > em.evw-more, .mk .evw-tile > em.evw-more { position:absolute; right:-7px; top:-7px; min-width:17px; height:17px; padding:0 3px; box-sizing:border-box; border-radius:9px; background:#16233d; border:1.5px solid #f0c95f; color:#f0c95f; font-style:normal; font-size:10.5px; font-weight:800; line-height:14px; text-align:center; z-index:2; }
+  #trWin .evw-tile.ready, #monSearchSheet .evw-tile.ready, .mk .evw-tile.ready { box-shadow:0 0 0 3px #ffe28a, 0 0 14px #ffd04d; } #trWin .evw-tile.got::after, #monSearchSheet .evw-tile.got::after, .mk .evw-tile.got::after { content:"✓"; position:absolute; inset:0; border-radius:8px; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; color:#7fe08a; font-size:22px; font-weight:900; }
   /* v1965: Trade Route (merchant trade ships). Look = the City > Research page (Harley 2 Dec 2026: "research page is the reference ... the game is not brown"):
      navy screen, the standard title bar, City-style tabs, a cream parchment page in a gold frame, cream cards with gold frames and dark ink, cyan / coral
      section ribbons, the one standard blue button (ks-btn). */
@@ -3705,17 +3647,17 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
      R = html body:not(#rq1):not(#rq2) - two ids, so these win over the older layers. */
 
   /* ---------- shared: the button shape (ks-btn) as a mixin for buttons the game builds without the class ---------- */
-  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #wbPop button#wbBtn, #wbPop .wb-box > button:not(.ic-x), #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button.ps-use, #presetSheet button.ps-ed, #presetSheet .ps-save, #presetSheet .ps-seg button, #monSearchSheet .ms-pm, #monSearchSheet .ms-go, #monCardOverlay .mon-fm button, #hpg .hpg-b) {
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button.ps-use, #presetSheet button.ps-ed, #presetSheet .ps-save, #presetSheet .ps-seg button, #hpg .hpg-b) {
     background:var(--ksb-bg) !important; background-image:none !important; color:#fff !important; border:2px solid var(--ksb-edge) !important; border-image:none !important; border-radius:10px !important;
     font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; letter-spacing:.3px; -webkit-text-stroke:.12em var(--ksb-ink) !important; paint-order:stroke fill !important;
     text-shadow:0 1px 1px rgba(0,40,60,.35) !important; box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 2px 0 var(--ksb-edge) !important; clip-path:none !important; filter:none !important; outline:0 !important; }
-  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #wbPop button:not(.ic-x), #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button, #monSearchSheet button, #monCardOverlay .mon-fm button, #hpg .hpg-b) * { color:#fff !important; -webkit-text-stroke:.12em var(--ksb-ink); paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button, #monSearchSheet button, #hpg .hpg-b) * { color:#fff !important; -webkit-text-stroke:.12em var(--ksb-ink); paint-order:stroke fill; }
   html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #buildingsModeContent .bld > button, #presetSheet button, #monSearchSheet button.ms-go, #monCardOverlay .mon-fm button):disabled,
   html body:not(#rq1):not(#rq2) :is(#buildingsModeContent .bld > button.blocked, #buildingsModeContent .rig-card .rc-b button.rig-b.blocked, #hpg .hpg-b.off) { opacity:.5 !important; }
   /* tan = a choice that is not picked */
   html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-adrow .fg-btn:not(.on), #forgePanel .fg-btn.auto:not(.on), #lsPop .ls-btns button.ls-back, #presetSheet button.ps-ed, #presetSheet .ps-seg button:not(.on), #hpg .hpg-b.bronze) { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
   /* shared: round cream close button */
-  html body:not(#rq1):not(#rq2) :is(#lsPop .ls-x, #wbPop .ic-x, #buildingsModeContent .rig-card .rc-x, #presetSheet .ps-x, #monSearchSheet .ms-x, #monCardOverlay .mp-x, #bookmarkSheet #bmClose) {
+  html body:not(#rq1):not(#rq2) :is(#lsPop .ls-x, #buildingsModeContent .rig-card .rc-x, #presetSheet .ps-x, #monSearchSheet .ms-x) {
     width:32px !important; height:32px !important; padding:0 !important; display:flex !important; align-items:center; justify-content:center; border-radius:50% !important; border:2px solid #e3a43a !important;
     background:#fff4dc !important; color:#6b3a12 !important; box-shadow:0 0 0 1px #7a4a18 !important; font:900 15px/1 system-ui,sans-serif !important; -webkit-text-stroke:0 !important; cursor:pointer; }
 
@@ -3772,21 +3714,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body:not(#rq1):not(#rq2) #lsPop .ls-btns button { font-size:20px !important; padding:8px !important; }
 
   /* ---------- Idle Chest / Welcome Back ---------- */
-  html body:not(#rq1):not(#rq2) #wbPop { background:rgba(4,8,18,.6) !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .wb-box { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-image:none !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5) !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .ic-x { position:absolute !important; top:10px !important; right:10px !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .wb-t { font-family:'KS Title','Lilita One',sans-serif !important; font-style:normal !important; font-weight:400 !important; font-size:26px !important; color:#4a2a10 !important; -webkit-text-stroke:0 !important; text-shadow:none !important; }
-  html body:not(#rq1):not(#rq2) #wbPop :is(.wb-s, .ic-tl, .ic-next, .ic-rates, .ic-empty) { color:#6b4a2a !important; font-weight:700; }
-  html body:not(#rq1):not(#rq2) #wbPop .ic-tl b { color:#a3381f !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .ic-time { color:#4a2a10 !important; text-shadow:none !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .ic-bar { background:#d6b27f !important; height:9px !important; } html body:not(#rq1):not(#rq2) #wbPop .ic-bar i { background:#2bc8e2 !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .ic-grid, html body:not(#rq1):not(#rq2) #wbPop .wb-r { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .wb-r { padding:8px; }
-  html body:not(#rq1):not(#rq2) #wbPop :is(.ic-it, .wb-i) { background:#fbefd8 !important; border:2px solid #e3a43a !important; border-radius:9px !important; color:#4a2a10 !important; box-shadow:none !important; }
-  html body:not(#rq1):not(#rq2) #wbPop .ic-it.rare { border-color:#8a55c4 !important; }
-  html body:not(#rq1):not(#rq2) #wbPop :is(.ic-it b, .wb-i) { color:#4a2a10 !important; text-shadow:none !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; }
-  html body:not(#rq1):not(#rq2) #wbPop :is(.ic-it small, .wb-i small) { color:#7a5634 !important; font-weight:700; font-family:var(--bodyfont,system-ui); }
-  html body:not(#rq1):not(#rq2) #wbPop button#wbBtn, html body:not(#rq1):not(#rq2) #wbPop .wb-box > button { font-size:20px !important; padding:8px 40px !important; }
 
   /* ---------- City > Buildings: the List view as a framed page (like Troops / Research) + the Rig's controls and pop-up ---------- */
   html body:not(#rq1):not(#rq2)[data-screen="city"] #buildingsModeContent.bv-list { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 2px #fff3d6, inset 0 0 18px rgba(160,100,40,.18), 0 4px 10px rgba(0,0,0,.45) !important; margin:8px 6px !important; padding:10px 10px 14px !important; color:#4a2a10 !important; }
@@ -3839,21 +3766,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body:not(#rq1):not(#rq2) #presetSheet .ps-h { background:#fbefd8 !important; border:2px dashed #c99a5a !important; }
 
   /* ---------- World Map: Monster Search, monster card, Bookmarks ---------- */
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mon-pop { background:#f4d5a7 !important; border:3px solid #e3a43a !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5) !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-tail { background:#f4d5a7 !important; border-right:3px solid #e3a43a !important; border-bottom:3px solid #e3a43a !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-head { background:#eecea7 !important; border-bottom:2px solid #e3a43a !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-t b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:17px !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-t small { color:#7a5634 !important; font-weight:700; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay :is(.mp-sec, .pd-note) { color:#6b4a2a !important; font-weight:800; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info { color:#4a2a10 !important; } html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info small { color:#7a5634 !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info b, html body:not(#rq1):not(#rq2) #monCardOverlay .mp-info span { color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mon-fm button { font-size:15px !important; padding:5px 10px !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mon-fm button small { -webkit-text-stroke:0 !important; color:#e7f7fa !important; }
-  html body:not(#rq1):not(#rq2) #monCardOverlay .mp-x { margin:2px 2px 0 0; }
-  html body:not(#rq1):not(#rq2) #bookmarkSheet { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 8px 24px rgba(0,0,0,.5) !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #bookmarkSheet > div > b { font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:19px; color:#4a2a10; }
-  html body:not(#rq1):not(#rq2) #bookmarkSheet .bm-row { background:#eecea7; border:2px solid #e3a43a !important; border-radius:10px; margin-top:6px; color:#4a2a10; font-weight:700; }
-  html body:not(#rq1):not(#rq2) #bookmarkSheet .bm-del { color:#a3381f !important; }
 
 
   /* ---------- Events: the last dark boxes ---------- */
@@ -4003,15 +3915,15 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
      item square - Backpack and rewards. Colours measured from his Kingshot screenshots (mockup dev/tests/bag_square_mock.js, style A): rim in the rarity colour, dark at the top to
      light at the bottom, a darker strip behind the amount on top. Rarity 0-4 = grey, green, blue, purple, orange. A new window with evTile needs its id here. */
   html body #bagPop .bg-it.ks2 { border:4px solid #e6b75c; background:linear-gradient(#ffe9b8,#f2c877); box-shadow:0 0 0 1.5px #7a4a18, 0 4px 0 1px rgba(122,74,24,.45); }
-  html body #bagPop .bg-it.ks2.r0, html body #evWin .evw-tile.r0, html body #soWin .evw-tile.r0, html body #trWin .evw-tile.r0, html body #monSearchSheet .evw-tile.r0, html body #vipWin .evw-tile.r0, html body #vipBuy .evw-tile.r0, html body #atWin .evw-tile.r0, html body #atBuy .evw-tile.r0, html body #repFull .evw-tile.r0, html body #dealPop .evw-tile.r0, html body #evWin.rp .evw-ms .evw-tile.r0 { background:linear-gradient(#686e76,#9fa3a8 50%,#d3d5d7); border-color:#b3b8ba; }
-  html body #bagPop .bg-it.ks2.r1, html body #evWin .evw-tile.r1, html body #soWin .evw-tile.r1, html body #trWin .evw-tile.r1, html body #monSearchSheet .evw-tile.r1, html body #vipWin .evw-tile.r1, html body #vipBuy .evw-tile.r1, html body #atWin .evw-tile.r1, html body #atBuy .evw-tile.r1, html body #repFull .evw-tile.r1, html body #dealPop .evw-tile.r1, html body #evWin.rp .evw-ms .evw-tile.r1 { background:linear-gradient(#26804f,#47b981 50%,#8cda9d); border-color:#3abe8d; }
-  html body #bagPop .bg-it.ks2.r2, html body #evWin .evw-tile.r2, html body #soWin .evw-tile.r2, html body #trWin .evw-tile.r2, html body #monSearchSheet .evw-tile.r2, html body #vipWin .evw-tile.r2, html body #vipBuy .evw-tile.r2, html body #atWin .evw-tile.r2, html body #atBuy .evw-tile.r2, html body #repFull .evw-tile.r2, html body #dealPop .evw-tile.r2, html body #evWin.rp .evw-ms .evw-tile.r2 { background:linear-gradient(#2a6da8,#3c9ddd 50%,#78d5f3); border-color:#4db0e3; }
-  html body #bagPop .bg-it.ks2.r3, html body #evWin .evw-tile.r3, html body #soWin .evw-tile.r3, html body #trWin .evw-tile.r3, html body #monSearchSheet .evw-tile.r3, html body #vipWin .evw-tile.r3, html body #vipBuy .evw-tile.r3, html body #atWin .evw-tile.r3, html body #atBuy .evw-tile.r3, html body #repFull .evw-tile.r3, html body #dealPop .evw-tile.r3, html body #evWin.rp .evw-ms .evw-tile.r3 { background:linear-gradient(#695ac0,#9485e6 50%,#ccc4f8); border-color:#a69dff; }
-  html body #bagPop .bg-it.ks2.r4, html body #evWin .evw-tile.r4, html body #soWin .evw-tile.r4, html body #trWin .evw-tile.r4, html body #monSearchSheet .evw-tile.r4, html body #vipWin .evw-tile.r4, html body #vipBuy .evw-tile.r4, html body #atWin .evw-tile.r4, html body #atBuy .evw-tile.r4, html body #repFull .evw-tile.r4, html body #dealPop .evw-tile.r4, html body #evWin.rp .evw-ms .evw-tile.r4 { background:linear-gradient(#d17407,#f29f42 50%,#ffcf9e); border-color:#ffb243; }
+  html body #bagPop .bg-it.ks2.r0, html body #evWin .evw-tile.r0, html body #soWin .evw-tile.r0, html body #trWin .evw-tile.r0, html body #monSearchSheet .evw-tile.r0, html body .mk .evw-tile.r0, html body #vipWin .evw-tile.r0, html body #vipBuy .evw-tile.r0, html body #atWin .evw-tile.r0, html body #atBuy .evw-tile.r0, html body #repFull .evw-tile.r0, html body #dealPop .evw-tile.r0, html body #evWin.rp .evw-ms .evw-tile.r0 { background:linear-gradient(#686e76,#9fa3a8 50%,#d3d5d7); border-color:#b3b8ba; }
+  html body #bagPop .bg-it.ks2.r1, html body #evWin .evw-tile.r1, html body #soWin .evw-tile.r1, html body #trWin .evw-tile.r1, html body #monSearchSheet .evw-tile.r1, html body .mk .evw-tile.r1, html body #vipWin .evw-tile.r1, html body #vipBuy .evw-tile.r1, html body #atWin .evw-tile.r1, html body #atBuy .evw-tile.r1, html body #repFull .evw-tile.r1, html body #dealPop .evw-tile.r1, html body #evWin.rp .evw-ms .evw-tile.r1 { background:linear-gradient(#26804f,#47b981 50%,#8cda9d); border-color:#3abe8d; }
+  html body #bagPop .bg-it.ks2.r2, html body #evWin .evw-tile.r2, html body #soWin .evw-tile.r2, html body #trWin .evw-tile.r2, html body #monSearchSheet .evw-tile.r2, html body .mk .evw-tile.r2, html body #vipWin .evw-tile.r2, html body #vipBuy .evw-tile.r2, html body #atWin .evw-tile.r2, html body #atBuy .evw-tile.r2, html body #repFull .evw-tile.r2, html body #dealPop .evw-tile.r2, html body #evWin.rp .evw-ms .evw-tile.r2 { background:linear-gradient(#2a6da8,#3c9ddd 50%,#78d5f3); border-color:#4db0e3; }
+  html body #bagPop .bg-it.ks2.r3, html body #evWin .evw-tile.r3, html body #soWin .evw-tile.r3, html body #trWin .evw-tile.r3, html body #monSearchSheet .evw-tile.r3, html body .mk .evw-tile.r3, html body #vipWin .evw-tile.r3, html body #vipBuy .evw-tile.r3, html body #atWin .evw-tile.r3, html body #atBuy .evw-tile.r3, html body #repFull .evw-tile.r3, html body #dealPop .evw-tile.r3, html body #evWin.rp .evw-ms .evw-tile.r3 { background:linear-gradient(#695ac0,#9485e6 50%,#ccc4f8); border-color:#a69dff; }
+  html body #bagPop .bg-it.ks2.r4, html body #evWin .evw-tile.r4, html body #soWin .evw-tile.r4, html body #trWin .evw-tile.r4, html body #monSearchSheet .evw-tile.r4, html body .mk .evw-tile.r4, html body #vipWin .evw-tile.r4, html body #vipBuy .evw-tile.r4, html body #atWin .evw-tile.r4, html body #atBuy .evw-tile.r4, html body #repFull .evw-tile.r4, html body #dealPop .evw-tile.r4, html body #evWin.rp .evw-ms .evw-tile.r4 { background:linear-gradient(#d17407,#f29f42 50%,#ffcf9e); border-color:#ffb243; }
   html body #evWin.rp .evw-ms .evw-tile.ready:not(#z) { border-color:#2bc8e2; }
   html body #bagPop .bg-it.ks2.sel { border-color:#fff6dc; box-shadow:0 0 0 3.5px #22c2dc, 0 0 0 5px #0f6377, 0 5px 0 3px rgba(122,74,24,.35); }
-  html body #evWin .evw-tile, html body #soWin .evw-tile, html body #trWin .evw-tile, html body #monSearchSheet .evw-tile, html body #vipWin .evw-tile, html body #vipBuy .evw-tile, html body #atWin .evw-tile, html body #atBuy .evw-tile, html body #repFull .evw-tile, html body #dealPop .evw-tile, html body #evWin.rp .evw-ms .evw-tile { border-width:2.5px; }
-  html body #bagPop .bg-it.ks2.tp::before, html body #evWin .evw-tile.tp:not(.ready)::before, html body #soWin .evw-tile.tp::before, html body #trWin .evw-tile.tp::before, html body #monSearchSheet .evw-tile.tp::before, html body #vipWin .evw-tile.tp::before, html body #vipBuy .evw-tile.tp::before, html body #atWin .evw-tile.tp::before, html body #atBuy .evw-tile.tp::before, html body #repFull .evw-tile.tp::before, html body #dealPop .evw-tile.tp::before { content:""; position:absolute; left:0; right:0; top:0; height:24%; background:rgba(20,10,40,.2); border-radius:7px 7px 0 0; }
+  html body #evWin .evw-tile, html body #soWin .evw-tile, html body #trWin .evw-tile, html body #monSearchSheet .evw-tile, html body .mk .evw-tile, html body #vipWin .evw-tile, html body #vipBuy .evw-tile, html body #atWin .evw-tile, html body #atBuy .evw-tile, html body #repFull .evw-tile, html body #dealPop .evw-tile, html body #evWin.rp .evw-ms .evw-tile { border-width:2.5px; }
+  html body #bagPop .bg-it.ks2.tp::before, html body #evWin .evw-tile.tp:not(.ready)::before, html body #soWin .evw-tile.tp::before, html body #trWin .evw-tile.tp::before, html body #monSearchSheet .evw-tile.tp::before, html body .mk .evw-tile.tp::before, html body #vipWin .evw-tile.tp::before, html body #vipBuy .evw-tile.tp::before, html body #atWin .evw-tile.tp::before, html body #atBuy .evw-tile.tp::before, html body #repFull .evw-tile.tp::before, html body #dealPop .evw-tile.tp::before { content:""; position:absolute; left:0; right:0; top:0; height:24%; background:rgba(20,10,40,.2); border-radius:7px 7px 0 0; }
   #dealPop .evw-tile .art { width:86%; height:86%; display:flex; align-items:center; justify-content:center; line-height:0; } #dealPop .evw-tile .art img { width:100%; height:100%; object-fit:contain; }
   #dealPop .evw-tile img.face { width:100%; height:100%; object-fit:cover; object-position:50% 12%; border-radius:8px; } #dealPop .evw-tile .pz { position:absolute; left:-5px; top:-6px; width:20px; height:20px; }
   #dealPop .evw-tile > b { position:absolute; right:3px; bottom:0; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:15px; color:#fff; -webkit-text-stroke:2px #3a2f28; paint-order:stroke fill; }
@@ -5540,6 +5452,32 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #atWin .at-seg button.on { background:#fff; color:var(--kc-s2); box-shadow:0 4px 0 rgba(0,0,0,.14); }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #atWin .vw-shead + .vw-grid { margin-top:13px; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #atWin .at-acts + .at-sm { margin-top:11px; }
+  /* v2210: World map cards (monster, recon camp, node, city), Bookmarks and Idle Chest in the simple style (Harley, 2 Jan: "Yes to all except chat"). Mockup: dev/mockups/map_cards. Shared pieces: .mk */
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk { color:var(--kc-sink); font-family:'KS Title','Lilita One',sans-serif; font-weight:400; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-box { box-sizing:border-box; padding:8px; border:0; border-radius:24px; background:var(--kc-s1); box-shadow:0 5px 0 var(--kc-s2), 0 10px 26px rgba(0,0,0,.35); }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-hd { display:flex; align-items:center; gap:9px; padding:1px 2px 9px 3px; color:#fff; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-hd .nm { flex:1 1 0; min-width:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-hd .nm b { display:block; font-weight:400; font-size:18.5px; line-height:1.15; color:#fff; text-shadow:0 2px 0 var(--kc-s2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-hd .nm small { display:block; margin-top:2px; font-size:13px; line-height:1.2; color:#e3d3c2; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-pc { flex:none; box-sizing:border-box; width:52px; height:52px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:15px; background:var(--kc-scd); font-size:29px; line-height:1; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-pc img, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-pc .ri { width:94%; height:94%; object-fit:contain; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-pc.av { border:3px solid #fff; border-radius:13px; background:#362f28; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-pc.av img { width:100%; height:100%; object-fit:cover; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .sm-x { position:relative; right:auto; top:auto; flex:none; align-self:flex-start; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-pg { display:flex; flex-direction:column; gap:9px; padding:8px 8px 11px; border-radius:18px; background:var(--kc-spg); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-cd { flex:none; box-sizing:border-box; padding:8px 11px 9px; border-radius:15px; background:var(--kc-scd); box-shadow:0 3px 0 var(--kc-slip); }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-rw { display:flex; gap:13px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-rw .h { margin-bottom:5px; font-size:14px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-its { display:flex; gap:8px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .mk-its .evw-tile { flex:none; width:46px; height:46px; margin:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .mk-its .evw-tile > b { right:3px; font-size:13px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-in { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px; font-size:15px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-in small { font-size:13px; color:var(--kc-ssub); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-in .rar { padding:2px 11px; border-radius:10px; color:#fff; font-size:14px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-in i { font-style:normal; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-st { display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-bottom:1.5px solid var(--kc-shx); font-size:14.5px; line-height:1.2; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-st.z { border-bottom:0; padding-bottom:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-st.a { padding-top:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-st .k { flex:none; color:var(--kc-ssub); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-st .v { text-align:right; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .gr { color:#1f8c40; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .rd { color:#c23a2b; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-fm { display:flex; align-items:center; gap:8px; padding:7px 8px 8px 11px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-fm .t { flex:1 1 0; min-width:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-fm .t b { display:block; font-weight:400; font-size:15.5px; line-height:1.15; color:var(--kc-sink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-fm .t small { display:block; margin-top:1px; font-size:12.5px; line-height:1.2; color:var(--kc-ssub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-fm .t small.gr { color:#1f8c40; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-fm .t small.rd { color:#c23a2b; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-hs { flex:none; display:flex; padding-left:9px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-hs img { box-sizing:border-box; width:27px; height:27px; margin-left:-9px; border:2px solid var(--kc-scd); border-radius:9px; object-fit:cover; object-position:50% 12%; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-fm .kc-btn { flex:none; width:78px; height:34px; font-size:16px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-nt { flex:none; text-align:center; font-size:12.5px; line-height:1.3; color:var(--kc-ssub); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-tx { font-size:14px; line-height:1.35; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-xy { display:flex; align-items:center; gap:7px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-xy .p { flex:1 1 0; padding-left:4px; font-size:14px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-xy .kc-btn { flex:none; width:38px; height:31px; border-radius:12px; font-size:17px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-xy .kc-btn.on { background:#ffcf3f; box-shadow:0 3px 0 #d99a1c; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-bs { flex:none; display:flex; gap:9px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-bs .kc-btn { flex:1 1 0; height:39px; font-size:16px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-bs .kc-btn.big { height:46px; font-size:22px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-tt { position:relative; flex:none; height:46px; display:flex; align-items:center; justify-content:center; font-size:25px; color:#fff; text-shadow:0 3px 0 var(--kc-s2); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-tt .sm-x { position:absolute; right:3px; top:2px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-bar { height:13px; margin-top:6px; overflow:hidden; border-radius:8px; background:var(--kc-slip); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk-bar i { display:block; height:100%; border-radius:8px; background:var(--kc-sgr); }
+  /* the monster / recon card */ html body:not(#s1):not(#s2):not(#s3):not(#s4) #monCardOverlay .mon-pop { position:fixed; display:flex; flex-direction:column; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #monCardOverlay .mk-hd { flex:none; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #monCardOverlay .mk-pg { flex:0 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #monCardOverlay .mp-tail { position:absolute; z-index:-1; bottom:-9px; width:22px; height:22px; border-radius:4px; background:var(--kc-s1); transform:rotate(45deg); }
+  /* node + city cards */ html body:not(#s1):not(#s2):not(#s3):not(#s4) #mapviewportWrap #tileinfo.pretty:not(.tp-mini) { box-sizing:border-box; padding:8px; border:0; border-radius:24px; background:var(--kc-s1); box-shadow:0 5px 0 var(--kc-s2), 0 10px 26px rgba(0,0,0,.35); line-height:1.3; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo .armyform:empty { display:none; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo .mk-pg > div { flex:none; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo #ticBody, html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo .armyform { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:9px; margin:0; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo .mk-hs { padding-left:10px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo .mk-hs img { width:24px; height:24px; margin-left:-10px; border-radius:8px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo .mk-fm { gap:6px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfo .mk-fm .kc-btn { width:74px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfoArrow.up { border-bottom-color:var(--kc-s1); } html body:not(#s1):not(#s2):not(#s3):not(#s4) #tileinfoArrow.down { border-top-color:var(--kc-s2); margin-top:4px; }
+  /* Bookmarks */ #bookmarkSheet { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--bnH,86px) + 14px); z-index:100001; width:min(398px, calc(100vw - 16px)); } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bookmarkSheet .mk-pg { max-height:46vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .bm-row { display:flex; align-items:center; gap:9px; padding:8px 9px 9px 10px; cursor:pointer; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .bm-row .mk-pc { width:40px; height:40px; border-radius:12px; background:var(--kc-shx); font-size:21px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .bm-row .mk-pc .ri { width:31px; height:31px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .bm-row .t { flex:1 1 0; min-width:0; font-size:16px; line-height:1.2; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .bm-row .t small { display:block; font-size:13px; color:var(--kc-ssub); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .bm-row .kc-btn { flex:none; width:62px; height:34px; font-size:16px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .bm-row .kc-btn.q { width:38px; }
+  /* Idle Chest */ html body:not(#s1):not(#s2):not(#s3):not(#s4) #wbPop .mk-box { width:min(370px, calc(100vw - 20px)); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top { display:flex; align-items:center; gap:12px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top img { flex:none; width:78px; height:78px; object-fit:contain; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top .t { flex:1 1 0; min-width:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top small { font-size:13.5px; color:var(--kc-ssub); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top .n { font-size:30px; line-height:1.1; letter-spacing:.5px; font-variant-numeric:tabular-nums; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-rt { display:flex; gap:8px; margin-top:9px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-rt div { flex:1 1 0; display:flex; align-items:center; justify-content:center; gap:5px; padding:4px 0; border-radius:11px; background:var(--kc-shx); font-size:15px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-rt .ri { width:21px; height:21px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-g { display:flex; flex-direction:column; gap:10px; padding:12px 9px 13px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-g .r { display:flex; gap:6px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-g .r > div { flex:1 1 0; display:flex; justify-content:center; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .ic-g .evw-tile { flex:none; width:54px; height:54px; margin:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .ic-g .evw-tile > b { font-size:14px; }
   /* v2209: World map Search in the simple style (Harley, 2 Jan: "Put the ones you just mocked up into the game"). Mockup: dev/mockups/map_search */
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet { box-sizing:border-box; border-radius:24px 24px 0 0; padding:11px 8px calc(11px + env(safe-area-inset-bottom,0px)); background:var(--kc-s1); box-shadow:0 -4px 0 var(--kc-s2); color:var(--kc-sink); font-family:'KS Title','Lilita One',sans-serif; font-weight:400; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-top { display:flex; align-items:center; gap:7px; padding:0 2px 11px; }
@@ -5556,14 +5494,14 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-ft .kc-btn { flex:none; width:160px; height:46px; font-size:23px; }
   @media (max-width:389px) { html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-row { gap:7px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-pk { font-size:12.5px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-its { gap:7px; min-height:44px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-its .evw-tile { width:44px; height:44px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-its .evw-tile > b { font-size:12.5px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-ft .kc-btn { width:138px; } }
   /* Backpack item squares in Trade Route and the reports too */
-  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile { width:56px; height:56px; box-sizing:border-box; border-width:3px; border-radius:19%; box-shadow:0 0 0 1.5px #7a4a18, 0 3px 0 1px rgba(122,74,24,.45); }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .evw-tile, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile { width:56px; height:56px; box-sizing:border-box; border-width:3px; border-radius:19%; box-shadow:0 0 0 1.5px #7a4a18, 0 3px 0 1px rgba(122,74,24,.45); }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .tr-vt .evw-tile { width:46px; height:46px; }
-  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile .art { position:absolute; left:8%; right:8%; top:9%; bottom:9%; width:auto; height:auto; }
-  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile.tp .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile.tp .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile.tp .art { left:13%; right:13%; top:21%; bottom:4%; }
-  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile .art .ri, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile .art .ri, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile .art .ri { width:100%; height:100%; object-fit:contain; }
-  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile.tp::before, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile.tp::before, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile.tp::before { border-radius:14% 14% 0 0 / 55% 55% 0 0; }
-  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile > b, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile > b, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile > b { right:4px; bottom:0; font-size:15px; line-height:18px; z-index:2; }
-  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile > i, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile > i, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile > i { text-align:center; top:2px; z-index:2; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .evw-tile .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile .art { position:absolute; left:8%; right:8%; top:9%; bottom:9%; width:auto; height:auto; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile.tp .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile.tp .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .evw-tile.tp .art, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile.tp .art { left:13%; right:13%; top:21%; bottom:4%; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile .art .ri, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile .art .ri, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .evw-tile .art .ri, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile .art .ri { width:100%; height:100%; object-fit:contain; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile.tp::before, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile.tp::before, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .evw-tile.tp::before, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile.tp::before { border-radius:14% 14% 0 0 / 55% 55% 0 0; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile > b, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile > b, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .evw-tile > b, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile > b { right:4px; bottom:0; font-size:15px; line-height:18px; z-index:2; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .evw-tile > i, html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .evw-tile > i, html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .evw-tile > i, html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .evw-tile > i { text-align:center; top:2px; z-index:2; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #trWin .tr-cargo { gap:11px; margin:12px 0; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #repFull .rf-tiles { gap:11px; margin:8px 0 6px; }
   /* Trade Route */
@@ -17684,7 +17622,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2209";
+var KS_BUILD = "v2210";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -26326,18 +26264,17 @@ function reconGoTo(id) { /* the recon screen's "Go to target" */
   var o = reconMapObj(m); reconSel = null; renderReconInfo(); selectedTile = null; goToWorldTile(m.tile); selectedTile = null; /* no tile card - its own card opens */
   var tries = 0; (function open() { var vp = document.getElementById("mapviewport"); selectedTile = null; if (vp && vp.clientHeight > 50 && appScreen === "world") { try { renderTileInfo(); } catch (e) {} openMonsterCard(o.id, o); } else if (++tries < 30) setTimeout(open, 50); })();
 }
-function reconRwHtml(rw) { function it(ic, n) { return '<div class="mon-it"><span class="em">' + ic + "</span><span>" + n + "</span></div>"; }
-  return ["food", "wood", "stone", "gold"].filter(function (k) { return rw[k]; }).map(function (k) { return monResHtml(k, rw[k]); }).join("") + (rw.books ? it(ico("books"), rw.books) : "") + (rw.tickets ? it(ico("ticket"), rw.tickets) : ""); }
+function reconRwHtml(rw) { return mkTiles(["food", "wood", "stone", "gold"].filter(function (k) { return rw[k]; }).map(function (k) { return evTile(k, rw[k]); }).concat(rw.books ? [evTile("conquest_books", rw.books)] : [], rw.tickets ? [evTile("weapon_tickets", rw.tickets)] : [])); }
 function renderReconCard(ov, m) {
   var r = game.state.recon.missions.filter(function (x) { return x.id === m.rc; })[0]; if (!r || !r.tile) { closeMonsterCard(); return; }
   var ready = game.reconIsReady(r), run = r.status === "running", out = game.reconRunningCount(), full = !run && out >= game.reconSlots(), bots = r.kind === "bots", rw = r.reward;
   var fight = bots && r.status === "available", foe = fight ? reconOpp(r) : null, me = foe && arenaPlayerRosterAndHeroes(); /* v2145: a camp = a real fight with my heroes (an old patrol still out finishes the old way) */
-  var h = '<div class="mon-pop rc-pop"><div class="mp-scroll"><div class="mp-head"><img src="' + monDef(m.type).img + '" alt=""><div class="mp-t"><b>' + r.name + '</b><small>X:' + m.x + " Y:" + m.y + " · " + reconKm(r) + ' km · only you see this</small></div><button class="mp-x" id="monClose" aria-label="Close">✕</button></div>';
-  h += '<div class="mp-info"><span class="rc-rar" style="background:' + (RECON_RARITY_COLOR[r.rarity] || "#888") + '">' + (r.rarity || "Standard") + "</span><span>" + (fight ? "⚔️ Hero battle" : run ? (ready ? "Back home" : '⏱ <i id="rcMapT">' + fmtReconTime(game.reconRemainingMs(r)) + "</i>") : "⏱ " + fmtReconTime(r.durMs)) + "</span></div>";
-  h += '<div class="pd-note" style="padding:6px 10px 0">' + (fight ? "Held by " + foe.roster.length + " enemy hero" + (foe.roster.length === 1 ? "" : "es") + " and their fortress. Your Conquest team fights them - no troops, no stamina. If you lose you can try again." : bots ? "Your scouts are fighting their way through the camp." : "A quiet spot. Your scouts search it and bring back supplies.") + "</div>";
-  h += '<div class="mp-sec">Rewards</div><div class="mon-rw">' + reconRwHtml(rw) + "</div>";
-  if (fight) h += '<div class="mp-info"><span>💪 You ' + fmt(arenaGovernorPower(game.state.buildings.townhall.level, me.roster, me.heroes, myArenaFortMap())) + "</span><span>Enemy " + fmt(arenaGovernorPower(foe.townhallLevel, foe.roster, foe.heroes, foe.fortressTech)) + "</span></div>";
-  h += '<div class="mon-fm rc-fm">' + (fight ? '<button id="rcMapDo">⚔️ Fight</button>' : ready ? '<button id="rcMapDo">Collect</button>' : run ? '<button disabled>Scouts are out</button>' : '<button id="rcMapDo"' + (full ? " disabled" : "") + ">" + (full ? "All scouts are out (" + out + "/" + game.reconSlots() + ")" : "Send scouts") + "</button>") + '</div></div><div class="mp-tail"></div></div>';
+  var h = '<div class="mon-pop mk mk-box rc-pop">' + mkHead('<img src="' + monDef(m.type).img + '" alt="">', r.name, "X:" + m.x + " Y:" + m.y + " · " + reconKm(r) + " km · only you see this", false, 'id="monClose"') + '<div class="mk-pg">';
+  h += '<div class="mk-in"><span class="rar" style="background:' + (RECON_RARITY_COLOR[r.rarity] || "#888") + '">' + (r.rarity || "Standard") + "</span><span>" + (fight ? "⚔️ Hero battle" : run ? (ready ? "Back home" : '⏱ <i id="rcMapT">' + fmtReconTime(game.reconRemainingMs(r)) + "</i>") : "⏱ " + fmtReconTime(r.durMs)) + "</span></div>";
+  h += '<div class="mk-cd mk-tx">' + (fight ? "Held by " + foe.roster.length + " enemy hero" + (foe.roster.length === 1 ? "" : "es") + " and their fortress. Your Conquest team fights them - no troops, no stamina. If you lose you can try again." : bots ? "Your scouts are fighting their way through the camp." : "A quiet spot. Your scouts search it and bring back supplies.") + "</div>";
+  h += '<div class="mk-cd mk-rw"><div><div class="h">Rewards</div>' + reconRwHtml(rw) + "</div></div>";
+  if (fight) h += '<div class="mk-in"><span>💪 You ' + fmt(arenaGovernorPower(game.state.buildings.townhall.level, me.roster, me.heroes, myArenaFortMap())) + "</span><span>Enemy " + fmt(arenaGovernorPower(foe.townhallLevel, foe.roster, foe.heroes, foe.fortressTech)) + "</span></div>";
+  h += '<div class="mk-bs">' + (fight ? '<button class="kc-btn" id="rcMapDo">Fight</button>' : ready ? '<button class="kc-btn" id="rcMapDo">Collect</button>' : run ? '<button class="kc-btn" disabled>Scouts are out</button>' : '<button class="kc-btn" id="rcMapDo"' + (full ? " disabled" : "") + ">" + (full ? "All scouts are out (" + out + "/" + game.reconSlots() + ")" : "Send scouts") + "</button>") + '</div></div><div class="mp-tail"></div></div>';
   ov.innerHTML = h; ov._rcReady = ready;
   document.getElementById("monClose").onclick = closeMonsterCard;
   var go = document.getElementById("rcMapDo"); if (go) go.onclick = function () {
@@ -26455,17 +26392,18 @@ function monsterRender(minX, maxX, minY, maxY) {
   try { sgMapRender(); } catch (e) {} /* v1623 Alliance Siege boss */
 }
 function monsterReposition() { Object.keys(monEls).forEach(function (id) { if (monVisible[id]) monPlace(monEls[id], monVisible[id]); }); try { sgPlace(); } catch (e) {} }
-function monResHtml(r, n, cls) { return '<div class="mon-it' + (cls ? " " + cls : "") + '">' + RES_ICON[r] + '<span>' + fmt(n) + '</span></div>'; }
-function monRewardsHtml(type, L) {
-  var rw = monsterRewards(type, L), gm = 1; /* shown before research bonuses (those are added when the loot is paid) */
-  var g = Object.keys(rw.res).map(function (r) { return monResHtml(r, Math.round(rw.res[r] * gm)); }).join("") + '<div class="mon-it p"><span class="em">🎖️</span><span>' + fmt(rw.valor) + '</span></div>';
-  var c = Object.keys(rw.extra).map(function (r) { return monResHtml(r, Math.round(rw.extra[r] * gm)); }).join("") + '<div class="mon-it g"><span class="em">🧩</span><span>1-2</span></div>';
-  return { g: g, c: c };
-}
+/* v2210: pieces of the World map cards (simple style) */
+var MK_RAR = { Legendary: "#eaa62b", Epic: "#9a63e8", Rare: "#4a92ee" };
+function mkHead(pic, name, sub, av, xAttr) { return '<div class="mk-hd"><div class="mk-pc' + (av ? " av" : "") + '">' + pic + '</div><div class="nm"><b>' + name + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + '</div><div class="sm-x" role="button" aria-label="Close" ' + xAttr + "></div></div>"; }
+function mkFaces(keys) { var l = (keys || []).filter(function (k) { return HERO_DEFS[k]; }); return l.length ? '<div class="mk-hs">' + l.map(function (k) { var f = evFace(k); return '<img alt="" style="background:' + (MK_RAR[HERO_DEFS[k].rarity] || "#7d848c") + '"' + (f ? ' src="' + f + '"' : "") + ">"; }).join("") + "</div>" : ""; }
+function mkTiles(l) { return '<div class="mk-its">' + l.join("") + "</div>"; }
+var MK_FRAG = function () { return '<div class="evw-tile r4"><span class="art">' + ico("fragment") + "</span><b>1-2</b></div>"; };
+function monRewardsHtml(type, L) { var rw = monsterRewards(type, L), T = function (o) { return Object.keys(o).map(function (k) { return evTile(k, Math.round(o[k])); }); }; /* shown before research bonuses (those are added when the loot is paid) */
+  return '<div class="mk-rw"><div><div class="h">Rewards</div>' + mkTiles(T(rw.res).concat([evTile("valor", rw.valor)])) + '</div><div><div class="h">Chance of</div>' + mkTiles(T(rw.extra).concat([MK_FRAG()])) + "</div></div>"; }
 function monFormationArmy(f, idx) { return game.formationArmy(idx); } /* v1241: the formation's own troops at home, capped to the march size */
 /* v1244 (Harley, like High Seas Hero): the monster card is a small popup ABOVE the monster on the map (map moves so the monster sits low
    in the middle), sized to fit the space between the top buttons and the monster. No dark screen; tap anywhere else to close. */
-function monCenterOn(m) { var vp = document.getElementById("mapviewport"); if (!vp) return; var c = tileCenterPx({ x: m.x, y: m.y }); worldMapKeep = null; vp.scrollTo({ left: Math.max(0, c.x - vp.clientWidth / 2), top: Math.max(0, c.y - vp.clientHeight * 0.68), behavior: "smooth" }); }
+function monCenterOn(m) { var vp = document.getElementById("mapviewport"); if (!vp) return; var c = tileCenterPx({ x: m.x, y: m.y }); worldMapKeep = null; vp.scrollTo({ left: Math.max(0, c.x - vp.clientWidth / 2), top: Math.max(0, c.y - vp.clientHeight * (vp.clientHeight < 620 ? 0.82 : 0.68)), behavior: "smooth" }); }
 function openMonsterCard(id, mObj) {
   if (mObj && mObj.id === id) monCardObj = mObj; /* v1245: Search found it off screen - remember it until the map has moved there */
   var m = monById(id); if (!m) return;
@@ -26482,39 +26420,36 @@ function placeMonsterCard() {
   var ov = document.getElementById("monCardOverlay"), card = ov && ov.querySelector(".mon-pop"), m = monCardId && monById(monCardId), vp = document.getElementById("mapviewport"); if (!card || !m || !vp) return;
   var el = monEls[m.id], r = el && el.isConnected ? el.getBoundingClientRect() : null, vr = vp.getBoundingClientRect();
   var ax, ay; if (r && r.width) { ax = r.left + r.width / 2; ay = r.top; } else { var c = tileCenterPx({ x: m.x, y: m.y }); ax = vr.left + c.x - vp.scrollLeft; ay = vr.top + c.y - vp.scrollTop - 30; }
-  var W = Math.min(330, window.innerWidth - 24), left = Math.max(12, Math.min(window.innerWidth - W - 12, ax - W / 2)), top0 = vr.top + 64, bottom = ay - 10;
+  var W = Math.min(334, window.innerWidth - 24), left = Math.max(12, Math.min(window.innerWidth - W - 12, ax - W / 2)), top0 = vr.top + (vr.height < 620 ? 8 : 44), bottom = ay - 10;
   card.style.width = W + "px"; card.style.left = left + "px";
   var tail = card.querySelector(".mp-tail"), below = bottom - top0 < 220; /* v1245: monster near the top edge of the world (map can't scroll further) - card goes under it */
   if (below) { var by = (r && r.height ? r.bottom : ay + 40) + 12; card.style.bottom = "auto"; card.style.top = by + "px"; card.style.maxHeight = Math.max(160, vr.bottom - by - 8) + "px"; }
   else { card.style.top = "auto"; card.style.bottom = Math.max(0, window.innerHeight - bottom) + "px"; card.style.maxHeight = Math.max(160, bottom - top0) + "px"; }
-  if (tail) { tail.style.left = Math.max(14, Math.min(W - 28, ax - left - 9)) + "px"; tail.style.bottom = below ? "auto" : "-11px"; tail.style.top = below ? "-11px" : "auto"; tail.style.transform = below ? "rotate(225deg)" : "rotate(45deg)"; }
+  if (tail) { tail.style.left = Math.max(14, Math.min(W - 38, ax - left - 11)) + "px"; tail.style.bottom = below ? "auto" : "-9px"; tail.style.top = below ? "-9px" : "auto"; }
 }
 function renderMonsterCard() {
   var ov = document.getElementById("monCardOverlay"), m = monCardId && monById(monCardId); if (!ov) return; if (!m) { closeMonsterCard(); return; }
   if (m.rc && m.kind !== "monster") { renderReconCard(ov, m); return; }
   var rcq = m.rc && game.state.recon.missions.filter(function (x) { return x.id === m.rc; })[0]; if (m.rc && (!rcq || rcq.status !== "available")) { closeMonsterCard(); return; } /* v2145: a recon monster = the monster card + the recon reward */
   var d = MONSTER_DEFS[m.type], gar = monsterGarrison(m.type, m.level), home = mapTileById(game.state.map, game.state.homeTileId), dist = home ? Math.max(Math.abs(home.x - m.x), Math.abs(home.y - m.y)) : 0;
-  var defPow = game.previewBattle({}, gar, []).defPower, en = game.monsterEnergy(), open = game.monsterLevelOpen(m.level), rw = monRewardsHtml(m.type, m.level);
-  var h = '<div class="mon-pop"><div class="mp-scroll"><div class="mp-head"><img src="' + d.img + '" alt=""><div class="mp-t"><b>Level ' + m.level + ' ' + d.name + '</b><small>X:' + m.x + ' Y:' + m.y + ' · ' + dist + ' km' + (m.summon ? ' · called up by you' : rcq ? ' · only you see this' : '') + '</small></div><button class="mp-x" id="monClose" aria-label="Close">✕</button></div>';
-  if (rcq) h += '<div class="mp-info"><span class="rc-rar" style="background:' + (RECON_RARITY_COLOR[rcq.rarity] || "#888") + '">' + rcq.rarity + '</span><span>🛰️ Recon target</span></div><div class="mp-sec">Recon reward</div><div class="mon-rw">' + reconRwHtml(rcq.reward) + '</div>';
-  h += '<div class="mp-sec">' + (rcq ? "Monster reward" : "Rewards") + '</div><div class="mon-rw">' + rw.g + '</div><div class="mp-sec">Chance of</div><div class="mon-rw">' + rw.c + '</div>';
-  h += '<div class="mp-info"><span>⚡ ' + MONSTER_ENERGY_COST + ' <small>(' + en + '/' + MONSTER_ENERGY_MAX + ')</small></span><span>💪 Enemy ' + fmt(defPow) + '</span></div>';
+  var defPow = game.previewBattle({}, gar, []).defPower, en = game.monsterEnergy(), open = game.monsterLevelOpen(m.level);
+  var h = '<div class="mon-pop mk mk-box">' + mkHead('<img src="' + d.img + '" alt="">', "Lv " + m.level + " " + d.name, "X:" + m.x + " Y:" + m.y + " · " + dist + " km" + (m.summon ? " · called up by you" : rcq ? " · only you see this" : ""), false, 'id="monClose"') + '<div class="mk-pg">';
+  if (rcq) h += '<div class="mk-in"><span class="rar" style="background:' + (RECON_RARITY_COLOR[rcq.rarity] || "#888") + '">' + rcq.rarity + '</span><span>🛰️ Recon target</span></div><div class="mk-cd mk-rw"><div><div class="h">Recon reward</div>' + reconRwHtml(rcq.reward) + "</div></div>";
+  h += '<div class="mk-cd">' + monRewardsHtml(m.type, m.level) + '</div><div class="mk-in"><span>💪 Enemy ' + fmt(defPow) + "</span><span>⚡ " + MONSTER_ENERGY_COST + " <small>(" + en + "/" + MONSTER_ENERGY_MAX + ")</small></span></div>";
   var msg = !open ? "🔒 Beat a Level " + Math.min(MONSTER_MAX_LEVEL, (game.state.monsters.maxBeat | 0) + 1) + " monster first." : en < MONSTER_ENERGY_COST ? "⚡ Not enough stamina - next +1 in " + fmtTime(game.monsterEnergyNextSec()) + "." : "";
-  if (msg) h += '<div class="mon-msg">' + msg + '</div>';
-  h += '<div class="mon-fm">';
+  if (msg) h += '<div class="mk-nt rd">' + msg + "</div>";
   (game.state.formations || []).forEach(function (f, idx) {
     if (f.guard) return;
     var army = monFormationArmy(f, idx), tot = 0; Object.keys(army).forEach(function (t) { tot += army[t]; });
-    var busy = (f.heroKeys || []).some(function (hk) { return game.state.heroes[hk] && game.state.heroes[hk].busy; });
-    var pv = tot > 0 ? game.previewBattle(army, gar, f.heroKeys || []) : null;
-    var leaders = (f.heroKeys || []).filter(function (hk) { return HERO_DEFS[hk]; }).map(function (hk) { return HERO_DEFS[hk].icon; }).join(" ");
-    var right = game.formOut(idx) ? "Out marching" : tot <= 0 ? "No troops home" : busy ? "Heroes busy" : (pv.win ? '<span class="win">' + fmt(pv.atkPower) + ' · Win</span>' : '<span class="lose">' + fmt(pv.atkPower) + ' · Too weak</span>');
-    h += '<button data-f="' + idx + '"' + (!open || en < MONSTER_ENERGY_COST || tot <= 0 || busy ? " disabled" : "") + '><span>⚔️ ' + f.name + (leaders ? " · " + leaders : "") + '</span><small>' + right + '</small></button>';
+    var busy = (f.heroKeys || []).some(function (hk) { return game.state.heroes[hk] && game.state.heroes[hk].busy; }), out = game.formOut(idx);
+    var pv = tot > 0 && !out && !busy ? game.previewBattle(army, gar, f.heroKeys || []) : null;
+    var st = out ? "Out marching" : tot <= 0 ? "No troops home" : busy ? "Heroes busy" : fmt(pv.atkPower) + (pv.win ? " · Win" : " · Too weak");
+    h += '<div class="mk-cd mk-fm"><div class="t"><b>' + escapeHtml(f.name) + '</b><small' + (pv ? ' class="' + (pv.win ? "gr" : "rd") + '"' : "") + ">" + st + "</small></div>" + mkFaces(f.heroKeys) + '<button class="kc-btn" data-f="' + idx + '"' + (!open || en < MONSTER_ENERGY_COST || tot <= 0 || busy || out ? " disabled" : "") + ">Attack</button></div>";
   });
-  h += '</div><div class="pd-note" style="padding:2px 10px 8px">Hurt troops go to the Infirmary - none die.</div></div><div class="mp-tail"></div></div>';
+  h += '<div class="mk-nt">Hurt troops go to the Infirmary - none die.</div></div><div class="mp-tail"></div></div>';
   ov.innerHTML = h;
   document.getElementById("monClose").onclick = closeMonsterCard;
-  [].forEach.call(ov.querySelectorAll(".mon-fm button[data-f]"), function (b) { b.onclick = function () { monAttack(m, +b.getAttribute("data-f")); }; });
+  [].forEach.call(ov.querySelectorAll(".mk-fm button[data-f]"), function (b) { b.onclick = function () { monAttack(m, +b.getAttribute("data-f")); }; });
   placeMonsterCard();
 }
 function monAttack(m, idx) {
@@ -28826,10 +28761,8 @@ function nbrBanner() { /* "Entering <kingdom>" when the middle of the screen cro
 }
 function foreignTileInfoHtml(id) {
   var xy = tileXY(id), b = nbrOf(xy[0], xy[1]), owner = occupiedTileIds[id], kd = b ? b.name : "another kingdom", lx = b ? xy[0] - b.ox : xy[0], ly = b ? xy[1] - b.oy : xy[1];
-  var what = owner ? ((owner.indexOf(BOT_OWNER_PREFIX) === 0 && botNameByOwner[owner]) || "A player's base") + (allyTagOf(owner) ? " [" + escapeHtml(allyTagOf(owner)) + "]" : "") : (function () { var t = nbrTileAt(xy[0], xy[1]); return t && t.type === "resource" ? (ITEM_RES_NAME[t.resourceType] || t.resourceType) + " node" : "Open land"; })();
-  return '<div class="kd-foreign"><div class="kd-f-t">' + escapeHtml(what) + ' · ' + escapeHtml(kd) + ' <span class="sub">X:' + lx + ' Y:' + ly + '</span></div>'
-    + '<div class="kd-f-row"><button class="dev-btn" disabled>⚔️ Attack</button><button class="dev-btn" disabled>🛰️ Teleport here</button><button class="dev-btn" disabled>⛏️ Gather</button></div>'
-    + '<div class="kd-f-why">Borders are closed: actions into another kingdom open only through admin controls or an event. Looking is always free.</div></div>';
+  var what = owner ? ((owner.indexOf(BOT_OWNER_PREFIX) === 0 && botNameByOwner[owner]) || "A player's base") + (allyTagOf(owner) ? " [" + allyTagOf(owner) + "]" : "") : (function () { var t = nbrTileAt(xy[0], xy[1]); return t && t.type === "resource" ? (ITEM_RES_NAME[t.resourceType] || t.resourceType) + " node" : "Open land"; })();
+  return ticHtml({ xy: [lx, ly], res: true, portrait: owner ? "🏯" : "📍", name: what, sub: escapeHtml(kd), text: "Borders are closed: actions into another kingdom open only through admin controls or an event. Looking is always free." });
 }
 /* v1086: once a day an admin's game rebuilds this kingdom's patch lists from its bases and notes anything that was out of step (the plan's nightly check, without a server job) */
 function patchDailyCheck() {
@@ -31717,15 +31650,22 @@ function renderLegend() {
 }
 
 // v852: shared builder for the tile cards
-function ticHtml(o) {
-  var xy = tileXY(o.id);
-  var html = '<div class="tic-ban th-' + o.theme + '"><div class="tic-port' + (o.res ? ' res' : '') + '">' + o.portrait + '</div><div class="tic-xy">X:' + xy[0] + ' Y:' + xy[1] + '</div></div>' +
-    '<div class="tic-name">' + escapeHtml(o.name) + '</div>' + (o.sub ? '<div class="tic-sub">' + o.sub + '</div>' : '');
-  var xyP = tileXY(o.id), prv = provinceAt(xyP[0], xyP[1]); /* v869: which province this is in */
-  o.stats = (o.stats || []).concat([["Province", (prv.capital ? "👑 " : "") + escapeHtml(prv.name) + " · Lv " + prv.lvl]]);
-  if (o.stats && o.stats.length) html += '<div class="tic-stats">' + o.stats.map(function (r) { return '<div><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join("") + '</div>';
+function ticHead(o) { return mkHead(o.portrait, escapeHtml(o.name), o.sub || "", !o.res, 'data-ti="x"'); } /* v2210: the simple style - brown header + sand page; the card is #tileinfo itself */
+function ticBody(o) {
+  var xy = o.xy || tileXY(o.id), on = !o.xy && isBookmarked(o.id), html = '<div class="mk-xy"><div class="p">X:' + xy[0] + " Y:" + xy[1] + "</div>" + (o.xy ? "" : '<button class="kc-btn q' + (on ? " on" : "") + '" data-ti="star" title="' + (on ? "Remove bookmark" : "Bookmark") + '">' + (on ? "★" : "☆") + '</button><button class="kc-btn q" data-ti="share" title="Share to world chat">🔗</button>') + "</div>";
+  var l = o.stats || []; if (!o.xy) { var prv = provinceAt(xy[0], xy[1]); l = l.concat([["Province", (prv.capital ? "👑 " : "") + escapeHtml(prv.name) + " · Lv " + prv.lvl]]); } /* v869: which province this is in */
+  if (o.text) html += '<div class="mk-cd mk-tx">' + o.text + "</div>";
+  if (l.length) html += '<div class="mk-cd">' + l.map(function (r, i) { return '<div class="mk-st' + (i ? "" : " a") + (i === l.length - 1 ? " z" : "") + '"><span class="k">' + r[0] + '</span><span class="v' + (r[2] ? " " + r[2] : "") + '">' + r[1] + "</span></div>"; }).join("") + "</div>";
   return html;
 }
+function ticBtns(l) { /* [id, label, "" green | b | q, wide] - two half-width ones share a row */
+  var h = "", row = []; function flush() { if (row.length) h += '<div class="mk-bs">' + row.join("") + "</div>"; row = []; }
+  l.filter(Boolean).forEach(function (b) { var t = '<button class="kc-btn' + (b[2] ? " " + b[2] : "") + '" id="' + b[0] + '">' + b[1] + "</button>"; if (b[3]) { flush(); row.push(t); flush(); } else { row.push(t); if (row.length === 2) flush(); } }); flush(); return h; }
+function ticHtml(o, inner) { return '<div class="mk" id="tileinfoHeader">' + ticHead(o) + '</div><div class="mk mk-pg"><div id="ticBody">' + ticBody(o) + "</div>" + (inner || "") + "</div>"; }
+function ticPaint(o) { /* refresh an open card: only what changed, so a button isn't swapped under a finger */
+  [["tileinfoHeader", ticHead(o)], ["ticBody", ticBody(o)]].forEach(function (p) { var e = document.getElementById(p[0]); if (e && e._h !== p[1]) { e._h = p[1]; e.innerHTML = p[1]; } }); }
+(function () { var el = document.getElementById("tileinfo"); if (!el) return; el.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ti]"); if (!b || !selectedTile) return; var k = b.getAttribute("data-ti"); e.stopPropagation();
+  if (k === "star") toggleBookmark(selectedTile); else if (k === "share") shareTileToChat(selectedTile); else { selectedTile = null; try { renderVisibleTiles(); } catch (e2) {} renderTileInfo(); } }); })();
 var ownerProfileCache = {};
 var chatAvRedrawT = 0;
 function chatAvatarRedraw() { clearTimeout(chatAvRedrawT); chatAvRedrawT = setTimeout(function () { try { var el = document.getElementById("chatMessages"); if (el && el.offsetParent) renderWorldChat(); } catch (e) {} }, 150); } /* v1016: one redraw after a batch of avatars arrive */
@@ -31755,23 +31695,14 @@ function fetchOwnerProfile(ownerId) { /* name + avatar a player saved for themse
   return p;
 }
 // Renders only the read-only header (garrison/remaining amounts) for the tile info panel.
-function tileHeaderHtml(tile) {
-  var html = "";
+function tileTic(tile) { /* what a node's (or an old enemy camp's) card shows */
   if (tile.type === "resource") { /* v852 */
     var rn = tile.resourceType.charAt(0).toUpperCase() + tile.resourceType.slice(1);
     var gNow = vnow(), gg = gatherOn(tile, gNow) ? tile.gather : null, gSide = gatherSide(gg); /* v2030 */
-    var gSub = !gg ? "Free to gather" : gSide === "mine" ? "⛏️ Your march is gathering here" : "⛏️ Being gathered by " + escapeHtml(gg.n || "another player") + (gSide === "ally" ? " (alliance)" : "");
-    return ticHtml({ id: tile.id, theme: tile.resourceType, res: true, portrait: RES_ICON[tile.resourceType], name: "Lv " + resNodeLevel(tile) + " " + rn + " Node", sub: gSub, stats: [["Remaining", fmt(gatherLeft(tile, gNow))], ["Gather rate", fmt(Math.round(gatherRatePerMs(tile) * game.gatherResMult(tile.resourceType) * 3600000)) + " / h"], ["Time to empty", fmtTime(gatherLeft(tile, gNow) / gatherRatePerMs(tile) / game.gatherResMult(tile.resourceType) / 1000)]] });
+    var gSub = !gg ? "Free to gather" : gSide === "mine" ? "Your march is gathering here" : "Gathered by " + escapeHtml(gg.n || "another player") + (gSide === "ally" ? " (alliance)" : "");
+    return { id: tile.id, res: true, portrait: RES_ICON[tile.resourceType], name: "Lv " + resNodeLevel(tile) + " " + rn + " Node", sub: gSub, stats: [["Remaining", fmt(gatherLeft(tile, gNow))], ["Gather rate", fmt(Math.round(gatherRatePerMs(tile) * game.gatherResMult(tile.resourceType) * 3600000)) + " / h"], ["Time to empty", fmtTime(gatherLeft(tile, gNow) / gatherRatePerMs(tile) / game.gatherResMult(tile.resourceType) / 1000)]] };
   }
-  if (tile.type === "npc") {
-    html += '<div><b>💀 Level ' + tile.level + ' Enemy Camp</b></div>';
-    html += '<div class="sub">Garrison: ' + (tile.garrison ? Object.keys(tile.garrison).map(function (t) { return TROOP_ICON[t] + tile.garrison[t] + " " + TROOP_DEFS[t].name; }).join(", ") : "defeated") + '</div>';
-    html += '<div class="sub">Loot if won: ' + Object.keys(tile.loot).map(function (r) { return RES_ICON[r] + tile.loot[r]; }).join(" ") + '</div>';
-  } else {
-    html += '<div><b>' + RES_ICON[tile.resourceType] + ' ' + tile.resourceType.charAt(0).toUpperCase() + tile.resourceType.slice(1) + ' Node</b></div>';
-    html += '<div class="sub">Remaining: ' + fmt(tile.amountLeft) + '</div>';
-  }
-  return html;
+  return { id: tile.id, res: true, portrait: "💀", name: "Lv " + tile.level + " Enemy Camp", stats: [["Garrison", tile.garrison ? Object.keys(tile.garrison).map(function (t) { return TROOP_ICON[t] + tile.garrison[t]; }).join(" ") : "defeated"], ["Loot", Object.keys(tile.loot || {}).map(function (r) { return RES_ICON[r] + tile.loot[r]; }).join(" ")]] };
 }
 
 // Enemy-camp (attack) tiles no longer show the hero-select + per-troop-type
@@ -31786,16 +31717,9 @@ function buildFormationAttackForm(tile, action) {
   var buttons = {};
   game.state.formations.forEach(function (f, idx) {
     if (f.guard) return; /* v894: the City Guard never marches */
-    var btn = document.createElement("button");
-    btn.className = "formation-attack-btn" + (action === "gather" ? " fa-gather" : "");
-    var nameLine = document.createElement("span");
-    nameLine.className = "fa-name";
-    var leaders = (f.heroKeys || []).filter(function (hk) { return HERO_DEFS[hk]; }).map(function (hk) { return HERO_DEFS[hk].icon; }).join(" ");
-    nameLine.textContent = (action === "gather" ? "⛏️ " : "⚔️ ") + f.name + (leaders ? " · " + leaders : "");
-    var summaryLine = document.createElement("span");
-    summaryLine.className = "fa-summary";
-    btn.appendChild(nameLine);
-    btn.appendChild(summaryLine);
+    var row = document.createElement("div"), btn = document.createElement("button"), summaryLine = document.createElement("small"); /* v2210: name + state, hero faces, its own button */
+    row.className = "mk-cd mk-fm"; row.innerHTML = '<div class="t"><b>' + escapeHtml(f.name) + "</b></div>" + mkFaces(f.heroKeys); row.firstChild.appendChild(summaryLine);
+    btn.className = "kc-btn"; btn.textContent = action === "gather" ? "Gather" : "Attack"; row.appendChild(btn);
     btn.onclick = function () {
       // Clone — sendMarch stores this exact object as march.army, and f.troops
       // is the live formation slot itself. Sharing the reference would mean
@@ -31809,7 +31733,7 @@ function buildFormationAttackForm(tile, action) {
       selectedTile = null; lastArmyFormTile = null; /* v848: march sent - close the tile card */
       persist(); render(); try { renderVisibleTiles(); renderTileInfo(); } catch (e) {}
     };
-    form.appendChild(btn);
+    form.appendChild(row);
     buttons[idx] = { btn: btn, summaryLine: summaryLine, gather: action === "gather" ? tile.id : null };
   });
   updateFormationAttackButtons(buttons);
@@ -31826,12 +31750,10 @@ function updateFormationAttackButtons(buttons) {
     var busyHeroes = (f.heroKeys || []).filter(function (hk) { return game.state.heroes[hk] && game.state.heroes[hk].busy; });
     var mcap = game.marchCapacity(f.heroKeys), overCap = total > mcap; /* v1240 */
     ref.btn.disabled = total <= 0 || invalid || busyHeroes.length > 0 || outNow;
-    var parts = Object.keys(f.troops).filter(function (t) { return f.troops[t] > 0; }).map(function (t) { return troopTag(t) + f.troops[t]; });
-    var msg = outNow ? "⚔️ out marching" : parts.length ? fmt(total) + " troops" + (shortBy ? (total > 0 ? " — short of its set numbers (refills from the Reserve)" : " — no troops at home") : "") : "empty — set troops in Formations";
-    var gTile = !outNow && total > 0 && ref.gather && mapTileById(game.state.map, ref.gather); if (gTile && gTile.type === "resource") { var gp = gatherPlan(gTile, fa, vnow()); msg = "brings " + fmtShort(gp.take) + " · " + fmtTime(gp.sec); } /* v2108 */
-    if (overCap && total > 0 && !outNow) msg += " — march size " + fmt(mcap);
-    if (busyHeroes.length) msg += " — " + busyHeroes.map(function (hk) { return HERO_DEFS[hk].name; }).join(", ") + " away";
-    ref.summaryLine.textContent = msg; ref.btn.title = msg;
+    var msg = outNow ? "Out marching" : busyHeroes.length ? "Heroes busy" : total > 0 ? fmt(total) + " troops" + (overCap ? " · max " + fmt(mcap) : "") : setTot > 0 ? "No troops home" : "Empty";
+    var tip = msg + (shortBy && total > 0 && !outNow ? " - short of its set numbers (refills from the Reserve)" : "") + (busyHeroes.length ? " - " + busyHeroes.map(function (hk) { return HERO_DEFS[hk].name; }).join(", ") + " away" : "");
+    var gTile = !outNow && !busyHeroes.length && total > 0 && ref.gather && mapTileById(game.state.map, ref.gather); if (gTile && gTile.type === "resource") { var gp = gatherPlan(gTile, fa, vnow()); msg = fmtCompact(gp.take) + " · " + fmtTime(gp.sec); } /* v2108 */
+    if (ref.summaryLine.textContent !== msg) ref.summaryLine.textContent = msg; ref.btn.title = tip;
   });
 }
 
@@ -42515,12 +42437,12 @@ function renderTileInfoInner() {
   var tile = mapTileById(game.state.map, selectedTile);
   if (!tile) {
     lastArmyFormTile = null; currentArmyInputs = null;
-    el.innerHTML = '<span class="sub">Nothing to send troops to here — pick a monster or a resource node.</span>';
+    el.innerHTML = ticHtml({ id: selectedTile, res: true, portrait: "📍", name: "Nothing here", text: "Pick a monster or a resource node to send troops." });
     return;
   }
   if (tile.type === "home") {
     lastArmyFormTile = null; currentArmyInputs = null;
-    el.innerHTML = '<span class="sub">🗿 A neutral landmark — nothing to do here.</span>';
+    el.innerHTML = ticHtml({ id: tile.id, res: true, portrait: "🗿", name: "Landmark", text: "A neutral landmark - nothing to do here." });
     return;
   }
   if (tile.type === "empty") {
@@ -42534,8 +42456,7 @@ function renderTileInfoInner() {
   if (lastArmyFormTile !== selectedTile || !document.getElementById("armyform") || gSig !== lastGatherSig) {
     lastGatherSig = gSig;
     // Selection changed (or panel was reset) — rebuild the whole thing including inputs.
-    el.innerHTML = '<div id="tileinfoHeader"></div><div class="armyform" id="armyform"></div>';
-    document.getElementById("tileinfoHeader").innerHTML = tileHeaderHtml(tile);
+    el.innerHTML = ticHtml(tileTic(tile), '<div class="armyform" id="armyform"></div>');
     if (tile.type === "npc") {
       currentAvailSpans = null;
       currentFormationButtons = buildFormationAttackForm(tile);
@@ -42547,8 +42468,7 @@ function renderTileInfoInner() {
     lastArmyFormTile = selectedTile;
   } else {
     // Same tile still selected — only refresh the read-only numbers, never touch the <input> elements.
-    var headerEl = document.getElementById("tileinfoHeader");
-    if (headerEl) headerEl.innerHTML = tileHeaderHtml(tile);
+    ticPaint(tileTic(tile));
     if (currentAvailSpans) {
       Object.keys(currentAvailSpans).forEach(function (type) {
         currentAvailSpans[type].textContent = "(" + (game.state.troops[type] || 0) + ")";
@@ -42567,8 +42487,8 @@ function gatherSigOf(tile) { var g = gatherOn(tile, vnow()) ? tile.gather : null
 function buildGatherPanel(tile) {
   var box = document.getElementById("armyform"); if (!box) return;
   var g = tile.gather, mine = gatherSide(g) === "mine";
-  box.innerHTML = '<div class="gath-panel"><div class="gath-line" id="gathLine"></div><div class="gath-bar"><i id="gathFill"></i></div>'
-    + (mine ? '<button type="button" class="ks-btn" id="gathRecall">↩️ Recall</button>' : '<div class="sub">' + escapeHtml(g.n || "Another player") + "'s march holds this node until it leaves.</div>") + '</div>';
+  box.innerHTML = '<div class="mk-cd mk-tx"><div id="gathLine"></div><div class="mk-bar"><i id="gathFill"></i></div></div>'
+    + (mine ? '<div class="mk-bs"><button type="button" class="kc-btn b" id="gathRecall">Recall</button></div>' : '<div class="mk-nt">' + escapeHtml(g.n || "Another player") + "'s march holds this node until it leaves.</div>");
   var rb = document.getElementById("gathRecall"); if (rb) rb.onclick = function () { rb.disabled = true; gatherRecallUI(g.m); };
   gatherPanelTick(tile);
 }
@@ -42598,7 +42518,7 @@ function gatherRecallUI(mid) {
 }
 // v814: the tile info card is a compact popover anchored to the inspected tile (v805 pinned it full-width to the bottom of the map, which covered bases in the lower half).
 // It sits BELOW the tile when there is room, otherwise ABOVE it, is clamped inside the map viewport horizontally, and a small arrow points at the tile. Hidden while the tile is scrolled out of view.
-var TI_ARROW = 7, TI_GAP = 3, TI_MARGIN = 6, TI_WIDTH = 250;
+var TI_ARROW = 7, TI_GAP = 3, TI_MARGIN = 6, TI_WIDTH = 312;
 function tileInfoArrowEl() {
   var a = document.getElementById("tileinfoArrow");
   if (!a) { a = document.createElement("div"); a.id = "tileinfoArrow"; var wr = document.getElementById("mapviewportWrap"); if (wr) wr.appendChild(a); }
@@ -42629,7 +42549,7 @@ function placeTileInfo() {
   var el = document.getElementById("tileinfo"), wrap = document.getElementById("mapviewportWrap"), vp = document.getElementById("mapviewport");
   if (!el || !wrap || !vp) return;
   var arrow = tileInfoArrowEl();
-  if (!selectedTile) { arrow.style.display = "none"; return; }
+  if (!selectedTile) { arrow.style.display = "none"; tiSlidFor = null; return; }
   var v = vp.getBoundingClientRect();
   if (v.height < 50) return;
   var tdiv = mapTileEls[selectedTile];
@@ -42646,7 +42566,10 @@ function placeTileInfo() {
   el.style.maxHeight = Math.max(80, Math.round(v.height - 2 * M - TI_ARROW - TI_GAP)) + "px";
   var cardH = el.offsetHeight;
   var below = v.bottom - M - (botRef + TI_GAP + TI_ARROW), above = (topRef - TI_GAP - TI_ARROW) - (v.top + M);
-  var placeBelow = below >= cardH || (above < cardH && below >= above);
+  /* v2210: the cards are bigger - when one fits neither above nor below its tile, the map slides down once so it fits above (like the monster card) */
+  if (cardH > Math.max(below, above) && tiSlidFor !== selectedTile && !el.classList.contains("tp-mini")) { tiSlidFor = selectedTile; var slide = Math.min(cardH - above, v.bottom - M - 4 - botRef), room = vp.scrollTop; slide = Math.round(Math.min(slide, room));
+    if (slide > 4) { worldMapKeep = null; tiSlideAt = performance.now(); vp.scrollTo({ left: vp.scrollLeft, top: vp.scrollTop - slide, behavior: "smooth" }); [60, 120, 200, 300, 420, 600, 800].forEach(function (ms) { setTimeout(function () { if (selectedTile && tiSlidFor === selectedTile) placeTileInfo(); }, ms); }); } }
+  var toAbove = tiSlidFor === selectedTile && (performance.now() - tiSlideAt < 900 || above >= below), placeBelow = toAbove ? below >= cardH && above < cardH : below >= cardH || (above < cardH && below >= above);
   var space = placeBelow ? below : above;
   if (cardH > space) { el.style.maxHeight = Math.max(80, Math.floor(space)) + "px"; cardH = el.offsetHeight; }
   var left = Math.max(v.left + M, Math.min(cx - cardW / 2, v.right - M - cardW));
@@ -42661,7 +42584,7 @@ function placeTileInfo() {
   el.style.transformOrigin = Math.round(ax - left) + "px " + (placeBelow ? "0" : "100%"); /* v2091: the pop grows out of the tile it points at */
   if (tiPopFor !== selectedTile) { tiPopFor = selectedTile; [el, arrow].forEach(function (x) { x.style.animation = "none"; void x.offsetWidth; x.style.animation = ""; }); } /* v2091: a NEW tile pops the card again (same tile = no re-pop on refresh) */
 }
-var tiPopFor = null;
+var tiPopFor = null, tiSlidFor = null, tiSlideAt = 0;
 function tileIsOpenLand(id) { /* v1029: empty land, not a base, not blocked */
   if (!id || id === game.state.homeTileId || isTileOccupied(id)) return false;
   var t = mapTileById(game.state.map, id); return !!t && t.type === "empty" && !isTileTooCloseToCity(t.id);
@@ -42686,26 +42609,7 @@ function renderTileInfo() {
   el.classList.toggle("pretty", !!selectedTile);
   el.classList.toggle("tp-mini", mini);
   placeTileInfo();
-  if (mini) return;
-  if (selectedTile && !el.querySelector(".ti-close")) {
-    var x = document.createElement("button"); x.className = "ti-close"; x.textContent = "✕";
-    x.onclick = function () { selectedTile = null; try { renderVisibleTiles(); } catch (e) {} renderTileInfo(); };
-    el.insertBefore(x, el.firstChild);
-  }
-  if (selectedTile) { /* v851: bookmark + share on every selected object */
-    var acts = el.querySelector(".ti-acts");
-    if (!acts) {
-      acts = document.createElement("div"); acts.className = "ti-acts";
-      acts.innerHTML = '<button class="ti-star" title="Bookmark">☆</button><button class="ti-share" title="Share to world chat">🔗</button>';
-      acts.querySelector(".ti-star").onclick = function (e) { e.stopPropagation(); toggleBookmark(selectedTile); };
-      acts.querySelector(".ti-share").onclick = function (e) { e.stopPropagation(); shareTileToChat(selectedTile); };
-      var cl = el.querySelector(".ti-close"); el.insertBefore(acts, cl ? cl.nextSibling : el.firstChild);
-    }
-    var on = isBookmarked(selectedTile), st = acts.querySelector(".ti-star");
-    st.textContent = on ? "★" : "☆"; st.classList.toggle("on", on); st.title = on ? "Remove bookmark" : "Bookmark";
-  }
 }
-// ---- v851: bookmarks + share location ----
 var BOOKMARKS_KEY = "kingdom_prototype_bookmarks_v1";
 function getBookmarks() { var s0 = null; try { s0 = assetSyncGet(BOOKMARKS_KEY); } catch (e) {} if (!s0) { try { s0 = localStorage.getItem(BOOKMARKS_KEY); } catch (e) {} } try { var a = JSON.parse(s0 || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function saveBookmarks(a) { var j = JSON.stringify(a.slice(0, 100)); try { localStorage.setItem(BOOKMARKS_KEY, j); } catch (e) {} try { assetSyncUpload(BOOKMARKS_KEY, j); } catch (e) {} }
@@ -42733,9 +42637,10 @@ function shareTileToChat(id) {
 function renderBookmarkSheet() {
   var sh = document.getElementById("bookmarkSheet"); if (!sh || sh.style.display !== "block") return;
   var a = getBookmarks();
-  sh.innerHTML = '<div style="display:flex;align-items:center;margin-bottom:4px;"><b>⭐ Bookmarks</b><button id="bmClose" style="margin-left:auto;background:none;border:none;color:#f3e9d2;font-size:16px;cursor:pointer;">✕</button></div>' +
-    (a.length ? a.map(function (b) { return '<div class="bm-row" data-id="' + escapeHtml(b.id) + '"><span>' + escapeHtml(tileLabel(b.id)) + '</span><span style="opacity:.7">' + tileCoordText(b.id) + '</span><button class="bm-del" title="Remove">🗑️</button></div>'; }).join("")
-      : '<div style="opacity:.7;padding:10px 4px;">No bookmarks yet — tap ☆ on any tile.</div>');
+  sh.className = "mk mk-box"; sh.innerHTML = '<div class="mk-tt">Bookmarks<div class="sm-x" id="bmClose" role="button" aria-label="Close"></div></div><div class="mk-pg">' +
+    (a.length ? a.map(function (b) { var t = !isTileOccupied(b.id) && mapTileById(game.state.map, b.id), l = tileLabel(b.id), sp = l.indexOf(" "), res = t && t.type === "resource";
+      return '<div class="mk-cd bm-row" data-id="' + escapeHtml(b.id) + '"><div class="mk-pc">' + (res ? RES_ICON[t.resourceType] : escapeHtml(l.slice(0, sp))) + '</div><div class="t">' + escapeHtml(l.slice(sp + 1)) + "<small>" + tileCoordText(b.id) + '</small></div><button class="kc-btn q bm-del" title="Remove">🗑️</button><button class="kc-btn b">Go</button></div>'; }).join("")
+      : '<div class="mk-cd mk-tx">No bookmarks yet - tap ☆ on a node or a city.</div>') + "</div>";
 }
 (function () {
   var sh = document.getElementById("bookmarkSheet"), btn = document.getElementById("mapBookmarksBtn"); if (!sh || !btn) return;
@@ -42800,18 +42705,18 @@ function fetchOtherCityStats(ownerId) {
 var lastCityAttackTile = null;
 function baseHpStatRows(id) { var h = baseHpNow(id); return [["Base HP", fmt(Math.floor(h.hp)) + " / " + fmt(BASE_HP_MAX) + (h.burning ? " 🔥" : "")]]; } /* v894 */
 function myBaseHpButtons() {
-  var h = baseHpNow(game.state.homeTileId), out = "";
-  if (h.burning) out += '<button class="tic-btn" id="ticExtinguish">🧯 Put out fire · ' + BASE_EXTINGUISH_GEMS + ' 💎</button>';
-  if (h.hp < BASE_HP_MAX - 0.5) out += '<button class="tic-btn" id="ticRepair">🔧 Repair +' + fmt(BASE_REPAIR_HP) + ' HP · ' + BASE_REPAIR_GEMS + ' 💎</button>';
+  var h = baseHpNow(game.state.homeTileId), out = [];
+  if (h.burning) out.push(["ticExtinguish", "Put out fire · " + BASE_EXTINGUISH_GEMS + " " + ico("gems"), "q", 1]);
+  if (h.hp < BASE_HP_MAX - 0.5) out.push(["ticRepair", "Repair +" + fmt(BASE_REPAIR_HP) + " HP · " + BASE_REPAIR_GEMS + " " + ico("gems"), "q", 1]);
   return out;
 }
 function renderEmptyTileInfo(el, tile) {
   if (!isTileOccupied(tile.id) || tile.id === game.state.homeTileId) lastCityAttackTile = null;
   if (tile.id === game.state.homeTileId) { /* v852 */
     var av = getAvatar(), tr = 0; for (var tk in game.state.troops) tr += game.state.troops[tk] || 0;
-    el.innerHTML = ticHtml({ id: tile.id, theme: "royal", portrait: av ? '<img src="' + av + '" alt="">' : "👑", name: (ALLY.my ? "[" + ALLY.my.tag + "] " : "") + getPlayerName(), sub: "Your City",
-      stats: [["Power", fmt(game.governorPower())], ["Engine Generator", "Lv " + game.state.buildings.townhall.level], ["Troops at home", fmt(Math.round(tr))]].concat(baseHpStatRows(tile.id), game.shieldLeftSec() > 0 ? [["Peace Shield", "🛡️ " + fmtTime(game.shieldLeftSec())]] : [], [["City Guard", game.state.guardOn ? "🛡️ On" : "Off — attacks hit the base"]]) }) +
-      '<button class="tic-btn" id="ticEnterCity">🏰 Enter City</button>' + (ALLY.my ? '<button class="tic-btn" id="ticAllyView">👥 [' + escapeHtml(ALLY.my.tag) + '] Alliance members</button>' : '') /* v2015 */ + myBaseHpButtons() + (warOn() ? '<button class="tic-btn" id="ticGarr">🛡️ Garrison' + (warGarIds(WAR.myGar).length ? " · " + warGarIds(WAR.myGar).length : "") + '</button>' : ''); /* v1988 */
+    el.innerHTML = ticHtml({ id: tile.id, portrait: av ? '<img src="' + av + '" alt="">' : "👑", name: (ALLY.my ? "[" + ALLY.my.tag + "] " : "") + getPlayerName(), sub: "Your city",
+      stats: [["Power", fmt(game.governorPower())], ["Engine Generator", "Lv " + game.state.buildings.townhall.level], ["Troops at home", fmt(Math.round(tr))]].concat(baseHpStatRows(tile.id), game.shieldLeftSec() > 0 ? [["Peace Shield", fmtTime(game.shieldLeftSec()), "gr"]] : [], [["City Guard", game.state.guardOn ? "On" : "Off", game.state.guardOn ? "gr" : "rd"]]) },
+      ticBtns([["ticEnterCity", "Enter City", "", 1], ALLY.my && ["ticAllyView", "Members", "b"], warOn() && ["ticGarr", "Garrison" + (warGarIds(WAR.myGar).length ? " · " + warGarIds(WAR.myGar).length : ""), "b"]].concat(myBaseHpButtons()))); /* v1988 */
     document.getElementById("ticEnterCity").onclick = function () { selectedTile = null; renderTileInfo(); setScreen("city"); };
     var avm = document.getElementById("ticAllyView"); if (avm) avm.onclick = function () { if (ALLY.my) amOpen(ALLY.my.aid); }; /* v2015 */
     var tgb = document.getElementById("ticGarr"); if (tgb) tgb.onclick = warOpen;
@@ -42822,9 +42727,8 @@ function renderEmptyTileInfo(el, tile) {
   if (isTileOccupied(tile.id) && isAlly(occupiedTileIds[tile.id])) { /* v895: an ally - no attack buttons; a burning ally base can be put out for free */
     lastCityAttackTile = null;
     var aOwner = occupiedTileIds[tile.id], aProf = fetchOwnerProfile(aOwner) || {}, am = ALLY.members[aOwner] || {}, aHp = baseHpNow(tile.id);
-    el.innerHTML = ticHtml({ id: tile.id, theme: "teal", portrait: aProf.avatar ? '<img src="' + aProf.avatar + '" alt="">' : "🤝", name: "[" + ALLY.my.tag + "] " + (am.name || aProf.name || "Ally"), sub: "Alliance member · " + (ALLY_RANK_LABEL[am.rank] || ""),
-      stats: [["Power", fmt(am.power || 0)]].concat(baseHpStatRows(tile.id), warGarRows(aOwner)) }) + (aHp.burning ? '<button class="tic-btn" id="ticAllyExt">🧯 Put out their fire · free</button>' : '')
-      + (warMyGarOut() && warMyGarOut().owner === aOwner ? '<button class="tic-btn" id="ticReinf">↩️ Recall your reinforcements</button>' : '<button class="tic-btn" id="ticReinf">🛡️ Reinforce</button>') + '<button class="tic-btn" id="ticAllyView">👥 [' + escapeHtml(ALLY.my.tag) + '] Alliance members</button>'; /* v1988; v2015 members */
+    el.innerHTML = ticHtml({ id: tile.id, portrait: aProf.avatar ? '<img src="' + aProf.avatar + '" alt="">' : "🤝", name: "[" + ALLY.my.tag + "] " + (am.name || aProf.name || "Ally"), sub: "Alliance member · " + (ALLY_RANK_LABEL[am.rank] || ""),
+      stats: [["Power", fmt(am.power || 0)]].concat(baseHpStatRows(tile.id), warGarRows(aOwner)) }, ticBtns([aHp.burning && ["ticAllyExt", "Put out their fire · free", "", 1], ["ticReinf", warMyGarOut() && warMyGarOut().owner === aOwner ? "Recall troops" : "Reinforce", ""], ["ticAllyView", "Members", "b"]])); /* v1988; v2015 members */
     var axb = document.getElementById("ticAllyExt"); if (axb) axb.onclick = function () { extinguishAllyBase(tile.id); };
     document.getElementById("ticAllyView").onclick = function () { if (ALLY.my) amOpen(ALLY.my.aid); }; /* v2015 */
     document.getElementById("ticReinf").onclick = function () { if (warMyGarOut() && warMyGarOut().owner === aOwner) { warOpen(); return; } warPickOpen("gar", { tile: tile.id, owner: aOwner, oname: am.name || aProf.name || "Ally" }); };
@@ -42834,29 +42738,23 @@ function renderEmptyTileInfo(el, tile) {
     var ownerId = occupiedTileIds[tile.id];
     fetchOtherCityStats(ownerId);
     var stats = otherCityStatsCache[ownerId];
-    var statsHtml = (!stats || stats.loading) ? '<div class="ti-stats"><span>Loading kingdom stats…</span></div>' :
-      stats.error ? '<div class="ti-stats"><span>Stats unavailable.</span></div>' :
-      '<div class="ti-stats"><span title="Engine Generator level">⚙️ EG ' + stats.townhallLevel + '</span><span title="Power">' + POWER_ICON_HTML + ' ' + fmt(stats.power) + '</span><span title="Heroes">👤 ' + stats.heroCount + '</span><span title="Troops">👥 ' + fmt(stats.troopsTotal) + '</span></div>';
+    var prof = fetchOwnerProfile(ownerId) || {}, tic = { id: tile.id, portrait: prof.avatar ? '<img src="' + prof.avatar + '" alt="">' : (prof.bot ? "🛡️" : "👤"), /* v852 */
+      name: (allyTagOf(ownerId) ? "[" + allyTagOf(ownerId) + "] " : "") + (prof.name || (prof.loading ? "Loading…" : "Unknown Lord")), sub: prof.bot ? "Raider stronghold" : "Player city",
+      stats: (!stats || stats.loading) ? [["Power", "…"]] : stats.error ? [["Stats", "unavailable"]] :
+        [["Power", fmt(stats.power)], ["Engine Generator", "Lv " + stats.townhallLevel], ["Heroes", stats.heroCount], ["Troops", fmt(stats.troopsTotal)]].concat(baseHpStatRows(tile.id), warGarRows(ownerId)) };
     var sameCity = (lastCityAttackTile === tile.id && document.getElementById("armyform"));
     if (!sameCity) {
-      el.innerHTML = '<div id="tileinfoHeader"></div>' + (allyOf(ownerId) ? '<button class="tic-btn" id="ticAllyView">👥 [' + escapeHtml(allyTagOf(ownerId)) + '] Alliance members</button>' : '') /* v2015 */ + (warOn() ? '<button class="tic-btn" id="ticRally">📣 Rally with your alliance</button>' : '') + '<div class="armyform" id="armyform"></div>' + /* v1988: Rally above the attack buttons so it shows without scrolling */
-        '<button id="copyToSimBtn" class="secondary" title="Copy this city to the PvP Simulator" style="margin-top:4px;font-size:10.5px;">🧪 Copy to PvP Sim</button><span class="sub" id="copyToSimStatus" style="margin-left:8px;"></span>';
+      el.innerHTML = ticHtml(tic, ticBtns([allyOf(ownerId) && ["ticAllyView", "Members", "b"], warOn() && ["ticRally", "Rally", "b"]]) + '<div class="armyform" id="armyform"></div>'); /* v2210: no "Copy to PvP Sim" here any more */
       var avb = document.getElementById("ticAllyView"); if (avb) avb.onclick = function () { var ao = allyOf(ownerId); if (ao) amOpen(ao.aid); }; /* v2015 */
       var rlb = document.getElementById("ticRally"); if (rlb) rlb.onclick = function () { var pf = fetchOwnerProfile(ownerId) || {}; warPickOpen("start", { tile: tile.id, owner: ownerId, oname: (allyTagOf(ownerId) ? "[" + allyTagOf(ownerId) + "] " : "") + (pf.name || "a city") }); };
       currentFormationButtons = buildFormationAttackForm(tile);
       lastCityAttackTile = tile.id;
-      var copyBtn = document.getElementById("copyToSimBtn");
-      copyBtn.onclick = function () { copyCityToSimulator(ownerId, tile.id, document.getElementById("copyToSimStatus")); };
     } else if (currentFormationButtons) updateFormationAttackButtons(currentFormationButtons);
-    var prof = fetchOwnerProfile(ownerId) || {}; /* v852 */
-    document.getElementById("tileinfoHeader").innerHTML = ticHtml({ id: tile.id, theme: "teal", portrait: prof.avatar ? '<img src="' + prof.avatar + '" alt="">' : (prof.bot ? "🛡️" : "👤"),
-      name: (allyTagOf(ownerId) ? "[" + allyTagOf(ownerId) + "] " : "") + (prof.name || (prof.loading ? "Loading…" : "Unknown Lord")), sub: prof.bot ? "Raider Stronghold" : "Player City",
-      stats: (!stats || stats.loading) ? [["Power", "…"]] : stats.error ? [["Stats", "unavailable"]] :
-        [["Power", fmt(stats.power)], ["Engine Generator", "Lv " + stats.townhallLevel], ["Heroes", stats.heroCount], ["Troops", fmt(stats.troopsTotal)]].concat(baseHpStatRows(tile.id), warGarRows(ownerId)) });
+    ticPaint(tic);
     return;
   }
   if (isTileTooCloseToCity(tile.id)) {
-    el.innerHTML = ticHtml({ id: tile.id, theme: "land", portrait: "🚫", name: "Too Close to a City", sub: "A base needs a clear 3×3 block (shown red) — pick a tile at least 3 away from other bases and the map edge." });
+    el.innerHTML = ticHtml({ id: tile.id, res: true, portrait: "🚫", name: "Too Close to a City", text: "A base needs a clear 3×3 block (shown red) — pick a tile at least 3 away from other bases and the map edge." });
     return;
   }
   /* v1029 (Harley: no info card for empty tiles): open land shows just a small Teleport button over the tile (Kingshot style), no card. */
@@ -45719,36 +45617,16 @@ function lsHeaderSync() {
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
   var st = document.createElement("style");
   st.textContent = "#wbPop{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);}" +
-    "#wbPop .wb-box{width:min(320px,88vw);background:linear-gradient(#5a4128,#3b2a17);border:2px solid #b98a4c;border-radius:12px;padding:16px 16px 14px;text-align:center;color:#f3e3c3;box-shadow:0 8px 30px rgba(0,0,0,.6);}" +
-    "#wbPop .wb-t{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:800;font-size:26px;color:#ffd978;margin:0 0 2px;}" +
-    "#wbPop .wb-s{font-size:12px;color:#d8c29a;margin-bottom:12px;}" +
-    "#wbPop .wb-r{display:flex;justify-content:center;gap:10px;margin-bottom:14px;}" +
-    "#wbPop .wb-i{flex:1;background:rgba(0,0,0,.35);border-radius:8px;padding:8px 4px;font-size:18px;font-weight:700;color:#fff;}" +
-    "#wbPop .wb-i small{display:block;font-size:10px;font-weight:400;color:#d8c29a;margin-top:2px;}" +
-    "#wbPop button{background:linear-gradient(#f59a2c,#d4731a);border:0;border-radius:8px;color:#fff;font:700 15px var(--bodyfont);padding:9px 34px;cursor:pointer;}" +
     /* v1003: Idle Chest */
-    "#wbPop .ic-box{position:relative;width:min(340px,92vw);}" +
-    "#wbPop .ic-x{position:absolute;top:6px;right:8px;background:none;border:0;padding:4px 8px;font-size:18px;color:#d8c29a;cursor:pointer;}" +
-    "#wbPop .ic-tl{font-size:12px;color:#d8c29a;margin-top:6px;} #wbPop .ic-tl b{color:#ffd978;}" +
-    "#wbPop .ic-time{font:800 26px/1.1 ui-monospace,Menlo,Consolas,monospace;color:#fff;letter-spacing:1px;margin:2px 0 6px;}" +
-    "#wbPop .ic-bar{height:7px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;margin:0 6px 10px;} #wbPop .ic-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a24a,#f0c95f);}" +
-    "#wbPop .ic-rates{display:flex;justify-content:center;gap:12px;font-size:12px;color:#f3e3c3;margin-bottom:10px;} #wbPop .ic-rates .ri{width:14px;height:14px;vertical-align:-2px;}" +
-    "#wbPop .ic-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(0,0,0,.28);border:1px dashed #b98a4c;border-radius:10px;padding:8px;margin-bottom:6px;max-height:42vh;overflow:auto;}" +
-    "#wbPop .ic-it{position:relative;background:rgba(0,0,0,.35);border:1px solid rgba(185,138,76,.55);border-radius:8px;padding:6px 2px 4px;min-width:0;}" +
-    "#wbPop .ic-it.rare{border-color:#c78bff;box-shadow:inset 0 0 8px rgba(199,139,255,.35);}" +
-    "#wbPop .ic-it .ri,#wbPop .ic-it .ic-e{width:28px;height:28px;display:block;margin:0 auto 2px;font-size:22px;line-height:28px;}" +
-    "#wbPop .ic-it b{display:block;font-size:13px;color:#fff;} #wbPop .ic-it small{display:block;font-size:9px;color:#d8c29a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}" +
-    "#wbPop .ic-next{font-size:11px;color:#d8c29a;margin-bottom:12px;min-height:14px;}" +
-    "#wbPop .ic-empty{grid-column:1/-1;font-size:12px;color:#d8c29a;padding:10px 0;}";
+    "";
   document.head.appendChild(st);
   var pop = document.createElement("div"); pop.id = "wbPop"; document.body.appendChild(pop);
   function dur(sec) { var m = Math.round(sec / 60); if (m < 60) return Math.max(1, m) + " min"; var h = Math.floor(m / 60), mm = m % 60; return h + " h" + (mm ? " " + mm + " min" : ""); }
   function show(a, fake) {
     var auto = cfg.auto;
     if (!fake) { if (auto) { var c = game.collectBucket(); if (c.ok) { a = { sec: a.sec, en: c.energon, val: c.valor }; } } game.bucketAwayClear(); persist(); wbCloudSave(); render(); try { renderForge(); } catch (e) {} updateForgeBtn(); lastShownAt = Date.now(); }
-    pop.innerHTML = '<div class="wb-box"><div class="wb-t">Welcome back!</div><div class="wb-s">You were away for ' + dur(a.sec) + '</div>' +
-      '<div class="wb-r"><div class="wb-i">' + ico("energon") + ' ' + fmtCompact(a.en) + '<small>Energon</small></div><div class="wb-i">' + ico("valor") + ' ' + fmtCompact(a.val) + '<small>Valor</small></div></div>' +
-      '<button id="wbBtn">' + (auto ? "OK" : "Collect") + '</button></div>';
+    pop.innerHTML = '<div class="mk mk-box"><div class="mk-tt">Welcome back!</div><div class="mk-pg"><div class="mk-nt">You were away for ' + dur(a.sec) + '</div><div class="mk-cd ic-g"><div class="r"><div>' + evTile("energon", a.en) + "</div><div>" + evTile("valor", a.val) + "</div></div></div>" +
+      '<div class="mk-bs"><button class="kc-btn big" id="wbBtn">' + (auto ? "OK" : "Collect") + "</button></div></div></div>";
     pop.style.display = "flex";
     document.getElementById("wbBtn").onclick = function () {
       pop.style.display = "none";
@@ -45777,21 +45655,16 @@ function lsHeaderSync() {
   function hms(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s2 = sec % 60; return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s2 < 10 ? "0" : "") + s2; }
   var IC_ITEM = { tickets: [ico("ticket"), "Draw tickets"], su_con: ['<span class="ic-e">🔨</span>', "Build 1h"], su_gen: ['<span class="ic-e">⏩</span>', "Speedup 1h"], rpHours: [ico("rp"), "Research"], shards: [ico("fragment"), "Hero shards"], books: [ico("books"), "Books"] };
   var icTimer = null;
-  function tile(icon, n, label, rare) { return '<div class="ic-it' + (rare ? " rare" : "") + '">' + icon + "<b>" + fmtCompact(n) + "</b><small>" + label + "</small></div>"; }
-  function chestHtml(b, welcome) {
-    var t = "";
-    if (b.energon >= 1) t += tile(ico("energon"), b.energon, "Energon");
-    if (b.valor >= 1) t += tile(ico("valor"), b.valor, "Valor");
-    ["food", "wood", "stone", "gold"].forEach(function (r) { if (b.res[r] >= 1) t += tile(ico(r), b.res[r], r.charAt(0).toUpperCase() + r.slice(1)); });
-    b.items.forEach(function (it) { var m = IC_ITEM[it.id] || [it.id.slice(0, 2) === "x_" ? ico(it.id.slice(2)) : "", it.label]; t += tile(m[0], it.id === "rpHours" ? Math.max(100, Math.round(b.rpHr)) * it.n : it.n, m[1], it.rare); });
-    if (!t) t = '<div class="ic-empty">Nothing yet - the chest fills over time, even while you play.</div>';
-    var pct = Math.min(100, Math.round(100 * b.fillSec / b.capSec));
-    return '<div class="wb-box ic-box"><button class="ic-x" id="icX" aria-label="Close">✕</button><div class="wb-t">' + (welcome ? "Welcome back!" : "Idle Chest") + '</div>' +
-      '<div class="ic-tl">Collection Time <b>(Max ' + (Math.round(b.capH * 10) / 10) + 'h)</b></div><div class="ic-time" id="icTime">' + hms(b.fillSec) + '</div>' +
-      '<div class="ic-bar"><i id="icBar" style="width:' + pct + '%"></i></div>' +
-      '<div class="ic-rates"><span>' + ico("energon") + " " + fmtCompact(Math.round(b.enHr)) + '/h</span><span>' + ico("valor") + " " + fmtCompact(Math.round(b.valHr)) + '/h</span></div>' +
-      '<div class="ic-grid">' + t + '</div><div class="ic-next" id="icNext">' + (b.full ? "Chest is full - claim it to start filling again" : "Next item in " + hms(b.nextDropSec)) + '</div>' +
-      '<button id="wbBtn">' + (b.hasAny ? "Claim" : "Close") + '</button></div>';
+  var IC_TILE = { tickets: "weapon_tickets", su_con: "speedup_construction_1h", su_gen: "speedup_general_1h", rpHours: "research", books: "conquest_books" };
+  function chestHtml(b, welcome) { /* v2210: simple style, the Backpack's item squares */
+    var t = []; if (b.energon >= 1) t.push(evTile("energon", b.energon)); if (b.valor >= 1) t.push(evTile("valor", b.valor));
+    ["food", "wood", "stone", "gold"].forEach(function (r) { if (b.res[r] >= 1) t.push(evTile(r, b.res[r])); });
+    b.items.forEach(function (it) { var n = it.id === "rpHours" ? Math.max(100, Math.round(b.rpHr)) * it.n : it.n; t.push(it.id === "shards" ? '<div class="evw-tile r4"><span class="art">' + ico("fragment") + "</span><b>" + n + "</b></div>" : evTile(IC_TILE[it.id] || it.id.replace(/^x_/, ""), n)); });
+    var g = ""; for (var i = 0; i < t.length; i += 5) { g += '<div class="r">'; for (var k = 0; k < 5; k++) g += "<div>" + (t[i + k] || "") + "</div>"; g += "</div>"; }
+    var pct = Math.min(100, Math.round(100 * b.fillSec / b.capSec)), pic = document.querySelector("#mapIdleBtn img");
+    return '<div class="mk mk-box"><div class="mk-tt">' + (welcome ? "Welcome back!" : "Idle Chest") + '<div class="sm-x" id="icX" role="button" aria-label="Close"></div></div><div class="mk-pg"><div class="mk-cd"><div class="ic-top">' + (pic ? '<img alt="" src="' + pic.src + '">' : "") + '<div class="t"><small>Collection time · max ' + (Math.round(b.capH * 10) / 10) + 'h</small><div class="n" id="icTime">' + hms(b.fillSec) + '</div><div class="mk-bar"><i id="icBar" style="width:' + pct + '%"></i></div></div></div>' +
+      '<div class="ic-rt"><div>' + ico("energon") + "<span>" + fmtCompact(Math.round(b.enHr)) + "/h</span></div><div>" + ico("valor") + "<span>" + fmtCompact(Math.round(b.valHr)) + "/h</span></div></div></div>" +
+      (g ? '<div class="mk-cd ic-g">' + g + "</div>" : '<div class="mk-cd mk-tx">Nothing yet - the chest fills over time, even while you play.</div>') + '<div class="mk-nt" id="icNext">' + (b.full ? "Chest is full - claim it to start filling again" : "Next item in " + hms(b.nextDropSec)) + '</div><div class="mk-bs"><button class="kc-btn big" id="wbBtn">' + (b.hasAny ? "Claim" : "Close") + "</button></div></div></div>";
   }
   function closeChest() { pop.style.display = "none"; if (icTimer) { clearInterval(icTimer); icTimer = null; } paintIdleBtn(); }
   function openBucket(welcome) {
