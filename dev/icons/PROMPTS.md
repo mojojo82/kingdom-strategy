@@ -448,3 +448,21 @@ Layout: 6 different designs in a 3 x 2 grid (3 columns, 2 rows), each centred in
 
 1. A bold swirling violet flame with a bright lilac-white heart. 2. A violet flame inside a small teardrop glass vial with a gold cap. 3. A round violet orb with a bright swirl inside, held in a small gold claw. 4. A big violet energy droplet with a lighter swirl inside and one small droplet beside it. 5. A tall violet crystal shard wrapped in a ribbon of lilac energy. 6. A violet four-pointed star-shaped spark with a bright white core and a small curl of energy around it.
 ```
+
+
+## Hero gear (2 Jan 2027, hero screen MOCKUP only - not in the game)
+
+### Hero Gear Icons (2027-01-02)
+ChatGPT: https://chatgpt.com/c/6b387dd8-b604-83ec-8d1b-b66e4936d492 - sheet `art/originals/ui/hero_gear/hero_gear_sheet_v1_gpt.png`, cut with `GRID=3x2 python3 dev/items/cut_icon_grid.py SHEET OUT helm,armour,gloves,weapon,boots,talisman magenta`. Silver + crimson so they don't look like the Overlord's gear and read on gold, purple and blue tiles. First try.
+
+**Prompt** - attached: `art/originals/items/style_row1_backpack_items.png`
+```
+The attached strip shows item icons from my mobile strategy game (ignore the tan tiles behind them - only the item art matters). Make NEW icons in exactly this ICON STYLE: soft painted 3D look, gentle shading and highlights, THIN soft outlines in a darker shade of each object's own colour (no thick black outlines), pleasant clean colours, chunky simple shapes that still read clearly at 40 px.
+
+They are six pieces of HERO GEAR, one matching set: bright polished silver steel plates, deep crimson red cloth and leather, small warm ivory details. Fantasy with a hint of technology: a small red power crystal on each piece. Keep gold to tiny accents only. No blue, no cyan, no purple and no green anywhere. Each piece is one single object, shown at a slight three-quarter angle, big and chunky with a strong simple silhouette.
+
+Layout: 6 icons in a 3 x 2 grid (3 columns, 2 rows), each centred in its own equal square cell with plenty of empty space around it. Flat solid magenta #FF00FF background everywhere. No text, no letters, no numbers, no tiles or frames behind the icons, no drop shadows on the background.
+
+Top row, left to right: 1. Helmet (open-faced steel helmet with cheek guards, a short crimson crest on top and a small red crystal on the brow), 2. Chest armour (steel breastplate with rounded shoulder plates over crimson cloth, red crystal in the middle of the chest), 3. Gloves (a pair of armoured gloves, steel knuckle plates over crimson leather, one overlapping the other).
+Bottom row, left to right: 4. Weapon (a short broad sword standing diagonally, wide steel blade, crimson wrapped grip, red crystal in the guard), 5. Boots (a pair of armoured boots, steel shin and toe plates over crimson leather), 6. Talisman (a round steel pendant with a big faceted red crystal in the middle, hanging from a short loop of crimson cord).
+```
