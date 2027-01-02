@@ -9655,3 +9655,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - "What it needs" (#bldPop) opens from Upgrade when something is missing. The same rows (.rq-row) are used in the research pop-up, where they were grey.
 - Presets: hero faces instead of emoji, new sliders, tap outside closes. More tab pages: Harley, 2 Jan, "Exclude more entirely. It may not be in the final game" - don't restyle them.
 - Test: node dev/tests/city_rig_ui.js OUT. eg_rename_check.js (looked at the old list) removed.
+
+## v2212 (2 Jan 2027, TEST) - v2211 left half a CSS rule behind
+- Deleting the List view's CSS line by line cut a two-line rule in half. The browser skipped it (plus the rule after it); Unity applied it to the whole page. Found by opening it in Unity. New check: `python3 dev/tests/css_balance.py` - run it after removing CSS.
