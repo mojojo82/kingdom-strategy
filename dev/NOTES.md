@@ -9647,3 +9647,4 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Cards are wider (312, were 250) and taller: when one fits neither above nor below its tile, the map slides down once so it fits above it (placeTileInfo, tiSlidFor). On short phones (map < 620 px tall) monsters sit lower, so their card shows more.
 - Node / city card refreshes only change what changed (ticPaint), so a button isn't swapped under a finger. Gone: "Copy to PvP Sim" on other cities, item names in the Idle Chest. The Teleport button on open land keeps its old look.
 - Test: node dev/tests/map_cards_ui.js OUT (four phone sizes, every button). Headless, not a phone.
+- In Unity too (checked: node, my city, monster, Bookmarks, Idle Chest, hero faces, the map slide, a real tap on Go). Pictures with a border + cut corners need a wrapper box there (.mk-hs .f).
