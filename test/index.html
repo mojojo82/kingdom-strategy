@@ -8054,12 +8054,12 @@ function initDeviceLock(db) {
             try { game.setIdleSpawnInterval(n); } catch (e) {}
             try { localStorage.setItem(IDLE_SPAWN_INTERVAL_KEY, String(n)); } catch (e) {}
           } },
-        { key: ARENA_BASE_HP_PLAYER_KEY, apply: function (v) {
+        { key: ARENA_BASE_HP_PLAYER_KEY, apply: function (v) { if (!ARENA_BASE_HP_ON) return; /* v2224 */
             var n = parseFloat(v); if (isNaN(n) || n <= 0) return;
             arenaBaseHpPlayer = n;
             try { localStorage.setItem(ARENA_BASE_HP_PLAYER_KEY, String(n)); } catch (e) {}
           } },
-        { key: ARENA_BASE_HP_AI_KEY, apply: function (v) {
+        { key: ARENA_BASE_HP_AI_KEY, apply: function (v) { if (!ARENA_BASE_HP_ON) return; /* v2224 */
             var n = parseFloat(v); if (isNaN(n) || n <= 0) return;
             arenaBaseHpAi = n;
             try { localStorage.setItem(ARENA_BASE_HP_AI_KEY, String(n)); } catch (e) {}
@@ -17502,14 +17502,16 @@ var IDLE_SPAWN_INTERVAL_KEY = "kingdom_prototype_spawninterval_v1";
 var ARENA_BASE_HP_DEFAULT = 0; // EXTRA base HP added on top of the Conquest formula (BASE_HP_FLAT + Town Hall + heroes + ...)
 var ARENA_BASE_HP_PLAYER_KEY = "kingdom_prototype_arenaBaseHpPlayer_v2";
 var ARENA_BASE_HP_AI_KEY = "kingdom_prototype_arenaBaseHpAi_v2";
+var ARENA_BASE_HP_ON = false; /* v2224 (Harley, 2 Jan 2027: "Just disable the slider for now"): the Dev Tools sliders had been saved into the game as 1,870 for the attacker and 2,240 for the defender, so a fair fight went to the defender ~85% of the time. Off = no extra base HP for anybody (saved / shared values are ignored); true = the sliders work again */
 function loadArenaBaseHp(key) {
+  if (!ARENA_BASE_HP_ON) return 0;
   try { var v = parseFloat(localStorage.getItem(key)); return (!isNaN(v) && v >= 0) ? v : ARENA_BASE_HP_DEFAULT; }
   catch (e) { return ARENA_BASE_HP_DEFAULT; }
 }
 var arenaBaseHpPlayer = loadArenaBaseHp(ARENA_BASE_HP_PLAYER_KEY);
 var arenaBaseHpAi = loadArenaBaseHp(ARENA_BASE_HP_AI_KEY);
-function setArenaBaseHpPlayer(v) { arenaBaseHpPlayer = v; try { localStorage.setItem(ARENA_BASE_HP_PLAYER_KEY, String(v)); } catch (e) {} assetSyncUpload(ARENA_BASE_HP_PLAYER_KEY, String(v)); }
-function setArenaBaseHpAi(v) { arenaBaseHpAi = v; try { localStorage.setItem(ARENA_BASE_HP_AI_KEY, String(v)); } catch (e) {} assetSyncUpload(ARENA_BASE_HP_AI_KEY, String(v)); }
+function setArenaBaseHpPlayer(v) { if (!ARENA_BASE_HP_ON) return; arenaBaseHpPlayer = v; try { localStorage.setItem(ARENA_BASE_HP_PLAYER_KEY, String(v)); } catch (e) {} assetSyncUpload(ARENA_BASE_HP_PLAYER_KEY, String(v)); }
+function setArenaBaseHpAi(v) { if (!ARENA_BASE_HP_ON) return; arenaBaseHpAi = v; try { localStorage.setItem(ARENA_BASE_HP_AI_KEY, String(v)); } catch (e) {} assetSyncUpload(ARENA_BASE_HP_AI_KEY, String(v)); }
 // Dev Tools override for HERO_ATK_PER_POWER ("the 4") — LIVE, unlike the
 // sandboxed per-side "Attack power constant" field on the Boss/PvP
 // Simulator (see evalSimpleMath / pvpSimHtml). null = "no override, use the
@@ -17636,7 +17638,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2223";
+var KS_BUILD = "v2224";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -40935,6 +40937,7 @@ function initArenaBaseHpSliders() {
   var aEl = document.getElementById("arenaBaseHpAiSlider"), aVal = document.getElementById("arenaBaseHpAiVal");
   var resetBtn = document.getElementById("devResetArenaBaseHpBtn");
   if (!pEl || !aEl) return;
+  if (!ARENA_BASE_HP_ON) { pEl.disabled = aEl.disabled = resetBtn.disabled = true; resetBtn.textContent = "Switched off (v2224)"; return; }
   function syncPlayer() { pEl.value = arenaBaseHpPlayer; pVal.textContent = arenaBaseHpPlayer; }
   function syncAi() { aEl.value = arenaBaseHpAi; aVal.textContent = arenaBaseHpAi; }
   syncPlayer(); syncAi();
