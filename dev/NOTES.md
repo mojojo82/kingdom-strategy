@@ -9660,3 +9660,7 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Deleting the List view's CSS line by line cut a two-line rule in half. The browser skipped it (plus the rule after it); Unity applied it to the whole page. Found by opening it in Unity. New check: `python3 dev/tests/css_balance.py` - run it after removing CSS.
 - v2213: the "Build" room labels green (an old list of cyan buttons still named them), the picked room outlined with an inset line (Unity has no outline).
 - v2211-v2213 are in Unity too (checked: room card, needs window, Presets, Edit preset, a real tap on a room).
+
+## v2214 (2 Jan 2027, TEST) - Overlord Profile: blue buttons
+- Harley: "only want small things changed". Only Fortress Skin, Cards and the "..." changed from cyan to the simple blue; nothing else on the page. Fortress Skin was a picture with the words in it, now real text. The "..." covers a cyan pill painted into the panel picture. Test: `dev/tests/profile_buttons_ui.js` (4 sizes, 4 languages).
+- Hero card: top + bottom buttons mocked up only (dev/mockups/hero_buttons), waiting for his OK.
