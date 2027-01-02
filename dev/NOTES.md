@@ -9681,3 +9681,4 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "restyles the hero card a bit while retaining that techy frame", picked "1: navy" (mockups: dev/mockups/hero_card_colours). Same gold frame, the brown inside is navy (`dev/heroes/card_navy.py '#hex'` makes it in any colour from the clean art). Game font, name + gold level tag, tabs as buttons, HP / ATK / DEF tiles side by side, flat navy blocks for skills and gear. Colours `--hk-*`. The stat-row picture is gone (CSS now).
 - Long skill names shrink instead of wrapping. The Dev Tools "squashed text" switch is gone (it had nothing left to do). HC_TALL 1885.
 - Shadows: only the flat lip under each block; the old gold glow round the skill icons is gone.
+- v2219: the stat tiles' text box covers its tile (Unity places absolute boxes from the nearest box, positioned or not).
