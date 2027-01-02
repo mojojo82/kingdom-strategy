@@ -5929,12 +5929,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
 @media (max-width:900px) { body[data-screen="heroes"] #hs { display:block; } }
 #hs * { box-sizing:border-box; font-family:'Lilita One','KS Title',sans-serif; letter-spacing:0; }
 #hs .hs-in { position:absolute; top:0; bottom:0; left:50%; width:100%; max-width:560px; transform:translateX(-50%); }
-#hs .hs-stage { position:absolute; left:0; right:0; top:0; overflow:hidden; background-size:cover; background-position:50% 100%; }
-#hs .hs-pl { position:absolute; left:50%; transform:translateX(-50%); }
-#hs .hs-hero { position:absolute; transform-origin:50% 100%; }
-#hs .hs-hero img { display:block; width:100%; height:100%; }
-@keyframes hsIn { 0% { transform:scale(.9); opacity:0; } 60% { transform:scale(1.025); opacity:1; } 100% { transform:scale(1); opacity:1; } }
-@keyframes hsHop { 0% { transform:scale(1,1); } 20% { transform:scale(1.035,.965); } 55% { transform:scale(.985,1.03); } 100% { transform:scale(1,1); } }
+#hs .hs-stage { position:absolute; left:0; right:0; top:0; overflow:hidden; }
+#hs .hs-hero { position:absolute; } #hs .hs-hero img, #hs .hs-hero video { position:absolute; left:0; top:0; display:block; width:100%; height:100%; }
+@keyframes hsIn { from { opacity:.25; } to { opacity:1; } }
 #hs .hs-top { position:absolute; left:10px; right:10px; height:40px; display:flex; align-items:center; }
 #hs .hs-th { flex:none; width:44px; height:40px; border-radius:14px; background:#46a8f5; box-shadow:0 4px 0 #2a75bd; display:flex; align-items:center; justify-content:center; font-size:20px; text-shadow:0 2px 0 #2a75bd; }
 #hs .hs-cur { flex:1 1 0; min-width:0; height:32px; margin-left:7px; padding:0 5px 0 4px; border-radius:16px; background:#1d2b4d; box-shadow:0 3px 0 #131d36; display:flex; align-items:center; justify-content:space-between; font-size:15.5px; }
@@ -17639,7 +17636,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2222";
+var KS_BUILD = "v2223";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -43763,8 +43760,8 @@ function skPopUp() {
 /*HS*/
 /* ===== v2220 (Harley: "Good to go"): the new Heroes screen. One screen instead of a list + a card on top: the picked hero stands on a stage (colour = rarity), below it the list or its skills. The six gear slots of the mockup are NOT shown (Harley: "for now hide the 6 gear slots ... until i figure out what to do with them") - art waiting in art/originals/ui/hero_gear/scifi. */
 var HS_ON = true; function hsOn() { return HS_ON && window.innerWidth <= 900; } /* wider = the 3-column PC layout: old list + card */
-/* [height on the stage at full size in px (people ~300, giants 350; Gareth is the shortest: "5 foot at best"), feet centre (share of the picture's width), picture w / h] - made by dev/heroes/build_stage.py */
-var HS_ART = { aurek: [340, .607, 611], baelgor: [350, .6, 806], bram: [330, .506, 770], caelum: [330, .524, 868], gareth: [262, .545, 621], halo7: [350, .534, 910], hanzo: [318, .473, 579], ironlily: [278, .62, 498], juno: [300, .5, 825], kessa: [292, .42, 622], lyra: [300, .456, 617], pip: [298, .43, 534], roran: [322, .58, 522], sera: [292, .55, 620], seraphine: [322, .516, 633], tom: [318, .6, 902], torvald: [306, .495, 599], vesper: [312, .47, 565], zarek: [330, .53, 524] };
+/* v2223 (Harley: "Do 1 ... better [than] the code animation. Later on we can look at reanimating them"): the heroes move with their battle idle. The stage is baked into each picture / video (dev/heroes/build_stage.py: sizes live there), 760 x 580 px with the feet at 380, 479 (the extra on top is for phones with a notch). No idle yet = the picture alone. */
+var HS_STILL = { gareth: 1, zarek: 1 };
 var HS = { key: null, tab: "heroes", sk: 0, sort: "best", order: null, own: "", el: null, sig: {} }; try { HS.sort = localStorage.getItem("ks_hs_sort") || "best"; HS.key = localStorage.getItem("ks_hs_key") || null; } catch (e) {}
 Object.assign(I18N.ru, { "Best first": "Лучшие", "By rarity": "По редкости", "By class": "По классу", "Draw": "Призыв", "Team": "Отряд", "March": "Поход", "Remove": "Убрать", "from team": "из отряда", "Add": "Взять", "to team": "в отряд", "Upgrade": "Улучшить", "Tap a level to see what it does": "Нажмите на уровень, чтобы узнать больше", "Max level": "Макс. уровень", "full stars": "полных звёзд", "Soon": "Скоро", "1 fragment": "1 фрагмент" });
 Object.assign(I18N.es, { "Best first": "Mejores", "By rarity": "Por rareza", "By class": "Por clase", "Draw": "Invocar", "Team": "Equipo", "March": "Marcha", "Remove": "Quitar", "from team": "del equipo", "Add": "Añadir", "to team": "al equipo", "Upgrade": "Mejorar", "Tap a level to see what it does": "Toca un nivel para ver qué hace", "Max level": "Nivel máximo", "full stars": "estrellas llenas", "Soon": "Pronto", "1 fragment": "1 fragmento" });
@@ -43790,20 +43787,23 @@ function hsSortNow() { /* only when the screen opens, the order is changed or a 
 function hsOwn() { return hsKeys().filter(function (k) { return game.state.heroes[k].owned; }).join(); }
 function hsCan(k) { var d = HERO_DEFS[k], h = game.state.heroes[k]; return !h.owned ? !d.comingSoon && (h.fragments | 0) >= 1 : game.heroCanAffordLevel(k) || game.heroCanAffordStar(k); }
 function hsPick(k) { if (!HERO_DEFS[k] || HERO_DEFS[k].class === "governor") return; if (HS.key !== k) { HS.key = k; HS.sk = 0; HS.anim = true; try { localStorage.setItem("ks_hs_key", k); } catch (e) {} } hsDraw(); }
-function hsShow() { if (!hsOn()) return; heroShowcaseWrap(hsSortNow); HS.anim = true; HS.tab = "heroes"; hsDraw(); var b = HS.el && HS.el.querySelector(".hs-bd"); if (b) b.scrollTop = 0; hsAhead(); }
+function hsShow() { if (!hsOn()) return; heroShowcaseWrap(hsSortNow); HS.anim = true; HS.tab = "heroes"; hsDraw(); hsPlay(); var b = HS.el && HS.el.querySelector(".hs-bd"); if (b) b.scrollTop = 0; hsAhead(); }
 function hsAhead() { if (HS.ahead) return; HS.ahead = true; var L = HS.order.slice(), nx = function () { var k = L.shift(); if (!k) return; var i = new Image(); i.onload = i.onerror = function () { setTimeout(nx, 250); }; i.src = hsPath(k); }; setTimeout(nx, 900); }
-function hsBuild() { var e = document.createElement("div"); e.id = "hs"; e.innerHTML = '<div class="hs-in"><div class="hs-stage"><img class="hs-pl" alt=""><div class="hs-hero"><img alt=""></div><div class="hs-sts"></div></div><div class="hs-nm"></div><div class="hs-st"></div><div class="hs-adm"></div><div class="hs-top"></div><div class="hs-pn"><div class="hs-tabs"></div><div class="hs-bd"><div class="hs-pg1"></div><div class="hs-pg2"></div></div><div class="hs-ac"></div></div></div>';
-  document.body.appendChild(e); HS.el = e; e.querySelector(".hs-pl").src = hsPath("plinth"); e.addEventListener("click", hsClick);
+function hsBuild() { var e = document.createElement("div"); e.id = "hs"; e.innerHTML = '<div class="hs-in"><div class="hs-stage"><div class="hs-hero"><img alt=""></div><div class="hs-sts"></div></div><div class="hs-nm"></div><div class="hs-st"></div><div class="hs-adm"></div><div class="hs-top"></div><div class="hs-pn"><div class="hs-tabs"></div><div class="hs-bd"><div class="hs-pg1"></div><div class="hs-pg2"></div></div><div class="hs-ac"></div></div></div>';
+  document.body.appendChild(e); HS.el = e; e.addEventListener("click", hsClick);
   var dn = null, sx = 0, sy = 0, sw = false; e.addEventListener("pointerdown", function (v) { var t0 = v.target.closest && v.target.closest(".hs-bt,.hs-sb,.hs-tab,.hs-th,.hs-c"); if (t0) { dn = t0; dn.classList.add("dn"); } sw = !!(v.target.closest && v.target.closest(".hs-stage")); sx = v.clientX; sy = v.clientY; });
   var up = function (v) { if (dn) dn.classList.remove("dn"); dn = null; if (sw && v.type === "pointerup") { var dx = v.clientX - sx; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(v.clientY - sy) * 1.5) { HS.swT = Date.now(); hsStep(dx < 0 ? 1 : -1); } } sw = false; }; e.addEventListener("pointerup", up); e.addEventListener("pointercancel", up); e.querySelector(".hs-stage").style.touchAction = "pan-y";
   window.addEventListener("resize", function () { HS.cs = {}; if (appScreen === "heroes") { hsDraw(); hsFit(); } }); }
+function hsVid(k) { /* one video, its picture underneath until it runs (and when the phone saves power and won't play it) */ var z = HS.el.querySelector(".hs-hero"), v = HS.vid; if (v && v.parentNode) { v.pause(); v.parentNode.removeChild(v); } HS.vid = null; if (HS_STILL[k]) return;
+  v = document.createElement("video"); v.muted = v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true; ["muted", "playsinline", "webkit-playsinline", "loop"].forEach(function (a) { v.setAttribute(a, ""); }); v.setAttribute("preload", "auto"); v.poster = hsPath(k); v.src = hsPath(k).replace(/\.webp$/, "_idle.mp4"); z.appendChild(v); HS.vid = v; hsPlay(); }
+function hsPlay(on) { var v = HS.vid; if (!v) return; if (on === false) return v.pause(); if (v.paused) try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
 function hsNum(n) { return n >= 1e6 ? (Math.floor(n / 1e5) / 10) + "M" : n >= 1e4 ? (Math.floor(n / 100) / 10) + "K" : fmt(n); }
 function hsStep(d) { var L = HS.order, i = L.indexOf(HS.key); uiSfx("hero"); hsPick(L[(i + d + L.length) % L.length]); }
 function hsFit() { /* the stage takes half of the screen, the hero shrinks with it; the panel gets the rest */
   var e = HS.el; if (!e) return; var nav = document.getElementById("bottomNav"), nr = nav && nav.getBoundingClientRect(), H = nr && nr.height && nr.top > 200 ? nr.top : window.innerHeight, W = Math.min(560, e.clientWidth || window.innerWidth), q = function (c) { return e.querySelector(c).style; }; if (!HS.satEl) { HS.satEl = document.createElement("div"); HS.satEl.style.cssText = "position:absolute;visibility:hidden;width:0;height:env(safe-area-inset-top,0px)"; e.appendChild(HS.satEl); } var sat = HS.satEl.offsetHeight || 0;
-  var U = H - sat, S = Math.round(Math.max(216, Math.min(460, U * .505 - Math.max(0, 843 - U) * .1))), k = S / 426, A = HS_ART[HS.key] || [300, .5, 620], feet = Math.max(41, 45 * k) + 22, hk = (S + 22 - feet - 31) / 350, h = A[0] * hk, w = h * A[2] / 900, /* 31 = where a giant's head ends, a touch under the top bar on every phone */ x = W / 2 - w * A[1]; x = Math.max(Math.min(8, W - w - 8), Math.min(x, Math.max(W - w - 8, 8)));
+  var U = H - sat, S = Math.round(Math.max(216, Math.min(460, U * .505 - Math.max(0, 843 - U) * .1))), k = S / 426, feet = Math.max(41, 45 * k) + 22, hk = (S + 22 - feet - 31) / 350; /* 31 = where a giant's head ends, a touch under the top bar on every phone */
   e.style.height = H + "px"; q(".hs-stage").height = (sat + S + 22) + "px"; q(".hs-pn").top = (sat + S) + "px"; q(".hs-top").top = (sat + 7) + "px"; q(".hs-nm").top = q(".hs-st").top = (sat + 57) + "px"; q(".hs-adm").top = (sat + 92) + "px"; q(".hs-sts").bottom = "31px";
-  var P = q(".hs-pl"); P.width = Math.round(290 * k) + "px"; P.height = Math.round(92 * k) + "px"; P.bottom = Math.round(feet - 27 * k) + "px"; var Z = q(".hs-hero"); Z.width = w.toFixed(1) + "px"; Z.height = h.toFixed(1) + "px"; Z.left = x.toFixed(1) + "px"; Z.bottom = Math.round(feet) + "px"; Z.transformOrigin = Math.round(A[1] * 100) + "% 100%"; }
+  var Z = q(".hs-hero"), y = sat + S + 22 - feet; Z.width = (760 * hk).toFixed(1) + "px"; Z.height = (580 * hk).toFixed(1) + "px"; Z.left = (W / 2 - 380 * hk).toFixed(1) + "px"; Z.top = (y - 479 * hk).toFixed(1) + "px"; }
 function hsSet(n, sel, html) { if (HS.sig[n] === html) return false; HS.sig[n] = html; HS.el.querySelector(sel).innerHTML = html; return true; }
 function hsDraw() { if (!hsOn() || appScreen !== "heroes") return; heroShowcaseWrap(hsDrawReal); }
 function hsStats(k) { var h = game.state.heroes[k], o = h.owned, l = h.level, r = null; try { if (!o) { h.owned = true; h.level = 1; } r = [game.idleHeroMaxHp(k), game.idleHeroCardAtk(k), heroDefOfPlayer(h) * heroOwnDefMult(k, h)]; } catch (e) {} h.owned = o; h.level = l; return r || [0, 0, 0]; } /* a hero you don't own yet shows its level 1 numbers */
@@ -43812,7 +43812,7 @@ function hsDrawReal() {
   if (!HS.el) hsBuild(); var S = game.state, e = HS.el; if (!HS.order || HS.own !== hsOwn()) hsSortNow(); if (!HS.key || !S.heroes[HS.key] || HS.order.indexOf(HS.key) < 0) HS.key = HS.order[0];
   var k = HS.key, def = HERO_DEFS[k], h = S.heroes[k], arms = heroStarArms(h), th = (S.buildings.townhall || {}).level | 0, img = function (n) { return '<img alt="" src="' + ICON_SRC[n] + '">'; };
   hsSet("top", ".hs-top", '<div class="hs-th" data-a="prof">' + th + "</div>" + [["valor", S.idle.valor, "bag"], ["gems", S.gems, "shop"], ["books", S.idle.conquestBooks, "bag"]].map(function (c) { return '<div class="hs-cur" data-a="' + c[2] + '">' + img(c[0]) + "<span>" + hsNum(c[1] | 0) + "</span><i></i></div>"; }).join(""));
-  if (HS.sig.hero !== k) { HS.sig.hero = k; e.querySelector(".hs-stage").style.backgroundImage = "url(" + hsPath("bg_" + def.rarity.toLowerCase()) + ")"; e.querySelector(".hs-hero img").src = hsPath(k); }
+  if (HS.sig.hero !== k) { HS.sig.hero = k; e.querySelector(".hs-stage").style.background = { Legendary: "#bd8334", Epic: "#71499b", Rare: "#43739f" }[def.rarity] || "#bd8334"; e.querySelector(".hs-hero img").src = hsPath(k); hsVid(k); }
   if (hsSet("nm", ".hs-nm", '<div class="hs-cl">' + (HS_CL[def.class] || "") + "</div><div><b>" + tHero(k, 0, def.name) + '</b><div class="hs-lv">' + (h.owned ? t("Lv") + " " + h.level : t(def.rarity)) + "</div></div>")) ksFit(e.querySelector(".hs-nm b"), 150);
   hsSet("st", ".hs-st", hsStars(h.owned ? arms : 0, 21, "#3d4f7d"));
   var V = hsStats(k); hsSet("sts", ".hs-sts", ["hp", "atk", "def"].map(function (s, i) { return '<div><svg width="20" height="20" viewBox="0 0 24 24">' + HS_IC[s] + "</svg>" + fmt(V[i]) + "</div>"; }).join(""));
@@ -43822,7 +43822,7 @@ function hsDrawReal() {
   var p1 = e.querySelector(".hs-pg1"), p2 = e.querySelector(".hs-pg2"); p1.style.display = HS.tab === "heroes" ? "block" : "none"; p2.style.display = HS.tab === "skills" ? "block" : "none";
   if (HS.tab === "heroes") hsGrid(p1, img); /* hidden text can't be measured */ if (HS.tab === "skills") hsSkills(k, def, h, sk);
   hsSet("ac", ".hs-ac", hsActs(k, def, h, arms, img)); [].forEach.call(e.querySelectorAll(".hs-bt span"), function (x) { ksFit(x, x.parentNode.clientWidth - 14); });
-  hsFit(); if (HS.anim) { HS.anim = false; var z = e.querySelector(".hs-hero"); z.style.animation = "none"; void z.offsetWidth; z.style.animation = "hsIn .32s ease-out"; }
+  hsFit(); if (HS.anim) { HS.anim = false; var z = e.querySelector(".hs-hero"); z.style.animation = "none"; void z.offsetWidth; z.style.animation = "hsIn .2s ease-out"; }
 }
 function hsGrid(p, img) {
   var S = game.state, L = HS.order, ord = L.join() + KS_LANG, lab = { best: "Best first", rarity: "By rarity", class: "By class" }[HS.sort] || "Best first", fr = false, n = L.filter(function (k) { return S.heroes[k].owned; }).length; try { fr = hdFree(); } catch (e) {}
@@ -43846,13 +43846,13 @@ function hsActs(k, def, h, arms, img) { var b = function (a, tt, sm, c, off) { r
   else { if (h.level < def.maxLevel) o += b("lv", t("Level Up"), img("valor") + fmt(game.heroLevelCost(k, h.level + 1).valor), "", !game.heroCanAffordLevel(k)); if (arms < STAR_MAX_ARMS) o += b("star", t("Star Up"), img("fragment") + fmt(h.fragments | 0) + " / " + fmt(heroStarCost(arms + 1)), "", !game.heroCanAffordStar(k)); }
   if (!def.comingSoon || h.devUnlocked) { var inT = S.conquestRoster.indexOf(k) >= 0, full = !inT && S.conquestRoster.length >= 5, sm = HS.tab === "skills" ? "b s" : "b"; o += full ? b("team", t("Team full"), "5/5", sm.slice(1).trim(), true) : b("team", t(inT ? "Remove" : "Add"), t(inT ? "from team" : "to team"), sm); }
   return o; }
-function hsFx(k, b4, star) { /* Level Up / Star Up: the hero hops, the stats that went up show +N, the star slams in */
-  hsDraw(); if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; var e = HS.el, n = hcFxSnap(k), z = e.querySelector(".hs-hero"); z.style.animation = "none"; void z.offsetWidth; z.style.animation = "hsHop .42s ease-out";
+function hsFx(k, b4, star) { /* Level Up / Star Up: the stats that went up show +N, the star slams in */
+  hsDraw(); if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; var e = HS.el, n = hcFxSnap(k);
   var R = e.querySelectorAll(".hs-sts > div"); ["hp", "atk", "def"].forEach(function (s, i) { var d = Math.round(n[s] - b4[s]); if (d > 0 && R[i]) { var m = document.createElement("em"); m.textContent = "+" + fmt(d); R[i].appendChild(m); setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 1100); } });
   if (star) { var sv = e.querySelectorAll(".hs-st svg")[Math.max(0, Math.ceil(n.arms / STAR_ARMS) - 1)]; if (sv) { sv.classList.add("hs-stamp"); } }
   else { var o = e.querySelector(".hs-pop"); if (o) o.parentNode.removeChild(o); o = document.createElement("div"); o.className = "hs-pop"; o.textContent = t("Lv") + " " + b4.lv + " \u2192 " + n.lv; e.querySelector(".hs-stage").appendChild(o); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 1150); } }
 function hsClick(v) {
-  if (HS.swT && Date.now() - HS.swT < 350) return; var c = v.target.closest && v.target.closest(".hs-c[data-k]"); if (c) { if (c.getAttribute("data-k") !== HS.key) uiSfx("hero"); return hsPick(c.getAttribute("data-k")); } /* v2221: a small sound for another hero */ var a = v.target.closest && v.target.closest("[data-a]"); if (!a) return; var act = a.getAttribute("data-a"), k = HS.key, h = game.state.heroes[k], r, b4, done = function () { persist(); render(); };
+  hsPlay();  if (HS.swT && Date.now() - HS.swT < 350) return; var c = v.target.closest && v.target.closest(".hs-c[data-k]"); if (c) { if (c.getAttribute("data-k") !== HS.key) uiSfx("hero"); return hsPick(c.getAttribute("data-k")); } /* v2221: a small sound for another hero */ var a = v.target.closest && v.target.closest("[data-a]"); if (!a) return; var act = a.getAttribute("data-a"), k = HS.key, h = game.state.heroes[k], r, b4, done = function () { persist(); render(); };
   if (a.getAttribute("data-off") && act !== "sku") return;
   if (act === "prof") return openGovProfile(); if (act === "bag") return bagOpen(); if (act === "shop") return ksShopOpen(); if (act === "draw") return hdOpen();
   if (act === "tab") { HS.tab = a.getAttribute("data-v"); hsDraw(); HS.el.querySelector(".hs-bd").scrollTop = 0; return; }
@@ -44690,6 +44690,7 @@ function setScreen(screen, sub) {
   renderScreenBar(); renderBottomNav(); if (screen === "world") { try { ksEvDockUpdate(); } catch (e) {} } /* v2142: the right-hand shortcuts came up to a second later */
   var lay = document.getElementById("layout");
   lay.scrollTop = 0; lay.classList.remove("swap"); void lay.offsetWidth; lay.classList.add("swap");
+  if (screen !== "heroes") { try { hsPlay(false); } catch (e) {} } /* v2223 */
   if (screen === "heroes" && hsOn()) { try { hsShow(); } catch (e) { console.error(e); } } else if (screen === "heroes") { try { renderHeroes(); } catch (e) {} try { heroListCascade(); } catch (e) {} try { requestAnimationFrame(function () { heroTitleBarFit(); }); } catch (e) {} }
   if (screen === "more" && sub === "skins") { try { renderSkinsScreen(); } catch (e) { console.error(e); } }
   if (screen === "more" && sub === "options") { try { renderOptionsScreen(); } catch (e) { console.error(e); } }
