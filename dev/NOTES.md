@@ -9665,3 +9665,9 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley: "only want small things changed". Only Fortress Skin, Cards and the "..." changed from cyan to the simple blue; nothing else on the page. Fortress Skin was a picture with the words in it, now real text. The "..." covers a cyan pill painted into the panel picture. Test: `dev/tests/profile_buttons_ui.js` (4 sizes, 4 languages).
 - Hero card: top + bottom buttons mocked up only (dev/mockups/hero_buttons), waiting for his OK.
 - v2215: same buttons with px corners / lips - Unity ignores calc() inside border-radius and box-shadow (they came out square).
+
+## v2216 (2 Jan 2027, TEST) - short skill texts + the skill window
+- Harley: "reword any skill that has long text ... I want a player to see what a skill level text looks like if it changes". Every long hero skill text is one or two short lines. `desc` can hold {tokens} (cd, stun, heal, guard, ward, rally, res, mark, boss, ranged, aegis, salv, dodge) filled for the skill's level in any language (`skFill` / `skTokens`); the small details moved to `more`, shown only in the window. New heroes: same pattern, plus a line in `skLevelRow` for a new kind of skill.
+- Tap a skill = `#skPop`: all five levels (yours in blue, what is new in green, stars needed), small print, Upgrade with the books. Before, a tap spent the books at once. Also works on heroes you don't own (no Upgrade).
+- Fixed on the way: Fear's text still named the giant hand; Stone Shell said "Coming soon"; Rally said "+20%" (it is 0.2s), Salvage "+50%" (0.5s); Resonance's number was 5% not 25-45%; Hanzo's cooldown showed 8s at Lv 5 (it is 5s).
+- No combat change. Tests: `dev/tests/skill_window_ui.js`, `skill_stars.js` (updated). The hero card's own new look (buttons, trimmed card, shorter picture) is still a mockup.
