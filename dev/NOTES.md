@@ -9671,3 +9671,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Tap a skill = `#skPop`: all five levels (yours in blue, what is new in green, stars needed), small print, Upgrade with the books. Before, a tap spent the books at once. Also works on heroes you don't own (no Upgrade).
 - Fixed on the way: Fear's text still named the giant hand; Stone Shell said "Coming soon"; Rally said "+20%" (it is 0.2s), Salvage "+50%" (0.5s); Resonance's number was 5% not 25-45%; Hanzo's cooldown showed 8s at Lv 5 (it is 5s).
 - No combat change. Tests: `dev/tests/skill_window_ui.js`, `skill_stars.js` (updated). The hero card's own new look (buttons, trimmed card, shorter picture) is still a mockup.
+
+## v2217 (2 Jan 2027, TEST) - hero card: simple buttons, pinned, no scroll
+- Harley picked it from mockups (dev/mockups/hero_buttons): blue arrows, red X, green Level Up / Star Up (cream with a red cost when you can't afford it), blue Equip / Unequip, all in ONE row pinned under the card on a dark strip. Text is short: Equip, Unequip, Team full 5/5. The gold card itself is unchanged, with less empty space at the bottom.
+- The card scrolls inside `#hcScroll`; `#hcActions` is outside it. `hcFit()` shortens the hero picture (max a quarter, HC_CUT) only when the screen is too short for the tallest card (HC_TALL = Sera's Skills); same height on every tab and hero. The frame picture is drawn in two parts (`#hcT1`, `#hcT2`). If a hero gets a longer Skills tab, check `dev/tests/hero_card_ui.js` and raise HC_TALL.
+- 393x852 and bigger: nothing scrolls, full picture. 375x667: only Sera / Kessa / Iron Lily's Skills, 6-37 px.
