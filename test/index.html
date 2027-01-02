@@ -5932,8 +5932,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
 #hs .hs-stage { position:absolute; left:0; right:0; top:0; overflow:hidden; background-size:cover; background-position:50% 100%; }
 #hs .hs-pl { position:absolute; left:50%; transform:translateX(-50%); }
 #hs .hs-hero { position:absolute; transform-origin:50% 100%; }
-#hs .hs-hero img { display:block; width:100%; height:100%; transform-origin:50% 100%; animation:hsBreath 3.4s ease-in-out infinite; }
-@keyframes hsBreath { 0%,100% { transform:scale(1,1); } 50% { transform:scale(1.004,1.014); } }
+#hs .hs-hero img { display:block; width:100%; height:100%; }
 @keyframes hsIn { 0% { transform:scale(.9); opacity:0; } 60% { transform:scale(1.025); opacity:1; } 100% { transform:scale(1); opacity:1; } }
 @keyframes hsHop { 0% { transform:scale(1,1); } 20% { transform:scale(1.035,.965); } 55% { transform:scale(.985,1.03); } 100% { transform:scale(1,1); } }
 #hs .hs-top { position:absolute; left:10px; right:10px; height:40px; display:flex; align-items:center; }
@@ -5987,7 +5986,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
 #hs .hs-bt span { display:block; max-width:100%; font-size:19px; line-height:22px; white-space:nowrap; } #hs .hs-bt small { display:flex; align-items:center; height:20px; font-size:15px; line-height:18px; white-space:nowrap; } #hs .hs-bt small img { width:19px; height:19px; object-fit:contain; margin-right:4px; }
 #hs .hs-bt.b { background:#46a8f5; box-shadow:0 4px 0 #2a75bd; text-shadow:0 2px 0 #2a75bd; } #hs .hs-bt.q { background:#e9dccf; box-shadow:0 4px 0 #bfa891; color:#7f6955; text-shadow:none; } #hs .hs-bt.q small { color:#c23a2b; } #hs .hs-bt.q.s { flex-grow:.55; } #hs .hs-bt.b.s { flex-grow:.55; }
 #hs .hs-bt.dn, #hs .hs-sb.dn, #hs .hs-tab.dn, #hs .hs-th.dn { transform:translateY(2px); }
-@media (prefers-reduced-motion:reduce) { #hs .hs-hero img, #hs .hs-hero, #hs .hs-stamp { animation:none !important; } }
+@media (prefers-reduced-motion:reduce) { #hs .hs-hero, #hs .hs-stamp { animation:none !important; } }
 </style>
 </head>
 <body data-screen="world" data-sub="" data-bodyfont="lilita">
@@ -17640,7 +17639,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2221";
+var KS_BUILD = "v2222";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -43765,7 +43764,7 @@ function skPopUp() {
 /* ===== v2220 (Harley: "Good to go"): the new Heroes screen. One screen instead of a list + a card on top: the picked hero stands on a stage (colour = rarity), below it the list or its skills. The six gear slots of the mockup are NOT shown (Harley: "for now hide the 6 gear slots ... until i figure out what to do with them") - art waiting in art/originals/ui/hero_gear/scifi. */
 var HS_ON = true; function hsOn() { return HS_ON && window.innerWidth <= 900; } /* wider = the 3-column PC layout: old list + card */
 /* [height on the stage at full size in px (people ~300, giants 350; Gareth is the shortest: "5 foot at best"), feet centre (share of the picture's width), picture w / h] - made by dev/heroes/build_stage.py */
-var HS_ART = { aurek: [340, .607, 611], baelgor: [350, .6, 806], bram: [330, .506, 770], caelum: [330, .524, 868], gareth: [232, .567, 759], halo7: [350, .534, 910], hanzo: [318, .473, 579], ironlily: [278, .62, 498], juno: [300, .5, 825], kessa: [292, .42, 622], lyra: [300, .456, 617], pip: [298, .43, 534], roran: [322, .58, 522], sera: [292, .55, 620], seraphine: [322, .516, 633], tom: [318, .6, 902], torvald: [306, .495, 599], vesper: [312, .47, 565], zarek: [330, .53, 524] };
+var HS_ART = { aurek: [340, .607, 611], baelgor: [350, .6, 806], bram: [330, .506, 770], caelum: [330, .524, 868], gareth: [262, .545, 621], halo7: [350, .534, 910], hanzo: [318, .473, 579], ironlily: [278, .62, 498], juno: [300, .5, 825], kessa: [292, .42, 622], lyra: [300, .456, 617], pip: [298, .43, 534], roran: [322, .58, 522], sera: [292, .55, 620], seraphine: [322, .516, 633], tom: [318, .6, 902], torvald: [306, .495, 599], vesper: [312, .47, 565], zarek: [330, .53, 524] };
 var HS = { key: null, tab: "heroes", sk: 0, sort: "best", order: null, own: "", el: null, sig: {} }; try { HS.sort = localStorage.getItem("ks_hs_sort") || "best"; HS.key = localStorage.getItem("ks_hs_key") || null; } catch (e) {}
 Object.assign(I18N.ru, { "Best first": "Лучшие", "By rarity": "По редкости", "By class": "По классу", "Draw": "Призыв", "Team": "Отряд", "March": "Поход", "Remove": "Убрать", "from team": "из отряда", "Add": "Взять", "to team": "в отряд", "Upgrade": "Улучшить", "Tap a level to see what it does": "Нажмите на уровень, чтобы узнать больше", "Max level": "Макс. уровень", "full stars": "полных звёзд", "Soon": "Скоро", "1 fragment": "1 фрагмент" });
 Object.assign(I18N.es, { "Best first": "Mejores", "By rarity": "Por rareza", "By class": "Por clase", "Draw": "Invocar", "Team": "Equipo", "March": "Marcha", "Remove": "Quitar", "from team": "del equipo", "Add": "Añadir", "to team": "al equipo", "Upgrade": "Mejorar", "Tap a level to see what it does": "Toca un nivel para ver qué hace", "Max level": "Nivel máximo", "full stars": "estrellas llenas", "Soon": "Pronto", "1 fragment": "1 fragmento" });

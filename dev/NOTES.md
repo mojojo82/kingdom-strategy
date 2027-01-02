@@ -9693,3 +9693,5 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - No new glows; only flat lips. Test: `dev/tests/hero_stage_ui.js` (19 heroes x 9 sizes, 4 languages, every button). `hero_card_ui.js` only fits the old card now.
 
 - v2221: Gareth redrawn SHORT and stocky (Harley: "he is extremely short, only 5 foot at best") - 232 on the stage, the shortest hero by far; the tall first try is kept as gareth_stage_v1_tall_gpt.png. For a new stage picture always give ChatGPT the hero's real build (art/originals/heroes/hero_lineup_proportions.png), not just his face. Tapping / swiping to another hero plays `uiSfx("hero")` (dev/sound/synth.py "hero_pick"); the other buttons on the screen click now too (they were silent).
+
+- v2222: Gareth v3 (Harley: v2's "legs are too short and stubby"): halfway between the two, about 4.5 helmets tall, 262 on the stage, still the shortest. v2 kept as gareth_stage_v2_stubby_gpt.png. The code breathing is OFF ("looks too cheap using code only"): heroes stand still until he picks a real idle.

@@ -82,3 +82,16 @@ Keep everything else from images 1 and 2: the same helmet, white-and-gold plate 
 
 Art style exactly like images 1 and 2: soft painted 3D look, smooth shading, clean edges, no thick outline. The whole body, sword and cape fit inside the picture with clear space on every side. Square picture 1254 x 1254. Flat solid magenta #FF00FF background everywhere, also in the gaps between arm and body, no ground shadow, no glow, no text.
 ```
+
+
+## Gareth v3 - IN USE (v1 tall, v2 stubby, cards_v5_gpt/gareth.webp) https://chatgpt.com/c/6b389a2e-3ef4-83ec-8933-d7ab44f52ad8
+Harley on v2: "His legs are too short and stubby now. My 5 feet estimate may have been off".
+```
+Create an image. Images 1 and 2 are two tries at the same character, Gareth, a knight hero in my mobile game. Image 1 is too tall and long-legged. Image 2 is too short: his legs are stubby and he looks like a toy. Image 3 is his face, helmet and armour up close.
+
+Draw him with a build exactly HALFWAY between image 1 and image 2: a short, strong, compact man, clearly shorter than average but with normal working legs. His whole height is about 4 and a half helmets. His legs from hip to foot are a bit less than half of his height, with a visible thigh, knee and shin. Helmet a little large, broad shoulders, strong arms, solid boots. Not a chibi, not a dwarf toy, not a tall hero.
+
+Keep the same helmet, white-and-gold plate armour, round turquoise gems, blue scarf, blue tabard and blue cape with gold trim. Standing proud, feet apart and flat on the ground, chest out, facing the viewer at a slight three-quarter angle. He holds his longsword point down beside him, the tip touching the ground at the same level as his feet. Other hand in a fist on his hip.
+
+Art style exactly like images 1 and 3: soft painted 3D look, smooth shading, clean edges, no thick outline. The whole body, sword and cape fit inside the picture with clear space on every side. Portrait picture 1024 x 1536. Flat solid magenta #FF00FF background everywhere, also in the gaps between arm and body, no ground shadow, no glow, no text.
+```
