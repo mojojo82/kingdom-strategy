@@ -168,6 +168,7 @@ admin/index.html   ── signs in (Google) ───────► admin* Clou
 - **Combat is deterministic:** no dice in fights (fixed patterns / seeds instead of random rolls).
 - **Bots are equal to players:** a bot gets the same combat kit a player of its level could have (heroes, weapons, fortress research of either type, Esper, gear bonus).
 - **Arena extra base HP is OFF (v2224, Harley: "Just disable the slider for now"):** `ARENA_BASE_HP_ON = false`; attacker and defender start the same. Check fairness with `node dev/balance/arena_mirror_fair.js`.
+- **Arena power = real strength (v2225):** `arenaStrengthOf` / `ARENA_PW`; anything new that changes an Arena fight must go into it (Harley: "if it affects arena fights shouldnt it be included"). Re-fit: `node dev/balance/arena_power_fit.js 11` (+ 23, 37), then `python3 dev/balance/arena_power_fit.py`.
 - **Arena season rules (Harley, 27-28 Dec 2026, v2100) - must work the same for bots and players, and not change once players join:** everybody at 1,000 each Monday (UTC); attack won +8..13, attack lost 0, defence beaten -5 (max 5 a day), defence held 0; 5 attacks a day; five opponents picked by the server; prizes from that one score. Details: dev/NOTES.md v2100.
 - **World PvP = Arena + troops:** the same fight rules as Arena (including both sides' weapons), just with troops and resolved instantly.
 - **Don't add new stats.** Solve balance with the stats/systems that already exist.

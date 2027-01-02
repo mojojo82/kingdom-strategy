@@ -9704,3 +9704,11 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - "Just disable the slider for now": `ARENA_BASE_HP_ON = false` - nobody gets extra base HP; saved, shared and built-in values are ignored, the sliders are greyed out. true = back on.
 - Measured (dev/balance/arena_mirror_fair.js, server fights): copies now even. Brand-new accounts' fights are shorter (day 1: 37 s -> 16 s, day 3: ~37 -> 26, day 14: 41 -> 36, day 30 same). Boss Rush reads it too: day 1-7 accounts can lose about one boss level, day 14+ no change.
 - Against weaker-looking teams in general it changed nothing (54% either way): the shown Arena power = Town Hall + the 5 heroes + fortress research; the Sword, weapons and equipment bonuses decide. Idea offered: show real strength on the Challenge List (not built).
+
+## v2225 (2 Jan 2027) - Arena power shows real strength
+- Harley: "Bonuses, if it affects arena fights shouldnt it be included in the arena number?" His screenshot: 4.5M lost in ~10 s to a 4M bot (122,843 v 221,341 HP). Rebuilt: the bot = Hard, ~day 30-40, 13-14 owned weapons up to Lv48 = about +1,500-1,700% ATK / HP / DEF; he had about +1,100% in all. Nothing of that was in the number.
+- New `arenaStrengthOf(o)` (weights `ARENA_PW`): hero levels x stars x (1 + average ATK / HP / DEF bonus) x fortress type + research x equipped weapons x skills x Overlord gear. Town Hall out (does next to nothing in a fight). Cards and the Esper not counted. Used everywhere: Challenge List, ladder, battle screen, camps, the bots' target choice, "always somebody weaker".
+- Weights from ~103,000 server fights with shuffled accounts (dev/balance/arena_power_fit.js + .py): the old number named the winner 65% of the time, the new one 86%. K = 900 keeps an account like Harley's near its old 4.5M; the bot above now shows 6.5-7.5M.
+- Tapping a power number on the battle screen opens a normal pop-up with the parts (the old box opened behind the blue panels).
+- Server: rows marked pv / av 3; bots are refreshed 25 at a time every 5 min after the deploy, players after their next fight.
+- Open: are the bots' weapon levels (BOT_KIT, from the max-effort free player test) too high? Numbers first, Harley decides.

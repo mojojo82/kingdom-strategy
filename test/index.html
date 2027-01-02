@@ -10815,7 +10815,7 @@ function createGame(opts) {
     // recordArenaResult(), called from runArenaBattle's onDone.
     // points: the RANKING stat — an Elo-style rating that moves only from
     // actual battle results (see recordArenaResult), starting at 1000.
-    // "Power" (arenaGovernorPower) stays purely informational, shown next to
+    // "Power" (arenaStrengthOf) stays purely informational, shown next to
     // a governor's name so players can see how built-up someone is, but the
     // ladder is sorted by points, not power — points is what tells you who's
     // actually winning.
@@ -17638,7 +17638,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2224";
+var KS_BUILD = "v2225";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -26196,7 +26196,7 @@ function renderReconCard(ov, m) {
   h += '<div class="mk-in"><span class="rar" style="background:' + (RECON_RARITY_COLOR[r.rarity] || "#888") + '">' + (r.rarity || "Standard") + "</span><span>" + (fight ? "⚔️ Hero battle" : run ? (ready ? "Back home" : '⏱ <i id="rcMapT">' + fmtReconTime(game.reconRemainingMs(r)) + "</i>") : "⏱ " + fmtReconTime(r.durMs)) + "</span></div>";
   h += '<div class="mk-cd mk-tx">' + (fight ? "Held by " + foe.roster.length + " enemy hero" + (foe.roster.length === 1 ? "" : "es") + " and their fortress. Your Conquest team fights them - no troops, no stamina. If you lose you can try again." : bots ? "Your scouts are fighting their way through the camp." : "A quiet spot. Your scouts search it and bring back supplies.") + "</div>";
   h += '<div class="mk-cd mk-rw"><div><div class="h">Rewards</div>' + reconRwHtml(rw) + "</div></div>";
-  if (fight) h += '<div class="mk-in"><span>💪 You ' + fmt(arenaGovernorPower(game.state.buildings.townhall.level, me.roster, me.heroes, myArenaFortMap())) + "</span><span>Enemy " + fmt(arenaGovernorPower(foe.townhallLevel, foe.roster, foe.heroes, foe.fortressTech)) + "</span></div>";
+  if (fight) h += '<div class="mk-in"><span>💪 You ' + fmt(arenaMyPower()) + "</span><span>Enemy " + fmt(arenaOppPower(foe)) + "</span></div>";
   h += '<div class="mk-bs">' + (fight ? '<button class="kc-btn" id="rcMapDo">Fight</button>' : ready ? '<button class="kc-btn" id="rcMapDo">Collect</button>' : run ? '<button class="kc-btn" disabled>Scouts are out</button>' : '<button class="kc-btn" id="rcMapDo"' + (full ? " disabled" : "") + ">" + (full ? "All scouts are out (" + out + "/" + game.reconSlots() + ")" : "Send scouts") + "</button>") + '</div></div><div class="mp-tail"></div></div>';
   ov.innerHTML = h; ov._rcReady = ready;
   document.getElementById("monClose").onclick = closeMonsterCard;
@@ -29036,7 +29036,7 @@ function botArenaOpp(save, owner) { /* a bot's saved game as an Arena opponent (
 }
 /* v2127 (Harley 29 Dec 2026: "the list should show their battle power right?"): the power the battle screen shows for somebody's Arena team - from their save (server: Challenge List, Arena ranking) or from a built opponent */
 function arenaPowerOf(save, gear) { try { return arenaOppPower(arenaDefOpp(save, gear || null, "x")); } catch (e) { return 0; } }
-function arenaOppPower(o) { try { return Math.round(arenaGovernorPower(o.townhallLevel, o.roster || [], o.heroes || {}, o.fortressTech) || 0); } catch (e) { return 0; } }
+function arenaOppPower(o) { try { return arenaStrengthOf(o).total; } catch (e) { return 0; } }
 function botPowerOf(save) { try { return Math.round(summarizeSavedState(save).power || 0); } catch (e) { return 0; } }
 /* v2100: anybody's saved Arena team as an Arena opponent (their Conquest line-up, real bonuses, gear, equipped weapons, Esper, fortress type) - bots and
    players the same way. Run by the server (functions/referee.js), which sends the result to the game with the fight's ticket. */
@@ -29069,8 +29069,8 @@ var botsLadderShift = 0;
 function botsArenaLeaderboard() {
   var p = arenaPlayerRosterAndHeroes(), mePts = game.state.arena.points, list = BOTS.list.slice().sort(function (a, b) { return Math.abs((a.a || 0) - mePts) - Math.abs((b.a || 0) - mePts); });
   var start = Math.min(Math.max(0, list.length - ARENA_LEADERBOARD_SIZE), botsLadderShift % Math.max(1, list.length)), pick = list.slice(start, start + ARENA_LEADERBOARD_SIZE);
-  var entries = pick.map(function (b) { return { isPlayer: false, id: b.o, bot: b.o, name: b.n, tag: b.t || "", server: 1, icon: "🤖", points: b.a || 1000, power: b.p || 0, opponent: null }; }).concat(sentinelEntries()); /* v1977 */
-  entries.push({ isPlayer: true, name: getPlayerName(), avatar: getAvatar(), points: mePts, power: arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap()), record: game.state.arena.record, opponent: null });
+  var entries = pick.map(function (b) { return { isPlayer: false, id: b.o, bot: b.o, name: b.n, tag: b.t || "", server: 1, icon: "🤖", points: b.a || 1000, power: b.ap || b.p || 0, opponent: null }; }).concat(sentinelEntries()); /* v1977 */
+  entries.push({ isPlayer: true, name: getPlayerName(), avatar: getAvatar(), points: mePts, power: arenaMyPower(), record: game.state.arena.record, opponent: null });
   entries.sort(function (a, b) { return b.points - a.points; }); entries.forEach(function (e, i) { e.rank = i + 1; });
   return entries;
 }
@@ -29088,10 +29088,10 @@ function sentinelOpp(n, day) {
   finally { Math.random = keep; }
 }
 function sentinelEntries() { return [1, 2].map(function (n) { var o = sentinelOpp(n);
-  return { isPlayer: false, id: o.id, sentinel: n, name: o.name, tag: "", server: 1, icon: "🛡️", points: o.points, power: arenaGovernorPower(o.townhallLevel, o.roster, o.heroes, o.fortressTech), opponent: o }; }); }
+  return { isPlayer: false, id: o.id, sentinel: n, name: o.name, tag: "", server: 1, icon: "🛡️", points: o.points, power: arenaOppPower(o), opponent: o }; }); }
 function botsQuickPick() { /* a bot near my power (a few to pick from, so it isn't always the same one) */
-  var p = arenaPlayerRosterAndHeroes(), me = arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap());
-  var near = BOTS.list.slice().sort(function (a, b) { return Math.abs(Math.log(((a.p || 1) + 1) / (me + 1))) - Math.abs(Math.log(((b.p || 1) + 1) / (me + 1))); }).slice(0, 6);
+  var p = arenaPlayerRosterAndHeroes(), me = arenaMyPower();
+  var near = BOTS.list.slice().sort(function (a, b) { return Math.abs(Math.log(((a.ap || a.p || 1) + 1) / (me + 1))) - Math.abs(Math.log(((b.ap || b.p || 1) + 1) / (me + 1))); }).slice(0, 6);
   return near.length ? near[Math.floor(Math.random() * near.length)].o : null;
 }
 /* v2098 (Harley 27 Dec 2026: "You cant just select an exact opponent from the entire ladder. A small group is generated that you can choose from. If you
@@ -29131,7 +29131,7 @@ function arenaRowsNow() { /* this kingdom's rows of this week, or null */
 function arenaLadderAhead() { /* the More menu is open: wake the server and fetch the ladder before Arena is tapped */
   try { if (!arenaSeasonOn() || !cloudSyncReady) return; arenaWarm(); if (Date.now() - (ASN.rowsAt || 0) < 60e3 || ASN.busy || ASN.aheadP) return; ASN.aheadP = arenaRowsLoad(game.evWeekNow()).catch(function () {}).then(function () { ASN.aheadP = null; if (arenaView === "leaderboard") arenaRedraw(); }); } catch (e) {} }
 function arenaSeasonEntries() { /* the ladder: the top 50, and me with my real rank */
-  var p = arenaPlayerRosterAndHeroes(), mine = { isPlayer: true, name: getPlayerName(), avatar: getAvatar(), points: game.state.arena.points, power: arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap()), record: game.state.arena.record, opponent: null, rank: ASN.rank || "-" }, seen = false;
+  var p = arenaPlayerRosterAndHeroes(), mine = { isPlayer: true, name: getPlayerName(), avatar: getAvatar(), points: game.state.arena.points, power: arenaMyPower(), record: game.state.arena.record, opponent: null, rank: ASN.rank || "-" }, seen = false;
   var L = (arenaRowsNow() || []).map(function (r) { if (r.id === PLAYER_ID) { seen = true; mine.rank = r.rank; mine.points = r.pts; return mine; } return { isPlayer: false, id: r.id, name: r.name, tag: r.tag, icon: r.bot ? "🤖" : "👤", points: r.pts, power: r.pw, rank: r.rank, opponent: null }; });
   if (!seen) L.push(mine); return L; }
 function arenaPrizeRow(rows, rank) { if (!(rank > 0)) return null; for (var i = 0; i < (rows || []).length; i++) if (!rows[i].to || rank <= rows[i].to) return rows[i].items; return null; }
@@ -29160,7 +29160,7 @@ function renderArenaDef() { /* the defence report */
     + (L.length ? L.map(function (x) { return '<div class="mka-row"><span class="mka-av">' + (x.w ? "💥" : "🛡️") + '</span><div class="mka-in"><div class="nm">' + escapeHtml((x.g ? "[" + x.g + "] " : "") + x.n) + '</div><div class="pw ' + (x.w ? "hi" : "lo") + '">' + (x.w ? "Beat your defence" : "Your defence held") + '</div><div class="gp">' + evLeft(Math.max(60000, Date.now() - x.t)) + ' ago</div></div><span class="mka-pts">' + (x.d ? "−" + x.d : "0") + "</span></div>"; }).join("") : '<div class="mka-gwait">Nobody has attacked you yet this week.</div>')
     + '</div><div class="mka-foot"><div class="mka-gnote">Your Conquest heroes defend you while you are away.</div></div></div></div>';
   el.querySelector(".mka").insertBefore(ksBarEl("DEFENCE REPORT", "", function () { arenaView = "leaderboard"; renderArena(); }), el.querySelector(".mka-page")); if (L.length) { game.evSync().arSeen = L[0].t; persist(); } }
-function arenaMyPower() { var p = arenaPlayerRosterAndHeroes(); return arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap()); }
+function arenaMyPower() { return arenaStrengthOf(arenaMySide()).total; }
 function arenaBotsKnown() { return !cloudDb || !PLAYER_ID || (BOTS.subKey === serverPrefix() && BOTS.gotC && BOTS.gotL); }
 function arenaGroupSeen() { try { if (arenaView === "list" && appScreen === "more" && appSub === "arena") renderArena(); } catch (e) {} }
 function arenaShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -29170,9 +29170,9 @@ function arenaGroupMake(prev) {
     var pts = game.state.arena.points, me = arenaMyPower(), all = BOTS.list.slice().sort(function (a, b) { return Math.abs((a.a || 0) - pts) - Math.abs((b.a || 0) - pts); });
     var pool = all.filter(function (b) { return !old["bot" + b.o]; }); if (pool.length < ARENA_GROUP_N) pool = all;
     var pick = arenaShuffle(pool.slice(0, 30)).slice(0, ARENA_GROUP_N), out;
-    if (!pick.some(function (b) { return (b.p || 0) < me; })) { var weak = pool.filter(function (b) { return (b.p || 0) < me && pick.indexOf(b) < 0; })[0]; if (weak) pick[0] = weak; }
+    if (!pick.some(function (b) { return (b.ap || b.p || 0) < me; })) { var weak = pool.filter(function (b) { return (b.ap || b.p || 0) < me && pick.indexOf(b) < 0; })[0]; if (weak) pick[0] = weak; }
     out = pick.map(function (b) { return { k: "bot", o: b.o }; });
-    if (out.length < ARENA_GROUP_N || !pick.some(function (b) { return (b.p || 0) >= me; })) { var n = old.s1 ? 2 : old.s2 ? 1 : 1 + Math.floor(Math.random() * 2); if (out.length >= ARENA_GROUP_N) out.pop(); out.push({ k: "s", n: n }); }
+    if (out.length < ARENA_GROUP_N || !pick.some(function (b) { return (b.ap || b.p || 0) >= me; })) { var n = old.s1 ? 2 : old.s2 ? 1 : 1 + Math.floor(Math.random() * 2); if (out.length >= ARENA_GROUP_N) out.pop(); out.push({ k: "s", n: n }); }
     return { bots: true, list: out };
   }
   var names = {}; return { bots: false, list: [[0.55, 0.3], [0.75, 0.25], [0.9, 0.2], [1.1, 0.2], [1.3, 0.4]].map(function (t) { var o; for (var i = 0; i < 12; i++) { o = arenaOppAtTier(t[0] + Math.random() * t[1]); if (!names[o.name]) break; } names[o.name] = 1;
@@ -29184,8 +29184,8 @@ function arenaGroup() { /* the current five (null = still finding out whether th
 function arenaGroupRows() { if (arenaSeasonOn()) return ASN.list && ASN.list.map(function (r) { return { vs: r.o, i: r.o, name: r.n, tag: r.t, icon: r.s ? "🛡️" : r.bot ? "🤖" : "👤", points: r.pts, power: r.pw, gain: r.gain }; });
   var g = arenaGroup(); if (!g) return null;
   return g.list.map(function (x, i) {
-    if (x.k === "bot") { var b = BOTS.list.filter(function (y) { return y.o === x.o; })[0] || {}; return { i: i, name: b.n || "Governor", tag: b.t || "", icon: "🤖", points: b.a || 1000, power: b.p || 0 }; }
-    var o = x.k === "s" ? sentinelOpp(x.n) : x.opp; return { i: i, name: o.name, tag: x.tag || "", icon: x.k === "s" ? "🛡️" : x.icon, points: o.points, power: arenaGovernorPower(o.townhallLevel, o.roster, o.heroes, o.fortressTech) }; })
+    if (x.k === "bot") { var b = BOTS.list.filter(function (y) { return y.o === x.o; })[0] || {}; return { i: i, name: b.n || "Governor", tag: b.t || "", icon: "🤖", points: b.a || 1000, power: b.ap || b.p || 0 }; }
+    var o = x.k === "s" ? sentinelOpp(x.n) : x.opp; return { i: i, name: o.name, tag: x.tag || "", icon: x.k === "s" ? "🛡️" : x.icon, points: o.points, power: arenaOppPower(o) }; })
     .sort(function (a, b) { return b.points - a.points; }); }
 function arenaGroupOpen(i) { var g = arenaGroup(), x = g && g.list[i]; if (!x) return; if (x.k === "bot") { arenaOpenBot(x.o); return; }
   arenaOpponent = x.k === "s" ? sentinelOpp(x.n) : JSON.parse(JSON.stringify(x.opp)); arenaFought = false; arenaView = "battle"; renderArena(); }
@@ -48064,74 +48064,28 @@ var arenaView = "leaderboard"; // "leaderboard" (default landing screen) | "batt
 var arenaLeaderboardCache = null; // generated once per session/mapMode-entry so rows don't reshuffle on incidental re-renders
 var ARENA_LEADERBOARD_SIZE = 14; // AI rows only — the player's own row is inserted on top of this
 
-// Governor Power estimate for Arena display — mirrors the real
-// game.governorPower() weighting (building/hero investment converted to a
-// resource-value score) but computed from just townhallLevel + roster/heroes,
-// since the generated AI opponent has no real building/tech/troop state to
-// draw on. Using the same formula for both sides keeps the comparison fair.
-var ARENA_POWER_RESOURCE_VALUE = { food: 1, wood: 1.2, stone: 1.5, gold: 5, researchPoints: 4, conquestBooks: 6, valor: 2, fragments: 15 };
-var ARENA_POWER_SCALE = 8;
-function arenaCostValue(cost) {
-  var total = 0;
-  for (var res in cost) total += (cost[res] || 0) * (ARENA_POWER_RESOURCE_VALUE[res] || 1);
-  return total;
+/* v2225 (Harley, 2 Jan 2027: "Bonuses, if it affects arena fights shouldnt it be included in the arena number?"): Arena power = how strong the team really is.
+   Hero levels x stars, times everything that multiplies them in a fight: the ATK / HP / DEF bonus (Sword, ALL owned weapons, equipment, frames), skills, the
+   equipped weapons, Overlord gear and the fortress (type + research). The weights come from 103,000 server fights with shuffled accounts
+   (dev/balance/arena_power_fit.js): the old number (Town Hall + hero costs + research cost) named the winner 65% of the time, this one 86%. The Town Hall is
+   out: it does next to nothing in a fight. Cards and the Esper are not counted. o = { roster, heroes, bonus, weapons: { id: level }, fortressTech }. */
+var ARENA_PW = { K: 900, skill: 0.02, weapon: 0.12, gear: 0.17, fort: [0, 1, 1, 1.15], research: [0, 0.6, 0.45, 0.33] };
+function arenaMySide() { var p = arenaPlayerRosterAndHeroes(), st = game.state, w = {}; (st.equippedWeapons || []).forEach(function (id) { w[id] = Math.max(1, (st.weaponLevels && st.weaponLevels[id]) || 1); });
+  return { roster: p.roster, heroes: p.heroes, bonus: bonusOf(game), weapons: w, fortressTech: myArenaFortMap() }; }
+function arenaStrengthOf(o) {
+  var A = ARENA_PW, heroes = [], sum = 0, sk = 0, skN = 0, bn = o.bonus || ZERO_BONUS, g = bn.gear || {}, W = o.weapons || {}, wl = 0, wn = 0;
+  (o.roster || []).slice(0, 5).forEach(function (k) { var d = HERO_DEFS[k], h = (o.heroes || {})[k]; if (!d || !h || h.owned === false) return; var v = heroPowerLevel(h); sum += v; heroes.push({ key: k, name: d.name, icon: d.icon, level: h.level, v: v });
+    (d.conquestSkills || []).forEach(function (q, i) { sk += Math.max(1, (h.skillLevels && h.skillLevels.conquest && h.skillLevels.conquest[i]) || 1) - 1; skN++; }); });
+  WEAPON_DEFS.forEach(function (w) { if (w.visualOnly || !(W[w.id] > 0) || wn >= WEAPON_EQUIP_MAX) return; wn++; wl += Math.min(WEAPON_MAX_LEVEL, W[w.id]); });
+  var map = o.fortressTech || {}, T = fortressTreeOf(map), type = fortressTypeOf(map), got = 0, all = 0; Object.keys(T).forEach(function (k) { all += T[k].maxLevel; got += Math.min(T[k].maxLevel, map[k] || 0); });
+  var res = all ? got / all : 0, pct = ((bn.atk || 0) + (bn.hp || 0) + (bn.def || 0)) / 3, gear = ((g.cannon || 0) + (g.fortHp || 0) + (g.heroAtk || 0) + (g.heroSkill || 0)) / 4;
+  var m = { bonus: 1 + pct / 100, skill: 1 + A.skill * (skN ? sk / skN : 0), weapon: 1 + A.weapon * wl / 100, gear: 1 + A.gear * gear / 100, fort: (A.fort[type] || 1) * (1 + (A.research[type] || 0) * res) };
+  return { total: Math.round(sum * A.K * m.bonus * m.skill * m.weapon * m.gear * m.fort) || 0, base: Math.round(sum * A.K), heroes: heroes, pct: pct, mult: m, fortType: type, research: res, weapons: wn };
 }
-// Fortress tech counts toward power exactly as it does in game.governorPower(): research points spent x their power value.
-function arenaFortressPower(fortressMap) {
-  var raw = 0;
-  if (!fortressMap) return 0;
-  var FTA = fortressTreeOf(fortressMap);
-  for (var fk in FTA) {
-    var top = Math.min(FTA[fk].maxLevel, fortressMap[fk] || 0);
-    for (var fl = 1; fl <= top; fl++) raw += fortressLegacyCost(fk, fl) * ARENA_POWER_RESOURCE_VALUE.researchPoints;
-  }
-  return Math.round(raw * ARENA_POWER_SCALE);
-}
-function arenaGovernorPowerBreakdown(townhallLevel, roster, heroesState, fortressMap) {
-  // Town Hall uses Kingshot's real Power numbers directly (see BUILDING_REAL_POWER / powerFromBuildingsReal
-  // in game.governorPower()), NOT cost x ARENA_POWER_SCALE - that cost-based formula massively overshoots
-  // now that Town Hall's real costs run into the hundreds of millions of resources per level.
-  var heroes = [];
-  roster.forEach(function (key) {
-    var def = HERO_DEFS[key], h = heroesState[key];
-    if (!def || !h || !h.owned) return;
-    var raw = arenaCostValue(def.recruitCost);
-    for (var lvl2 = 2; lvl2 <= h.level; lvl2++) raw += arenaCostValue(game.heroLevelCost(key, lvl2));
-    for (var arm2 = 1; arm2 <= heroStarArms(h); arm2++) raw += heroStarCost(arm2) * ARENA_POWER_RESOURCE_VALUE.fragments;
-    var skillRaw = 0;
-    ["conquest", "expedition"].forEach(function (group) {
-      var lvls = (h.skillLevels && h.skillLevels[group]) || [1, 1, 1];
-      if (group === "conquest" && def.conquestSkills) lvls = lvls.slice(0, def.conquestSkills.length); // blank slots carry no value
-      lvls.forEach(function (skillLevel) {
-        for (var sl = 1; sl < skillLevel; sl++) skillRaw += game.heroSkillCost(sl) * ARENA_POWER_RESOURCE_VALUE.conquestBooks;
-      });
-    });
-    raw += skillRaw;
-    heroes.push({ key: key, name: def.name, icon: def.icon, level: h.level, power: Math.round(raw * ARENA_POWER_SCALE) });
-  });
-  var townhallPower = townhallLevel > 0 ? BUILDING_REAL_POWER.townhall[Math.max(0, Math.min(townhallLevel, BUILDING_REAL_POWER.townhall.length) - 1)] : 0;
-  var heroesPower = heroes.reduce(function (sum, hh) { return sum + hh.power; }, 0);
-  var fortressPower = arenaFortressPower(fortressMap);
-  return { townhallLevel: townhallLevel, townhallPower: townhallPower, heroes: heroes, heroesPower: heroesPower, fortressPower: fortressPower, total: townhallPower + heroesPower + fortressPower };
-}
-function arenaGovernorPower(townhallLevel, roster, heroesState, fortressMap) {
-  return arenaGovernorPowerBreakdown(townhallLevel, roster, heroesState, fortressMap).total;
-}
-// Condensed HTML for the click-to-expand power breakdown popup — reuses the
-// .idle-debug styling already established for Border Skirmish's own
-// power/HP breakdown toggle, so it looks/feels like the same feature.
-function arenaGovernorPowerBreakdownHtml(label, townhallLevel, roster, heroesState, fortressMap) {
-  var b = arenaGovernorPowerBreakdown(townhallLevel, roster, heroesState, fortressMap);
-  var html = '<span class="sect">' + label + ' — ' + POWER_ICON_HTML + ' ' + fmt(b.total) + '</span>';
-  html += 'Engine Generator Lv' + b.townhallLevel + ' = <b>' + fmt(b.townhallPower) + '</b>';
-  if (b.heroes.length) {
-    html += '<span class="sect">Heroes</span>';
-    html += b.heroes.map(function (hh) { return hh.icon + ' ' + hh.name + ' Lv' + hh.level + ' = <b>' + fmt(hh.power) + '</b>'; }).join(' · ');
-  } else {
-    html += '<span class="sect">Heroes</span>None equipped';
-  }
-  html += '<span class="sect">Fortress tech</span><b>' + fmt(b.fortressPower) + '</b>';
-  return html;
+function arenaStrengthTell(name, o) { /* tap a power number on the battle screen: where it comes from (a normal pop-up; the old box opened behind the blue panels) */
+  var b = arenaStrengthOf(o), x = function (v) { return "×" + (v >= 10 ? v.toFixed(1) : v.toFixed(2)); };
+  ksTell((b.heroes.length ? "Heroes, levels and stars: " + fmt(b.base) : "No heroes equipped") + "\n\nSword, all owned weapons and equipment\n+" + Math.round(b.pct).toLocaleString("en-US") + "% = " + x(b.mult.bonus)
+    + "\n\nFortress " + ["", "I", "II", "III"][b.fortType] + ", research " + Math.round(b.research * 100) + "%: " + x(b.mult.fort) + "\nEquipped weapons: " + x(b.mult.weapon) + "\nHero skills: " + x(b.mult.skill) + "\nOverlord gear: " + x(b.mult.gear), { title: name + ": " + fmtShort(b.total) });
 }
 // v799: the ONE bot generator. Arena opponents and World PvP / Gauntlet bots both come from here (world bots just add troops on top).
 // p = { avgLevel, avgArms, th }: the reference a "1.0x" bot sits at (the player's own numbers for the Arena, a map-tier curve for the world);
@@ -48229,7 +48183,7 @@ function arenaOppAtTier(tier, heroCount) { /* v1977: an Arena opponent at `tier`
 // (ensureArenaLeaderboardSeed, stored in game.state.arena.leaderboardSeed)
 // instead of every visit, so this reads as a real, stable ladder rather than
 // a slot machine. Ranking is driven entirely by Points (an Elo-style rating,
-// see recordArenaResult) — Power (arenaGovernorPower) is still shown on
+// see recordArenaResult) — Power (arenaStrengthOf) is still shown on
 // every row, but purely as an at-a-glance "how built up is this governor"
 // stat; it plays no part in sort order or in who wins a fight (combat was
 // already decided by real stats before Points ever entered the picture).
@@ -48290,7 +48244,7 @@ function generateArenaLeaderboard() {
   if (botsOn()) return botsArenaLeaderboard(); /* v1971: the Arena ladder = this kingdom's bots */
   var seed = ensureArenaLeaderboardSeed();
   var p = arenaPlayerRosterAndHeroes();
-  var playerPower = arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap());
+  var playerPower = arenaMyPower();
   var record = game.state.arena.record;
   var entries = seed.map(function (s) {
     return {
@@ -48298,7 +48252,7 @@ function generateArenaLeaderboard() {
       id: s.id,
       name: s.name, tag: s.tag, server: s.server, icon: s.icon,
       points: s.points,
-      power: arenaGovernorPower(s.townhallLevel, s.roster, s.heroes),
+      power: arenaOppPower(s),
       opponent: { name: s.name, townhallLevel: s.townhallLevel, roster: s.roster, heroes: s.heroes, bonus: s.bonus || botBonusFrom(1), points: s.points }
     };
   });
@@ -51473,14 +51427,13 @@ function renderArenaBattleScreen() {
         '<span id="arenaTimerSub">' + Math.round(ARENA_MAX_DURATION_MS / 1000) + 's</span>' +
       '</div>' +
       '<div class="arena-canvas-footer">' +
-        '<span id="arenaPlayerSub" class="arena-power-clickable" title="Tap for a breakdown">' + POWER_ICON_HTML + ' ' + fmt(arenaGovernorPower(game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap())) + '</span>' +
+        '<span id="arenaPlayerSub" class="arena-power-clickable" title="Tap for a breakdown">' + POWER_ICON_HTML + ' ' + fmt(arenaMyPower()) + '</span>' +
         '<div class="arena-actions" id="arenaActions">' +
           '<button class="dev-btn active" id="arenaAttackBtn">⚔️ Attack</button>' +
           '<button class="dev-btn" id="arenaNewOpponentBtn" title="Back to the Challenge List">◀ List</button>' +
         '</div>' +
-        '<span id="arenaAiSub" class="arena-power-clickable" title="Tap for a breakdown">' + POWER_ICON_HTML + ' ' + fmt(arenaGovernorPower(arenaOpponent.townhallLevel, arenaOpponent.roster, arenaOpponent.heroes, arenaOpponent.fortressTech)) + '</span>' +
+        '<span id="arenaAiSub" class="arena-power-clickable" title="Tap for a breakdown">' + POWER_ICON_HTML + ' ' + fmt(arenaOppPower(arenaOpponent)) + '</span>' +
       '</div></div>' +
-      '<div class="idle-debug" id="arenaPowerBreakdown" style="display:none;"></div>' +
       '<div class="idle-skillbar" id="arenaSkillbar"><div class="skillbar-notch"></div></div>' +
       '<div class="arena-fx-band" id="arenaFxBand"></div>' +
       '<div class="idle-power-slots" id="arenaPowerSlots">' +
@@ -51499,20 +51452,8 @@ function renderArenaBattleScreen() {
   setFrameBorderColor(frameBorderColor); // arena-canvas-wrap is a fresh element every render — re-apply the current color to it
   setFrameBorderWidth(frameBorderWidth); // ...and the current width
 
-  var breakdownEl = document.getElementById("arenaPowerBreakdown");
-  var openBreakdownSide = null; // null | "player" | "ai" — tracks which side's popup is open so a second tap on the same side closes it
-  function toggleArenaPowerBreakdown(side) {
-    if (openBreakdownSide === side) { breakdownEl.style.display = "none"; openBreakdownSide = null; return; }
-    var opp = arenaOpponent;
-    var html = side === "player"
-      ? arenaGovernorPowerBreakdownHtml("🛡️ You", game.state.buildings.townhall.level, p.roster, p.heroes, myArenaFortMap())
-      : arenaGovernorPowerBreakdownHtml("⚔️ " + opp.name, opp.townhallLevel, opp.roster, opp.heroes, opp.fortressTech);
-    breakdownEl.innerHTML = html;
-    breakdownEl.style.display = "";
-    openBreakdownSide = side;
-  }
-  document.getElementById("arenaPlayerSub").onclick = function () { toggleArenaPowerBreakdown("player"); };
-  document.getElementById("arenaAiSub").onclick = function () { toggleArenaPowerBreakdown("ai"); };
+  document.getElementById("arenaPlayerSub").onclick = function () { arenaStrengthTell("You", arenaMySide()); };
+  document.getElementById("arenaAiSub").onclick = function () { arenaStrengthTell(arenaOpponent.name, arenaOpponent); };
 
   if (p.roster.length === 0) document.getElementById("arenaLog").textContent = "Equip at least one hero in Conquest before entering the Arena.";
   if (KJ) kaijuFightUi(); else if (RC) reconFightUi(); else arenaTriesUi();
