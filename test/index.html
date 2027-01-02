@@ -621,15 +621,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
        the old fixed-px-grid overflow workaround that used to live here. */
   }
 
-  .bld { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--panel3); }
   #troopsTotalTag { margin-left:auto; color:var(--gold); font-weight:800; text-transform:none; letter-spacing:normal; font-size:12.5px; }
-  .bld:last-child { border-bottom:none; }
-  .bld.locked-row { opacity:.55; }
-  .bld .icon-badge { width:38px; height:38px; border-radius:9px; background:var(--panel3); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; border:1px solid var(--border); }
-  .bld .info { flex:1; min-width:0; }
-  .bld .name { font-weight:700; display:flex; align-items:center; gap:6px; }
-  .bld .sub { color:var(--muted); font-size:11.5px; margin-top:2px; }
-  .bld .locked { color:var(--warn); font-size:11.5px; margin-top:2px; }
 
   .esper-row { display:flex; gap:14px; align-items:flex-start; padding:14px 0; }
   .esper-row .icon-badge { width:56px; height:56px; font-size:30px; border-radius:10px; overflow:hidden; }
@@ -811,14 +803,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .fm-quick .fq-eq { background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; } .fm-quick .fq-pr { background:#2a2012; color:#f0c95f; border:1.5px solid #f0c95f; } .fm-quick .fq-rl { background:none; color:#cdbf9f; border:1.5px dashed #6b5a3a; }
   .fm-reserve { background:#14181a; border:2px dashed #57cfdf55; border-radius:12px; padding:9px 10px; margin-bottom:10px; } .fm-reserve b.t { color:#f0c95f; font-size:14px; }
   .fm-reserve .rr { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; } .fm-reserve .chip { background:#241c10; border:1px dotted #6b5a3a; border-radius:8px; padding:4px 7px; font-size:11.5px; } .fm-reserve .chip b { color:#cfe8b8; }
-  #presetSheet { position:fixed; left:0; right:0; bottom:0; z-index:9500; max-height:86vh; overflow-y:auto; background:linear-gradient(180deg,#4a3b24,#2f2616 18%,#241c10); border-top:2px solid #b3985f; border-radius:16px 16px 0 0; padding:10px 12px calc(14px + env(safe-area-inset-bottom)); color:#f2ece0; max-width:520px; margin:0 auto; box-shadow:0 -6px 20px #0009; display:none; }
-  #presetSheet h3 { margin:0; font-size:16px; color:#f0c95f; flex:1; } #presetSheet .ps-top { display:flex; align-items:center; margin-bottom:8px; } #presetSheet .ps-x { background:none; border:none; color:#f2ece0; font-size:18px; font-weight:900; padding:4px 8px; }
-  #presetSheet .ps-row { display:flex; align-items:center; gap:8px; background:#1a140e; border:1.5px dotted #6b5a3a; border-radius:10px; padding:7px 8px; margin-bottom:6px; } #presetSheet .ps-row .l { flex:1; min-width:0; font-size:13px; font-weight:700; } #presetSheet .ps-row small { display:block; color:#9a8c70; font-weight:600; font-size:11px; }
-  #presetSheet button.ps-use { background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; border-radius:8px; font-weight:800; padding:7px 12px; } #presetSheet button.ps-ed { background:none; border:1.5px dashed #6b5a3a; color:#f0c95f; border-radius:8px; padding:6px 9px; }
-  #presetSheet .ps-seg { display:flex; gap:6px; margin:6px 0 8px; } #presetSheet .ps-seg button { flex:1; padding:6px 0; border-radius:8px; border:1.5px dashed #6b5a3a; background:none; color:#cdbf9f; font-weight:700; font-size:12px; } #presetSheet .ps-seg button.on { background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; }
-  #presetSheet .ps-mix { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:13px; } #presetSheet .ps-mix span.n { width:92px; } #presetSheet .ps-mix input[type=range] { flex:1; accent-color:#f0c95f; } #presetSheet .ps-mix input[type=number] { width:74px; }
-  #presetSheet .ps-heroes { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; } #presetSheet .ps-h { width:38px; height:38px; border-radius:8px; border:1.5px dashed #6b5a3a; background:#2f2616; display:flex; align-items:center; justify-content:center; font-size:18px; position:relative; padding:0; } #presetSheet .ps-h.on { border:2px solid #f0c95f; background:#3a2e14; } #presetSheet .ps-h small { position:absolute; bottom:-1px; right:1px; font-size:8.5px; color:#fff; text-shadow:0 0 2px #000; }
-  #presetSheet .ps-save { width:100%; margin-top:8px; background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; border-radius:10px; font-weight:800; padding:9px 0; font-size:14px; }
   .formation-actions button { flex:1; font-size:11.5px; padding:6px 8px; }
   .formation-actions button.secondary.active { background:var(--gold); color:#332600; border-color:var(--gold); }
 
@@ -3647,17 +3631,17 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
      R = html body:not(#rq1):not(#rq2) - two ids, so these win over the older layers. */
 
   /* ---------- shared: the button shape (ks-btn) as a mixin for buttons the game builds without the class ---------- */
-  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button.ps-use, #presetSheet button.ps-ed, #presetSheet .ps-save, #presetSheet .ps-seg button, #hpg .hpg-b) {
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #hpg .hpg-b) {
     background:var(--ksb-bg) !important; background-image:none !important; color:#fff !important; border:2px solid var(--ksb-edge) !important; border-image:none !important; border-radius:10px !important;
     font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; letter-spacing:.3px; -webkit-text-stroke:.12em var(--ksb-ink) !important; paint-order:stroke fill !important;
     text-shadow:0 1px 1px rgba(0,40,60,.35) !important; box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 2px 0 var(--ksb-edge) !important; clip-path:none !important; filter:none !important; outline:0 !important; }
-  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #buildingsModeContent .bld > button, #buildingsModeContent .rig-card .rc-b button.rig-b, #presetSheet button, #monSearchSheet button, #hpg .hpg-b) * { color:#fff !important; -webkit-text-stroke:.12em var(--ksb-ink); paint-order:stroke fill; }
-  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #buildingsModeContent .bld > button, #presetSheet button, #monSearchSheet button.ms-go, #monCardOverlay .mon-fm button):disabled,
-  html body:not(#rq1):not(#rq2) :is(#buildingsModeContent .bld > button.blocked, #buildingsModeContent .rig-card .rc-b button.rig-b.blocked, #hpg .hpg-b.off) { opacity:.5 !important; }
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #monSearchSheet button, #hpg .hpg-b) * { color:#fff !important; -webkit-text-stroke:.12em var(--ksb-ink); paint-order:stroke fill; }
+  html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-btn, #lsPop .ls-btns button, #monSearchSheet button.ms-go, #monCardOverlay .mon-fm button):disabled,
+  html body:not(#rq1):not(#rq2) :is(#hpg .hpg-b.off) { opacity:.5 !important; }
   /* tan = a choice that is not picked */
   html body:not(#rq1):not(#rq2) :is(#forgePanel .fg-adrow .fg-btn:not(.on), #forgePanel .fg-btn.auto:not(.on), #lsPop .ls-btns button.ls-back, #presetSheet button.ps-ed, #presetSheet .ps-seg button:not(.on), #hpg .hpg-b.bronze) { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
   /* shared: round cream close button */
-  html body:not(#rq1):not(#rq2) :is(#lsPop .ls-x, #buildingsModeContent .rig-card .rc-x, #presetSheet .ps-x, #monSearchSheet .ms-x) {
+  html body:not(#rq1):not(#rq2) :is(#lsPop .ls-x, #monSearchSheet .ms-x) {
     width:32px !important; height:32px !important; padding:0 !important; display:flex !important; align-items:center; justify-content:center; border-radius:50% !important; border:2px solid #e3a43a !important;
     background:#fff4dc !important; color:#6b3a12 !important; box-shadow:0 0 0 1px #7a4a18 !important; font:900 15px/1 system-ui,sans-serif !important; -webkit-text-stroke:0 !important; cursor:pointer; }
 
@@ -3716,37 +3700,8 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   /* ---------- Idle Chest / Welcome Back ---------- */
 
   /* ---------- City > Buildings: the List view as a framed page (like Troops / Research) + the Rig's controls and pop-up ---------- */
-  html body:not(#rq1):not(#rq2)[data-screen="city"] #buildingsModeContent.bv-list { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:14px !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 2px #fff3d6, inset 0 0 18px rgba(160,100,40,.18), 0 4px 10px rgba(0,0,0,.45) !important; margin:8px 6px !important; padding:10px 10px 14px !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list > h2 { display:none !important; }
   html body:not(#rq1):not(#rq2) #buildingsModeContent > .ksbar { display:none; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list > .ksbar { display:flex !important; margin:-13px -19px 10px !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list #bldViewTabs { margin:0 0 10px !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent #bldViewTabs span { background:linear-gradient(#8a5a2e,#5e3a1a) !important; border:2px solid #e3a43a !important; border-radius:10px !important; box-shadow:inset 0 1px 0 rgba(255,220,150,.4), 0 0 0 1px #3a1e08 !important;
     font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; font-size:15px !important; color:#fff !important; -webkit-text-stroke:.12em #3a1e08; paint-order:stroke fill; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent #bldViewTabs span.on { background:linear-gradient(#fff4dc,#f3dbb0) !important; border-color:#ffd977 !important; color:#6b3a12 !important; -webkit-text-stroke:0 !important; text-shadow:none !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .dev-tools-hint { color:#6b4a2a !important; font-weight:700; } html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .dev-tools-hint b { color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 3px 0 rgba(90,50,15,.35) !important; color:#4a2a10 !important; padding:8px 10px !important; margin:0 0 8px !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld.locked-row { opacity:1 !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .icon-badge { background:#c19d6c !important; border:0 !important; border-radius:12px !important; box-shadow:none !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .name { color:#fff !important; -webkit-text-stroke:.16em #4a2a10; paint-order:stroke fill; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; text-shadow:none !important; font-size:17px !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .lvlbadge { background:#fbefd8 !important; border:2px solid #e3a43a !important; color:#4a2a10 !important; -webkit-text-stroke:0 !important; text-shadow:none !important; font-size:12px !important; border-radius:999px !important; padding:0 8px !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld :is(.sub, .sub *, .queueitem) { color:#5a3410 !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; text-shadow:none !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .cost-short { color:#b8321e !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld .locked { color:#a3381f !important; font-weight:800 !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld > button { font-size:16px !important; padding:6px 12px !important; min-width:96px; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .bld > button.blocked { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; font-size:13px !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .progress { background:#d6b27f !important; } html body:not(#rq1):not(#rq2) #buildingsModeContent.bv-list .progress > div { background:#2bc8e2 !important; }
-  html body:not(#rq1):not(#rq2) #rigView .rig-q { background:#fbefd8 !important; border:2px solid #e3a43a !important; box-shadow:0 0 0 1px #7a4a18 !important; color:#4a2a10 !important; font-weight:800; border-radius:999px !important; padding:4px 12px !important; }
-  html body:not(#rq1):not(#rq2) #rigView .rig-q b { color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) .rig-card { background:#f4d5a7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc, 0 6px 14px rgba(0,0,0,.5) !important; color:#4a2a10 !important; padding:8px 10px 9px !important; font-size:12px !important; }
-  html body:not(#rq1):not(#rq2) .rig-card .rc-h { margin:0 30px 3px 0 !important; }
-  html body:not(#rq1):not(#rq2) .rig-card .rc-h b { color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:16px; }
-  html body:not(#rq1):not(#rq2) .rig-card .rc-h span { color:#2f7a3a !important; }
-  html body:not(#rq1):not(#rq2) .rig-card :is(.sub, .queueitem) { color:#5a3410 !important; font-weight:700; font-size:11.5px !important; }
-  html body:not(#rq1):not(#rq2) .rig-card .locked { color:#a3381f !important; font-weight:800; font-size:11.5px !important; }
-  html body:not(#rq1):not(#rq2) .rig-card .rc-x { position:absolute !important; top:6px !important; right:6px !important; width:26px !important; height:26px !important; font-size:13px !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent .rig-card .rc-b button.rig-b { font-size:14px !important; padding:5px 0 !important; }
-  html body:not(#rq1):not(#rq2) #buildingsModeContent .rig-card .rc-b button.rig-b.blocked { --ksb-bg:#c9ab68; --ksb-edge:#6f5c38; --ksb-ring:#f0dea8; --ksb-ink:#4a3410; }
 
   /* ---------- City > Formations: hero picker + preset sheet ---------- */
   html body:not(#rq1):not(#rq2) #hpg .hpg-pn { border:3px solid #e3a43a !important; border-image:none !important; border-radius:14px !important; background:#f4d5a7 !important; box-shadow:0 0 0 2px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; padding:14px 12px 12px !important; }
@@ -3757,13 +3712,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   html body:not(#rq1):not(#rq2) #hpg .hpg-x::after { content:"✕"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:900 15px/1 system-ui,sans-serif; color:#6b3a12; -webkit-text-stroke:0; }
   html body:not(#rq1):not(#rq2) #hpg .hpg-sub { color:#6b4a2a !important; }
   html body:not(#rq1):not(#rq2) #hpg .hpg-b { height:46px; font-size:19px !important; }
-  html body:not(#rq1):not(#rq2) #presetSheet { background:#f4d5a7 !important; border-top:3px solid #e3a43a !important; box-shadow:0 -2px 0 #7a4a18, 0 -8px 24px rgba(0,0,0,.45) !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #presetSheet h3 { font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; font-size:20px !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #presetSheet .ps-row { background:#eecea7 !important; border:3px solid #e3a43a !important; border-radius:12px !important; box-shadow:0 0 0 1.5px #7a4a18, inset 0 0 0 1.5px #fff6dc !important; color:#4a2a10 !important; }
-  html body:not(#rq1):not(#rq2) #presetSheet .ps-row .l { color:#4a2a10 !important; font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:16px; } html body:not(#rq1):not(#rq2) #presetSheet .ps-row .l small { color:#7a5634 !important; font-family:var(--bodyfont,system-ui); font-weight:800; }
-  html body:not(#rq1):not(#rq2) #presetSheet button.ps-use { font-size:16px !important; padding:5px 14px !important; } html body:not(#rq1):not(#rq2) #presetSheet button.ps-ed { padding:5px 9px !important; }
-  html body:not(#rq1):not(#rq2) #presetSheet :is(.dev-tools-hint, .ps-mix, .ps-mix *) { color:#6b4a2a !important; font-weight:700; }
-  html body:not(#rq1):not(#rq2) #presetSheet .ps-h { background:#fbefd8 !important; border:2px dashed #c99a5a !important; }
 
   /* ---------- World Map: Monster Search, monster card, Bookmarks ---------- */
 
@@ -4387,9 +4335,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   @media (min-width:901px) { #buildingsModeContent > :not(h2), #troopsModeContent > :not(h2), #researchModeContent > :not(h2):not(.techtabs), #cardsModeContent > :not(h2), #espersModeContent > :not(h2), #reportsModeContent > :not(h2), #fortressModeContent > :not(h2) { margin-left:10px; margin-right:10px; } }
   #buildingsModeContent .dev-tools-hint, #troopsModeContent .dev-tools-hint, #researchModeContent .dev-tools-hint, #cardsModeContent .dev-tools-hint, #espersModeContent .dev-tools-hint, #reportsModeContent .dev-tools-hint { color:#a3906a; font-size:12px; line-height:1.4; }
   /* rows */
-  #buildingsModeContent .bld, #buildingsModeContent .tech, #researchModeContent .tech, #statsPanel .tech, #troopsModeContent .troop-row, #espersModeContent .esper-row { background:linear-gradient(180deg,#2c2417,#1e1810); border:1px solid #4a3b24 !important; border-radius:4px 12px 12px 12px; padding:9px 11px !important; margin-bottom:9px; color:#f3e8cf; }
-  #buildingsModeContent .bld:last-child, #researchModeContent .tech:last-child, #statsPanel .tech:last-child, #troopsModeContent .troop-row:last-child { margin-bottom:0; }
-  #buildingsModeContent .bld.locked-row, #researchModeContent .tech.locked-row { opacity:.55; }
+  #buildingsModeContent .tech, #researchModeContent .tech, #statsPanel .tech, #troopsModeContent .troop-row, #espersModeContent .esper-row { background:linear-gradient(180deg,#2c2417,#1e1810); border:1px solid #4a3b24 !important; border-radius:4px 12px 12px 12px; padding:9px 11px !important; margin-bottom:9px; color:#f3e8cf; }
+  #researchModeContent .tech:last-child, #statsPanel .tech:last-child, #troopsModeContent .troop-row:last-child { margin-bottom:0; }
+  #researchModeContent .tech.locked-row { opacity:.55; }
   #buildingsModeContent .icon-badge, #researchModeContent .icon-badge, #statsPanel .icon-badge, #troopsModeContent .icon-badge, #espersModeContent .icon-badge { background:#241b12 !important; border:2px solid #b3985f !important; box-shadow:inset 0 0 0 2px #241b12, inset 0 0 0 3px #4d3f24; border-radius:10px !important; width:44px !important; height:44px !important; font-size:22px !important; }
   #espersModeContent .icon-badge { width:56px !important; height:56px !important; font-size:30px !important; }
   #buildingsModeContent .name, #researchModeContent .name, #statsPanel .name, #troopsModeContent .name { color:#f0c95f !important; font-weight:700; }
@@ -4515,15 +4463,11 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #troopsModeContent .formation-actions button.secondary.active { background:linear-gradient(180deg,#f3e8cf,#d9c48f); color:#3a2612; border-color:#f0c95f; }
   /* v1022 (Harley: "like Kingshot - a clear indication of what you're lacking"): a cost you can't pay shows red; a blocked Upgrade stays tappable (dimmed) and opens a checklist */
   .cost-short { color:#ff6b5e; font-weight:800; } .cost-ok { color:inherit; }
-  #buildingsModeContent button.blocked, #rtDetail button.blocked { opacity:.55; }
+  #rtDetail button.blocked { opacity:.55; }
 
   /* v1247 (Harley): oil rig city - each room is a building */
   .fg-adrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 0 0; font-size:12px; } .fg-adrow > span { margin-right:4px; }
   .fg-adrow .fg-btn.small.on { outline:2px solid #57cfdf; }
-  .rig-vt { display:flex; gap:6px; margin:0 0 8px; }
-  .rig-vt span { flex:1; text-align:center; padding:6px 0; border-radius:8px; border:1.5px dashed #6b5a3a; color:#cdbf9f; font-weight:700; font-size:13px; cursor:pointer; }
-  .rig-vt span.on { background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; }
-  .rig-q { font-size:12px; color:#cbb98a; margin:0 0 6px; }
   .rig-scene { position:relative; overflow:hidden; border-radius:10px; border:1.5px solid #6b5a3a; padding:12px 0 22px; background:linear-gradient(180deg,#2c3742,#46525c 25%,#66717a 45%,#7d878e 52%); } /* v1250: flat #7d878e from 52% = the waves clip's sky colour */
   #rigWaves { position:absolute; left:0; width:100%; z-index:0; pointer-events:none; object-fit:fill; background:transparent; }
   .rig-scene canvas { position:absolute; left:0; top:0; z-index:0; pointer-events:none; }
@@ -4531,27 +4475,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .rig-wrap > img { width:100%; display:block; -webkit-user-drag:none; user-select:none; }
   .rig-room { position:absolute; z-index:2; cursor:pointer; border-radius:4px; -webkit-tap-highlight-color:transparent; }
   .rig-room.locked { background:rgba(8,10,14,.62); }
-  .rig-room.sel { outline:2px dashed #f0c95f; outline-offset:-2px; box-shadow:0 0 10px #f0c95f88 inset; }
-  .rig-lv { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); background:#241c10ee; border:1.5px dashed #b3985f; border-radius:7px; padding:1px 6px; font-size:10.5px; font-weight:800; color:#f0c95f; white-space:nowrap; pointer-events:none; }
-  .rig-lv.big { font-size:12.5px; padding:3px 10px; border-style:solid; border-color:#f0c95f; }
-  .rig-lv.up { color:#bfe6a6; border-color:#6fae5a; }
-  .rig-lv.lk { color:#cdbf9f; border-color:#6b5a3a; }
-  .rig-lv.nb { color:#0e3440; background:#57cfdfee; border:1.5px solid #1f6c80; }
-  .rig-bar { position:absolute; left:18%; right:18%; bottom:3%; height:4px; background:#0008; border-radius:3px; overflow:hidden; pointer-events:none; }
-  .rig-bar div { height:100%; background:#6fd36a; }
   .rig-tr { position:absolute; right:6%; top:8%; font-size:13px; pointer-events:none; filter:drop-shadow(0 0 2px #000); }
-  .rig-card { position:absolute; z-index:4; box-sizing:border-box; background:linear-gradient(180deg,#4a3b24,#2f2616); border:2px solid #b3985f; border-radius:10px; padding:6px 8px 7px; font-size:11px; color:#f2ece0; box-shadow:0 4px 12px #000a; }
-  .rig-card .rc-h { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:12.5px; margin:0 14px 3px 0; }
-  .rig-card .rc-h b { color:#f0c95f; } .rig-card .rc-h span { font-weight:800; color:#cfe8b8; white-space:nowrap; }
-  .rig-card .sub, .rig-card .locked, .rig-card .queueitem { font-size:10.5px; line-height:1.3; margin:2px 0; color:#cdbf9f; }
-  .rig-card .locked { color:#d9a066; }
-  .rig-card .progress { height:5px; margin:3px 0; }
-  .rig-card .rc-b { display:flex; gap:5px; margin-top:5px; }
-  #buildingsModeContent .rig-card .rc-b button.rig-b { flex:1; margin:0; padding:5px 0; border-radius:7px; font-weight:800; font-size:11px; background:#57cfdf; color:#0e3440; border:1.5px solid #1f6c80; cursor:pointer; box-shadow:none; }
-  #buildingsModeContent .rig-card .rc-b button.rig-b.blocked { opacity:.55; }
-  .rig-card .rc-x { position:absolute; top:-9px; right:-9px; width:20px; height:20px; border-radius:50%; background:#241c10; border:1.5px solid #b3985f; color:#f2ece0; font-size:11px; font-style:normal; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  #buildingsModeContent.rig-on #buildingsList { display:none !important; }
-  #buildingsModeContent.rig-on #buildingsProdStats { margin:12px 10px 10px !important; }
   /* v1248 (Harley: "you've got the tower stuck in a frame"): the rig fills the whole city screen - no box, no header; queue + Rig/List float on the sky */
   /* v2086 (Harley's BlueStacks 1080x2400 = 720 px wide: the rig stopped at 520 px, stuck left, black beside it): the panels' 520 px cap (dark theme) no longer applies to the rig - the scene spans the screen, the tower is centred (max 640 px) */
   body[data-screen="city"] #mainPanel > #buildingsModeContent.rig-on { padding:0 !important; border:0 !important; border-radius:0 !important; background:#2c3742 !important; box-shadow:none !important; margin:0 !important; max-width:none !important; }
@@ -4560,15 +4484,6 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   body[data-screen="city"] #mainPanel > #buildingsModeContent > #rigView { position:relative; margin:0 !important; padding:0 !important; }
   #rigView .rig-scene { border:0; border-radius:0; padding:56px 0 30px; }
   #rigView .rig-wrap { margin:0 auto; width:92%; max-width:640px; }
-  #rigView .rig-q { position:absolute; z-index:5; left:10px; top:10px; margin:0; background:#241c10dd; border:1.5px dashed #b3985f; border-radius:8px; padding:4px 8px; color:#f2ece0; }
-  #rigView #bldViewTabs { position:absolute; z-index:6; right:10px; top:10px; margin:0; }
-  #rigView #bldViewTabs span { flex:none; padding:4px 10px; font-size:12px; background:#241c10dd; }
-  #rigView #bldViewTabs span.on { background:#57cfdf; }
-  .rq-list { margin:8px 0 4px; display:flex; flex-direction:column; gap:5px; text-align:left; }
-  .rq-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; background:rgba(0,0,0,.28); border:1px solid rgba(185,138,76,.45); font-size:12.5px; }
-  .rq-row .rq-ic { width:22px; text-align:center; flex:none; } .rq-row .rq-ic .ri { width:18px; height:18px; vertical-align:-3px; }
-  .rq-row .rq-t { flex:1; min-width:0; } .rq-row .rq-t small { display:block; opacity:.8; font-size:11px; }
-  .rq-row .rq-s { flex:none; font-weight:800; } .rq-row.ok .rq-s { color:#7fe08a; } .rq-row.no { border-color:#c0504a; } .rq-row.no .rq-s { color:#ff6b5e; }
   #researchModeContent button:disabled, #troopsModeContent button:disabled, #buildingsModeContent button:disabled, #fortressBody button:disabled, #espersModeContent button:disabled { opacity:.5; cursor:not-allowed; }
   #fortressBody button.dev-btn, #cardsModeContent .dev-speed-btn { background:#4a3b24; color:#cbb98a; border:1px solid #6b5730; border-radius:9px; font-weight:700; box-shadow:none; font-family:var(--bodyfont); }
   /* tab strip (screen bar + research tabs) like the chat tabs */
@@ -4727,7 +4642,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   #ksAsk .ask-in { display:block; width:100%; box-sizing:border-box; margin:10px 0 2px; padding:8px 10px; border:2px solid #e3a43a; border-radius:9px; background:#fff6dc; color:#4a2a10; font:800 16px system-ui,sans-serif; }
   #ksAsk .vb-acts { display:flex; gap:8px; justify-content:center; margin-top:12px; } #ksAsk .vb-acts .ks-btn { padding:7px 16px; font-size:15px; min-width:96px; }
   html body #ksAsk .ks-btn.ask-danger { --ksb-bg:#ef6b52; --ksb-edge:#7a2a1c; --ksb-ring:#ffc2b3; --ksb-ink:#4a1208; }
-  html body .ks-blue, html body .ks-btn, html body #rtGo, html body[data-screen="city"] #techList .rh-nm, html body #alliancePanel .al-btn:not(.al-ghost), html body .fm-quick .fq-eq, html body #presetSheet button.ps-use, html body #presetSheet .ps-seg button.on, html body #presetSheet .ps-save, html body #mapStressBar button, html body .mon-fm button, html body #monSearchSheet .ms-tab.on, html body #monSearchSheet .ms-pm, html body #monSearchSheet .ms-go, html body #tileinfo.pretty .tic-btn, html body #techTabs .rh-back, html body .sk2 .sk-form.on, html body #govProfileOverlay .gp-btns button, html body #govProfileOverlay .gp-skinbtn, html body #govProfileOverlay .gp-showbtn, html body #govProfileOverlay .gp-more, html body #dailySheet .dt-tab.on, html body #dailySheet .dt-go, html body #slPop .sl-row button:not(.sl-reset), html body #idleFarmBackBtn, html body #lsPop .ls-st.sel, html body #lsPop .ls-btns button:not(.ls-back), html body .rig-vt span.on, html body .rig-lv.nb, html body #buildingsModeContent .rig-card .rc-b button.rig-b, html body #cardEquipBtn, html body #ksAuth .c, html body #evWin .evw-tt .info, html body #evWin .evw-t .go, html body #evWin .evw-si .buy, html body #evWin .evw-how .go, html body #ksPick .kp-ok, html body .evw-npbtn.ks-blue, html body #mailPanel.sk-a .mall, html body #mailPanel.sk-a .mc, html body #mailPanel.sk-a .dclaim, html body #mailPanel.sk-c .mall, html body #mailPanel.sk-c .dclaim, html body #mailPanel.sk-c .mc, html body #dealPop .dp-buy, html body .kss .sbuy, html body .sk-act.equip, html body .lb2-go, html body #arenaCard .arena-actions #arenaAttackBtn { background:var(--ksb-bg) !important; background-image:none !important; color:#fff !important; border:2px solid var(--ksb-edge) !important; border-radius:10px !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; letter-spacing:.3px; -webkit-text-stroke:.12em var(--ksb-ink) !important; paint-order:stroke fill !important; text-shadow:0 1px 1px rgba(0,40,60,.35) !important; box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 2px 0 var(--ksb-edge) !important; clip-path:none !important; filter:none; }
+  html body .ks-blue, html body .ks-btn, html body #rtGo, html body[data-screen="city"] #techList .rh-nm, html body #alliancePanel .al-btn:not(.al-ghost), html body .fm-quick .fq-eq, html body #presetSheet button.ps-use, html body #presetSheet .ps-seg button.on, html body #presetSheet .ps-save, html body #mapStressBar button, html body .mon-fm button, html body #monSearchSheet .ms-tab.on, html body #monSearchSheet .ms-pm, html body #monSearchSheet .ms-go, html body #tileinfo.pretty .tic-btn, html body #techTabs .rh-back, html body .sk2 .sk-form.on, html body #govProfileOverlay .gp-btns button, html body #govProfileOverlay .gp-skinbtn, html body #govProfileOverlay .gp-showbtn, html body #govProfileOverlay .gp-more, html body #dailySheet .dt-tab.on, html body #dailySheet .dt-go, html body #slPop .sl-row button:not(.sl-reset), html body #idleFarmBackBtn, html body #lsPop .ls-st.sel, html body #lsPop .ls-btns button:not(.ls-back), html body .rig-vt span.on, html body .rig-lv.nb, html body html body #cardEquipBtn, html body #ksAuth .c, html body #evWin .evw-tt .info, html body #evWin .evw-t .go, html body #evWin .evw-si .buy, html body #evWin .evw-how .go, html body #ksPick .kp-ok, html body .evw-npbtn.ks-blue, html body #mailPanel.sk-a .mall, html body #mailPanel.sk-a .mc, html body #mailPanel.sk-a .dclaim, html body #mailPanel.sk-c .mall, html body #mailPanel.sk-c .dclaim, html body #mailPanel.sk-c .mc, html body #dealPop .dp-buy, html body .kss .sbuy, html body .sk-act.equip, html body .lb2-go, html body #arenaCard .arena-actions #arenaAttackBtn { background:var(--ksb-bg) !important; background-image:none !important; color:#fff !important; border:2px solid var(--ksb-edge) !important; border-radius:10px !important; font-family:'KS Title','Lilita One',sans-serif !important; font-weight:400 !important; letter-spacing:.3px; -webkit-text-stroke:.12em var(--ksb-ink) !important; paint-order:stroke fill !important; text-shadow:0 1px 1px rgba(0,40,60,.35) !important; box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 2px 0 var(--ksb-edge) !important; clip-path:none !important; filter:none; }
   html body .ks-blue:active, html body .ks-btn:active, html body #rtGo:active, html body[data-screen="city"] #techList .rh-nm:active, html body #alliancePanel .al-btn:not(.al-ghost):active, html body .fm-quick .fq-eq:active, html body #presetSheet button.ps-use:active, html body #presetSheet .ps-seg button.on:active, html body #presetSheet .ps-save:active, html body #mapStressBar button:active, html body .mon-fm button:active, html body #monSearchSheet .ms-tab.on:active, html body #monSearchSheet .ms-pm:active, html body #monSearchSheet .ms-go:active, html body #tileinfo.pretty .tic-btn:active, html body #techTabs .rh-back:active, html body .sk2 .sk-form.on:active, html body #govProfileOverlay .gp-btns button:active, html body #govProfileOverlay .gp-skinbtn:active, html body #govProfileOverlay .gp-showbtn:active, html body #govProfileOverlay .gp-more:active, html body #dailySheet .dt-tab.on:active, html body #dailySheet .dt-go:active, html body #slPop .sl-row button:not(.sl-reset):active, html body #idleFarmBackBtn:active, html body #lsPop .ls-st.sel:active, html body #lsPop .ls-btns button:not(.ls-back):active, html body .rig-vt span.on:active, html body .rig-lv.nb:active, html body #buildingsModeContent .rig-card .rc-b button.rig-b:active, html body #cardEquipBtn:active, html body #ksAuth .c:active, html body #evWin .evw-tt .info:active, html body #evWin .evw-t .go:active, html body #evWin .evw-si .buy:active, html body #evWin .evw-how .go:active, html body #ksPick .kp-ok:active, html body .evw-npbtn.ks-blue:active, html body #mailPanel.sk-a .mall:active, html body #mailPanel.sk-a .mc:active, html body #mailPanel.sk-a .dclaim:active, html body #mailPanel.sk-c .mall:active, html body #mailPanel.sk-c .dclaim:active, html body #mailPanel.sk-c .mc:active, html body #dealPop .dp-buy:active, html body .kss .sbuy:active, html body .sk-act.equip:active, html body .lb2-go:active, html body #arenaCard .arena-actions #arenaAttackBtn:active { transform:translateY(1px); box-shadow:inset 0 0 0 2px var(--ksb-bg), inset 0 0 0 3px var(--ksb-ring), 0 1px 0 var(--ksb-edge) !important; }
   html body .ks-blue:disabled, html body .ks-btn:disabled, html body #rtGo:disabled, html body[data-screen="city"] #techList .rh-nm:disabled, html body #alliancePanel .al-btn:not(.al-ghost):disabled, html body .fm-quick .fq-eq:disabled, html body #presetSheet button.ps-use:disabled, html body #presetSheet .ps-seg button.on:disabled, html body #presetSheet .ps-save:disabled, html body #mapStressBar button:disabled, html body .mon-fm button:disabled, html body #monSearchSheet .ms-tab.on:disabled, html body #monSearchSheet .ms-pm:disabled, html body #monSearchSheet .ms-go:disabled, html body #tileinfo.pretty .tic-btn:disabled, html body #techTabs .rh-back:disabled, html body .sk2 .sk-form.on:disabled, html body #govProfileOverlay .gp-btns button:disabled, html body #govProfileOverlay .gp-skinbtn:disabled, html body #govProfileOverlay .gp-showbtn:disabled, html body #govProfileOverlay .gp-more:disabled, html body #dailySheet .dt-tab.on:disabled, html body #dailySheet .dt-go:disabled, html body #slPop .sl-row button:not(.sl-reset):disabled, html body #idleFarmBackBtn:disabled, html body #lsPop .ls-st.sel:disabled, html body #lsPop .ls-btns button:not(.ls-back):disabled, html body .rig-vt span.on:disabled, html body .rig-lv.nb:disabled, html body #buildingsModeContent .rig-card .rc-b button.rig-b:disabled, html body #cardEquipBtn:disabled, html body #ksAuth .c:disabled, html body #evWin .evw-tt .info:disabled, html body #evWin .evw-t .go:disabled, html body #evWin .evw-si .buy:disabled, html body #evWin .evw-how .go:disabled, html body #ksPick .kp-ok:disabled, html body .evw-npbtn.ks-blue:disabled, html body #mailPanel.sk-a .mall:disabled, html body #mailPanel.sk-a .mc:disabled, html body #mailPanel.sk-a .dclaim:disabled, html body #mailPanel.sk-c .mall:disabled, html body #mailPanel.sk-c .dclaim:disabled, html body #mailPanel.sk-c .mc:disabled, html body #dealPop .dp-buy:disabled, html body .kss .sbuy:disabled, html body .sk-act.equip:disabled, html body .lb2-go:disabled, html body #arenaCard .arena-actions #arenaAttackBtn:disabled { opacity:.5; cursor:default; transform:none; }
 
@@ -4830,8 +4745,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   .chat-avbox { position:relative; flex:none; --s:44px; width:44px; height:44px; }
   .chat-avbox .chat-avatar { width:100% !important; height:100% !important; }
   /* v1848 (Harley, button tidy-up): every 26 px button uses 13 px text */
-  html body .rig-vt span.on:not(#z), html body #gpShowBtn:not(#z), html body #gpMoreBtn:not(#z), html body .fg-card .fg-blue.ksx:not(#z), html body #mailPanel .mall:not(#z), html body #evWin .evw-tt .info:not(#z), html body .fg-card .kbx:not(.sm):not(#z) { font-size:13px !important; } /* v1849: + Formations Save / Release */
-  html body .rig-vt span:not(#z) { box-sizing:border-box; height:26px; padding-top:0; padding-bottom:0; display:flex; align-items:center; justify-content:center; } /* keep Rig at 26 px with the 13 px text */
+  html body #gpShowBtn:not(#z), html body #gpMoreBtn:not(#z), html body .fg-card .fg-blue.ksx:not(#z), html body #mailPanel .mall:not(#z), html body #evWin .evw-tt .info:not(#z), html body .fg-card .kbx:not(.sm):not(#z) { font-size:13px !important; } /* v1849: + Formations Save / Release */
   html body #mailPanel .mall:not(#z) { box-sizing:border-box; height:26px; padding-top:0 !important; padding-bottom:0 !important; line-height:22px !important; }
   /* v1848: the alliance Create button no longer stretches the whole card */
   html body #alliancePanel #alCreate:not(#z) { display:block; width:auto; min-width:140px; margin:10px auto 0; padding-left:28px; padding-right:28px; }
@@ -5478,6 +5392,25 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
   /* Idle Chest */ html body:not(#s1):not(#s2):not(#s3):not(#s4) #wbPop .mk-box { width:min(370px, calc(100vw - 20px)); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top { display:flex; align-items:center; gap:12px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top img { flex:none; width:78px; height:78px; object-fit:contain; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top .t { flex:1 1 0; min-width:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top small { font-size:13.5px; color:var(--kc-ssub); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-top .n { font-size:30px; line-height:1.1; letter-spacing:.5px; font-variant-numeric:tabular-nums; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-rt { display:flex; gap:8px; margin-top:9px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-rt div { flex:1 1 0; display:flex; align-items:center; justify-content:center; gap:5px; padding:4px 0; border-radius:11px; background:var(--kc-shx); font-size:15px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-rt .ri { width:21px; height:21px; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-g { display:flex; flex-direction:column; gap:10px; padding:12px 9px 13px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-g .r { display:flex; gap:6px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ic-g .r > div { flex:1 1 0; display:flex; justify-content:center; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .ic-g .evw-tile { flex:none; width:54px; height:54px; margin:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .ic-g .evw-tile > b { font-size:14px; }
+  /* v2211: City > Buildings (the rig: queue pill, room labels, room card, what an upgrade needs) and Presets in the simple style (Harley, 2 Jan). The List view is gone. Mockup: dev/mockups/city_rig */
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #rigView .rig-q { position:absolute; z-index:5; left:10px; top:10px; margin:0; padding:6px 13px 7px; border:0; border-radius:14px; background:var(--kc-scd); box-shadow:0 3px 0 var(--kc-slip); color:var(--kc-sink); font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:15px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #rigView .rig-q b { font-weight:400; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-lv { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); padding:2px 10px 3px; border:0; border-radius:10px; background:var(--kc-scd); box-shadow:0 2.5px 0 var(--kc-slip); color:var(--kc-sink); font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:13px; white-space:nowrap; pointer-events:none; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-lv.big { font-size:16px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-lv.nb { background:var(--kc-sgr); box-shadow:0 2.5px 0 var(--kc-sgrd); color:#fff; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-lv.up { background:var(--kc-sbl); box-shadow:0 2.5px 0 var(--kc-sbld); color:#fff; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-lv.lk { background:var(--kc-s1); box-shadow:0 2.5px 0 var(--kc-s2); }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-room.sel { outline:3.5px solid var(--kc-sbl); outline-offset:-2px; border-radius:6px; box-shadow:none; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-card { position:absolute; z-index:4; width:300px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-card .tl { position:absolute; z-index:-1; top:-9px; width:22px; height:22px; border-radius:4px; background:var(--kc-s1); transform:rotate(45deg); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rig-card.up .tl { top:auto; bottom:-9px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-pic { position:relative; flex:none; box-sizing:border-box; width:76px; height:52px; border:3px solid #fff; border-radius:13px; overflow:hidden; background:#1d242b; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-pic img { position:absolute; max-width:none; display:block; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-h { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:16px; line-height:1.2; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-h small { flex:none; font-size:14px; color:var(--kc-ssub); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-ln { margin-top:5px; font-size:13.5px; line-height:1.3; color:var(--kc-ssub); }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-c { display:flex; gap:7px; margin-top:8px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-c .c { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; padding:6px 2px; border-radius:12px; background:var(--kc-shx); font-size:15px; line-height:1.15; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-c .c .ri { width:30px; height:30px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-c .c small { font-size:11.5px; color:var(--kc-ssub); white-space:nowrap; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-c .c.no { background:#fbdcd6; color:#c23a2b; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-c .c.no small { color:#c23a2b; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-su { display:flex; flex-direction:column; gap:10px; margin-top:9px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-su .r { display:flex; gap:7px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-su .r > div { flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:7px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .rc-su .evw-tile { flex:none; width:50px; height:50px; margin:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .mk .rc-su .evw-tile > b { right:3px; font-size:14px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rc-su .kc-btn { width:58px; height:29px; border-radius:11px; font-size:14px; }
+  #bldPop { position:fixed; inset:0; z-index:9400; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bldPop .mk-box { width:min(340px, calc(100vw - 20px)); max-height:calc(100vh - 40px); display:flex; flex-direction:column; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bldPop .mk-hd { flex:none; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bldPop .mk-pg { flex:0 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  /* a list of things an upgrade / research needs: tick, cross or how much is missing */ html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-list { display:flex; flex-direction:column; gap:8px; margin:8px 0 4px; text-align:left; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-row { flex:none; display:flex; align-items:center; gap:10px; padding:7px 12px 7px 8px; border:0; border-radius:14px; background:var(--kc-spg); color:var(--kc-sink); font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:15.5px; line-height:1.2; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-row .rq-ic { flex:none; width:38px; height:38px; display:flex; align-items:center; justify-content:center; border-radius:11px; background:var(--kc-scd); font-size:21px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-row .rq-ic .ri { width:30px; height:30px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-row .rq-t { flex:1 1 0; min-width:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-row .rq-t small { display:block; font-size:13px; color:var(--kc-ssub); opacity:1; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-row .rq-s { flex:none; font-size:16px; font-weight:400; color:#c23a2b; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .rq-row.ok .rq-s { min-width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--kc-sgr); color:#fff; font-size:14px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bldPop .rq-list { margin:0; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bldPop .rq-row { background:var(--kc-scd); box-shadow:0 3px 0 var(--kc-slip); } html body:not(#s1):not(#s2):not(#s3):not(#s4) #bldPop .rq-row .rq-ic { background:var(--kc-shx); }
+  /* Presets */ #presetSheet { position:fixed; inset:0; z-index:9500; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.5); } html body:not(#s1):not(#s2):not(#s3):not(#s4) #presetSheet .ps-in { box-sizing:border-box; width:100%; max-width:520px; max-height:92vh; display:flex; flex-direction:column; padding:8px 8px calc(12px + env(safe-area-inset-bottom,0px)); border-radius:24px 24px 0 0; background:var(--kc-s1); box-shadow:0 -4px 0 var(--kc-s2); } html body:not(#s1):not(#s2):not(#s3):not(#s4) #presetSheet .mk-pg { flex:0 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #presetSheet .mk-bs { padding:10px 2px 3px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-row { display:flex; align-items:center; gap:8px; padding:8px 9px 9px 12px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-row .t { flex:1 1 0; min-width:0; font-size:16.5px; line-height:1.15; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-row .n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-mx { display:flex; gap:7px; margin-top:4px; font-size:13px; line-height:1.2; color:var(--kc-ssub); white-space:nowrap; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-row .mk-hs { padding-left:12px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-row .mk-hs .f { margin-left:-12px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-row .kc-btn { flex:none; width:68px; height:36px; font-size:17px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-row .kc-btn.q { width:40px; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) #presetSheet input#psName { display:block; box-sizing:border-box; width:100%; height:40px; margin:0; padding:0 13px; border:0; border-radius:13px; outline:0; background:var(--kc-spg); color:var(--kc-sink); font-family:'KS Title','Lilita One',sans-serif; font-weight:400; font-size:17px; box-shadow:none; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-seg { display:flex; gap:6px; margin-top:9px; padding:4px 4px 6px; border-radius:15px; background:var(--kc-shx); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-seg div { flex:1 1 0; height:34px; display:flex; align-items:center; justify-content:center; border-radius:12px; font-size:15.5px; color:var(--kc-ssub); cursor:pointer; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-seg div.on { background:var(--kc-sbl); box-shadow:0 3px 0 var(--kc-sbld); color:#fff; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-mix { display:flex; align-items:center; gap:8px; margin-top:9px; font-size:15px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-mix .n { flex:none; width:88px; white-space:nowrap; } html body:not(#s1):not(#s2):not(#s3):not(#s4) #presetSheet .ps-mix input.kc-n { flex:none; width:70px; height:31px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-tot { margin-top:9px; text-align:center; font-size:13px; color:var(--kc-ssub); }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-hs { display:flex; flex-direction:column; gap:9px; margin-top:10px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-hs .r { display:flex; gap:7px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-hs .r > div { flex:1 1 0; display:flex; justify-content:center; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h { position:relative; flex:none; width:52px; height:52px; cursor:pointer; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h .f { position:absolute; left:0; top:0; right:0; bottom:0; box-sizing:border-box; border:3px solid #fff; border-radius:14px; overflow:hidden; box-shadow:0 0 0 1px #7a4a18; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h .f img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 12%; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h b { position:absolute; right:5px; bottom:2px; font-weight:400; font-size:13px; line-height:1; color:#fff; -webkit-text-stroke:2.5px #3a2f28; paint-order:stroke fill; }
+  html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h .ck { position:absolute; left:-6px; top:-6px; width:20px; height:20px; box-sizing:border-box; display:none; align-items:center; justify-content:center; border:2px solid #fff; border-radius:50%; background:var(--kc-sbl); color:#fff; font-size:11px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h.on .f { border-color:var(--kc-sbl); box-shadow:0 0 0 2px var(--kc-sbl); } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h.on .ck { display:flex; }
+  @media (max-width:389px) { html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-h { width:45px; height:45px; } html body:not(#s1):not(#s2):not(#s3):not(#s4) .ps-hs .r { gap:4px; } }
   /* v2209: World map Search in the simple style (Harley, 2 Jan: "Put the ones you just mocked up into the game"). Mockup: dev/mockups/map_search */
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet { box-sizing:border-box; border-radius:24px 24px 0 0; padding:11px 8px calc(11px + env(safe-area-inset-bottom,0px)); background:var(--kc-s1); box-shadow:0 -4px 0 var(--kc-s2); color:var(--kc-sink); font-family:'KS Title','Lilita One',sans-serif; font-weight:400; }
   html body:not(#s1):not(#s2):not(#s3):not(#s4) #monSearchSheet .mq-top { display:flex; align-items:center; gap:7px; padding:0 2px 11px; }
@@ -6734,6 +6667,7 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
                 <div class="dev-tools-hint" style="margin-top:10px;">🕊️ Peace Shield on the World map (v2203): the three looks, on this device only. Show = a look-only preview, nobody is really shielded by it:</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Waves:</span><select id="pcStyle" class="dev-btn"><option value="0">A. Soft waves</option><option value="1">B. Sharp rings</option><option value="2">C. Streaky energy</option></select></div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Show on:</span><select id="pcShow" class="dev-btn"><option value="">Shielded cities only</option><option value="mine">My city (preview)</option><option value="all">Every city (preview)</option></select></div>
+                <div class="dev-tools-row"><button type="button" class="dev-btn" id="devQ2">Unlock the 2nd build queue</button></div>
                 <div class="dev-tools-hint" style="margin-top:10px;">🔰 Deflector Dome waves (v2207), on this device only:</div>
                 <div class="dev-tools-row"><span class="dev-tools-hint" style="width:88px;">Waves:</span><select id="dmStyle" class="dev-btn"><option value="1">B. Sharp rings</option><option value="2">C. Streaky energy</option></select></div>
                 <div class="dev-tools-hint" style="margin-top:10px;">🔷 Hex Shield — the real absorb weapon (More ▸ Weapons): a hex-grid shield worth Lv1 10% / Lv10 30% / Lv30 50% / Lv50 70% of max HP. Dome vs sphere is a dev-only look switch. Changes show live in Conquest and the Arena:</div>
@@ -7087,12 +7021,9 @@ function ksA(p, lazy) { var u; try { u = new URL(p, document.baseURI).href; } ca
         <div id="techTabs" class="techtabs"></div>
         <div id="techList"></div>
       </div>
-      <div id="buildingsModeContent" style="display:none;">
+      <div id="buildingsModeContent" class="rig-on" style="display:none;">
         <h2 style="margin:0 0 10px;">🏗️ Buildings</h2>
-        <div id="bldViewTabs" class="rig-vt"><span data-bv="rig">🛢️ Rig</span><span data-bv="list">📋 List</span></div>
-        <div id="rigView" style="display:none;"></div>
-        <div id="buildingsProdStats" style="margin-bottom:14px;"></div>
-        <div id="buildingsList"></div>
+        <div id="rigView"></div>
       </div>
       <div id="cardsModeContent" style="display:none;">
         <h2 style="margin:0 0 10px;">🃏 Cards</h2>
@@ -16677,7 +16608,7 @@ function uiSfx(name, vol, fight) { /* fight = also on a battle screen (only the 
     if (playSfxOverrideIfSet("ui_" + name)) return; var ctx = getSfxCtx(); if (!ctx) return; sfxEnsureRunning(ctx); var e = uiSfxBuf(name), v = vol == null ? UI_SFX_VOL[name] : vol;
     var go = function (b) { if (!b) return; var n = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = v; n.buffer = b; n.connect(g); g.connect(ctx.destination); n.start(0); };
     if (e.buffer) go(e.buffer); else e.promise.then(function (b) { if (performance.now() - now < 400) go(b); }); } catch (err) {} }
-var UI_POPS = ".hd-overlay, #bagPop, #dealPop, #rtPop, #slPop, #trainPop, #ahPop, #ruWin, #lsPop, #wbPop, #utilPopup, #monCardOverlay, #monSearchSheet, #heroPickSheet, #presetSheet, #dailySheet, #bookmarkSheet, #evWin, #trWin, #warWin, #atWin, #vipWin, #drWin, #hdWin, #amWin, #soWin, #avPick, #ksPick, #warPick, #ksAsk, #idleStatsPop, #forgePanel, #mailPanel, #govProfileOverlay, #repFull";
+var UI_POPS = ".hd-overlay, #bagPop, #dealPop, #bldPop, #rtPop, #slPop, #trainPop, #ahPop, #ruWin, #lsPop, #wbPop, #utilPopup, #monCardOverlay, #monSearchSheet, #heroPickSheet, #presetSheet, #dailySheet, #bookmarkSheet, #evWin, #trWin, #warWin, #atWin, #vipWin, #drWin, #hdWin, #amWin, #soWin, #avPick, #ksPick, #warPick, #ksAsk, #idleStatsPop, #forgePanel, #mailPanel, #govProfileOverlay, #repFull";
 function uiPopsOpen() { var o = []; [].forEach.call(document.querySelectorAll(UI_POPS), function (x) { if (x.firstElementChild && (window.__u_click ? (x.style.display ? x.style.display !== "none" : /(^|\s)(show|open)(\s|$)/.test(x.className) || (x.id === "mailPanel" && document.body.classList.contains("mail-open"))) : getComputedStyle(x).display !== "none")) o.push(x.id || x.className); }); return o; }
 function uiInFight() { return (appScreen === "conquest" && (appSub === "scene" || !appSub) && !uiPopsOpen().length) || (appScreen === "more" && (appSub === "td" || appSub === "gauntlet" || (appSub === "arena" && (arenaBattleRunning || ARS.busy)))); }
 document.addEventListener("click", function (e) { /* taps */
@@ -17622,7 +17553,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2210";
+var KS_BUILD = "v2211";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */
@@ -18137,13 +18068,6 @@ var STATS_ROWS = [
 // (rendered near the top, above the building list) per user request — these
 // are the resource/RP production rates specifically, which read more
 // naturally next to the buildings that actually generate them.
-var BUILDING_PROD_ROWS = [
-  { icon: "🧠", label: "Research Point Production", type: "rate", unit: "🔬/s", get: researchRate },
-  { icon: "🌾", label: "Food Production", type: "rate", unit: "/s", get: function () { return productionRate("food"); } },
-  { icon: "🌲", label: "Wood Production", type: "rate", unit: "/s", get: function () { return productionRate("wood"); } },
-  { icon: "⛰️", label: "Stone Production", type: "rate", unit: "/s", get: function () { return productionRate("stone"); } },
-  { icon: "💰", label: "Gold Production", type: "rate", unit: "/s", get: function () { return productionRate("gold"); } }
-];
 function statValueText(row) {
   var v = row.get();
   if (row.type === "pct") return (Math.round(v * 10) / 10) + "%";
@@ -18290,21 +18214,7 @@ document.getElementById("resBtn").onclick = function () { document.getElementByI
 document.getElementById("resCloseBtn").onclick = function () { document.getElementById("resOverlay").style.display = "none"; };
 document.getElementById("resOverlay").onclick = function (e) { if (e.target.id === "resOverlay") this.style.display = "none"; };
 
-function renderBuildingProdStats() {
-  var el = document.getElementById("buildingsProdStats");
-  if (!el) return;
-  el.innerHTML = ""; el.style.display = "none"; return; /* v1178 (Harley): the rates moved to the red bag (Resources popup) */
-  BUILDING_PROD_ROWS.forEach(function (row) {
-    var div = document.createElement("div");
-    div.className = "tech";
-    div.innerHTML =
-      '<div class="icon-badge">' + row.icon + '</div>' +
-      '<div style="flex:1;"><div class="name">' + row.label + '</div>' +
-      '<div class="stat-line cur">' + statValueText(row) + '</div></div>';
-    el.appendChild(div);
-  });
-}
-/* v1022: what's stopping this upgrade - a checklist (✓ / ✗) of building requirements, a free builder and each resource (need / have / missing) */
+
 function rqRow(ok, ic, title, sub, stat) { return '<div class="rq-row ' + (ok ? "ok" : "no") + '"><span class="rq-ic">' + ic + '</span><span class="rq-t">' + title + (sub ? "<small>" + sub + "</small>" : "") + '</span><span class="rq-s">' + (stat || (ok ? "✓" : "✗")) + '</span></div>'; }
 /* v2176: "Use items" - the Backpack fills what an upgrade / research / training / healing is short of, then it starts. alt = [label, fn] = a second choice */
 var RUW = null;
@@ -18329,16 +18239,17 @@ function resUseClick(e) {
 }
 function bldUseOffer(key) { /* only resources are missing and the Backpack has some */
   if (!game.meetsRequirements(key) || game.buildQueueUsed() >= game.buildQueueSlots()) return false; var lv = game.state.buildings[key].level + 1;
-  return resUseOffer(costFor(key, lv), [lv === 1 ? "build" : "upgrade", BUILDING_DEFS[key].name + " Lv " + lv], function () { game.startUpgrade(key); try { rtPopEl().style.display = "none"; } catch (e) {} }); }
+  return resUseOffer(costFor(key, lv), [lv === 1 ? "build" : "upgrade", BUILDING_DEFS[key].name + " Lv " + lv], function () { game.startUpgrade(key); try { bldPopClose(); } catch (e) {} }); }
+function bldPopClose() { var p = document.getElementById("bldPop"); if (p) p.style.display = "none"; }
 function bldNeedsOpen(key) {
   if (bldUseOffer(key)) return;
   var def = BUILDING_DEFS[key], b = game.state.buildings[key], to = b.level + 1, cost = costFor(key, to), R = game.state.resources, rows = "";
   Object.keys(def.requires || {}).forEach(function (r) { var have = game.state.buildings[r].level, need = def.requires[r]; rows += rqRow(have >= need, BUILDING_ICON[r] || "🏗️", BUILDING_DEFS[r].name + " Lv " + need, "You have Lv " + have); });
   var busy = Object.keys(game.state.buildings).filter(function (k) { return game.state.buildings[k].upgrading; }), qOk = game.buildQueueUsed() < game.buildQueueSlots();
-  rows += rqRow(qOk, "🔨", "A free builder", qOk ? "" : "Busy: " + busy.map(function (k) { return BUILDING_DEFS[k].name + " (" + fmtTime((game.state.buildings[k].upgrading.finishAt - vnow()) / 1000) + " left)"; }).join(", "));
-  Object.keys(cost).forEach(function (r) { var have = Math.floor(R[r] || 0), ok = have >= cost[r]; rows += rqRow(ok, RES_ICON[r], fmt(cost[r]) + " " + r.charAt(0).toUpperCase() + r.slice(1), "You have " + fmt(have), ok ? "✓" : "−" + fmt(cost[r] - have)); });
-  var pop = rtPopEl(); pop.setAttribute("data-k", "bld:" + key);
-  document.getElementById("rtDetail").innerHTML = '<button class="rt-x" aria-label="Close">✕</button><div class="rt-dn" style="margin-bottom:2px">' + (BUILDING_ICON[key] || "🏗️") + " " + def.name + '</div><div style="opacity:.85">' + (b.level === 0 ? "Build" : "Upgrade to Lv " + to) + " - requirements:</div>" + '<div class="rq-list">' + rows + '</div>';
+  rows += rqRow(qOk, "🔨", "Free builder", qOk ? "" : "Busy: " + busy.map(function (k) { return BUILDING_DEFS[k].name + ", " + fmtTime((game.state.buildings[k].upgrading.finishAt - vnow()) / 1000) + " left"; }).join(", "));
+  Object.keys(cost).forEach(function (r) { var have = Math.floor(R[r] || 0), ok = have >= cost[r]; rows += rqRow(ok, RES_ICON[r], fmtCompact(cost[r]) + " " + r.charAt(0).toUpperCase() + r.slice(1), "You have " + fmtCompact(have), ok ? "✓" : "−" + fmtCompact(cost[r] - have)); });
+  var pop = document.getElementById("bldPop"); if (!pop) { pop = document.createElement("div"); pop.id = "bldPop"; document.body.appendChild(pop); pop.addEventListener("click", function (e) { if (e.target === pop || (e.target.closest && e.target.closest(".sm-x"))) bldPopClose(); }); }
+  pop.innerHTML = '<div class="mk mk-box">' + rigCardHead(key, b.level === 0 ? "To build it you need" : "Level " + to + " needs") + '<div class="mk-pg"><div class="rq-list">' + rows + "</div></div></div>"; rigCardPic(pop, key); /* v2211 */
   pop.style.display = "flex";
 }
 /* v1247 (Harley: "time to evolve"): the city is now the side view of an oil rig - each room is a building. Art: art/originals/rig/
@@ -18356,32 +18267,28 @@ var RIG_WAVES_WEBM = "data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2V
 var RIG_WAVES_POSTER = "data:image/webp;base64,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";
 var RIG_WAVES_W = 960, RIG_WAVES_H = 126, RIG_WAVES_LINE = 44;
 function rigWavesPlay(on) { var v = document.getElementById("rigWaves"); if (!v) return; try { if (on) { if (v.paused) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } } else if (!v.paused) v.pause(); } catch (e) {} }
-var RIG_GO = { barracks: ["troops", "🛡️ Train"], archery: ["troops", "🛡️ Train"], stable: ["troops", "🛡️ Train"], academy: ["research", "📚 Research"], infirmary: ["infirmary", "🏥 Heal"], commandcenter: ["formations", "⚔️ Formations"] };
-function bldView() { try { return localStorage.getItem("kingdom_bld_view_v1") === "list" ? "list" : "rig"; } catch (e) { return "rig"; } }
-function setBldView(v) { try { localStorage.setItem("kingdom_bld_view_v1", v); } catch (e) {} rigSel = null; renderBuildings(); }
-/* one building's status lines + its main button, for the rig card (same rules as the list rows) */
+var RIG_GO = { barracks: ["troops", "Train"], archery: ["troops", "Train"], stable: ["troops", "Train"], academy: ["research", "Research"], infirmary: ["infirmary", "Heal"], commandcenter: ["formations", "Formations"] };
+try { localStorage.removeItem("kingdom_bld_view_v1"); } catch (e) {} /* v2211: the List view is gone (Harley: "its safe to remove that from the game") */
+/* v2211: what the room card says about a building + its main button. Ticking text sits in [data-rc] so the card isn't rebuilt under a finger every second */
 function bldStatus(key) {
-  var def = BUILDING_DEFS[key], b = game.state.buildings[key], meets = game.meetsRequirements(key), html = "";
+  var def = BUILDING_DEFS[key], b = game.state.buildings[key], meets = game.meetsRequirements(key), html = "", ex = "";
   var qFull = game.buildQueueUsed() >= game.buildQueueSlots();
-  if (def.deploy) html += '<div class="sub">🎖️ March size +' + fmt(ccDeploy(b.level)) + (b.level < def.maxLevel ? ' (next +' + fmt(ccDeploy(b.level + 1)) + ')' : '') + '</div>';
-  if (!meets) {
-    html += '<div class="locked">🔒 Requires ' + Object.keys(def.requires).map(function (r) { return BUILDING_DEFS[r].name + " Lv" + def.requires[r]; }).join(", ") + '</div>';
-  } else if (b.upgrading) {
-    var remain = (b.upgrading.finishAt - vnow()) / 1000, pct = Math.max(0, Math.min(100, 100 - (remain / b.upgrading.duration) * 100));
-    html += '<div class="sub">⏳ Upgrading to Lv ' + b.upgrading.toLevel + ' — ' + fmtTime(remain) + '</div><div class="progress"><div style="width:' + pct + '%"></div></div>' + speedupBtnsHtml("build", key);
-  } else if (b.level >= def.maxLevel) html += '<div class="sub">✅ Max level</div>';
+  if (def.deploy) ex += '<div class="rc-ln">March size +' + fmt(ccDeploy(b.level)) + (b.level < def.maxLevel ? ", next +" + fmt(ccDeploy(b.level + 1)) : "") + "</div>";
+  if (def.trains && b.level > 0 && b.queue.length) ex += '<div class="rc-ln">' + (b.queue[0].promoteFrom ? "Promoting " : "Training ") + b.queue.map(function (q) { return fmt(q.count) + " " + TROOP_DEFS[q.troopType].name; }).join(", ") + "</div>";
+  if (b.upgrading) html = '<div class="mk-cd"><div class="rc-h"><span>' + (b.level === 0 ? "Building" : "Upgrading to Lv " + b.upgrading.toLevel) + '</span><small data-rc="t"></small></div><div class="mk-bar"><i data-rc="b"></i></div>' + ex + "</div>" + rigSpeedups(key);
+  else if (b.level >= def.maxLevel) html = '<div class="mk-cd"><div class="rc-h"><span>Max level reached</span></div>' + ex + "</div>";
+  else if (!meets) html = '<div class="mk-cd"><div class="rc-h"><span>🔒 Needs ' + Object.keys(def.requires).map(function (r) { return BUILDING_DEFS[r].name + " Lv " + def.requires[r]; }).join(", ") + "</span></div>" + ex + "</div>";
   else {
     var cost = costFor(key, b.level + 1), t = timeFor(key, b.level + 1) / game.buildSpeedMult();
-    html += '<div class="sub">Next: ' + Object.keys(cost).map(function (r) { return '<span class="' + ((game.state.resources[r] || 0) >= cost[r] ? "cost-ok" : "cost-short") + '">' + RES_ICON[r] + fmt(cost[r]) + '</span>'; }).join(" ") + ' · ' + fmtTime(t) + '</div>';
+    html = '<div class="mk-cd"><div class="rc-h"><span>' + (b.level === 0 ? "Build it" : "Upgrade to Lv " + (b.level + 1)) + "</span><small>⏱ " + fmtTime(t) + '</small></div><div class="rc-c">' + Object.keys(cost).map(function (r) { var have = Math.floor(game.state.resources[r] || 0), ok = have >= cost[r]; return '<div class="c' + (ok ? "" : " no") + '">' + RES_ICON[r] + "<span>" + fmtCompact(cost[r]) + "</span><small" + (ok ? ">✓" : ' data-rch="' + r + '">') + "</small></div>"; }).join("") + "</div>" + ex + "</div>";
   }
-  if (def.trains && b.level > 0 && b.queue.length) html += '<div class="queueitem">' + (b.queue[0].promoteFrom ? "⬆ Promoting: " : "⚙️ Training: ") + b.queue.map(function (q) { return q.count + "x " + TROOP_DEFS[q.troopType].name; }).join(", ") + '</div>';
-  var btn = null;
-  if (!b.upgrading && b.level < def.maxLevel) {
-    var cost2 = costFor(key, b.level + 1), short2 = !Object.keys(cost2).every(function (r) { return game.state.resources[r] >= cost2[r]; });
-    btn = { text: !meets ? "🔒 Requirements" : qFull ? "Builders busy" : (b.level === 0 ? "Build" : "Upgrade"), blocked: !meets || qFull || short2 };
-  }
+  var btn = null; if (!b.upgrading && b.level < def.maxLevel) btn = { text: !meets ? "Requirements" : qFull ? "Builders busy" : b.level === 0 ? "Build" : "Upgrade", q: !meets || qFull };
   return { html: html, btn: btn };
 }
+function rigSpeedups(key) { /* the speed-ups you own for it, four a row; the tap itself is handled by the [data-su] listener */
+  var su = game.state.speedups || {}, l = SU_KINDS.filter(function (k) { return su[k[0]] > 0 && game.speedupTargets(k[0], "build"); }), h = ""; if (!l.length) return "";
+  var per = l.length === 4 || l.length > 6 ? 4 : 3; for (var i = 0; i < l.length; i += per) { h += '<div class="r">'; for (var c = 0; c < per; c++) { var k = l[i + c]; h += "<div>" + (k ? evTile("speedup_" + k[0], su[k[0]]) + '<button type="button" class="kc-btn b" data-su="' + k[0] + '" data-suw="build" data-suk="' + key + '">Use</button>' : "") + "</div>"; } h += "</div>"; }
+  return '<div class="mk-cd"><div class="rc-h"><span>Speed up</span></div><div class="rc-su">' + h + "</div></div>"; }
 function bldAct(key) {
   var cost2 = costFor(key, game.state.buildings[key].level + 1);
   if (!game.meetsRequirements(key) || game.buildQueueUsed() >= game.buildQueueSlots() || !Object.keys(cost2).every(function (r) { return game.state.resources[r] >= cost2[r]; })) { bldNeedsOpen(key); return; }
@@ -18391,25 +18298,29 @@ function rigRoomBadge(key) {
   var def = BUILDING_DEFS[key], b = game.state.buildings[key], big = key === "townhall" ? " big" : "";
   if (!game.meetsRequirements(key) && b.level === 0) return '<span class="rig-lv lk' + big + '">🔒</span>';
   if (b.upgrading) {
-    var remain = (b.upgrading.finishAt - vnow()) / 1000, pct = Math.max(0, Math.min(100, 100 - (remain / b.upgrading.duration) * 100));
-    return '<span class="rig-lv up' + big + '">⏳ ' + fmtTime(remain) + '</span><div class="rig-bar"><div style="width:' + pct + '%"></div></div>';
+    var remain = (b.upgrading.finishAt - vnow()) / 1000;
+    return '<span class="rig-lv up' + big + '">⏳ ' + fmtTime(remain) + "</span>";
   }
   if (b.level === 0) return '<span class="rig-lv nb' + big + '">Build</span>';
   return '<span class="rig-lv' + big + '">' + (key === "townhall" ? "⚙️ " : "") + 'Lv ' + b.level + '</span>' + (def.trains && b.queue.length ? '<span class="rig-tr">⚙️</span>' : "");
 }
+function rigCardHead(key, sub) { return '<div class="mk-hd"><div class="rc-pic"></div><div class="nm"><b>' + BUILDING_DEFS[key].name + "</b><small>" + sub + '</small></div><div class="sm-x" role="button" aria-label="Close" data-rigx="1"></div></div>'; }
+function rigCardPic(box, key) { /* the room itself, cut out of the rig picture (one <img> moved around: its src is big on the web) */
+  var el = box.querySelector(".rc-pic"), r = RIG_ROOMS.filter(function (x) { return x[0] === key; })[0]; if (!el || !r) return; var im = box._rcPic || (box._rcPic = new Image()); if (!im.src) { im.alt = ""; im.src = RIG_IMG; }
+  var big = r[3] > 60, w = 70 / (r[3] / 100) * (big ? 2 : 1.04), h = w * 1758 / 760; im.style.width = w + "px"; im.style.height = h + "px"; im.style.left = -(r[1] / 100 * w + (big ? 36 : 1.4)) + "px"; im.style.top = -(r[2] / 100 * h + (big ? 8 : 5)) + "px"; el.appendChild(im); }
 function rigCardHtml(key) {
-  var def = BUILDING_DEFS[key], b = game.state.buildings[key], st = bldStatus(key), go = RIG_GO[key];
-  var btns = (st.btn ? '<button type="button" class="secondary rig-b' + (st.btn.blocked ? " blocked" : "") + '" data-rigact="' + key + '">' + st.btn.text + '</button>' : "") +
-    (go && b.level > 0 ? '<button type="button" class="secondary rig-b" data-riggo="' + go[0] + '">' + go[1] + '</button>' : "");
-  return '<div class="rc-h"><b>' + (BUILDING_ICON[key] || "🏗️") + ' ' + def.name + '</b><span>Lv ' + b.level + '</span></div>' + st.html + (btns ? '<div class="rc-b">' + btns + '</div>' : "") + '<i class="rc-x" data-rigx="1">✕</i>';
+  var b = game.state.buildings[key], st = bldStatus(key), go = RIG_GO[key];
+  var btns = (st.btn ? '<button type="button" class="kc-btn' + (st.btn.q ? " q" : "") + '" data-rigact="' + key + '">' + st.btn.text + "</button>" : "") + (go && b.level > 0 ? '<button type="button" class="kc-btn b" data-riggo="' + go[0] + '">' + go[1] + "</button>" : "");
+  return rigCardHead(key, b.level > 0 ? "Level " + b.level : "Not built yet") + '<div class="mk-pg">' + st.html + (btns ? '<div class="mk-bs">' + btns + "</div>" : "") + '</div><div class="tl"></div>';
 }
-/* the card covers the room next door: left room -> right room, right -> left, the engine room (Town Hall) -> the floor above it */
-function rigCardPos(key) {
-  var r = RIG_ROOMS.filter(function (x) { return x[0] === key; })[0]; if (!r) return null;
-  if (key === "townhall") return { l: 26, t: r[2] - 10.4, w: 48 };
-  var left = r[1] < 40;
-  return { l: left ? 53 : 8.2, t: r[2], w: 38.8 };
-}
+/* the card points at its room: under it in the top three floors, above it further down (placed by its bottom edge, so its height isn't needed) */
+function rigCardPlace(card, key) {
+  var r = RIG_ROOMS.filter(function (x) { return x[0] === key; })[0], W = card.parentNode.clientWidth || Math.min(640, window.innerWidth * 0.92), cx = (r[1] + r[3] / 2) / 100 * W, L = Math.max(-6, Math.min(W - 294, cx - 150)), up = r[2] > 35;
+  card.className = "rig-card mk mk-box" + (up ? " up" : ""); card.style.left = Math.round(L) + "px"; card.style.top = up ? "auto" : r[2] + r[4] + 1.4 + "%"; card.style.bottom = up ? 100 - r[2] + 1.4 + "%" : "auto"; card.querySelector(".tl").style.left = Math.round(cx - L - 11) + "px"; }
+function rigCardShow(n) { /* bring the whole card (and its room) on screen */
+  var card = document.getElementById("rigCard"), lay = document.getElementById("layout"), nav = document.getElementById("bottomNav"); if (!rigSel || !card || !lay) return; var c = card.getBoundingClientRect(); if (!(c.height > 0)) { if (n > 0) setTimeout(function () { rigCardShow(n - 1); }, 70); return; }
+  var top = lay.getBoundingClientRect().top + 8, bot = (nav && nav.offsetHeight ? nav.getBoundingClientRect().top : window.innerHeight) - 12, rm = document.querySelector('.rig-room[data-rk="' + rigSel + '"]').getBoundingClientRect(), lo = Math.max(c.bottom, rm.bottom), hi = Math.min(c.top, rm.top); if (lo - hi > bot - top) { lo = c.bottom; hi = c.top; } /* both, if they fit */
+  var d = lo > bot ? lo - bot : 0; if (hi - d < top) d = hi - top; if (Math.abs(d) > 3) lay.scrollTo({ top: lay.scrollTop + d, behavior: "smooth" }); }
 function rigDrawSea() {
   var sc = document.querySelector("#rigView .rig-scene"), cv = sc && sc.querySelector("canvas"), img = sc && sc.querySelector(".rig-wrap > img");
   if (!cv || !img || !img.offsetHeight) return;
@@ -18427,7 +18338,7 @@ function renderRig() {
   if (!el.querySelector(".rig-scene")) {
     el.innerHTML = '<div class="rig-q" id="rigQ"></div><div class="rig-scene"><video id="rigWaves" muted loop autoplay playsinline preload="auto" poster="' + RIG_WAVES_POSTER + '"><source src="' + RIG_WAVES_MP4 + '" type="video/mp4"><source src="' + RIG_WAVES_WEBM + '" type="video/webm"></video><canvas></canvas><div class="rig-wrap"><img src="' + RIG_IMG + '" alt="" draggable="false">' +
       RIG_ROOMS.map(function (r) { return '<div class="rig-room" data-rk="' + r[0] + '" style="left:' + r[1] + '%;top:' + r[2] + '%;width:' + r[3] + '%;height:' + r[4] + '%"></div>'; }).join("") +
-      '<div class="rig-card" id="rigCard" style="display:none;"></div></div></div>';
+      '<div class="rig-card mk mk-box" id="rigCard" style="display:none;"></div></div></div>';
     rigSeaKey = "";
     el.querySelector("img").addEventListener("load", rigDrawSea);
     try { var wv = document.getElementById("rigWaves"); wv.muted = true; wv.defaultMuted = true; wv.setAttribute("muted", ""); } catch (e) {} /* iOS only autoplays muted video */
@@ -18439,7 +18350,7 @@ function renderRig() {
       if (t.closest("[data-rigx]")) { rigSel = null; renderRig(); return; }
       if (t.closest("#rigCard")) return;
       var room = t.closest(".rig-room"), k = room && room.getAttribute("data-rk");
-      rigSel = k && k !== rigSel ? k : null; renderRig();
+      rigSel = k && k !== rigSel ? k : null; renderRig(); if (rigSel) rigCardShow(8);
     });
   }
   var qe = document.getElementById("rigQ"); if (qe) qe.innerHTML = '🔨 Build queue: <b>' + game.buildQueueUsed() + '/' + game.buildQueueSlots() + '</b> · tap a room';
@@ -18451,90 +18362,16 @@ function renderRig() {
   });
   var card = document.getElementById("rigCard");
   if (card) {
-    var p = rigSel && rigCardPos(rigSel);
-    if (!p) { card.style.display = "none"; card._h = ""; }
+    if (!rigSel) { card.style.display = "none"; card._h = ""; }
     else {
-      card.style.display = ""; card.style.left = p.l + "%"; card.style.top = p.t + "%"; card.style.width = p.w + "%";
-      var ch = rigCardHtml(rigSel); if (card._h !== ch) { card.innerHTML = ch; card._h = ch; }
+      card.style.display = ""; var ch = rigCardHtml(rigSel), up = game.state.buildings[rigSel].upgrading; if (card._h !== ch) { card.innerHTML = ch; card._h = ch; rigCardPic(card, rigSel); rigCardPlace(card, rigSel); }
+      [].forEach.call(card.querySelectorAll("[data-rch]"), function (e) { var hv = Math.floor(game.state.resources[e.getAttribute("data-rch")] || 0), hx = "have " + (hv >= 1e4 && hv < 1e6 ? Math.floor(hv / 1e3) + "K" : fmtCompact(hv)); if (e.textContent !== hx) e.textContent = hx; });
+      if (up) { var rem = (up.finishAt - vnow()) / 1000, te = card.querySelector('[data-rc="t"]'), be = card.querySelector('[data-rc="b"]'), tx = fmtTime(rem), pc = Math.max(0, Math.min(100, 100 - rem / up.duration * 100)).toFixed(1) + "%"; if (te && te.textContent !== tx) te.textContent = tx; if (be && be.style.width !== pc) be.style.width = pc; }
     }
   }
   rigDrawSea(); rigWavesPlay(true);
 }
-function renderBuildings() {
-  /* v1247: the rig is the default view; the old list is one tap away */
-  var bmc = document.getElementById("buildingsModeContent"), bv = bldView(), vt = document.getElementById("bldViewTabs"), rv = document.getElementById("rigView");
-  if (vt && !vt._wired) { vt._wired = true; vt.addEventListener("click", function (e) { var t = e.target.closest("[data-bv]"); if (t) setBldView(t.getAttribute("data-bv")); }); }
-  if (vt) vt.querySelectorAll("[data-bv]").forEach(function (x) { x.className = x.getAttribute("data-bv") === bv ? "on" : ""; });
-  if (bmc) bmc.classList.toggle("rig-on", bv === "rig");
-  if (bmc) { bmc.classList.toggle("bv-list", bv !== "rig"); /* v1985: the List view is a framed page with its own title bar (like Troops / Research) */
-    if (!bmc.querySelector(":scope > .ksbar") && typeof ksBarEl === "function") bmc.insertBefore(ksBarEl("Buildings", "🏗️", function () { setBldView("rig"); }), bmc.firstChild); }
-  if (rv) rv.style.display = bv === "rig" ? "" : "none";
-  if (bv === "rig") { renderRig(); if (vt && rv && vt.parentNode !== rv) rv.insertBefore(vt, rv.firstChild); return; } /* v1248: the toggle floats on the rig's sky */
-  if (vt && rv && vt.parentNode === rv) rv.parentNode.insertBefore(vt, rv);
-  var el = document.getElementById("buildingsList");
-  el.innerHTML = "";
-  var qFull = game.buildQueueUsed() >= game.buildQueueSlots();
-  var qBar = document.createElement("div"); qBar.className = "dev-tools-hint"; qBar.style.cssText = "margin:0 0 8px;display:flex;justify-content:space-between;";
-  qBar.innerHTML = '<span>🔨 Build queue: <b>' + game.buildQueueUsed() + '/' + game.buildQueueSlots() + '</b>' + (game.buildQueueSlots() < 2 ? ' · 2nd queue locked' : '') + '</span><a href="#" id="devQ2" style="color:#7a6a4a;">dev: ' + (game.state.buildQueue2 ? 'lock' : 'unlock') + ' 2nd</a>';
-  el.appendChild(qBar);
-  qBar.querySelector("#devQ2").onclick = function (e) { e.preventDefault(); game.state.buildQueue2 = !game.state.buildQueue2; persist(); render(); };
-  Object.keys(BUILDING_DEFS).forEach(function (key) {
-    var def = BUILDING_DEFS[key], b = game.state.buildings[key];
-    var row = document.createElement("div");
-    var meets = game.meetsRequirements(key);
-    row.className = "bld" + (!meets ? " locked-row" : "");
-    var infoHtml = '<div class="name">' + def.name + ' <span class="lvlbadge">Lv ' + b.level + '</span></div>';
-    if (def.deploy) infoHtml += '<div class="sub">🎖️ March size +' + fmt(ccDeploy(b.level)) + (b.level < def.maxLevel ? ' (next +' + fmt(ccDeploy(b.level + 1)) + ')' : '') + '</div>'; /* v1240 */
-    if (!meets) {
-      var reqTxt = Object.keys(def.requires).map(function (r) { return BUILDING_DEFS[r].name + " Lv" + def.requires[r]; }).join(", ");
-      infoHtml += '<div class="locked">🔒 Requires ' + reqTxt + '</div>';
-    } else if (b.upgrading) {
-      var remain = (b.upgrading.finishAt - vnow()) / 1000;
-      infoHtml += '<div class="sub">⏳ Upgrading to Lv ' + b.upgrading.toLevel + ' — ' + fmtTime(remain) + '</div>';
-      var dur = b.upgrading.duration;
-      var pct = Math.max(0, Math.min(100, 100 - (remain / dur) * 100));
-      infoHtml += '<div class="progress"><div style="width:' + pct + '%"></div></div>' + speedupBtnsHtml("build", key);
-    } else if (b.level >= def.maxLevel) {
-      infoHtml += '<div class="sub">✅ Max level</div>';
-    } else {
-      var cost = costFor(key, b.level + 1), t = timeFor(key, b.level + 1) / game.buildSpeedMult();
-      var costTxt = Object.keys(cost).map(function (r) { return '<span class="' + ((game.state.resources[r] || 0) >= cost[r] ? "cost-ok" : "cost-short") + '">' + RES_ICON[r] + fmt(cost[r]) + '</span>'; }).join(" ");
-      infoHtml += '<div class="sub">Next: ' + costTxt + ' · ' + fmtTime(t) + '</div>';
-    }
-    if (def.trains && b.level > 0 && b.queue.length) {
-      infoHtml += '<div class="queueitem">' + (b.queue[0].promoteFrom ? "⬆ Promoting: " : "⚙️ Training: ") + b.queue.map(function (q) { return q.count + "x " + TROOP_DEFS[q.troopType].name; }).join(", ") + ' · ' + fmtTime(Math.max(0, (b.queue[b.queue.length - 1].finishAt - vnow()) / 1000)) + ' left</div>'; /* v1218: time left shown here too */
-      // Progress bar for the currently-active job (queue[0]) only — same
-      // treatment as the upgrade bar above. startedAt/duration are only
-      // present on jobs queued after this feature shipped, so an
-      // already-in-progress job from an older save (missing those fields)
-      // just falls back to no bar rather than a broken/NaN one.
-      var activeJob = b.queue[0];
-      if (activeJob.duration) {
-        var remainQ = (activeJob.finishAt - vnow()) / 1000;
-        var pctQ = Math.max(0, Math.min(100, 100 - (remainQ / activeJob.duration) * 100));
-        infoHtml += '<div class="progress"><div style="width:' + pctQ + '%"></div></div>';
-      }
-      infoHtml += speedupBtnsHtml("train", key);
-    }
-    var iconBadge = document.createElement("div");
-    iconBadge.className = "icon-badge";
-    iconBadge.textContent = BUILDING_ICON[key] || "🏗️";
-    row.appendChild(iconBadge);
-    var infoDiv = document.createElement("div");
-    infoDiv.className = "info";
-    infoDiv.innerHTML = infoHtml;
-    row.appendChild(infoDiv);
-    if (!b.upgrading && b.level < def.maxLevel) {
-      var btn = document.createElement("button");
-      var cost2 = costFor(key, b.level + 1), short2 = !Object.keys(cost2).every(function (r) { return game.state.resources[r] >= cost2[r]; });
-      btn.textContent = !meets ? "🔒 Requirements" : qFull ? "Builders busy" : (b.level === 0 ? "Build" : "Upgrade");
-      if (!meets || qFull || short2) btn.className = "blocked"; /* v1022: tappable - shows what's missing */
-      btn.onclick = function () { if (!game.meetsRequirements(key) || game.buildQueueUsed() >= game.buildQueueSlots() || !Object.keys(cost2).every(function (r) { return game.state.resources[r] >= cost2[r]; })) { bldNeedsOpen(key); return; } game.startUpgrade(key); persist(); render(); };
-      row.appendChild(btn);
-    }
-    el.appendChild(row);
-  });
-}
+function renderBuildings() { renderRig(); } /* v2211: the rig is the only view */
 
 // ---- Cards tab (dev-side prototype grid) ----
 // Rebuilt fully on every call (same tradeoff as renderBuildings/renderEspers
@@ -19862,15 +19699,16 @@ function techTreeDetail(key) {
 var formationCardEls = null; // [{card, nameInput, inputs, selectBtn}, ...] once built, else null
 /* v1241: formation presets (5): troop mix (% or exact) + heroes. openPresetSheet(idx) lists them to apply to formation idx; ✏️ edits one. */
 var presetSheetState = { idx: 0, edit: -1, draft: null, after: null };
-function openPresetSheet(idx, after) { presetSheetState = { idx: idx, edit: -1, draft: null, after: after || null }; var sh = document.getElementById("presetSheet"); if (!sh) { sh = document.createElement("div"); sh.id = "presetSheet"; document.body.appendChild(sh); } renderPresetSheet(); sh.style.display = "block"; }
+function openPresetSheet(idx, after) { presetSheetState = { idx: idx, edit: -1, draft: null, after: after || null }; var sh = document.getElementById("presetSheet"); if (!sh) { sh = document.createElement("div"); sh.id = "presetSheet"; document.body.appendChild(sh); sh.addEventListener("click", function (e) { if (e.target === sh) closePresetSheet(); }); } renderPresetSheet(); sh.style.display = "flex"; }
 function closePresetSheet() { var sh = document.getElementById("presetSheet"); if (sh) sh.style.display = "none"; }
-function presetSummary(p) { var mix = ["infantry", "archer", "cavalry"].map(function (b) { return TROOP_ICON[b] + " " + (p.mode === "exact" ? fmt(p.mix[b] || 0) : (p.mix[b] || 0) + "%"); }).join("  "); var hs = (p.heroKeys || []).map(function (hk) { return HERO_DEFS[hk] ? HERO_DEFS[hk].icon : ""; }).join(""); return mix + (hs ? " · " + hs : ""); }
+function presetMix(p) { return '<div class="ps-mx">' + ["infantry", "archer", "cavalry"].map(function (b) { return "<span>" + TROOP_ICON[b] + " " + (p.mode === "exact" ? fmtCompact(p.mix[b] || 0) : (p.mix[b] || 0) + "%") + "</span>"; }).join("") + "</div>"; }
+function presetHead(t, id) { return '<div class="mk-tt">' + t + '<div class="sm-x" id="' + id + '" role="button" aria-label="Close"></div></div>'; }
 function renderPresetSheet() {
   var sh = document.getElementById("presetSheet"); if (!sh) return; var S = presetSheetState, P = game.formPresets(), f = game.state.formations[S.idx], h = "";
   if (S.edit < 0) {
-    h += '<div class="ps-top"><h3>⭐ Presets → ' + escapeHtml(f ? f.name : "") + '</h3><button class="ps-x" id="psX">✕</button></div>';
-    P.forEach(function (p, i) { h += '<div class="ps-row"><div class="l">' + escapeHtml(p.name) + '<small>' + presetSummary(p) + '</small></div><button class="ps-ed" data-ed="' + i + '">✏️</button><button class="ps-use" data-use="' + i + '">Use</button></div>'; });
-    h += '<div class="dev-tools-hint">Use fills this formation to its march size with the preset (best tiers first) and puts its heroes in — a hero leaves any other formation.</div>';
+    h += '<div class="ps-in mk">' + presetHead("Presets for " + escapeHtml(f ? f.name : ""), "psX") + '<div class="mk-pg">'; /* v2211: simple style */
+    P.forEach(function (p, i) { h += '<div class="mk-cd ps-row"><div class="t"><div class="n">' + escapeHtml(p.name) + "</div>" + presetMix(p) + "</div>" + mkFaces(p.heroKeys) + '<button class="kc-btn q" data-ed="' + i + '" aria-label="Edit">✏️</button><button class="kc-btn b" data-use="' + i + '">Use</button></div>'; });
+    h += '<div class="mk-nt">Fills the formation to its march size, best troops first. A hero leaves any other formation.</div></div></div>';
     sh.innerHTML = h;
     document.getElementById("psX").onclick = closePresetSheet;
     [].forEach.call(sh.querySelectorAll("[data-use]"), function (b) { b.onclick = function () { var r = game.applyPreset(S.idx, +b.getAttribute("data-use")); persist(); closePresetSheet(); if (S.after) S.after(); render(); try { if (r.skipped && r.skipped.length) miniToast(r.skipped.length + " hero(es) are out marching and were left out"); } catch (e) {} }; });
@@ -19878,22 +19716,22 @@ function renderPresetSheet() {
     return;
   }
   var d = S.draft, ex = d.mode === "exact";
-  h += '<div class="ps-top"><h3>✏️ Edit preset</h3><button class="ps-x" id="psBack">✕</button></div>';
-  h += '<input type="text" id="psName" maxlength="18" value="' + escapeHtml(d.name) + '" style="width:100%;box-sizing:border-box;margin-bottom:4px">';
-  h += '<div class="ps-seg"><button data-mode="ratio" class="' + (ex ? "" : "on") + '">% Ratio</button><button data-mode="exact" class="' + (ex ? "on" : "") + '">Exact numbers</button></div>';
-  ["infantry", "archer", "cavalry"].forEach(function (b) { h += '<div class="ps-mix"><span class="n">' + TROOP_ICON[b] + ' ' + TROOP_DEFS[b].name + '</span><input type="range" data-mr="' + b + '" min="0" max="' + (ex ? 100000 : 100) + '" step="' + (ex ? 100 : 1) + '" value="' + (d.mix[b] || 0) + '"><input type="number" data-mn="' + b + '" min="0" value="' + (d.mix[b] || 0) + '"></div>'; });
-  h += '<div class="dev-tools-hint" id="psTot"></div><div style="margin-top:8px;font-weight:700;font-size:13px">Heroes (' + d.heroKeys.length + '/' + MAX_FORMATION_HEROES + ')</div><div class="ps-heroes">';
-  Object.keys(HERO_DEFS).forEach(function (hk) { var hd = HERO_DEFS[hk], hh = game.state.heroes[hk]; if (hd.class === "governor" || !hh || !hh.owned) return; h += '<button class="ps-h' + (d.heroKeys.indexOf(hk) !== -1 ? " on" : "") + '" data-h="' + hk + '" title="' + escapeHtml(hd.name) + '">' + hd.icon + '<small>' + hh.level + '</small></button>'; });
-  h += '</div><button class="ps-save" id="psSave">💾 Save preset</button>';
+  h += '<div class="ps-in mk">' + presetHead("Edit preset", "psBack") + '<div class="mk-pg"><div class="mk-cd"><input type="text" id="psName" maxlength="18" value="' + escapeHtml(d.name) + '"><div class="ps-seg"><div data-mode="ratio" class="' + (ex ? "" : "on") + '">Percent</div><div data-mode="exact" class="' + (ex ? "on" : "") + '">Exact numbers</div></div>';
+  ["infantry", "archer", "cavalry"].forEach(function (b) { h += '<div class="ps-mix"><span class="n">' + TROOP_ICON[b] + " " + TROOP_DEFS[b].name + '</span><input type="range" class="kc-sl" data-mr="' + b + '" min="0" max="' + (ex ? 100000 : 100) + '" step="' + (ex ? 100 : 1) + '" value="' + (d.mix[b] || 0) + '"><input type="number" class="kc-n" data-mn="' + b + '" min="0" value="' + (d.mix[b] || 0) + '"></div>'; });
+  h += '<div class="ps-tot" id="psTot"></div></div><div class="mk-cd"><div class="rc-h"><span>Heroes</span><small id="psHn"></small></div><div class="ps-hs">';
+  var own = Object.keys(HERO_DEFS).filter(function (hk) { var hh = game.state.heroes[hk]; return HERO_DEFS[hk].class !== "governor" && hh && hh.owned; }), tile = function (hk) { var fc = evFace(hk); return '<div class="ps-h' + (d.heroKeys.indexOf(hk) !== -1 ? " on" : "") + '" data-h="' + hk + '" role="button" aria-label="' + escapeHtml(HERO_DEFS[hk].name) + '"><div class="f" style="background:' + (MK_RAR[HERO_DEFS[hk].rarity] || "#7d848c") + '">' + (fc ? '<img alt="" src="' + fc + '">' : "") + "</div><b>" + game.state.heroes[hk].level + '</b><div class="ck">✓</div></div>'; };
+  for (var hi = 0; hi < own.length; hi += 6) { h += '<div class="r">'; for (var hc = 0; hc < 6; hc++) h += "<div>" + (own[hi + hc] ? tile(own[hi + hc]) : "") + "</div>"; h += "</div>"; }
+  h += (own.length ? "" : '<div class="mk-nt">No heroes yet.</div>') + '</div></div></div><div class="mk-bs"><button class="kc-btn big" id="psSave">Save</button></div></div>';
   sh.innerHTML = h;
   function tot() { var t = 0; ["infantry", "archer", "cavalry"].forEach(function (b) { t += d.mix[b] || 0; }); var e = document.getElementById("psTot"); if (e) e.textContent = ex ? "Total " + fmt(t) + " (trimmed to the march size)" : "Total " + t + "% " + (t === 100 ? "✓" : "(scaled to 100%)"); }
-  tot();
+  function hn() { document.getElementById("psHn").textContent = d.heroKeys.length + " / " + MAX_FORMATION_HEROES; } hn();
+  tot(); [].forEach.call(sh.querySelectorAll("[data-mr]"), slFill);
   document.getElementById("psBack").onclick = function () { S.edit = -1; renderPresetSheet(); };
   document.getElementById("psName").oninput = function () { d.name = this.value; };
   [].forEach.call(sh.querySelectorAll("[data-mode]"), function (b) { b.onclick = function () { var m = b.getAttribute("data-mode"); if (m === d.mode) return; d.mode = m; d.mix = m === "exact" ? { infantry: 1000, archer: 1000, cavalry: 1000 } : { infantry: 34, archer: 33, cavalry: 33 }; renderPresetSheet(); }; });
-  [].forEach.call(sh.querySelectorAll("[data-mr]"), function (r) { r.oninput = function () { var b = r.getAttribute("data-mr"); d.mix[b] = +r.value; sh.querySelector('[data-mn="' + b + '"]').value = r.value; tot(); }; });
-  [].forEach.call(sh.querySelectorAll("[data-mn]"), function (r) { r.oninput = function () { var b = r.getAttribute("data-mn"); d.mix[b] = Math.max(0, parseInt(r.value, 10) || 0); var rr = sh.querySelector('[data-mr="' + b + '"]'); if (d.mix[b] > +rr.max) rr.max = String(d.mix[b]); rr.value = String(d.mix[b]); tot(); }; });
-  [].forEach.call(sh.querySelectorAll("[data-h]"), function (b) { b.onclick = function () { var hk = b.getAttribute("data-h"), q = d.heroKeys.indexOf(hk); if (q !== -1) d.heroKeys.splice(q, 1); else if (d.heroKeys.length < MAX_FORMATION_HEROES) d.heroKeys.push(hk); renderPresetSheet(); }; });
+  [].forEach.call(sh.querySelectorAll("[data-mr]"), function (r) { r.oninput = function () { var b = r.getAttribute("data-mr"); d.mix[b] = +r.value; sh.querySelector('[data-mn="' + b + '"]').value = r.value; slFill(r); tot(); }; });
+  [].forEach.call(sh.querySelectorAll("[data-mn]"), function (r) { r.oninput = function () { var b = r.getAttribute("data-mn"); d.mix[b] = Math.max(0, parseInt(r.value, 10) || 0); var rr = sh.querySelector('[data-mr="' + b + '"]'); if (d.mix[b] > +rr.max) rr.max = String(d.mix[b]); rr.value = String(d.mix[b]); slFill(rr); tot(); }; });
+  [].forEach.call(sh.querySelectorAll("[data-h]"), function (b) { b.onclick = function () { var hk = b.getAttribute("data-h"), q = d.heroKeys.indexOf(hk); if (q !== -1) d.heroKeys.splice(q, 1); else if (d.heroKeys.length < MAX_FORMATION_HEROES) d.heroKeys.push(hk); b.classList.toggle("on", d.heroKeys.indexOf(hk) !== -1); hn(); }; });
   document.getElementById("psSave").onclick = function () { game.savePreset(S.edit, d); persist(); S.edit = -1; renderPresetSheet(); };
 }
 /* v1242 (Harley: "the formation window was different from your mockup"): the formation card rebuilt to match the approved mockup -
@@ -38850,6 +38688,7 @@ function initHexShieldPanel() {
   [["hxSize", "size"], ["hxHue", "hue"], ["hxGrid", "grid"], ["hxGlass", "glass"]].forEach(function (p) {
     document.getElementById(p[0]).addEventListener("input", function () { hexShieldCfg[p[1]] = parseFloat(this.value); hexShieldSyncPanel(); saveHexShieldCfg(); });
   });
+  var q2 = document.getElementById("devQ2"); if (q2) { var q2t = function () { q2.textContent = game.state.buildQueue2 ? "Lock the 2nd build queue" : "Unlock the 2nd build queue"; }; q2t(); q2.addEventListener("click", function () { game.state.buildQueue2 = !game.state.buildQueue2; persist(); render(); q2t(); }); } /* was in the Buildings list */
   var dmS = document.getElementById("dmStyle"); if (dmS) { dmS.value = String(domeStyle); dmS.addEventListener("change", function () { domeStyle = +this.value; try { localStorage.setItem(DOME_STYLE_KEY, this.value); } catch (e) {} }); } /* v2207 */
   var pcS = document.getElementById("pcStyle"), pcW = document.getElementById("pcShow"); if (pcS && pcW) { pcS.value = String(peaceFx.style); pcW.value = peaceFx.show; pcS.addEventListener("change", function () { peaceFxSet("style", +this.value); }); pcW.addEventListener("change", function () { peaceFxSet("show", this.value); }); } /* v2203 */
   document.getElementById("hxShape").addEventListener("change", function () { hexShieldCfg.shape = this.value === "sphere" ? "sphere" : "dome"; saveHexShieldCfg(); });
@@ -43066,7 +42905,7 @@ function render() {
   // gated, since they're visible on every tab and always need to stay current.
   if (mapMode === "world") { renderMap(); renderTileInfo(); }
   if (mapMode === "research") renderTechs();
-  if (mapMode === "buildings") { renderBuildingProdStats(); renderBuildings(); } else { try { rigWavesPlay(false); } catch (e) {} } /* v1250: no sea video off-screen */
+  if (mapMode === "buildings") renderBuildings(); else { try { rigWavesPlay(false); } catch (e) {} } /* v1250: no sea video off-screen */
   if (mapMode === "espers") renderEspers();
   if (mapMode === "conquest") renderConquest();
   if (mapMode === "gauntlet") renderGauntlet();
@@ -44562,7 +44401,7 @@ var worldMapKeep = null;
 function modeDrawNow() {
   try {
     if (mapMode === "troops") { renderTroops(); renderFormations(); }
-    else if (mapMode === "buildings" && appScreen === "city") { renderBuildingProdStats(); renderBuildings(); }
+    else if (mapMode === "buildings" && appScreen === "city") renderBuildings();
     else if (mapMode === "research") renderTechs();
     else if (mapMode === "espers") renderEspers();
   } catch (e) { console.error("page draw", e); }

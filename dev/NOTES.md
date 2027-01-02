@@ -9648,3 +9648,10 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Node / city card refreshes only change what changed (ticPaint), so a button isn't swapped under a finger. Gone: "Copy to PvP Sim" on other cities, item names in the Idle Chest. The Teleport button on open land keeps its old look.
 - Test: node dev/tests/map_cards_ui.js OUT (four phone sizes, every button). Headless, not a phone.
 - In Unity too (checked: node, my city, monster, Bookmarks, Idle Chest, hero faces, the map slide, a real tap on Go). Pictures with a border + cut corners need a wrapper box there (.mk-hs .f).
+
+## v2211 (2 Jan 2027, TEST) - City rig, room card, requirements and Presets in the simple style; Buildings List removed
+- Harley on the mockups: "1. Yes 2. Yes. But for list dont just hide the button, its safe to remove that from the game". The List view, its Rig / List buttons, code and CSS are gone (also the empty production rows). Its dev link "unlock 2nd queue" moved to Dev Tools (button above "Deflector Dome waves").
+- Room card: 300 px, points at its room (under it on the top three floors, above it further down), the room's own picture, costs in boxes (red = short), speed-ups as item squares with Use; the page scrolls so room + card are both on screen (rigCardShow). Only the ticking text changes each second, not the card.
+- "What it needs" (#bldPop) opens from Upgrade when something is missing. The same rows (.rq-row) are used in the research pop-up, where they were grey.
+- Presets: hero faces instead of emoji, new sliders, tap outside closes. More tab pages: Harley, 2 Jan, "Exclude more entirely. It may not be in the final game" - don't restyle them.
+- Test: node dev/tests/city_rig_ui.js OUT. eg_rename_check.js (looked at the old list) removed.
