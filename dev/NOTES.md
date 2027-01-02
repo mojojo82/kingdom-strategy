@@ -9676,3 +9676,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Harley picked it from mockups (dev/mockups/hero_buttons): blue arrows, red X, green Level Up / Star Up (cream with a red cost when you can't afford it), blue Equip / Unequip, all in ONE row pinned under the card on a dark strip. Text is short: Equip, Unequip, Team full 5/5. The gold card itself is unchanged, with less empty space at the bottom.
 - The card scrolls inside `#hcScroll`; `#hcActions` is outside it. `hcFit()` shortens the hero picture (max a quarter, HC_CUT) only when the screen is too short for the tallest card (HC_TALL = Sera's Skills); same height on every tab and hero. The frame picture is drawn in two parts (`#hcT1`, `#hcT2`). If a hero gets a longer Skills tab, check `dev/tests/hero_card_ui.js` and raise HC_TALL.
 - 393x852 and bigger: nothing scrolls, full picture. 375x667: only Sera / Kessa / Iron Lily's Skills, 6-37 px.
+
+## v2218 (2 Jan 2027, TEST) - hero card restyled inside the gold frame (navy)
+- Harley: "restyles the hero card a bit while retaining that techy frame", picked "1: navy" (mockups: dev/mockups/hero_card_colours). Same gold frame, the brown inside is navy (`dev/heroes/card_navy.py '#hex'` makes it in any colour from the clean art). Game font, name + gold level tag, tabs as buttons, HP / ATK / DEF tiles side by side, flat navy blocks for skills and gear. Colours `--hk-*`. The stat-row picture is gone (CSS now).
+- Long skill names shrink instead of wrapping. The Dev Tools "squashed text" switch is gone (it had nothing left to do). HC_TALL 1885.
+- Shadows: only the flat lip under each block; the old gold glow round the skill icons is gone.
