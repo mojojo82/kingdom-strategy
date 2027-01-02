@@ -11176,7 +11176,8 @@ function createGame(opts) {
   function giCount(id) { if ((id === "arcsteel" || id === "gearReset" || id === "hero_keys") && typeof KSW !== "undefined" && KSW.loaded) return Math.max(0, Math.floor(KSW[id] || 0)); /* v1842: held by the server */ return (state.items && state.items[id]) || 0; }
   function giTake(id, n) { n = n || 1; if (giCount(id) < n) return false; useAdd("item_" + id, n); state.items[id] -= n; if (state.items[id] <= 0) delete state.items[id]; return true; }
   function shieldLeftSec() { return Math.max(0, Math.round(((state.shieldUntil || 0) - Date.now()) / 1000)); }
-  function giSelectHeroes() { return Object.keys(state.heroes).filter(function (k) { var d = HERO_DEFS[k], h = state.heroes[k]; return d && h && !d.vipOnly && d.class !== "governor" && heroStarArms(h) < STAR_MAX_ARMS; }); }
+  var GI_NO_SELECT = { baelgor: 1, tom: 1, zarek: 1 }; /* v2226 (Harley, 2 Jan 2027: "Remove these as options in that chest"): never offered by the Hero Selector Chest */
+  function giSelectHeroes() { return Object.keys(state.heroes).filter(function (k) { var d = HERO_DEFS[k], h = state.heroes[k]; return d && h && !GI_NO_SELECT[k] && !d.vipOnly && d.class !== "governor" && heroStarArms(h) < STAR_MAX_ARMS; }); }
   /* v1653: universal fragments - heroes of that tier that can still use fragments, never noUniversal / VIP / governor / coming soon.
      v1654 (Harley): universal fragments can't unlock a hero - the player needs at least 1 of that hero's OWN fragments (or to own the hero) first. */
   function ufragHeroes(tier) { return Object.keys(state.heroes).filter(function (k) { var d = HERO_DEFS[k], h = state.heroes[k]; return d && h && d.rarity === tier && !d.noUniversal && !d.vipOnly && d.class !== "governor" && (!d.comingSoon || h.devUnlocked) && (h.owned || (h.fragments | 0) >= 1) && heroFragsToMax(k) > 0; }); }
@@ -17638,7 +17639,7 @@ function setIdleSpawnIntervalSetting(v) {
 // until the player has seen the error and can decide what to do (re-import,
 // check the raw data via Save Data, etc.) instead of it being silently
 // clobbered a second later.
-var KS_BUILD = "v2225";
+var KS_BUILD = "v2226";
 var GAME_NAME = "Overlord Battle"; /* v1924 (Harley 30 Nov: "potentially" the final name): the name players see in share text / messages. Also hard-written in: <title>, the splash (#ksSplash .t), the sign-in box, the header h1, the apple title meta, manifest.webmanifest, phone.html */ /* v942: this game version. tools/stamp-version.js copies it into version.json next to the page; the game compares the two to offer an update. */
 var saveLoadFailed = false;
 var ksBootLocalSave = null; /* v1473: this device's save exactly as it was when the page opened (the 1 s autosave rewrites it before the cloud loads) */

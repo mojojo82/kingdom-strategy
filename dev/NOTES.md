@@ -9712,3 +9712,6 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Tapping a power number on the battle screen opens a normal pop-up with the parts (the old box opened behind the blue panels).
 - Server: rows marked pv / av 3; bots are refreshed 25 at a time every 5 min after the deploy, players after their next fight.
 - Open: are the bots' weapon levels (BOT_KIT, from the max-effort free player test) too high? Numbers first, Harley decides.
+
+## v2226 (2 Jan 2027) - Hero Selector Chest without Baelgor, Tom, Zarek
+- Harley: "Remove these as options in that chest". `GI_NO_SELECT` in the game; the chest everywhere (VIP Store, Hero Shop, events) no longer offers them. They now only come from Universal Legendary Fragments (or admin gifts) until he gives them their own source.
