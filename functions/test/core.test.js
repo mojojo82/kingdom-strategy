@@ -334,7 +334,9 @@ t("v1991 VIP: levels, daily claim streak, store stock by level, buying XP; the g
   assert.strictEqual(C.decideVipBuy(b1.vs, 0, "g1h", 1, 1e6, d0 + 7 * D).left, 4, "next week it refills");
   assert.throws(() => C.decideVipBuy(null, 0, "valor", 1, 399, d0), /not_enough_gems/);
   assert.strictEqual(C.decideVipBuy(null, 0, "gift", 1, 0, d0).cost, 0, "the weekly gift is free");
-  assert.deepStrictEqual(C.decideVipBuy(null, 90000, "arc", 2, 1e6, d0).items, { arcsteel: 500 });
+  assert.deepStrictEqual(C.decideVipBuy(null, 1200000, "arc", 2, 1e6, d0).items, { arcsteel: 500 }); /* v2227: Arcsteel from VIP 10 */
+  assert.throws(() => C.decideVipBuy(null, 600000, "arc", 1, 1e6, d0), /vip_locked/, "VIP 9 has no Arcsteel");
+  assert.strictEqual(C.decideVipBuy(null, 50000, "eq4", 1, 1e6, d0).left, 0, "VIP 5: one Epic Equipment Chest a week"); assert.throws(() => C.decideVipBuy(null, 20000, "eq4", 1, 1e6, d0), /vip_locked/);
   assert.ok(C.WALLET_ITEMS.indexOf("arcsteel") >= 0 && C.WALLET_ITEMS.indexOf("gearReset") >= 0 && C.WALLET_ITEMS.indexOf("vipXp") >= 0);
   C.VIP_STORE.forEach((r) => assert.ok(C.ITEMS[r.item], "store item exists: " + r.item));
   Object.values(C.VIP_CHEST).forEach((c) => Object.keys(c || {}).forEach((k) => assert.ok(C.ITEMS[k], "chest item exists: " + k)));

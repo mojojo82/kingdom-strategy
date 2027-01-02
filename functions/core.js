@@ -557,21 +557,21 @@ const VIP_CHEST = [null, { conquest_books: 2 }, { conquest_books: 2, item_ufrag_
 const VIP_STORE = [
   { id: "gift", item: "item_supply_10000", qty: 1, price: 0, g: [[1, 1]] }, { id: "g5m", item: "speedup_general_5m", qty: 1, price: 30, g: [[1, 30], [3, 30], [6, 30]] },
   { id: "g1h", item: "speedup_general_1h", qty: 1, price: 350, g: [[1, 5], [2, 10], [5, 15], [8, 20]] }, { id: "g3h", item: "speedup_general_3h", qty: 1, price: 1000, g: [[4, 2], [9, 2]] },
-  { id: "g8h", item: "speedup_general_8h", qty: 1, price: 2500, g: [[6, 2], [10, 2]] }, { id: "g24h", item: "speedup_general_24h", qty: 1, price: 7000, g: [[12, 1]] },
+  { id: "g8h", item: "speedup_general_8h", qty: 1, price: 2500, g: [[6, 2], [10, 2]] }, { id: "g24h", item: "speedup_general_24h", qty: 1, price: 7000, g: [[11, 1]] },
   { id: "st10", item: "item_stamina_10", qty: 1, price: 100, g: [[1, 7]] }, { id: "st50", item: "item_stamina_50", qty: 1, price: 400, g: [[3, 2], [7, 2]] },
   { id: "tpadv", item: "item_tp_advanced", qty: 1, price: 1600, g: [[2, 1], [8, 1]] }, { id: "sh8", item: "item_shield_8h", qty: 1, price: 1500, g: [[2, 1], [7, 1]] },
-  { id: "sh24", item: "item_shield_24h", qty: 1, price: 3500, g: [[6, 1]] }, { id: "sh3d", item: "item_shield_3d", qty: 1, price: 8000, g: [[11, 1]] },
+  { id: "sh24", item: "item_shield_24h", qty: 1, price: 3500, g: [[4, 1]] }, { id: "sh3d", item: "item_shield_3d", qty: 1, price: 8000, g: [[10, 1]] },
   { id: "march", item: "item_march_speed", qty: 1, price: 150, g: [[1, 5], [6, 5]] }, { id: "recall", item: "item_march_recall", qty: 1, price: 150, g: [[3, 3], [8, 3]] },
   { id: "ufr", item: "item_ufrag_rare", qty: 1, price: 20, g: [[1, 14]] }, { id: "ufe", item: "item_ufrag_epic", qty: 1, price: 40, g: [[3, 7]] },
   { id: "ufl", item: "item_ufrag_legendary", qty: 1, price: 80, g: [[6, 3], [10, 4]] }, { id: "hchest", item: "item_chest_hero", qty: 1, price: 500, g: [[9, 1], [12, 1]] },
   { id: "valor", item: "valor", qty: 1000, price: 400, g: [[1, 10], [5, 10]] }, { id: "books", item: "conquest_books", qty: 10, price: 200, g: [[1, 14], [5, 14]] },
   { id: "tix", item: "weapon_tickets", qty: 1, price: 50, g: [[1, 10]] }, { id: "wselh", item: "item_chest_weapon", qty: 1, price: 625, g: [[4, 1]] },
-  { id: "wsel", item: "item_chest_weapon", qty: 1, price: 1250, g: [[8, 2]] }, { id: "arc", item: "arcsteel", qty: 250, price: 500, g: [[6, 4], [9, 6]] },
-  { id: "greset", item: "gearReset", qty: 1, price: 5000, g: [[10, 1]] }, { id: "eq2", item: "item_chest_eq_2", qty: 1, price: 300, g: [[2, 10], [5, 10]] },
-  { id: "eq3", item: "item_chest_eq_3", qty: 1, price: 750, g: [[5, 3], [9, 4]] }, { id: "eq4", item: "item_chest_eq_4", qty: 1, price: 4000, g: [[10, 1], [12, 1]] },
+  { id: "wsel", item: "item_chest_weapon", qty: 1, price: 1250, g: [[8, 2]] }, { id: "arc", item: "arcsteel", qty: 250, price: 500, g: [[10, 4], [12, 6]] },
+  { id: "greset", item: "gearReset", qty: 1, price: 5000, g: [[6, 1]] }, { id: "eq2", item: "item_chest_eq_2", qty: 1, price: 300, g: [[2, 10], [5, 10]] },
+  { id: "eq3", item: "item_chest_eq_3", qty: 1, price: 750, g: [[3, 3], [9, 4]] }, { id: "eq4", item: "item_chest_eq_4", qty: 1, price: 4000, g: [[5, 1], [7, 1]] },
   { id: "cr1", item: "item_custom_1", qty: 1, price: 50, g: [[1, 50]] }, { id: "cr2", item: "item_custom_2", qty: 1, price: 400, g: [[4, 10]] },
-  { id: "cr3", item: "item_custom_3", qty: 1, price: 3000, g: [[8, 3]] }, { id: "essh", item: "essence", qty: 10, price: 200, g: [[1, 5]] },
-  { id: "ess", item: "essence", qty: 10, price: 400, g: [[3, 10], [5, 10], [8, 25]] }, { id: "ess50", item: "essence", qty: 50, price: 2000, g: [[10, 5], [12, 5]] }];
+  { id: "cr3", item: "item_custom_3", qty: 1, price: 3000, g: [[5, 3]] }, { id: "essh", item: "essence", qty: 10, price: 200, g: [[1, 5]] },
+  { id: "ess", item: "essence", qty: 10, price: 400, g: [[3, 10], [5, 10], [8, 25]] }, { id: "ess50", item: "essence", qty: 50, price: 2000, g: [[6, 5], [12, 5]] }];
 const WALLET_ITEMS = Object.keys(ITEMS).filter((k) => k[0] !== "_" && ITEMS[k].kind === "wallet"); /* held by the server (gems, Arcsteel, Gear Reset, vouchers, VIP XP) */
 /* ---- v2128: Hero Draw (Harley 29 Dec 2026: "a draw pool that the player can use to aquire certain heroes"; odds after Lord Rush's Epic recruitment; claude/hero-draw-design.md).
    1 Hero Key (wallet.hero_keys) = 1 draw = 1 reward; 1 free draw a day (UTC). wallet.hd = { fd: last free day, e: draws since an Epic or better, w: week, b: keys bought this week, n: draws ever }.

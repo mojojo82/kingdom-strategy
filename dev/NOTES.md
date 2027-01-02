@@ -9715,3 +9715,8 @@ concept) -> "use 3 for all the outer low level forts around the map".
 
 ## v2226 (2 Jan 2027) - Hero Selector Chest without Baelgor, Tom, Zarek
 - Harley: "Remove these as options in that chest". `GI_NO_SELECT` in the game; the chest everywhere (VIP Store, Hero Shop, events) no longer offers them. They now only come from Universal Legendary Fragments (or admin gifts) until he gives them their own source.
+
+## v2227 (2 Jan 2027) - VIP Store: new VIP levels
+- Harley: "We need to move around some of the vip level requirements". He counts VIP 7 as high (300K gems / ~1 y 8 m of daily claims). His picks: Arcsteel 6 -> 10 ("Its not supposed to be easy to upgrade that"), Gear Reset 10 -> 6, Epic Equipment Chest 10 -> 5. From the list he then said go to: 24h Shield 6 -> 4, Lv.3 Resource Chest 8 -> 5, Super Rare Equipment Chest 5 -> 3, 50 Essence 10 -> 6, 3-day Shield 11 -> 10, 24h Speedup 12 -> 11. Second steps: Arcsteel +6 packs 9 -> 12, 2nd Epic chest 12 -> 7. Prices and amounts unchanged.
+- Not decided, left alone: Weapon Fragment Selector (4 / 8 - should it offer Legendary weapons? 10 fragments = Lv4 = +256% team bonus) and the Hero Selector Chest (9 - the Hero Shop sells the same chest at the same price without VIP: take it out, or half price at VIP 4?).
+- Rule of thumb: an item must open while it is still useful (Epic equipment is self-made by then at VIP 9).

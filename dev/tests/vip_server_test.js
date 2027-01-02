@@ -28,7 +28,7 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
   const b1 = await go("vipBuy", "vipa0001", { id: "g5m", n: 60 }); ok(b1.data && b1.data.items.speedup_general_5m === 60 && b1.data.left === 0 && b1.data.gems === 10000 - 1800, "VIP 3: 60 x 5 min speedups (30 + 30), 1,800 gems");
   ok(/sold out/.test((await go("vipBuy", "vipa0001", { id: "g5m", n: 1 })).error.message), "sold out for the week");
   const b2 = await go("vipBuy", "vipa0001", { id: "gift", n: 1 }); ok(b2.data && b2.data.gems === 8200 && b2.data.items.item_supply_10000 === 1, "the free weekly gift");
-  setW("vipa0001", { vipXp: 90000, gems: 5000 });
+  setW("vipa0001", { vipXp: 1200000, gems: 5000 }) /* v2227: VIP 10 */;
   const b3 = await go("vipBuy", "vipa0001", { id: "arc", n: 2 }); ok(b3.data && b3.data.wallet.arcsteel === 500 && W("vipa0001").arcsteel === 500 && !Object.keys(b3.data.items).length && !b3.data.rcpt, "Arcsteel goes into the wallet (server-held), no receipt");
   ok(Object.keys(store).some((k) => k.indexOf("players/vipa0001/ledger/") >= 0 && store[k].item === "vipXp"), "VIP XP is in the ledger");
   /* ---- VIP XP by mail ---- */
