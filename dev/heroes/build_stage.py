@@ -23,7 +23,7 @@ for k in (sys.argv[1:] or S):
   def comp(f): g=f.resize((round(f.width*s),round(f.height*s)),Image.LANCZOS); c=bg.copy(); c.paste(g,(round(X),round(Y)),g); return c
   c0=comp(F[0]); c0.save(OUT+k+'.webp',quality=86,method=6); kb=0
   if fs:
-    p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-an','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','slow','-profile:v','high','-crf','25','-g','48','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-movflags','+faststart',OUT+k+'_idle.mp4'],stdin=subprocess.PIPE)
+    p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-an','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','slow','-profile:v','high','-crf','25','-bf','0','-g','48','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-movflags','+faststart',OUT+k+'_idle.mp4'],stdin=subprocess.PIPE)
     for f in F: p.stdin.write(comp(f).tobytes())
     p.stdin.close(); p.wait(); kb=os.path.getsize(OUT+k+'_idle.mp4')//1024
   print(f'{k:10} {len(fs):3} frames  x{s/Z:.2f} zoom  reach {int((L+sh)/Z-FX)}..{int((Q+sh)/Z-FX)}  feet moved {sh/Z:.0f}  poster {os.path.getsize(OUT+k+".webp")//1024} KB  video {kb} KB')
