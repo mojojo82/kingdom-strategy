@@ -9682,3 +9682,12 @@ concept) -> "use 3 for all the outer low level forts around the map".
 - Long skill names shrink instead of wrapping. The Dev Tools "squashed text" switch is gone (it had nothing left to do). HC_TALL 1885.
 - Shadows: only the flat lip under each block; the old gold glow round the skill icons is gone.
 - v2219: the stat tiles' text box covers its tile (Unity places absolute boxes from the nearest box, positioned or not).
+
+## v2220 (2 Jan 2027, TEST) - the new Heroes screen
+- Harley: "Good to go, but for now hide the 6 gear slots next to the hero ... until i figure out what to do with them". Mockups: dev/mockups/new_hero_screen (layout idea from an Archero screenshot; look and art are ours).
+- ONE screen (`#hs`, code between /*HS*/ and /*HSEND*/, CSS `#hsCss`) instead of the hero list + the framed card on top: the picked hero stands on a stage whose colour is the rarity; under it the tabs Heroes (4 a row) and Skills; the buttons change with the tab. Swipe the stage = next hero. `openHeroDetail(key)` (event links) opens the hero here. `HS_ON = false` = the old list + card; windows wider than 900 px (PC layout) still use those.
+- No gear slots and no Gear tab (it only said "coming"). The neutral sci-fi gear icons wait in art/originals/ui/hero_gear/scifi.
+- Order buttons: Best first / By rarity / By class; the order is only worked out when the screen opens, so cards don't jump while levelling. Green arrow = something to do now. The bar under a card = fragments for the next star arm.
+- Hero Draw is the green Draw button (red dot = free draw); the big Hero Draw banner is gone from this screen. The hero card VIDEOS are not shown any more (files kept).
+- Art: art/heroes/stage/<hero>.webp, made by `dev/heroes/build_stage.py` from art/originals/heroes/stage/<hero>_cut.png. 8 drawn new in ChatGPT (gareth, zarek, caelum, ironlily, lyra, roran, sera, torvald), the rest cut from their design pictures. Prompts: dev/heroes/STAGE_PROMPTS.md. Sizes per hero: HS_ART (people ~300, giants 350). NEW HERO = add a stage picture + an HS_ART line.
+- No new glows; only flat lips. Test: `dev/tests/hero_stage_ui.js` (19 heroes x 9 sizes, 4 languages, every button). `hero_card_ui.js` only fits the old card now.
