@@ -9659,3 +9659,4 @@ concept) -> "use 3 for all the outer low level forts around the map".
 ## v2212 (2 Jan 2027, TEST) - v2211 left half a CSS rule behind
 - Deleting the List view's CSS line by line cut a two-line rule in half. The browser skipped it (plus the rule after it); Unity applied it to the whole page. Found by opening it in Unity. New check: `python3 dev/tests/css_balance.py` - run it after removing CSS.
 - v2213: the "Build" room labels green (an old list of cyan buttons still named them), the picked room outlined with an inset line (Unity has no outline).
+- v2211-v2213 are in Unity too (checked: room card, needs window, Presets, Edit preset, a real tap on a room).
