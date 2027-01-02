@@ -466,3 +466,25 @@ Layout: 6 icons in a 3 x 2 grid (3 columns, 2 rows), each centred in its own equ
 Top row, left to right: 1. Helmet (open-faced steel helmet with cheek guards, a short crimson crest on top and a small red crystal on the brow), 2. Chest armour (steel breastplate with rounded shoulder plates over crimson cloth, red crystal in the middle of the chest), 3. Gloves (a pair of armoured gloves, steel knuckle plates over crimson leather, one overlapping the other).
 Bottom row, left to right: 4. Weapon (a short broad sword standing diagonally, wide steel blade, crimson wrapped grip, red crystal in the guard), 5. Boots (a pair of armoured boots, steel shin and toe plates over crimson leather), 6. Talisman (a round steel pendant with a big faceted red crystal in the middle, hanging from a short loop of crimson cord).
 ```
+
+
+### Create sci-fi equipment icons (2027-01-02) - REPLACES the red set above
+Harley: "Redesign. Not red. More neutral. Also the icon is too big. Compare to gear icon in profile. Dont follow the same type of item piece. Make scifi looking equipment". Icon = ~70% of its slot (the profile's gear: 39 px in 56 px). Mockup only.
+ChatGPT: https://chatgpt.com/c/6b387f1a-6138-83ec-9c86-a18ac40bc902 - sheets `art/originals/ui/hero_gear/scifi/sheet_v1_gpt.png` (names visor,core,jetpack,shield,boot,chip) and `sheet_v1_jetpack_gpt.png` (the first jet pack looked like binoculars; spare: shoulder booster). The flame tips were recoloured pink -> warm in code.
+
+**Prompt 1** - attached: `art/originals/items/style_row1_backpack_items.png`
+```
+Create an image. The attached strip shows item icons from my mobile strategy game (ignore the tan tiles behind them - only the item art matters). Make NEW icons in exactly this ICON STYLE: soft painted 3D look, gentle shading and highlights, THIN soft outlines in a darker shade of each object's own colour (no thick black outlines), chunky simple shapes that still read clearly at 36 px.
+
+They are six pieces of SCI-FI HERO EQUIPMENT, one matching set made by the same futuristic maker: compact high-tech devices a hero wears or carries. NEUTRAL colours only: dark graphite grey and mid gunmetal grey metal with smooth off-white ceramic panels, and tiny soft warm-white lights. No red, no blue, no cyan, no purple, no green, no gold or brass. Rounded hard-surface shapes with a few clean panel lines, no medieval or knight shapes at all. Keep every silhouette very different from the others, details few and bold. Strong light and dark contrast inside each object so it reads on any background colour.
+
+Layout: 6 icons in a 3 x 2 grid (3 columns, 2 rows), each centred in its own equal square cell with plenty of empty space around it. Flat solid magenta #FF00FF background everywhere. No text, no letters, no numbers, no tiles or frames behind the icons, no glow or shadow on the background.
+
+Top row, left to right: 1. Combat visor (a sleek wrap-around tech eyepiece, only the visor band with ear pods, dark glass lens with a thin warm-white light line - not a helmet), 2. Power core (a chunky upright reactor cell: a glass cylinder with a bright warm-white glowing centre held between two graphite end caps), 3. Jet pack (two stubby rounded thrusters joined by a central off-white unit, seen from behind at a slight angle).
+Bottom row, left to right: 4. Shield emitter (a round hand-sized disc device with three curved off-white petals opening around a dark centre lens), 5. Mag boot (ONE single chunky futuristic boot in side view, thick graphite sole with a light strip, off-white shin panel), 6. Combat chip (a thick square processor module with rounded corners, a bright warm-white square in the middle and short metal contacts on its sides).
+```
+
+**Prompt 2**
+```
+Perfect set. Only the jet pack needs a redraw: at small size it looks like binoculars. Draw a 2 x 1 row (2 equal square cells side by side, same flat magenta #FF00FF background, same style, same neutral colours, no text, no tiles) with two different replacements: 1. Jet pack seen straight from the back, standing upright: one wide off-white backpack body in the middle, two short swept-back graphite wing fins sticking out at the sides, and two thruster nozzles at the bottom with short soft warm-white flames pointing straight down. 2. Armoured shoulder booster: one single chunky rounded futuristic shoulder pad in off-white over graphite, with a small round thruster vent on top and a light strip along its lower edge.
+```
