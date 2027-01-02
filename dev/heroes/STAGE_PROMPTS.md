@@ -69,3 +69,16 @@ Redraw the character of image 1 large and sharp, filling most of a portrait pict
 
 Art style exactly like the images: soft painted 3D look, smooth shading, clean edges, no thick outline. The whole body, shield and cape fit inside the picture with clear space on every side. Flat solid magenta #FF00FF background everywhere, no ground shadow, no glow, no text.
 ```
+
+
+## Gareth v2 - the one in use (gareth_stage v1, cards_v5_gpt/gareth.webp, hero_cards/gareth_still.webp) https://chatgpt.com/c/6b388db9-e970-83ec-81e6-e156f9339fba
+Harley: "Gareth is too tall. Remember hes extremely short. Only 5 foot at best". First attached picture = the tall v1 (now gareth_stage_v1_tall_gpt.png).
+```
+Create an image. Image 1 is Gareth, a knight hero in my mobile game, but his body is wrong: he is far too tall and long-legged. Image 2 is his face, helmet and armour up close. Image 3 shows his short, stocky build.
+
+Gareth is a VERY SHORT man, about 4 foot 10: tiny but tough and proud. Redraw him full body with the build of a very short, stocky fighter: a big helmet (about a third of his whole height), broad shoulders and chest, short thick arms, very short sturdy legs, big boots, large gauntlets. He is about 3 heads tall in total. The legs from hip to foot are only about a third of his height.
+
+Keep everything else from images 1 and 2: the same helmet, white-and-gold plate armour, round turquoise gems, blue scarf, blue tabard and short blue cape with gold trim. He stands with his feet wide apart and flat on the ground, chest out, facing the viewer at a slight three-quarter angle. He holds his longsword point down in front of his side; the sword is nearly as tall as he is. Other hand in a fist on his hip.
+
+Art style exactly like images 1 and 2: soft painted 3D look, smooth shading, clean edges, no thick outline. The whole body, sword and cape fit inside the picture with clear space on every side. Square picture 1254 x 1254. Flat solid magenta #FF00FF background everywhere, also in the gaps between arm and body, no ground shadow, no glow, no text.
+```

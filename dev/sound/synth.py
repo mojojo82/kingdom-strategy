@@ -81,6 +81,8 @@ rn = 5.0; r1 = filt(noise(rn + .5), "band", [900, 9000]) * .16; dr = np.zeros(le
 for _ in range(620): i = rng.integers(0, len(dr) - 900); f = rng.uniform(1200, 4200); q = np.arange(700) / SR; dr[i:i + 700] += rng.uniform(.04, .3) * np.sin(TAU * f * q * (1 + q * 8)) * np.exp(-q * 420)
 def loop(x, s): n = int(s * SR); k = len(x) - n; f = np.linspace(0, 1, k) ; y = x[:n].copy(); y[:k] = y[:k] * np.sqrt(f) + x[n:] * np.sqrt(1 - f); return y
 r2 = loop(r1 + dr + filt(noise(rn + .5), "low", 300) * .12, rn); add("rain", "Rain (loops)", FX, np.stack([r2, np.roll(r2, 11025)], 1), "rainy battle scenes")
+# v2221 (Harley: "clicking to different heroes should have a small sound"): a light swish and the hero lands on the stage. Keep new sounds at the end: they share one random generator.
+add("hero_pick", "Pick a hero", UI, room(mix(.3, (filt(noise(.13), "band", [1200, 6500]) * np.sin(np.pi * T(.13) / .13) ** 2, 0, .2, 0), (thump(210, 95, .13), .055, .5, 0), (pluck(79, .2, 5), .06, .2, 0), (bell(91, .3), .065, .2, 0)), .35, .12), "another hero on the Heroes screen")
 os.makedirs(HERE + "/out", exist_ok=True); rows = []
 TARGET = {"hum": .10, "rain": .07}
 # v2147: the game's Rewards popup (Harley: "Can you just make something similar" to the High Seas Hero cut it had): the same FEEL - a soft deep swell that peaks at 0.25 s, a quick bright run on top, glitter
